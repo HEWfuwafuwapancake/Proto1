@@ -193,6 +193,10 @@ void MissileArm::StepEffects(float dt)
 	for (int i = 0; i < PROJECTILE_MAX; ++i) {
 		if (m_Shots.Get(i).Active) GetFighters().SpawnEffect(EFFECT_TRAIL_SMOKE, m_Shots.Get(i).Position, { 0.0f, 1.0f, 0.0f });
 	}
+	// 当たり判定の表示（見た目だけ）
+	for (int i = 0; i < PROJECTILE_MAX; ++i) {
+		if (m_Shots.Get(i).Active) GetFighters().ShowHitSphere({ m_Shots.Get(i).Position, SHOT_PARAMS.Radius });
+	}
 	TENTACLE_TARGET targets[FIGHTER_COUNT];
 	for (int i = 0; i < FIGHTER_COUNT; ++i) targets[i] = GetFighters().GetTarget(i, GetSlot());
 	PROJECTILE_EVENT events[PROJECTILE_MAX];

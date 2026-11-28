@@ -90,6 +90,7 @@ int KnuckleArm::FindTarget(float reach, float radius) const
 {
 	TENTACLE_TARGET targets[FIGHTER_COUNT];
 	for (int i = 0; i < FIGHTER_COUNT; ++i) targets[i] = GetFighters().GetMeleeTarget(i, GetSlot());
+	GetFighters().ShowHitCapsule({ GetShoulder(), Vec3Add(GetShoulder(), Vec3Scale(GetPunchDirection(), reach)), radius }); // 当たり判定の表示（見た目だけ）
 	return AreaCalcFirstOnRay(GetShoulder(), GetPunchDirection(), reach, radius, targets, FIGHTER_COUNT, nullptr);
 }
 

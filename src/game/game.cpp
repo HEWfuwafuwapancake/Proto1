@@ -25,6 +25,7 @@ static constexpr uint32_t CAPSULE_SEED_MASK = 0x85ebca6bu;	// 復活先とは別
 static constexpr int ARM_COST_STEP = 5;	// オプションで耐久の減る量を左右1回で変える量
 static constexpr const char* OPTION_SETTINGS_FILE = "settings.ini";	// オプションを保存するファイル（作業フォルダ。Git には送らない）
 // オフラインの試し打ち：F5 で相手（ダミー・CPU）の % を切り替え、F6 で相手を 1P の目の前に呼び、F7 で CPU を止める・動かす。
+// F8 で当たり判定（攻撃は赤・体は白）を見せる・消す（オフラインだけ。hitboxview.cpp）。
 static constexpr float DEBUG_DUMMY_PERCENTS[] = { 100.0f, 150.0f, 50.0f, 0.0f };	// F5 を押すたびにこの順で入れる
 static constexpr float DEBUG_DUMMY_FORWARD = 2.5f;	// 呼んだダミーを置く、1P の足元から前への距離
 static constexpr float DEBUG_DUMMY_SPACING = 1.5f;	// 呼んだダミーどうしの横の間隔
@@ -51,6 +52,8 @@ bool Game::Initialize(const NET_OPTIONS& options)
 	m_Fighters.LoadModels();
 	m_Effects.Initialize();
 	m_Fighters.Initialize(m_Stage, m_Participants, m_Effects);
+	m_HitboxView.Initialize();
+	m_Fighters.BindHitboxView(m_HitboxView);
 	m_ArmCapsule.Initialize(m_Stage);
 	// 腕のモデルは起動時に4枠分だけ読む。参加やTITLE・RETRYでは作り直さない。
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
@@ -157,6 +160,12 @@ void Game::UpdateDebugDummies()
 {
 	// 全員の PC で同じ入力にならないので、オンラインでは使わない。
 	if (m_Net.IsOnline() || m_HumanCount <= 0) return;
+	if (KeyboardIsTrigger(VK_F8)) {
+		m_HitboxView.SetVisible(!m_HitboxView.IsVisible());
+#ifdef _DEBUG
+		hal::dout << (m_HitboxView.IsVisible() ? "試し打ち：当たり判定を見せる" : "試し打ち：当たり判定を消した") << std::endl;
+#endif
+	}
 	if (KeyboardIsTrigger(VK_F7)) {
 		m_DebugCpuStopped = !m_DebugCpuStopped;
 #ifdef _DEBUG
@@ -215,6 +224,7 @@ void Game::Restart(bool retry)
 	for (int k = 0; k < m_FightingCount; ++k) m_Arms[m_Fighting[k]].ResetForMatch(rule, tuning);
 	m_Fighters.Reset();
 	m_Effects.Reset();
+	m_HitboxView.Reset();
 	m_Gimmick.Reset();
 	if (rule == GAME_RULE_GAME) m_ArmCapsule.Reset(m_MatchSeed ^ CAPSULE_SEED_MASK);
 	for (int k = 0; k < m_FightingCount; ++k) m_Cameras[m_Fighting[k]].Reset();
@@ -707,6 +717,7 @@ void Game::UpdateFrame()
 			m_Cameras[slot].AddShake(m_Fighters.TakeShake(slot));
 			m_Huds[slot].AddScreenFlash(m_Fighters.TakeScreenFlash(slot));
 		}
+		m_HitboxView.Update();
 		m_Effects.Update();
 		if (m_Match.IsPlaying()) m_Fighters.UpdateAnimation();
 	}
@@ -844,6 +855,7 @@ void Game::Draw() const
 		light.Enable = FALSE;
 		Shader_SetLight(light);
 
+		if (!m_Net.IsOnline()) m_HitboxView.Draw(m_Fighters); // 当たり判定は、奥行きを比べずに全部の上へ重ねる（F8）
 		m_Huds[slot].Draw();
 	}
 

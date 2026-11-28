@@ -530,6 +530,9 @@
     <ClCompile Include="src\game\effect.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
+    <ClCompile Include="src\game\hitboxview.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
     <ClCompile Include="src\render\damagecolorcalc.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
@@ -654,6 +657,9 @@
       <Filter>src\physics</Filter>
     </ClInclude>
     <ClInclude Include="src\game\effect.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\hitboxview.h">
       <Filter>src\game</Filter>
     </ClInclude>
     <ClInclude Include="src\render\damagecolorcalc.h">
