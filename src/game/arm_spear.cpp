@@ -96,6 +96,7 @@ void SpearArm::Thrust()
 	bool hits[FIGHTER_COUNT];
 	const VEC3 shoulder = GetShoulder();
 	const VEC3 direction = GetStrikeDirection(m_Direction);
+	GetFighters().ShowHitCapsule({ shoulder, Vec3Add(shoulder, Vec3Scale(direction, THRUST_REACH)), THRUST_RADIUS }); // 当たり判定の表示（見た目だけ）
 	StrikePillarsOnLine({ shoulder, Vec3Add(shoulder, Vec3Scale(direction, THRUST_REACH)), THRUST_RADIUS }, THRUST.TipDamage, m_Direction);
 	LaserCalcPierce(shoulder, direction, THRUST_REACH, THRUST_RADIUS, targets, FIGHTER_COUNT, hits);
 	bool hit = false;
@@ -194,6 +195,7 @@ void SpearArm::StepSpear(float dt)
 		// 飛んでいる槍の後ろに細い軌跡（見た目だけ）。
 		GetFighters().SpawnEffect(EFFECT_TRAIL, from, { 0.0f, 1.0f, 0.0f });
 		const SPEAR_THROW_EVENT event = m_Spear.Step(dt, THROW, targets, FIGHTER_COUNT);
+		GetFighters().ShowHitCapsule({ from, m_Spear.GetTip(), THROW.Radius }); // 当たり判定の表示（見た目だけ）
 		StrikePillarsOnLine({ from, m_Spear.GetTip(), THROW.Radius }, THROW_DAMAGE, m_Spear.GetDirection());
 		if (event == SPEAR_THROW_STUCK) OnStuck();
 		else if (event == SPEAR_THROW_MISSED) Consume(ARM_COST_HOLD_MISS);

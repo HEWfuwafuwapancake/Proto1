@@ -105,6 +105,7 @@ void LaserArm::Fire(LASER_FIRE fire)
 		if (hit) GetFighters().SpawnEffect(EFFECT_LASER_SPARK, GetFighters().GetBodyPoint(victim, 0.6f), Vec3Scale(m_Direction, -1.0f));
 		m_BeamEnd = Vec3Add(shoulder, Vec3Scale(m_Direction, distance));
 		StrikePillarsOnLine({ shoulder, m_BeamEnd, SHOT_RADIUS }, SHOT_DAMAGE, m_Direction);
+		GetFighters().ShowHitCapsule({ shoulder, m_BeamEnd, SHOT_RADIUS }); // 当たり判定の表示（見た目だけ）
 		m_BeamSeconds = SHOT_BEAM_SECONDS;
 		GetFighters().SpawnEffect(EFFECT_LASER_SPARK, GetMuzzle(), m_Direction);
 		Rumble(SHOT_RUMBLE, 0.0f, SHOT_RUMBLE_SECONDS);
@@ -122,6 +123,7 @@ void LaserArm::Fire(LASER_FIRE fire)
 		}
 		m_BeamEnd = Vec3Add(shoulder, Vec3Scale(m_Direction, CANNON_RANGE));
 		StrikePillarsOnLine({ shoulder, m_BeamEnd, CANNON_RADIUS }, CANNON_DAMAGE, m_Direction);
+		GetFighters().ShowHitCapsule({ shoulder, m_BeamEnd, CANNON_RADIUS }); // 当たり判定の表示（見た目だけ）
 		m_BeamSeconds = CANNON_BEAM_SECONDS;
 		Rumble(CANNON_RUMBLE, CANNON_RUMBLE, CANNON_RUMBLE_SECONDS);
 		GetFighters().SpawnEffect(EFFECT_LASER_FLASH, GetMuzzle(), m_Direction);

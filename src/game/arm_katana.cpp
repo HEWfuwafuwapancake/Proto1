@@ -195,6 +195,7 @@ void KatanaArm::SlashTargets()
 	const auto inside = [&](const CAPSULE& body) {
 		return AreaCalcInAimedSector(GetShoulder(), strike, 0.0f, TAP_RADIUS, TAP_HALF_ANGLE, IAI_HALF_HEIGHT, body);
 	};
+	GetFighters().ShowHitSector(GetShoulder(), strike, 0.0f, TAP_RADIUS, TAP_HALF_ANGLE, IAI_HALF_HEIGHT); // 当たり判定の表示（見た目だけ）
 	StrikePillars(inside, TAP_DAMAGE, m_Direction);
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());
@@ -223,6 +224,7 @@ void KatanaArm::IaiTargets()
 	const auto inside = [&](const CAPSULE& body) {
 		return AreaCalcInSector(GetShoulder(), m_IaiDirection, 0.0f, IAI_RADIUS, IAI_HALF_ANGLE, IAI_HALF_HEIGHT, body);
 	};
+	GetFighters().ShowHitSector(GetShoulder(), m_IaiDirection, 0.0f, IAI_RADIUS, IAI_HALF_ANGLE, IAI_HALF_HEIGHT); // 当たり判定の表示（見た目だけ）
 	StrikePillars(inside, IAI_DAMAGE, m_IaiDirection);
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());
@@ -253,6 +255,7 @@ void KatanaArm::DashTargets(const VEC3& from, const VEC3& to)
 	const CAPSULE path{ Vec3Add(from, height), Vec3Add(to, height), DASH_HIT_RADIUS };
 	const VEC3 flat = ArmCalcPitchDirection(m_Direction, 0.0f);
 	StrikePillarsOnLine(path, DASH_DAMAGE, flat);
+	GetFighters().ShowHitCapsule(path); // 当たり判定の表示（見た目だけ）
 	bool hit = false;
 	int hitTarget = -1;
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
@@ -314,6 +317,7 @@ void KatanaArm::PierceTargets(const VEC3& from, const VEC3& to)
 	const CAPSULE path{ Vec3Add(from, height), Vec3Add(to, height), PIERCE_HIT_RADIUS };
 	const VEC3 flat = ArmCalcPitchDirection(m_Direction, 0.0f);
 	StrikePillarsOnLine(path, PIERCE_DAMAGE, flat);
+	GetFighters().ShowHitCapsule(path); // 当たり判定の表示（見た目だけ）
 	bool hit = false;
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());

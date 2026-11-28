@@ -119,6 +119,9 @@ void HammerArm::Impact()
 	};
 	const float damage = m_Wave ? WAVE_DAMAGE : (m_AirTap ? IMPACT_DAMAGE : TAP_DAMAGE);
 	const float power = m_Wave ? WAVE_POWER : (m_AirTap ? IMPACT_POWER : TAP_POWER);
+	// 当たり判定の表示（見た目だけ）
+	if (m_Wave) GetFighters().ShowHitSector(m_RangeCenter, m_Direction, 0.0f, m_RangeRadius, XM_PI, WAVE_HALF_HEIGHT);
+	else GetFighters().ShowHitSphere({ m_RangeCenter, m_RangeRadius });
 	StrikePillars(inside, damage, m_Direction);
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());

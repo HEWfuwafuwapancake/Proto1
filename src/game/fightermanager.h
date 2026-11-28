@@ -2,6 +2,7 @@
 
 #include "game/fighter.h"
 #include "game/effect.h"
+#include "game/hitboxview.h"
 #include "physics/scenecalc.h"
 #include "physics/spawncalc.h"
 #include "physics/escapecalc.h"
@@ -126,6 +127,26 @@ public:
 	/// @param direction 向き（火花の飛ぶ向きなど）
 	/// @param tint 粒の色を変えるとき、その色（nullptr なら表の色）
 	void SpawnEffect(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint = nullptr);
+	/// @brief 当たり判定を見せる部品をつなぐ（Game が持つ。腕からの ShowHit〇〇 をここへ渡す）
+	/// @param view 当たり判定を見せる部品
+	void BindHitboxView(HitboxView& view) { m_HitboxView = &view; }
+	/// @brief 攻撃の当たりを調べた球を、当たり判定の表示へ渡す（見た目だけ。表示していなければ何もしない）
+	/// @param sphere 球
+	void ShowHitSphere(const SPHERE& sphere) { if (m_HitboxView != nullptr) m_HitboxView->AddSphere(sphere); }
+	/// @brief 攻撃の当たりを調べたカプセル（太さのある線・通り道）を、当たり判定の表示へ渡す（見た目だけ）
+	/// @param capsule カプセル
+	void ShowHitCapsule(const CAPSULE& capsule) { if (m_HitboxView != nullptr) m_HitboxView->AddCapsule(capsule); }
+	/// @brief 攻撃の当たりを調べた扇を、当たり判定の表示へ渡す（見た目だけ。引数は AreaCalcInSector と同じ）
+	/// @param origin 扇の中心
+	/// @param forward 扇の正面（上下に傾いていれば傾けて描く）
+	/// @param minRadius 内側の半径
+	/// @param radius 外側の半径
+	/// @param halfAngle 左右それぞれの開き（ラジアン）
+	/// @param halfHeight 上下それぞれの幅
+	void ShowHitSector(const VEC3& origin, const VEC3& forward, float minRadius, float radius, float halfAngle, float halfHeight)
+	{
+		if (m_HitboxView != nullptr) m_HitboxView->AddSector(origin, forward, minRadius, radius, halfAngle, halfHeight);
+	}
 	/// @brief ガードを無視してしびれとダメージ%を与え、攻撃者を記録する（しびれで腕が戻り、ガードが解ける。アックス）
 	/// @return 与えられたら true
 	bool BreakGuard(int index, int attacker, float seconds, float damage);
@@ -138,6 +159,7 @@ private:
 	bool CanAttack(int index, int attacker);
 	bool m_GuardedHit[FIGHTER_COUNT] = {}; // ガードで攻撃を防いだか（ConsumeGuardedHit で読むまで残す）
 	int m_GuardedBy[FIGHTER_COUNT] = { -1, -1, -1, -1 }; // 最後にガードで防いだ攻撃をした人（なしは -1）
+	HitboxView* m_HitboxView = nullptr; // 当たり判定の表示（Game が持つ。見た目だけ）
 	EffectManager* m_Effects = nullptr; // 当たりの火花などを出すエフェクトの管理（Game が持つ）
 	float m_SmokeSeconds[FIGHTER_COUNT] = {}; // % の煙を次に出すまでの秒数（見た目だけ）
 	int m_SmokeCount[FIGHTER_COUNT] = {}; // % の煙を出した回数（何回かに1回火花も出す）

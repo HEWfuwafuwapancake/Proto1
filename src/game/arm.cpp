@@ -709,6 +709,7 @@ VEC3 Arm::DrawStubArm(const VEC3& direction, float length, const XMFLOAT4& color
 
 int Arm::Explode(const VEC3& center, float radius, float damage, float power, float up, int* affected) const
 {
+	GetFighters().ShowHitSphere({ center, radius }); // 当たり判定の表示（見た目だけ）
 	int hits = 0;
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetTarget(i, GetSlot());

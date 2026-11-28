@@ -133,6 +133,7 @@ void FlailArm::StrikeFan()
 	const auto inside = [&](const CAPSULE& body) {
 		return AreaCalcInAimedSector(GetShoulder(), strike, 0.0f, FAN_RADIUS, FAN_HALF_ANGLE, FAN_HALF_HEIGHT, body);
 	};
+	GetFighters().ShowHitSector(GetShoulder(), strike, 0.0f, FAN_RADIUS, FAN_HALF_ANGLE, FAN_HALF_HEIGHT); // 当たり判定の表示（見た目だけ）
 	StrikePillars(inside, FAN_DAMAGE, m_Direction);
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());
@@ -169,6 +170,7 @@ void FlailArm::StepSpin(float dt)
 	const auto inside = [&](const CAPSULE& body) {
 		return AreaCalcInSector(center, GetForward(), 0.0f, SPIN_RADIUS + BALL_RADIUS, XM_PI, BALL_RADIUS, body);
 	};
+	GetFighters().ShowHitSector(center, GetForward(), 0.0f, SPIN_RADIUS + BALL_RADIUS, XM_PI, BALL_RADIUS); // 当たり判定の表示（見た目だけ）
 	StrikePillarsOutward(inside, SPIN_DAMAGE, center);
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		m_SpinCooldowns[i] = fmaxf(0.0f, m_SpinCooldowns[i] - dt);
@@ -211,6 +213,7 @@ void FlailArm::StepBall(float dt)
 	if (moving != FLAIL_IDLE) GetFighters().SpawnEffect(EFFECT_TRAIL, m_Ball.GetPosition(), { 0.0f, 1.0f, 0.0f }); // 飛んでいる鉄球の軌跡（見た目だけ）
 	m_Ball.Step(dt, GetShoulder(), THROW_PARAMS);
 	const CAPSULE sweep{ m_Ball.GetPrevious(), m_Ball.GetPosition(), BALL_RADIUS };
+	GetFighters().ShowHitCapsule(sweep); // 当たり判定の表示（見た目だけ）
 	StrikePillarsOnLine(sweep, moving == FLAIL_OUT ? OUT_DAMAGE : BACK_DAMAGE, m_Ball.GetMoveDirection());
 	HitRecord& hits = moving == FLAIL_OUT ? m_OutHits : m_BackHits;
 	bool hit = false;

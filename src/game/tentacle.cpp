@@ -330,6 +330,7 @@ void TentacleArm::StepSpin(const ARM_INPUT& input, float dt)
 	const auto inside = [&](const CAPSULE& body) {
 		return AreaCalcInSector(center, middle, 0.0f, SPIN_RADIUS, halfAngle, SPIN_HALF_HEIGHT, body);
 	};
+	GetFighters().ShowHitSector(center, middle, 0.0f, SPIN_RADIUS, halfAngle, SPIN_HALF_HEIGHT); // 当たり判定の表示（見た目だけ）
 	StrikePillarsOutward(inside, SPIN_DAMAGE, center);
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());
@@ -425,6 +426,7 @@ void TentacleArm::Update(const ARM_INPUT& input)
 	const VEC3 comboHold = arm.GetTarget() >= 0 ? GetComboHoldPosition(hold, origin, arm.GetTarget()) : hold;
 	const TENTACLE_EVENT event = arm.Step(origin, aim, comboHold, trigger, cancel,
 		dt, params, targets, FIGHTER_COUNT, GetStage().GetStage(), hasGrip ? &grip : nullptr, CanAnchor());
+	if (arm.GetState() == TENTACLE_EXTENDING) GetFighters().ShowHitCapsule({ origin, arm.GetTip(), params.Radius }); // つかむ判定の表示（見た目だけ）
 	if (event.Grabbed >= 0) {
 		if (GetFighters().Grab(event.Grabbed, GetSlot())) {
 			m_GrabStep = 1;
