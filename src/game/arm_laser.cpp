@@ -102,7 +102,10 @@ void LaserArm::Fire(LASER_FIRE fire)
 			: AreaCalcFirstOnRay(shoulder, m_Direction, SHOT_RANGE, SHOT_RADIUS, targets, FIGHTER_COUNT, &distance);
 		if (target >= 0) distance = Vec3Length(toAim);
 		if (victim >= 0) hit = GetFighters().AddDamage(victim, GetSlot(), SHOT_DAMAGE);
-		if (hit) GetFighters().SpawnEffect(EFFECT_LASER_SPARK, GetFighters().GetBodyPoint(victim, 0.6f), Vec3Scale(m_Direction, -1.0f));
+		if (hit) {
+			GetFighters().SpawnEffect(EFFECT_LASER_SPARK, GetFighters().GetBodyPoint(victim, 0.6f), Vec3Scale(m_Direction, -1.0f));
+			PlayHitSe(SE_LASER_HIT, victim);
+		}
 		m_BeamEnd = Vec3Add(shoulder, Vec3Scale(m_Direction, distance));
 		StrikePillarsOnLine({ shoulder, m_BeamEnd, SHOT_RADIUS }, SHOT_DAMAGE, m_Direction);
 		GetFighters().ShowHitCapsule({ shoulder, m_BeamEnd, SHOT_RADIUS }); // 当たり判定の表示（見た目だけ）
@@ -119,6 +122,7 @@ void LaserArm::Fire(LASER_FIRE fire)
 			if (hits[i] && GetFighters().Launch(i, GetSlot(), AreaCalcLaunchDirection(m_Direction, CANNON_UP), CANNON_DAMAGE, CANNON_POWER)) {
 				hit = true;
 				GetFighters().SpawnEffect(EFFECT_LASER_SPARK, GetFighters().GetBodyPoint(i, 0.6f), m_Direction);
+				PlayHitSe(SE_LASER_PIERCE, i);
 			}
 		}
 		m_BeamEnd = Vec3Add(shoulder, Vec3Scale(m_Direction, CANNON_RANGE));
@@ -156,7 +160,10 @@ void LaserArm::Update(const ARM_INPUT& input)
 	m_GlowTime = m_Calc.IsCharging() ? m_GlowTime + dt : 0.0f;
 	// 溜めが満ちた瞬間に、砲口を一瞬強く光らせる（見た目だけ）。
 	const bool full = m_Calc.IsCharging() && m_Calc.GetCharge(PARAMS) >= 1.0f;
-	if (full && !m_WasFull) GetFighters().SpawnEffect(EFFECT_LASER_FLASH, GetMuzzle(), m_Direction);
+	if (full && !m_WasFull) {
+		GetFighters().SpawnEffect(EFFECT_LASER_FLASH, GetMuzzle(), m_Direction);
+		PlaySe(SE_LASER_FULL);
+	}
 	else if (m_Calc.IsCharging() && !full) GetFighters().SpawnEffect(EFFECT_CHARGE_IN, GetMuzzle(), m_Direction);
 	m_WasFull = full;
 	// 溜めの音は溜め始めに1回鳴らし、撃つ・やめたら止める。

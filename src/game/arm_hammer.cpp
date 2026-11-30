@@ -89,6 +89,9 @@ void HammerArm::StartHop()
 	m_Rise.Start({ feet.x, feet.y, feet.z }, offset, HOP_SECONDS, true);
 	m_Hopping = true;
 	GetPlayer().SetPulled(true);
+	// 場外（浮島の外か上面より下）からの跳ねは、腕で戻る音。
+	const STAGE& stage = GetStage().GetStage();
+	if (feet.y < stage.TopY || !StageCalcIsOnPlatform(stage, feet.x, feet.z)) PlaySe(SE_MOVE_RECOVER);
 }
 
 void HammerArm::Reset()
@@ -140,6 +143,9 @@ void HammerArm::Impact()
 		m_UseConsumed = true;
 	}
 	if (hit) Rumble(HIT_RUMBLE_SMALL, HIT_RUMBLE_LARGE, HIT_RUMBLE_SECONDS);
+	// 当たった音（叩いた所で鳴らす）と、単押しの空振り。
+	if (hit) SePlayAt(m_Wave ? SE_HAMMER_WAVE_HIT : SE_HAMMER_HIT, m_RangeCenter, GetSlot());
+	else if (!m_Wave) PlaySe(SE_HAMMER_SWING);
 	// 衝撃波は地面に輪と土ぼこりを広げて画面を揺らし、地上の単押しは叩いた所に土ぼこり（見た目だけ）。
 	const VEC3 ground{ m_RangeCenter.X, feet.y + 0.05f, m_RangeCenter.Z };
 	if (m_Wave) {
@@ -184,6 +190,7 @@ void HammerArm::Update(const ARM_INPUT& input)
 	// ためている間は狙いを追い続け、叩く瞬間の向き（ロックオン中は相手の方）に叩く。
 	if (m_Phase.GetPhase() == HAMMER_CHARGE) m_Direction = GetAim(false);
 	const ARM_PHASE_STEP step = m_Phase.Step(dt, GetSeconds(), HAMMER_PHASE_COUNT);
+	if (step.Filled) PlaySe(SE_ARM_CHARGED);
 	if (step.Entered == HAMMER_RECOVER && !m_Wave && !m_AirTap) m_Combo.Open(TAP_SECONDS[HAMMER_RECOVER] + COMBO_WINDOW);
 	if (step.Entered == HAMMER_SLAM) {
 		m_Direction = GetAim(false);

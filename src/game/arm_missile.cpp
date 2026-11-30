@@ -111,6 +111,7 @@ void MissileArm::UpdateLeftover()
 void MissileArm::ClearLeftover()
 {
 	m_Shots.Reset();
+	m_FlySe.Stop();
 	for (bool& isArm : m_ShotIsArm) isArm = false;
 	for (BLAST& blast : m_Blasts) blast.Seconds = 0.0f;
 }
@@ -167,6 +168,7 @@ void MissileArm::FireVolley(bool all)
 	if (all) Rumble(HOLD_RUMBLE, HOLD_RUMBLE, HOLD_RUMBLE_SECONDS);
 	else Rumble(TAP_RUMBLE, TAP_RUMBLE, TAP_RUMBLE_SECONDS);
 	PlaySe(SE_MISSILE_FIRE);
+	if (count > 0 && target < 0) PlaySe(SE_MISSILE_EMPTY); // 撃つ相手がいない（まっすぐ飛ぶ）
 }
 
 void MissileArm::AddBlast(const VEC3& position, float radius)
@@ -188,6 +190,13 @@ void MissileArm::AddBlast(const VEC3& position, float radius)
 void MissileArm::StepEffects(float dt)
 {
 	for (BLAST& blast : m_Blasts) blast.Seconds -= dt;
+	// 飛んでいる弾があれば、その音をくり返し鳴らして弾についていかせる。なければ止める。
+	int flying = -1;
+	for (int i = 0; i < PROJECTILE_MAX && flying < 0; ++i) {
+		if (m_Shots.Get(i).Active) flying = i;
+	}
+	if (flying >= 0) m_FlySe.KeepAt(SE_MISSILE_FLY, m_Shots.Get(flying).Position, GetSlot());
+	else m_FlySe.Stop();
 	if (dt <= 0.0f || m_Shots.GetCount() == 0) return;
 	// 飛んでいる弾の後ろに煙の尾を残す（見た目だけ）。
 	for (int i = 0; i < PROJECTILE_MAX; ++i) {

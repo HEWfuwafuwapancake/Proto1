@@ -24,6 +24,7 @@ namespace
 #define SE_DIR "assets/sounds/se/"
 #define SE_MENU SE_DIR "選択画面/選択・カーソル移動/"
 #define SE_ARM SE_DIR "戦闘中/腕/"
+#define SE_K SE_DIR "仮_Kenney/"
 	// 「(1)」「(2)」のないものが2つある音（刀のヒット・刀の移動・レーザーの溜め・ミサイルのロックオン・爆発）は、
 	// サウンド担当と話し合って決めるまで、1つ目（仮）を使う。入れ替えるときはここのファイル名を変える。
 	// 触手を戻したときの音は、サウンド担当の README で「いらない」となっているので鳴らさない。
@@ -73,10 +74,99 @@ namespace
 		{ SE_MISSILE_LOCK, 0.7f, { SE_ARM "08_ミサイル/ロックオン2.wav" } }, // No.195 でロックオンは鳴らさないことにした
 		{ SE_MISSILE_FIRE, 0.8f, { SE_ARM "08_ミサイル/発射.wav" } },
 		{ SE_MISSILE_EXPLODE, 1.0f, { SE_ARM "08_ミサイル/爆発1.wav" } }, // 候補：爆発2.wav（評価は良い。今は1だけ）
+
+		// 仮の効果音（Kenney の CC0 素材。どの音も最大 -3 dBFS にそろえてあるので、ここの音量で合わせる）
+		{ SE_MENU_GAME_START, 0.80f, { SE_K "214_メニューの音/GAMESTARTを押した_候補1.wav" } },
+		{ SE_MENU_JOIN, 0.70f, { SE_K "214_メニューの音/参加した_候補1.wav" } },
+		{ SE_MENU_ALL_READY, 0.80f, { SE_K "214_メニューの音/全員が準備OK_候補1.wav", SE_K "214_メニューの音/全員が準備OK_候補4.wav" } },
+		{ SE_MENU_MAP_DECIDED, 0.80f, { SE_K "214_メニューの音/マップを決めて試合へ_候補1.wav", SE_K "214_メニューの音/マップを決めて試合へ_候補2.wav" } },
+		{ SE_MENU_CHARACTER, 0.60f, { SE_K "221_細かい仕上げの音/メニュー_キャラを切り替えた_候補1.wav", SE_K "221_細かい仕上げの音/メニュー_キャラを切り替えた_候補2.wav", SE_K "221_細かい仕上げの音/メニュー_キャラを切り替えた_候補3.wav" } },
+		{ SE_MENU_MAP, 0.60f, { SE_K "221_細かい仕上げの音/メニュー_マップを切り替えた_候補2.wav", SE_K "221_細かい仕上げの音/メニュー_マップを切り替えた_候補3.wav" } },
+		{ SE_MENU_PAUSE_OPEN, 0.70f, { SE_K "221_細かい仕上げの音/メニュー_ポーズを開いた_候補1.wav" } },
+		{ SE_MENU_PAUSE_CLOSE, 0.70f, { SE_K "221_細かい仕上げの音/メニュー_ポーズを閉じた_候補1.wav" } },
+		{ SE_MENU_EDGE, 0.60f, { SE_K "221_細かい仕上げの音/メニュー_値が端まで来た_候補1.wav" } },
+		{ SE_MENU_SAVED, 0.70f, { SE_K "221_細かい仕上げの音/メニュー_保存した_候補1.wav" } },
+		{ SE_MENU_IP_TYPE, 0.50f, { SE_K "221_細かい仕上げの音/メニュー_IPを1文字入れた_候補1.wav", SE_K "221_細かい仕上げの音/メニュー_IPを1文字入れた_候補2.wav" } },
+		{ SE_MENU_IP_DELETE, 0.50f, { SE_K "221_細かい仕上げの音/メニュー_IPを1文字消した_候補1.wav" } },
+		{ SE_RESULT_RANK, 0.80f, { SE_K "220_結果画面・ロックオン・オンライン/結果_順位の表示_候補1.wav" } },
+		{ SE_ONLINE_CONNECTED, 0.80f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_つながった_候補1.wav" } },
+		{ SE_ONLINE_JOINED, 0.70f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_入ってきた_候補1.wav" } },
+		{ SE_ONLINE_FAILED, 0.80f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_つながらない_候補1.wav", SE_K "220_結果画面・ロックオン・オンライン/オンライン_つながらない_候補2.wav" } },
+		{ SE_ONLINE_LOST, 0.80f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_切れた_候補1.wav" } },
+		{ SE_MATCH_GO, 0.90f, { SE_K "208_試合の始まりと終わり・得点/試合開始_GO_候補3.wav" } },
+		{ SE_MATCH_GO_BEEP, 0.60f, { SE_K "208_試合の始まりと終わり・得点/試合開始_GO（声なし）_候補1.wav" } },
+		{ SE_MATCH_TIME_WARN, 0.60f, { SE_K "208_試合の始まりと終わり・得点/残り時間の警告_候補3.wav" } },
+		{ SE_MATCH_TIME_UP, 0.90f, { SE_K "208_試合の始まりと終わり・得点/時間切れ_TIMEUP_候補2.wav", SE_K "208_試合の始まりと終わり・得点/時間切れ_TIMEUP_候補5.wav" } },
+		{ SE_MATCH_SCORE, 0.80f, { SE_K "208_試合の始まりと終わり・得点/得点_相手を場外にした_候補1.wav", SE_K "208_試合の始まりと終わり・得点/得点_相手を場外にした_候補2.wav" } },
+		{ SE_MATCH_LOSE, 0.80f, { SE_K "208_試合の始まりと終わり・得点/失点_自分が場外になった_候補1.wav" } },
+		{ SE_MOVE_JUMP, 0.50f, { SE_K "209_キャラの基本の動き/ジャンプ_候補2.wav", SE_K "209_キャラの基本の動き/ジャンプ_候補4.wav" } },
+		{ SE_MOVE_AIR_JUMP, 0.50f, { SE_K "215_キャラの動き・つかまれる/空中ジャンプ_候補1.wav", SE_K "215_キャラの動き・つかまれる/空中ジャンプ_候補2.wav", SE_K "215_キャラの動き・つかまれる/空中ジャンプ_候補3.wav", SE_K "215_キャラの動き・つかまれる/空中ジャンプ_候補4.wav" } },
+		{ SE_MOVE_LAND, 0.50f, { SE_K "209_キャラの基本の動き/着地_軽い_候補1.wav", SE_K "209_キャラの基本の動き/着地_軽い_候補2.wav" } },
+		{ SE_MOVE_LAND_HEAVY, 0.70f, { SE_K "209_キャラの基本の動き/着地_重い_候補1.wav", SE_K "209_キャラの基本の動き/着地_重い_候補2.wav", SE_K "209_キャラの基本の動き/着地_重い_候補4.wav" } },
+		{ SE_MOVE_DASH, 0.60f, { SE_K "209_キャラの基本の動き/ダッシュ_候補3.wav", SE_K "209_キャラの基本の動き/ダッシュ_候補4.wav" } },
+		{ SE_MOVE_STEP, 0.30f, { SE_K "215_キャラの動き・つかまれる/足音_ふつう_候補1.wav", SE_K "215_キャラの動き・つかまれる/足音_ふつう_候補2.wav", SE_K "215_キャラの動き・つかまれる/足音_ふつう_候補3.wav", SE_K "215_キャラの動き・つかまれる/足音_ふつう_候補4.wav" } },
+		{ SE_MOVE_RECOVER, 0.70f, { SE_K "209_キャラの基本の動き/場外から腕で戻る_候補2.wav" } },
+		{ SE_MOVE_RESPAWN, 0.80f, { SE_K "209_キャラの基本の動き/復活_候補3.wav" } },
+		{ SE_MOVE_LIFT_START, 0.70f, { SE_K "215_キャラの動き・つかまれる/G_始まり_候補2.wav", SE_K "215_キャラの動き・つかまれる/G_始まり_候補3.wav" } },
+		{ SE_MOVE_LIFT_ARRIVE, 0.70f, { SE_K "215_キャラの動き・つかまれる/G_高所に着いた_候補1.wav" } },
+		{ SE_MOVE_PLATFORM_PASS, 0.40f, { SE_K "221_細かい仕上げの音/高台を通り抜けた_候補1.wav" } },
+		{ SE_HIT_LIGHT, 0.60f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_小_候補1.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_小_候補2.wav" } },
+		{ SE_HIT_MEDIUM, 0.70f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_中_候補1.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_中_候補2.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_中_候補3.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_中_候補4.wav" } },
+		{ SE_HIT_HEAVY, 0.85f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_大_候補2.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_大_候補3.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_大_候補4.wav" } },
+		{ SE_HIT_FINISH, 0.90f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/決め手_ドンッ_候補2.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/決め手_ドンッ_候補3.wav" } },
+		{ SE_HIT_LAUNCH, 0.60f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/強く吹っ飛んだ_風を切る_候補1.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/強く吹っ飛んだ_風を切る_候補2.wav" } },
+		{ SE_HIT_WALL, 0.80f, { SE_K "215_キャラの動き・つかまれる/吹っ飛び中に壁にぶつかった_候補1.wav", SE_K "215_キャラの動き・つかまれる/吹っ飛び中に壁にぶつかった_候補3.wav" } },
+		{ SE_OUT_WALL, 0.90f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/DEADLINEを越えた_候補2.wav" } },
+		{ SE_OUT_FALL, 0.90f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/下へ落ちて場外_候補1.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/下へ落ちて場外_候補2.wav" } },
+		{ SE_GRABBED, 0.70f, { SE_K "215_キャラの動き・つかまれる/触手でつかまれた_候補1.wav" } },
+		{ SE_ESCAPED, 0.80f, { SE_K "215_キャラの動き・つかまれる/連打で抜け出した_候補1.wav" } },
+		{ SE_STUN_ON, 0.70f, { SE_K "218_状態異常/しびれ_かかった_候補3.wav" } },
+		{ SE_STUN_OFF, 0.60f, { SE_K "218_状態異常/しびれ_解けた_候補1.wav" } },
+		{ SE_BURN_LOOP, 0.40f, { SE_K "218_状態異常/燃える_燃えている間（ループ）_候補1.wav", SE_K "218_状態異常/燃える_燃えている間（ループ）_候補2.wav" } },
+		{ SE_BURN_OFF, 0.60f, { SE_K "218_状態異常/燃える_消えた_候補3.wav" } },
+		{ SE_INVINCIBLE_END, 0.50f, { SE_K "221_細かい仕上げの音/無敵が切れた_候補2.wav" } },
+		{ SE_PERCENT_DANGER, 0.60f, { SE_K "221_細かい仕上げの音/パーセントが危ない_候補1.wav" } },
+		{ SE_LOCK_ON, 0.60f, { SE_K "220_結果画面・ロックオン・オンライン/ロックオンした_候補1.wav", SE_K "220_結果画面・ロックオン・オンライン/ロックオンした_候補3.wav" } },
+		{ SE_LOCK_OFF, 0.50f, { SE_K "220_結果画面・ロックオン・オンライン/ロックオンが外れた_候補1.wav", SE_K "220_結果画面・ロックオン・オンライン/ロックオンが外れた_候補2.wav" } },
+		{ SE_LOCK_CHANGE, 0.50f, { SE_K "221_細かい仕上げの音/狙う相手が変わった_候補1.wav" } },
+		{ SE_CAMERA_MODE, 0.50f, { SE_K "221_細かい仕上げの音/カメラを切り替えた_候補1.wav", SE_K "221_細かい仕上げの音/カメラを切り替えた_候補2.wav" } },
+		{ SE_CAPSULE_APPEAR, 0.60f, { SE_K "216_腕の共通/腕カプセルが出てきた_候補1.wav", SE_K "216_腕の共通/腕カプセルが出てきた_候補2.wav" } },
+		{ SE_CAPSULE_PICK, 0.80f, { SE_K "212_腕カプセルとパリィ/腕カプセルを拾った_候補2.wav", SE_K "212_腕カプセルとパリィ/腕カプセルを拾った_候補4.wav" } },
+		{ SE_ARM_LOW, 0.60f, { SE_K "216_腕の共通/耐久が残りわずか_候補1.wav" } },
+		{ SE_ARM_BARE, 0.70f, { SE_K "221_細かい仕上げの音/素手になった_候補1.wav", SE_K "221_細かい仕上げの音/素手になった_候補2.wav" } },
+		{ SE_ARM_GUARD_UP, 0.60f, { SE_K "216_腕の共通/ガードを構えた_候補1.wav", SE_K "216_腕の共通/ガードを構えた_候補2.wav" } },
+		{ SE_ARM_CHARGED, 0.60f, { SE_K "216_腕の共通/ためが満ちた_候補2.wav", SE_K "216_腕の共通/ためが満ちた_候補3.wav" } },
+		{ SE_TENTACLE_REACH, 0.60f, { SE_K "217_腕ごとの残り/触手_伸ばす_候補1.wav", SE_K "217_腕ごとの残り/触手_伸ばす_候補2.wav" } },
+		{ SE_TENTACLE_GRAB, 0.80f, { SE_K "211_腕の当たりの音/触手_つかんだ_候補1.wav", SE_K "211_腕の当たりの音/触手_つかんだ_候補3.wav" } },
+		{ SE_TENTACLE_THROW, 0.80f, { SE_K "211_腕の当たりの音/触手_投げた_候補2.wav" } },
+		{ SE_TENTACLE_SPIN, 0.70f, { SE_K "217_腕ごとの残り/触手_振り回す_候補3.wav" } },
+		{ SE_TENTACLE_EMPTY, 0.50f, { SE_K "217_腕ごとの残り/触手_何もつかめず戻った_候補1.wav", SE_K "217_腕ごとの残り/触手_何もつかめず戻った_候補3.wav" } },
+		{ SE_HAMMER_HIT, 0.85f, { SE_K "211_腕の当たりの音/ハンマー_単押しが当たった_候補3.wav" } },
+		{ SE_HAMMER_SWING, 0.60f, { SE_K "217_腕ごとの残り/ハンマー_空振り_候補1.wav" } },
+		{ SE_HAMMER_WAVE_HIT, 0.85f, { SE_K "217_腕ごとの残り/ハンマー_衝撃波が当たった_候補1.wav", SE_K "217_腕ごとの残り/ハンマー_衝撃波が当たった_候補3.wav" } },
+		{ SE_KNUCKLE_RUSH_HIT, 0.90f, { SE_K "211_腕の当たりの音/ナックル_突進が当たった_候補1.wav", SE_K "211_腕の当たりの音/ナックル_突進が当たった_候補3.wav" } },
+		{ SE_KNUCKLE_SWING, 0.60f, { SE_K "217_腕ごとの残り/ナックル_空振り_候補2.wav" } },
+		{ SE_KATANA_SWING2, 0.70f, { SE_K "217_腕ごとの残り/刀_2振り目_候補1.wav" } },
+		{ SE_KATANA_SWING3, 0.80f, { SE_K "217_腕ごとの残り/刀_3振り目_候補1.wav", SE_K "217_腕ごとの残り/刀_3振り目_候補3.wav" } },
+		{ SE_KATANA_ARRIVE, 0.80f, { SE_K "217_腕ごとの残り/刀_ワープで着いた_候補1.wav" } },
+		{ SE_LASER_HIT, 0.70f, { SE_K "211_腕の当たりの音/レーザー_単発が当たった_候補1.wav", SE_K "211_腕の当たりの音/レーザー_単発が当たった_候補2.wav" } },
+		{ SE_LASER_FULL, 0.70f, { SE_K "211_腕の当たりの音/レーザー_溜めが満ちた_候補2.wav", SE_K "211_腕の当たりの音/レーザー_溜めが満ちた_候補3.wav" } },
+		{ SE_LASER_PIERCE, 0.90f, { SE_K "211_腕の当たりの音/レーザー_砲が貫いた_候補2.wav" } },
+		{ SE_SPEAR_SWING, 0.60f, { SE_K "217_腕ごとの残り/槍_突きの空振り_候補2.wav" } },
+		{ SE_FLAIL_HEAVY, 0.90f, { SE_K "211_腕の当たりの音/モーニングスター_重い衝撃_候補3.wav", SE_K "211_腕の当たりの音/モーニングスター_重い衝撃_候補4.wav" } },
+		{ SE_FLAIL_REWIND, 0.60f, { SE_K "217_腕ごとの残り/モーニングスター_鎖を巻き戻す_候補1.wav", SE_K "217_腕ごとの残り/モーニングスター_鎖を巻き戻す_候補2.wav", SE_K "217_腕ごとの残り/モーニングスター_鎖を巻き戻す_候補3.wav" } },
+		{ SE_MISSILE_EMPTY, 0.60f, { SE_K "221_細かい仕上げの音/ミサイル_撃つ相手がいない_候補1.wav", SE_K "221_細かい仕上げの音/ミサイル_撃つ相手がいない_候補2.wav" } },
+		{ SE_MISSILE_FLY, 0.25f, { SE_K "221_細かい仕上げの音/ミサイル_飛んでいる音（ループ）_候補3.wav" } },
+		{ SE_GIMMICK_PAD, 0.80f, { SE_K "213_マップのギミック/ジャンプ台_候補1.wav", SE_K "213_マップのギミック/ジャンプ台_候補3.wav" } },
+		{ SE_GIMMICK_BELT, 0.70f, { SE_K "219_マップのギミックの残り/ダッシュ板で加速した_候補1.wav" } },
+		{ SE_GIMMICK_PILLAR_CRACK, 0.80f, { SE_K "219_マップのギミックの残り/柱にヒビ_候補3.wav" } },
+		{ SE_GIMMICK_PILLAR_FALL, 1.00f, { SE_K "213_マップのギミック/柱が倒れた_候補1.wav", SE_K "213_マップのギミック/柱が倒れた_候補4.wav" } },
+		{ SE_GIMMICK_PILLAR_HIT, 0.85f, { SE_K "219_マップのギミックの残り/倒れた柱に当たった_候補1.wav" } },
 	};
 #undef SE_DIR
 #undef SE_MENU
 #undef SE_ARM
+#undef SE_K
 
 	static_assert(sizeof(SE_TABLE) / sizeof(SE_TABLE[0]) == SE_COUNT, "SE_TABLE に全部の SE_ID を1行ずつ書く");
 
@@ -104,6 +194,23 @@ namespace
 		case SE_MENU_CURSOR:
 		case SE_MENU_DECIDE:
 		case SE_MENU_BACK:
+		case SE_MENU_GAME_START:
+		case SE_MENU_JOIN:
+		case SE_MENU_ALL_READY:
+		case SE_MENU_MAP_DECIDED:
+		case SE_MENU_CHARACTER:
+		case SE_MENU_MAP:
+		case SE_MENU_PAUSE_OPEN:
+		case SE_MENU_PAUSE_CLOSE:
+		case SE_MENU_EDGE:
+		case SE_MENU_SAVED:
+		case SE_MENU_IP_TYPE:
+		case SE_MENU_IP_DELETE:
+		case SE_RESULT_RANK:
+		case SE_ONLINE_CONNECTED:
+		case SE_ONLINE_JOINED:
+		case SE_ONLINE_FAILED:
+		case SE_ONLINE_LOST:
 			return SE_VOLUME_MENU;
 		default:
 			return SE_VOLUME_BATTLE;

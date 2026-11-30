@@ -33,7 +33,10 @@ ARM_PHASE_STEP ArmPhaseCalc::Step(float dt, const float* seconds, int count, flo
 		step.Finished = true;
 		return step;
 	}
+	const float before = m_Time;
 	m_Time += dt;
+	// 押している間に段階の終わりまで来たら、ためが満ちた（1回だけ。そのあとは終わりの時間で止まる）。
+	if (m_Held && before + TIME_EPSILON < seconds[m_Phase] && m_Time + TIME_EPSILON >= seconds[m_Phase]) step.Filled = true;
 	// 離した次のフレームは、残りのためを飛ばして段階を終える。
 	if (m_Skip) {
 		m_Skip = false;

@@ -44,6 +44,8 @@ public:
 	int GetLocalDevice() const { return m_Device; }
 	/// @brief 接続済みスロットのビットを取得する
 	uint8_t GetMask() const { return m_Calc.GetMask(); }
+	/// @brief 入力が届かなくなった（切れた）スロットのビットを取得する
+	uint8_t GetDisconnectedMask() const { return m_Calc.GetDisconnectedMask(); }
 	/// @brief 機器選択済みスロットのビットを取得する
 	uint8_t GetReadyMask() const { return m_Calc.GetReadyMask(); }
 	/// @brief ロビーで自分のキャラを左右へ切り替える（試合中は無視）
