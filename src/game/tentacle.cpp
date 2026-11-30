@@ -37,7 +37,7 @@ static constexpr float SWING_END_ANGLE = XMConvertToRadians(-10.0f); // 振り�
 static constexpr float SWING_RADIUS = 1.5f; // 振り回す弧の、体の中心からの半径。
 static constexpr float SWING_RISE = 1.0f; // 振り抜くまでに肩の高さから上げる量。
 static constexpr float SWING_TIP_SPEED = 80.0f; // 振り回す間に、つかんだ相手が持つ位置へ追いつく速さ（遅れて弧が小さくならないように）。
-static constexpr float THROW_UP = 1.2f; // 投げる向きの水平の単位方向に足す上向きの量（ナックルのアッパーのように斜め上へ）。
+static constexpr float THROW_UP = 0.5774f; // 投げる向きの水平の単位方向に足す上向きの量（tan 30° ＝ 高さ 30 度の斜め上へ）。
 static constexpr float SLAM_LIFT = 1.3f; // 持ち上げる、肩からの高さ。
 static constexpr float SLAM_FORWARD = 1.6f; // たたきつける所の、体からの前への距離。
 // 叩きつけのエフェクト（plan/11 の 2-6。ダメージ%だけの当たりなので、ヒットストップと画ぶれもここで足す）
@@ -154,7 +154,8 @@ void TentacleArm::Reset()
 {
 	if (m_ReachPending) ConsumeDurability(GetCost(COST_ROW, ARM_COST_TAP_MISS));
 	m_ReachPending = false;
-	if (!m_Spin.IsIdle() && !m_SpinConsumed) ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_MISS));
+	// 長押しでためている間（まだ離していない）に被弾などで止められたときは、回していないので減らさない。
+	if (!m_Spin.IsIdle() && !m_Spin.IsHeld() && !m_SpinConsumed) ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_MISS));
 	m_SpinConsumed = true;
 	TentacleCalc& arm = m_Arm;
 	GetFighters().Release(arm.GetTarget(), GetSlot(), false, {}, 0.0f, 0.0f);
