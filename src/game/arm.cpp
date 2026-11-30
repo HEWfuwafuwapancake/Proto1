@@ -285,7 +285,7 @@ void ArmManager::BreakExhaustedArm(int hand)
 }
 
 // 前の更新から防いだ攻撃を処理してから、このフレームの構えを決める。
-void ArmManager::UpdateGuards(const Fighter& player, float dt, bool interrupted)
+void ArmManager::UpdateGuards(const Fighter& player, float dt, bool interrupted, int lockingHand)
 {
 	m_GuardFeedbackSeconds = fmaxf(0.0f, m_GuardFeedbackSeconds - dt);
 	const bool hadGuard = m_GuardHand >= 0 && m_Guards[m_GuardHand].IsGuarding();
@@ -325,7 +325,7 @@ void ArmManager::UpdateGuards(const Fighter& player, float dt, bool interrupted)
 	for (int hand = 0; hand < 2; ++hand) {
 		const Arm& arm = *m_Arms[hand][m_Types[hand]];
 		const bool wasGuarding = m_Guards[hand].IsGuarding();
-		const bool guarding = !interrupted && player.IsPress(GUARD_ACTIONS[hand])
+		const bool guarding = !interrupted && (lockingHand < 0 || lockingHand == hand) && player.IsPress(GUARD_ACTIONS[hand])
 			&& m_Types[hand] != ARM_TYPE_NONE && !arm.IsActive() && !arm.IsBusy();
 		m_Guards[hand].Step(guarding, dt);
 		if (guarding && !wasGuarding) {
@@ -338,6 +338,27 @@ void ArmManager::UpdateGuards(const Fighter& player, float dt, bool interrupted)
 	}
 	if (!any) m_GuardHand = -1;
 	else if (m_GuardHand < 0 || !m_Guards[m_GuardHand].IsGuarding()) m_GuardHand = m_Guards[1].IsGuarding() ? 1 : 0;
+}
+
+int ArmManager::GetOtherHandLock(const Fighter& player) const
+{
+	// すでに跳躍中の手を優先する。同時に両手を離したときは、左手から更新する既存の順番にそろえる。
+	for (int hand = 0; hand < 2; ++hand) {
+		if (m_Arms[hand][m_Types[hand]]->LocksOtherHand()) return hand;
+	}
+	for (int hand = 0; hand < 2; ++hand) {
+		const Arm& arm = *m_Arms[hand][m_Types[hand]];
+		if (CanUseArm(hand) && !m_Guards[hand].IsGuarding() && !player.IsPress(ARM_ACTIONS[hand]) && arm.WillLockOtherHandOnRelease()) return hand;
+	}
+	return -1;
+}
+
+bool ArmManager::StepBodyMotion(PlayerBodyCalc& body, const Fighter& player, float dt) const
+{
+	for (int hand = 0; hand < 2; ++hand) {
+		if (m_Arms[hand][m_Types[hand]]->StepBodyMotion(body, player.IsTrigger(ARM_ACTIONS[hand]), dt)) return true;
+	}
+	return false;
 }
 
 void ArmManager::Update(bool playing)
@@ -356,7 +377,8 @@ void ArmManager::Update(bool playing)
 		m_LastBodyHand = -1;
 	}
 	const float dt = GameTimeGetDeltaTime();
-	UpdateGuards(player, dt, interrupted);
+	const int lockingHand = interrupted ? -1 : GetOtherHandLock(player);
+	UpdateGuards(player, dt, interrupted, lockingHand);
 	UpdateWearEffects(dt);
 	for (int hand = 0; hand < 2; ++hand) {
 		Arm& arm = *m_Arms[hand][m_Types[hand]];
@@ -367,16 +389,19 @@ void ArmManager::Update(bool playing)
 		}
 		else {
 			const bool wasActive = arm.IsActive();
+			const bool wasLocking = arm.LocksOtherHand();
 			ARM_INPUT input{};
 			// もう片手の現在の動作を見て、禁止中の入力は離して押し直すまで受け付けない。
 			const Arm& otherArm = *m_Arms[1 - hand][m_Types[1 - hand]];
-			if (m_Guards[hand].IsGuarding() || otherArm.LocksOtherHand()) m_Presses[hand].Reset(pressed);
+			if (m_Guards[hand].IsGuarding() || wasLocking || otherArm.LocksOtherHand() || (lockingHand >= 0 && lockingHand != hand)) {
+				m_Presses[hand].Reset(pressed);
+			}
 			else if (CanUseArm(hand) || arm.IsHolding()) { // 最後の1回でつかんだ相手も投げられるようにする。
 				input = m_Presses[hand].Step(pressed, dt, arm.CanTakeTap(), arm.CanTakeHold());
 			}
 			else m_Presses[hand].Reset(pressed);
 			arm.Update(input);
-			if (!wasActive && arm.IsActive()) {
+			if ((!wasActive && arm.IsActive()) || (!wasLocking && arm.LocksOtherHand())) {
 				m_LastActiveHand = hand;
 				m_LastBodyHand = hand;
 			}

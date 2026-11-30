@@ -161,6 +161,7 @@ void Fighter::PlaceAt(const VEC3& feet, float yaw)
 void Fighter::Reset()
 {
 	m_Life.Reset();
+	m_ArmBodyMotion = false;
 	m_Respawned = false;
 	PlaceAtSpawn();
 	m_KoBy = -1;
@@ -207,6 +208,7 @@ DUMMY_EVENT Fighter::Update(const Camera* camera, const ArmManager* arms)
 	m_MoveEvents = 0;
 	m_Frozen = m_Hitstop.Step();
 	if (m_Frozen) return DUMMY_EVENT_NONE;
+	m_ArmBodyMotion = false;
 	m_HitstopShake = false;
 	const float dt = GameTimeGetDeltaTime();
 	if (m_InvincibleTime > 0.0f) m_InvincibleTime = fmaxf(0.0f, m_InvincibleTime - dt);
@@ -245,6 +247,10 @@ DUMMY_EVENT Fighter::Update(const Camera* camera, const ArmManager* arms)
 		const VEC3 dashDirection = hasMove ? VEC3{ moveX, 0.0f, moveZ } : VEC3{ sinf(m_Yaw), 0.0f, cosf(m_Yaw) };
 		const bool onGround = m_Body.GetOnGround();
 		const int airJumpsBefore = m_Body.GetAirJumpsUsed();
+		// 槍などの腕による移動も、着地と場外を調べる通常のフレームの中で進める。
+		if (arms != nullptr && CanUseArms() && !m_Status.IsActive(STATUS_STUN)) {
+			m_ArmBodyMotion = arms->StepBodyMotion(m_Body, *this, dt);
+		}
 		// 吹っ飛び中のダッシュは、吹っ飛びの速度をすべて 0 にして（吹っ飛びを終わらせて）ふつうのダッシュをする。
 		if (m_Launched && dash && m_Dash.TryStart(dashDirection, onGround, dashParams, true)) {
 			m_Launched = false;
@@ -257,7 +263,17 @@ DUMMY_EVENT Fighter::Update(const Camera* camera, const ArmManager* arms)
 			m_DashDirection = dashDirection;
 			dash = false;
 		}
-		if (m_Launched) {
+		if (m_ArmBodyMotion) {
+			if (m_Dash.IsDashing()) {
+				m_Dash.Cancel();
+				m_DashAnimElapsed = -1.0f;
+			}
+			if (m_Launched) CancelLaunchAnimation();
+			m_Launched = false;
+			m_Boosted = false;
+			m_Dash.Step(dt, m_Body.GetOnGround(), dashParams);
+		}
+		else if (m_Launched) {
 			// 何もできない時間が過ぎれば、吹っ飛び中も動ける。空中ジャンプは吹っ飛びの速度を消さずに足す。
 			if (m_Status.IsActive(STATUS_STUN)) moveX = moveZ = 0.0f;
 			if (jump) {
