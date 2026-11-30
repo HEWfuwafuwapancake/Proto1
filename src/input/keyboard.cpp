@@ -9,13 +9,33 @@ static KeyboardTriggerCalc g_Triggers[256]; // 短い押下をフレームまで
 static std::string g_PendingAddressText;
 static std::string g_AddressText;
 
-void KeyboardOnKeyDown(int key, bool repeat)
+static bool g_Blocked = false;	// 人のキーボードを使わない（--no-input・--ai-test）
+
+// 押したキーを記憶する（IP の入力に使う数字・ピリオド・Backspace も文字にしてためる）
+static void RememberKeyDown(int key, bool repeat, bool shift)
 {
-	g_Triggers[key & 0xFF].Press(repeat, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
+	g_Triggers[key & 0xFF].Press(repeat, shift);
 	if (key >= '0' && key <= '9') g_PendingAddressText += static_cast<char>(key);
 	else if (key >= VK_NUMPAD0 && key <= VK_NUMPAD9) g_PendingAddressText += static_cast<char>('0' + key - VK_NUMPAD0);
 	else if (key == VK_OEM_PERIOD || key == VK_DECIMAL) g_PendingAddressText += '.';
 	else if (key == VK_BACK) g_PendingAddressText += '\b';
+}
+
+void KeyboardSetBlocked(bool blocked)
+{
+	g_Blocked = blocked;
+	if (blocked) KeyboardReset();
+}
+
+bool KeyboardIsBlocked(void)
+{
+	return g_Blocked;
+}
+
+void KeyboardOnKeyDown(int key, bool repeat)
+{
+	if (g_Blocked) return;	// 人のキーは記憶しない
+	RememberKeyDown(key, repeat, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
 }
 
 void KeyboardReset(void)
@@ -33,9 +53,23 @@ void KeyboardUpdate(void)
 	// 前のフレームの状態を取っておいてから、今の状態を取得する
 	memcpy(g_OldKeyState, g_KeyState, sizeof(g_KeyState));
 
-	// このゲームのウィンドウが選ばれていないときは、何も押されていない扱いにする
-	if (GetActiveWindow() == NULL || !GetKeyboardState(g_KeyState)) {
+	// このゲームのウィンドウが選ばれていないとき・人のキーボードを止めているときは、何も押されていない扱いにする
+	if (g_Blocked || GetActiveWindow() == NULL || !GetKeyboardState(g_KeyState)) {
 		KeyboardReset();
+	}
+	for (KeyboardTriggerCalc& trigger : g_Triggers) trigger.Update();
+	g_AddressText.swap(g_PendingAddressText);
+	g_PendingAddressText.clear();
+}
+
+void KeyboardUpdateInjected(const bool* held)
+{
+	memcpy(g_OldKeyState, g_KeyState, sizeof(g_KeyState));
+	for (int key = 0; key < 256; ++key) {
+		// 押した瞬間は、人が押したときの WM_KEYDOWN と同じように記憶する（マウスのボタンは状態の差で読むので要らない）
+		const bool wasDown = (g_OldKeyState[key] & 0x80) != 0;
+		if (held[key] && !wasDown && key != VK_LBUTTON && key != VK_RBUTTON) RememberKeyDown(key, false, held[VK_SHIFT]);
+		g_KeyState[key] = held[key] ? 0x80 : 0;
 	}
 	for (KeyboardTriggerCalc& trigger : g_Triggers) trigger.Update();
 	g_AddressText.swap(g_PendingAddressText);

@@ -137,11 +137,13 @@
     <ClCompile Include="src\core\debug_ostream.cpp" />
     <ClCompile Include="src\core\debugwindow.cpp" />
     <ClCompile Include="src\core\dx11.cpp" />
+    <ClCompile Include="src\core\errorbox.cpp" />
     <ClCompile Include="src\core\gametime.cpp" />
     <ClCompile Include="src\core\framestats.cpp" />
     <ClCompile Include="src\core\letterboxcalc.cpp" />
     <ClCompile Include="src\input\action.cpp" />
     <ClCompile Include="src\input\actioncalc.cpp" />
+    <ClCompile Include="src\input\aitestcalc.cpp" />
     <ClCompile Include="src\net\lockstepcalc.cpp" />
     <ClCompile Include="src\input\keyboard.cpp" />
     <ClCompile Include="src\core\main.cpp" />
@@ -241,11 +243,13 @@
     <ClInclude Include="src\core\debug_ostream.h" />
     <ClInclude Include="src\core\debugwindow.h" />
     <ClInclude Include="src\core\dx11.h" />
+    <ClInclude Include="src\core\errorbox.h" />
     <ClInclude Include="src\core\gametime.h" />
     <ClInclude Include="src\core\framestats.h" />
     <ClInclude Include="src\core\letterboxcalc.h" />
     <ClInclude Include="src\input\action.h" />
     <ClInclude Include="src\input\actioncalc.h" />
+    <ClInclude Include="src\input\aitestcalc.h" />
     <ClInclude Include="src\net\lockstepcalc.h" />
     <ClInclude Include="src\input\keyboard.h" />
     <ClInclude Include="src\input\keyboardcalc.h" />

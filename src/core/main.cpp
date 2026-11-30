@@ -5,10 +5,13 @@
 #include <imm.h>
 #include <stdio.h>
 #include <math.h>
+#include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
 #include "core/debugwindow.h"
 #include "core/dx11.h"
+#include "core/errorbox.h"
 #include "core/framestats.h"
 #include "core/gametime.h"
 #include "core/main.h"
@@ -16,6 +19,7 @@
 #include "audio/se.h"
 #include "audio/sound.h"
 #include "input/action.h"
+#include "input/aitestcalc.h"
 #include "input/keyboard.h"
 #include "input/mouse.h"
 #include "input/pad.h"
@@ -36,6 +40,10 @@ static constexpr char WINDOW_CLASS[] = "Proto1"; // メインウィンドウク�
 static constexpr char TITLE[] = "ブラキオンファイト"; // タイトルバーのテキスト（ゲームの名前）
 // 最大化できる枠ありのウィンドウ（No.83。描くのは 1280×720 のまま、Present がウィンドウいっぱいに引き伸ばす）。
 static constexpr DWORD WINDOW_STYLE = WS_OVERLAPPEDWINDOW;
+// AI テストモードのウィンドウ：大きさを変えられない（保存する画面をいつも 1280×720 にする）
+static constexpr DWORD AI_TEST_WINDOW_STYLE = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+static constexpr char AI_TEST_LOG_NAME[] = "ai-test.log";	// AI テストのログ（出力のフォルダに作る）
+static constexpr char AI_TEST_ARGUMENT_LOG[] = "Proto1_ai-test.log";	// 起動引数の間違いを書くログ（%TEMP% に作る）
 
 // 振動をオンにしたときに知らせる短い振動（強さ 0〜1・秒）
 static constexpr float RUMBLE_ON_NOTICE_STRENGTH = 1.0f;
@@ -56,6 +64,16 @@ static HWND g_MainWindow = nullptr;
 static bool g_Fullscreen = false;
 static bool g_FullscreenEnterDown = false; // Alt+Enter の Enter を決定操作へ渡さない
 static RECT g_WindowRect{}; // 全画面にする直前の枠ありウィンドウの位置と大きさ
+static DWORD g_WindowStyle = WINDOW_STYLE; // 枠ありのときのウィンドウのスタイル（AI テストは大きさを変えられない）
+static bool g_NoInput = false;	// 人の入力を受け取らない（--no-input・PROTO1_NO_INPUT=1・--ai-test）
+static bool g_AiTest = false;	// AI テストモード（--ai-test。手順のファイルの操作で動かし、画面を PNG に保存する）
+static AiTestCalc g_AiTestCalc;	// AI テストの手順
+static std::string g_AiTestOutDir;	// AI テストの画像とログを書くフォルダ
+static std::vector<std::string> g_AiTestShots;	// このフレームを描いたあとに保存する画像の名前
+static bool g_AiTestQuit = false;	// このフレームを描いたら終わるか
+static bool g_AiTestFailed = false;	// 画像を保存できなかったか（終わるときの戻り値を 1 にする）
+static int g_AiTestFrame = 0;	// AI テストで進めたフレーム数（ログに書く）
+static bool g_MouseFree = false; // Tab で、試合中もカーソルを出しているか（試合の外へ出たら戻す）
 
 /// @brief 全画面を設定する（true：今いるモニター全体、false：保存した枠ありの位置と大きさ）
 static void SetFullscreen(HWND hWnd, bool fullscreen)
@@ -73,7 +91,7 @@ static void SetFullscreen(HWND hWnd, bool fullscreen)
 	}
 	else {
 		g_Fullscreen = false;
-		SetWindowLongPtr(hWnd, GWL_STYLE, WINDOW_STYLE | WS_VISIBLE);
+		SetWindowLongPtr(hWnd, GWL_STYLE, g_WindowStyle | WS_VISIBLE);
 		SetWindowPos(hWnd, HWND_TOP, g_WindowRect.left, g_WindowRect.top,
 			g_WindowRect.right - g_WindowRect.left, g_WindowRect.bottom - g_WindowRect.top, SWP_FRAMECHANGED);
 	}
@@ -105,6 +123,9 @@ static void RefreshTitle(HWND hWnd)
 		equipPlayer + 1, net.IsOnline() ? "" : "（F1-F4）", ArmGetName(arms.GetType(0)), ArmGetName(arms.GetType(1)),
 		modeText,
 		PadIsRumbleEnabled() ? "オン" : "オフ", net.GetStatusText().c_str());
+	// 人の入力を受け取らないときは、操作できない理由が分かるように出す
+	if (g_AiTest) strcat_s(title, "  [AI テスト：入力なし]");
+	else if (g_NoInput) strcat_s(title, "  [入力なし（--no-input）]");
 	SetWindowText(hWnd, title);
 
 	// デバッグ用ウィンドウには、通信の状態を中心に情報だけを行に分けて出す（数値の変更はオプションの画面）。
@@ -126,6 +147,70 @@ static void RefreshTitle(HWND hWnd)
 		<< "　左：" << ArmGetName(arms.GetType(0)) << "　右：" << ArmGetName(arms.GetType(1)) << modeText << "\r\n";
 	info << "振動：" << (PadIsRumbleEnabled() ? "オン" : "オフ") << "（SHARE / V）\r\n";
 	DebugWindowSetText(info.str().c_str());
+}
+
+/// 起動引数を空白で分ける（"…" で囲んだ所は空白を含めて1つにする）
+static std::vector<std::string> SplitArguments(const char* line)
+{
+	std::vector<std::string> words;
+	std::string word;
+	bool quoted = false, hasWord = false;
+	for (const char* c = line; *c != '\0'; ++c) {
+		if (*c == '"') { quoted = !quoted; hasWord = true; }
+		else if ((*c == ' ' || *c == '\t') && !quoted) {
+			if (hasWord) words.push_back(word);
+			word.clear();
+			hasWord = false;
+		}
+		else { word += *c; hasWord = true; }
+	}
+	if (hasWord) words.push_back(word);
+	return words;
+}
+
+/// 環境変数が "1" か
+static bool IsEnvironmentOn(const char* name)
+{
+	char value[8] = "";
+	return GetEnvironmentVariableA(name, value, sizeof(value)) > 0 && strcmp(value, "1") == 0;
+}
+
+/// パスのフォルダの部分（最後の \ か / の前。なければ "."）
+static std::string FolderOf(const std::string& path)
+{
+	const size_t slash = path.find_last_of("\\/");
+	return slash == std::string::npos ? std::string(".") : path.substr(0, slash);
+}
+
+/// AI テストの手順のファイルを読む（UTF-8 の BOM は取りのぞく）
+static bool LoadAiTestScript(const std::string& path)
+{
+	std::ifstream file(path, std::ios::binary);
+	if (!file) {
+		ErrorBoxLog("エラー：手順のファイルを開けません：" + path);
+		return false;
+	}
+	std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+	if (text.size() >= 3 && text.compare(0, 3, "\xEF\xBB\xBF") == 0) text.erase(0, 3);
+	std::string error;
+	if (!g_AiTestCalc.Load(text, error)) {
+		ErrorBoxLog("エラー：手順のファイルの " + error);
+		return false;
+	}
+	ErrorBoxLog("始まり：" + path);
+	return true;
+}
+
+/// マウスのロック（カーソルを隠して閉じ込め、移動量で視界を回す）を、今の場面で決める（毎フレーム、MouseUpdate の前）
+static void UpdateMouseLock(void)
+{
+	const bool inMatch = g_Game.IsKeyboardInMatch();
+	// Tab で試合中にカーソルを出す・戻す。試合の外へ出たら（メニュー・ポーズ・結果）、次の試合はまた取る
+	if (!inMatch) g_MouseFree = false;
+	else if (KeyboardIsTrigger(VK_TAB)) g_MouseFree = !g_MouseFree;
+	const bool active = GetActiveWindow() == g_MainWindow && !IsIconic(g_MainWindow);
+	// 人の入力を止めているときは、mouse.cpp の中でも取らない
+	MouseSetLock(!g_NoInput && inMatch && !g_MouseFree && active);
 }
 
 bool Initialize(HWND hWnd, const NET_OPTIONS& options);
@@ -152,20 +237,63 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
 #if defined(_DEBUG)
 	debugWindow = true;
 #endif
-	// 表示だけの引数はここで取りのぞき、通信の設定へ混ぜない。
-	std::istringstream arguments(lpCmdLine);
-	std::string word, netArguments;
-	while (arguments >> word) {
+	// 表示・入力・AI テストの引数はここで取りのぞき、通信の設定へ混ぜない。
+	// --no-input：人のマウス・キーボード・パッドを使わず、音も出さない（--sound で鳴らす）。環境変数 PROTO1_NO_INPUT=1 でも同じ。
+	// --ai-test <手順のファイル> [--ai-test-out <フォルダ>]：AI テストモード（docs/dev/04_画面確認の方法.md）。
+	bool noInput = IsEnvironmentOn("PROTO1_NO_INPUT");
+	bool sound = IsEnvironmentOn("PROTO1_NO_INPUT_SOUND");
+	bool argumentError = false;
+	std::string aiTestScript, aiTestOut, netArguments;
+	const std::vector<std::string> words = SplitArguments(lpCmdLine);
+	for (size_t i = 0; i < words.size(); ++i) {
+		const std::string& word = words[i];
 		if (word == "--windowed") windowed = true;
 		else if (word == "--fullscreen") fullscreen = true;
 		else if (word == "--debugwindow") debugWindow = true;
+		else if (word == "--no-input") noInput = true;
+		else if (word == "--sound") sound = true;
+		else if (word == "--ai-test" || word == "--ai-test-out") {
+			g_AiTest = true;
+			if (i + 1 >= words.size() || words[i + 1].empty() || words[i + 1].compare(0, 2, "--") == 0) argumentError = true;
+			else (word == "--ai-test" ? aiTestScript : aiTestOut) = words[++i];
+		}
 		else netArguments += word + " ";
 	}
+	if (g_AiTest) {
+		// AI テスト：メッセージボックスを出さず、ログに書く（出すとウィンドウが前に出て、テストも止まる）
+		noInput = true;
+		windowed = true;
+		fullscreen = false;
+		debugWindow = false;
+		g_WindowStyle = AI_TEST_WINDOW_STYLE;
+		if (aiTestScript.empty()) argumentError = true;
+		if (argumentError) {
+			char temp[MAX_PATH] = "";
+			GetTempPathA(MAX_PATH, temp);
+			ErrorBoxSetLogPath(std::string(temp) + AI_TEST_ARGUMENT_LOG);
+		}
+		else {
+			g_AiTestOutDir = aiTestOut.empty() ? FolderOf(aiTestScript) : aiTestOut;
+			CreateDirectoryA(g_AiTestOutDir.c_str(), nullptr);	// 既にあれば何もしない
+			ErrorBoxSetLogPath(g_AiTestOutDir + "\\" + AI_TEST_LOG_NAME);
+		}
+	}
+	g_NoInput = noInput;
 	NET_OPTIONS options;
-	if (!SessionCalcParseOptions(netArguments, options)) {
-		MessageBox(nullptr, "起動引数を確認してください。\n--host [--delay 0-120]\n--join <IPv4>\n--windowed：1280x720 のウィンドウで起動\n--fullscreen：枠なし全画面で起動\n--debugwindow：デバッグ情報を別ウィンドウに表示\n通信の指定なし：モード選択（表示の引数は併用できます）", TITLE, MB_OK | MB_ICONERROR);
+	if (argumentError || !SessionCalcParseOptions(netArguments, options)) {
+		ErrorBoxShow(nullptr, "起動引数を確認してください。\n--host [--delay 0-120]\n--join <IPv4>\n--windowed：1280x720 のウィンドウで起動\n--fullscreen：枠なし全画面で起動\n--debugwindow：デバッグ情報を別ウィンドウに表示\n--no-input：人のマウス・キーボード・パッドを使わない（音も出さない。--sound で鳴らす）\n--ai-test <手順のファイル> [--ai-test-out <フォルダ>]：AI テストモード\n通信の指定なし：モード選択（表示の引数は併用できます）", TITLE);
+		ErrorBoxFinalize();
 		return -1;
 	}
+	if (g_AiTest && !LoadAiTestScript(aiTestScript)) {
+		ErrorBoxFinalize();
+		return -1;
+	}
+	// 人の入力を止める設定は、入力の部品の中で守る（呼ぶ側が忘れても漏れない）。パッドは PadInitialize の前に決める。
+	KeyboardSetBlocked(noInput);
+	MouseSetBlocked(noInput);
+	PadSetBlocked(noInput);
+	SoundSetMuted(noInput && !sound);
 
 	int a = 1;
 	int b = 2;
@@ -190,7 +318,7 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
 	// クライアント領域のサイズを持った矩形 (左からleft, top, right, bottom)
 	RECT windowRect = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
 	// ウィンドウのスタイル
-	const DWORD windowStyle = WINDOW_STYLE;
+	const DWORD windowStyle = g_WindowStyle;
 	// 指定したクライアント領域を確保するために新たな矩形座標を計算
 	AdjustWindowRect(&windowRect, windowStyle, FALSE);
 
@@ -216,13 +344,19 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
 
 	SetFullscreen(hWnd, fullscreen);
 	if (debugWindow && !DebugWindowInitialize(hWnd)) {
-		MessageBox(hWnd, "デバッグ用ウィンドウの作成に失敗しました", TITLE, MB_OK | MB_ICONERROR);
+		ErrorBoxShow(hWnd, "デバッグ用ウィンドウの作成に失敗しました", TITLE);
 		Finalize();
 		DestroyWindow(hWnd);
 		return -1;
 	}
 	RefreshTitle(hWnd);
-	ShowWindow(hWnd, fullscreen || windowed ? nCmdShow : SW_SHOWMAXIMIZED);
+	if (g_AiTest) {
+		// 前に出さず、選ばれた状態にもしない。いちばん後ろへ回して、人の作業中のウィンドウを覆わない
+		ShowWindow(hWnd, SW_SHOWNOACTIVATE);
+		SetWindowPos(hWnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+	}
+	else if (g_NoInput) ShowWindow(hWnd, SW_SHOWNOACTIVATE);	// 操作を受け付けないので前に出さない（最大化すると前に出るので、最大化もしない）
+	else ShowWindow(hWnd, fullscreen || windowed ? nCmdShow : SW_SHOWMAXIMIZED);
 	UpdateWindow(hWnd);
 
 	// 時間計測用
@@ -305,11 +439,25 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
 				|| oldEquipPlayer != equipPlayer
 				|| oldMode != ActionGetEquipMode(g_Game.GetNetSession().IsOnline() ? ActionGetEquipPlayer() : equipPlayer)) RefreshTitle(hWnd);
 			Draw();				// 描画処理
+			// AI テスト：描き終わった画面を保存する（Present の前。ウィンドウが隠れていても描いたそのまま）
+			for (const std::string& name : g_AiTestShots) {
+				const std::string path = g_AiTestOutDir + "\\" + name + ".png";
+				const bool saved = DirectXSaveBackBuffer(path.c_str());
+				if (!saved) g_AiTestFailed = true;
+				ErrorBoxLog(std::string(saved ? "画像：" : "エラー：画像を保存できません：") + path
+					+ "（" + std::to_string(g_AiTestFrame) + " フレーム目）");
+			}
+			g_AiTestShots.clear();
 			LARGE_INTEGER workEnd{};
 			QueryPerformanceCounter(&workEnd);
 			const float workMs = static_cast<float>((workEnd.QuadPart - frameStart.QuadPart) * counterToMs);
 			FrameStatsAdd(frameStats, intervalMs, workMs);
 			Present(); // 垂直同期の待ちは処理時間に含めない（フレーム間隔には含まれる）
+			if (g_AiTestQuit) {
+				g_AiTestQuit = false;
+				ErrorBoxLog("終わり：" + std::to_string(g_AiTestFrame) + " フレーム" + (g_AiTestFailed ? "（エラーあり）" : ""));
+				DestroyWindow(hWnd);	// 終了の確認は出さない
+			}
 
 			dwFrameCount++;		// 処理回数のカウントを加算
 		}
@@ -324,9 +472,10 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
 
 	//終了処理
 	Finalize();
+	ErrorBoxFinalize();
 
 
-	return (int)msg.wParam;
+	return g_AiTestFailed ? 1 : (int)msg.wParam;
 }
 
 
@@ -339,7 +488,16 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	{
 	case WM_SIZE: // 最大化・引っぱり・全画面の切り替え：大きさを読み直して黒い帯を付け直す（No.84）
 		if (wParam != SIZE_MINIMIZED) DirectXResize(hWnd, LOWORD(lParam), HIWORD(lParam));
+		MouseRefreshClip();	// カーソルを閉じ込める範囲を、新しい大きさで取り直す
 		break;
+
+	case WM_MOVE: // ウィンドウを動かした：カーソルを閉じ込める範囲を取り直す
+		MouseRefreshClip();
+		break;
+
+	case WM_MOUSEACTIVATE: // AI テストのウィンドウは、人がクリックしても選ばれた状態にしない
+		if (g_AiTest) return MA_NOACTIVATE;
+		return DefWindowProc(hWnd, uMsg, wParam, lParam);
 
 	case WM_DESTROY: // ウィンドウの破棄メッセージ
 		PostQuitMessage(0); // WM_QUITメッセージの送信
@@ -355,16 +513,17 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case WM_ACTIVATE: // ウィンドウが選ばれた／選ばれなくなった
-		if (LOWORD(wParam) == WA_INACTIVE) KeyboardReset();
-		// 選ばれている間だけマウスでカメラを回す（終了確認のメッセージボックスが出たときなどは自動で解除）
-		// 【マウス操作は一旦止めている】カーソルを取られないように、ロックしない（2026-10-24、管理者の指示）。
-		// 戻すときは、この行と Update の Tab の3行のコメントを外す。
-		// MouseSetLock(LOWORD(wParam) != WA_INACTIVE);
+		// 選ばれなくなったら、その場でカーソルを返す（選ばれたときに取るかは、毎フレーム UpdateMouseLock が決める）
+		if (LOWORD(wParam) == WA_INACTIVE) {
+			KeyboardReset();
+			MouseSetLock(false);
+		}
 		return DefWindowProc(hWnd, uMsg, wParam, lParam);
 
 	case WM_KEYDOWN:
 		if (wParam == VK_F11) {
-			if ((lParam & (1LL << 30)) == 0) SetFullscreen(hWnd, !g_Fullscreen);
+			// 人の入力を止めているときは、全画面にしない（別の作業で押したキーで画面を覆わない）
+			if ((lParam & (1LL << 30)) == 0 && !g_NoInput) SetFullscreen(hWnd, !g_Fullscreen);
 			break;
 		}
 		KeyboardOnKeyDown((int)wParam, (lParam & (1LL << 30)) != 0);
@@ -377,13 +536,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	case WM_SYSKEYDOWN:
 		if (wParam == VK_RETURN && (lParam & (1LL << 29)) != 0) {
 			g_FullscreenEnterDown = true;
-			if ((lParam & (1LL << 30)) == 0) SetFullscreen(hWnd, !g_Fullscreen);
+			if ((lParam & (1LL << 30)) == 0 && !g_NoInput) SetFullscreen(hWnd, !g_Fullscreen);
 			return 0;
 		}
 		return DefWindowProc(hWnd, uMsg, wParam, lParam);
 
 	case WM_SETCURSOR:
-		if (g_Fullscreen && LOWORD(lParam) == HTCLIENT) {
+		// 全画面ではカーソルを隠す（メニューはマウスを使わない）。Tab で出したときだけ見せる
+		if (g_Fullscreen && !g_MouseFree && LOWORD(lParam) == HTCLIENT) {
 			SetCursor(nullptr);
 			return TRUE;
 		}
@@ -391,6 +551,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 	case WM_CLOSE:
 	{
+		if (g_AiTest) {
+			// AI テストでは確認を出さずに終わる（メッセージボックスは前に出てしまう）
+			ErrorBoxLog("終わり：ウィンドウを閉じた（" + std::to_string(g_AiTestFrame) + " フレーム）");
+			DestroyWindow(hWnd);
+			break;
+		}
+		MouseSetLock(false);	// 確認のメッセージボックスを押せるよう、カーソルを返す（キャンセルすれば次のフレームでまた取る）
 		int ret = MessageBox(hWnd, "終了しますか？", "ゲーム", MB_OKCANCEL);
 		if (ret == IDOK)
 		{
@@ -445,7 +612,7 @@ bool Initialize(HWND hWnd, const NET_OPTIONS& options)
 	//画面表示の描画部品まで初期化してから、ゲームを初期化する
 	Number2DInitialize();
 	if (!g_Game.Initialize(options)) {
-		MessageBox(hWnd, g_Game.GetNetSession().GetError().c_str(), TITLE, MB_OK | MB_ICONERROR);
+		ErrorBoxShow(hWnd, g_Game.GetNetSession().GetError().c_str(), TITLE);
 		return false;
 	}
 
@@ -487,18 +654,25 @@ void Update(void)
 
 	//入力は時間の次に更新する
 	// 同じスレッドのデバッグ用ウィンドウを選んだときも、ゲームへキーを渡さない。
-	if ((GetKeyState(VK_RETURN) & 0x8000) == 0) g_FullscreenEnterDown = false;
-	if (GetActiveWindow() == g_MainWindow && !g_FullscreenEnterDown) KeyboardUpdate();
-	else KeyboardReset();
+	if (g_AiTest) {
+		// AI テスト：手順のファイルの操作を、人の入力と同じ場所（キーボード・マウスの部品）へ渡す（ウィンドウが選ばれていなくても使う）
+		const AI_TEST_FRAME frame = g_AiTestCalc.Step();
+		++g_AiTestFrame;
+		KeyboardUpdateInjected(frame.Held);
+		MouseInject(frame.MouseX, frame.MouseY);	// MouseUpdate の前（このフレームの移動量になる）
+		g_AiTestShots = frame.Shots;
+		g_AiTestQuit = frame.Quit;
+	}
+	else {
+		if ((GetKeyState(VK_RETURN) & 0x8000) == 0) g_FullscreenEnterDown = false;
+		if (GetActiveWindow() == g_MainWindow && !g_FullscreenEnterDown) KeyboardUpdate();
+		else KeyboardReset();
+	}
+
+	//試合中はカーソルを取り、マウスで視界を回す（Tab で出す・戻す）。ロックの切り替えは MouseUpdate の前
+	UpdateMouseLock();
 	MouseUpdate();
 	PadUpdate();
-
-	//Tab でマウスのロック（カーソルを隠してカメラを回す）を切り替える
-	//【マウス操作は一旦止めている】ロックしないので、マウスでカメラを回す・ターゲットを切り替えることもない。
-	//戻すときは、この3行と WndProc の WM_ACTIVATE の MouseSetLock のコメントを外す（左右クリックの触腕は今も使える）
-	//if (KeyboardIsTrigger(VK_TAB)) {
-	//	MouseSetLock(!MouseIsLocked());
-	//}
 
 	//キーボード・マウスの状態を「行動」に変える（ロックの切り替えのあとなので、切り替えた瞬間はマウスの移動量が 0）
 	ActionUpdate();

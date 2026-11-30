@@ -60,3 +60,7 @@ void SoundStopAll(void);
 /// @brief 全体の音量を設定する
 /// @param volume 音量（1.0 で元の大きさ、0 で無音）
 void SoundSetMasterVolume(float volume);
+
+/// @brief 音を出さないかを設定する（true：出さない（全体の音量を覚えたまま無音にする）、false：全体の音量で出す）
+/// @details --no-input・--ai-test のときに使う。鳴らす処理そのものは今まで通り動く（ゲームの動きは変わらない）
+void SoundSetMuted(bool muted);

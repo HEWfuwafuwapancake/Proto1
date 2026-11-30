@@ -45,6 +45,9 @@ public:
 	void SetTuning(const MATCH_TUNING& tuning);
 	/// @brief オフライン、または試合中でないオンラインのホストならtrueを返す
 	bool CanEditTuning() const;
+	/// @brief 試合中（時間切れの画面も含む）で、このPCのキーボードで遊んでいる人がいるか（マウスで視界を回すためにカーソルを取ってよいか）
+	/// @return 試合中で、キーボード（パッド0と合わせた1人用も含む）の人がいれば true
+	bool IsKeyboardInMatch() const;
 
 private:
 	void UpdateFrame();

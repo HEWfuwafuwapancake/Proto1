@@ -66,6 +66,7 @@ DX11 の土台は `HEW2026GitTest` から持ってきた（水のレイトレー
 - ビルド確認：
   `& "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" Proto1.vcxproj /p:Configuration=Debug /p:Platform=x64 /v:minimal /nologo`
   （Visual Studio のエディション／パスはPCによって違う場合がある）
+  **ゲームを起動するときは `--ai-test <手順のファイル>`（画面を見る）か `--no-input`（起動だけ）を付ける**。人のマウス・キーボードを拾わず、カーソルも取らない（`.claude/settings.json` の `PROTO1_NO_INPUT=1` で `--no-input` は自動で付く）。`keybd_event`・`mouse_event`・`SetForegroundWindow` でゲームを操作しない。
   scratchpad など **一時フォルダ（%TEMP%）の中でビルドするときは `/t:Rebuild`** を付ける（一時フォルダではヘッダーの変更が追跡されず、古いままのビルドになることがある。警告 MSB8029）。
 
 ## 単体テスト
@@ -97,7 +98,7 @@ DX11 の土台は `HEW2026GitTest` から持ってきた（水のレイトレー
 - `docs/dev/01_DX11基盤の構成.md`（プログラムの手引き：フォルダ・主なファイル・1フレームの流れ・オブジェクト／腕／効果音／キャラの足し方・テスト）
 - `docs/dev/05_仕組みの詳細.md`（タスクごとの細かい仕組みの記録。関数が何をしているか調べるときだけ読む。食い違ったらコードが正しい）
 - `docs/dev/02_腕のモデル.md`（腕の OBJ の原点・長さ・部品分け。腕のプランや取付位置を決めるときに読む）
-- `docs/dev/04_画面確認の方法.md`（PowerShell でゲームの画面を撮る方法・腕を横から見る一時ビルド。画面確認のときだけ読む）
+- `docs/dev/04_画面確認の方法.md`（AI テストモードでゲームを動かして画面を撮る方法・腕を横から見る一時ビルド。画面確認のときだけ読む）
 - Notion の「Proto1 開発ログ」（AI の失敗と教訓。旧 `docs/lessons.md`。Codex と共有）
 - `docs/ai/01_Codexとの相互レビュー.md`（管理者だけが使う、Claude と Codex の相互レビューの手順。Codex への指示は `AGENTS.md`）
 - スクリプトの動きを変えたり、新しいスクリプトを足したりしたら、これらのドキュメント（特に `04_コマンド一覧.md`）も合わせて直す。
