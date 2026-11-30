@@ -1,65 +1,188 @@
 ﻿#include "physics/spearcalc.h"
-#include "physics/areacalc.h"
-#include "physics/lasercalc.h"
-#include <cmath>
+#include "physics/playercalc.h"
 
-void SpearCalc::Reset()
+// 調整用の値
+static constexpr float THRUST_SECONDS[SpearThrustCalc::STAGE_COUNT][SPEAR_THRUST_PHASE_COUNT] = {
+	{ 0.12f, 0.10f, 0.18f },
+	{ 0.08f, 0.10f, 0.18f },
+	{ 0.12f, 0.12f, 0.32f },
+};
+static constexpr SPEAR_THRUST_HIT BASE_HITS[] = { { 4.0f, 0.45f, false }, { 4.0f, 0.45f, false }, { 7.0f, 1.4f, false } };
+static constexpr SPEAR_THRUST_HIT TIP_HITS[] = { { 5.0f, 0.6f, true }, { 5.0f, 0.6f, true }, { 9.0f, 1.8f, true } };
+static constexpr float COMBO_WINDOW = 0.65f; // 硬直終了後の次段の受付時間。
+static constexpr float FLIGHT_SPEED = 22.0f;
+static constexpr float FLIGHT_RISE_SPEED = 20.0f;
+static constexpr float FLIGHT_GRAVITY = 40.0f;
+static constexpr float DIVE_SPEED = 42.0f;
+static constexpr int CONTACT_SEARCH_STEPS = 12;
+static constexpr int PREVIEW_SAMPLE_FRAMES = 4;
+
+void SpearThrustCalc::Reset()
 {
-	m_Flying = false;
-	m_StuckTarget = -1;
-	m_Traveled = 0.0f;
+	m_Phase.Reset();
+	m_Combo.Reset();
+	m_Contacts.Clear();
+	m_Stage = 0;
 }
 
-void SpearCalc::Throw(const VEC3& origin, const VEC3& direction)
+void SpearThrustCalc::Start()
 {
-	Reset();
-	m_Flying = true;
-	m_Tip = origin;
-	m_Direction = direction;
+	m_Stage = m_Combo.Start(STAGE_COUNT);
+	m_Phase.Start(SPEAR_THRUST_WINDUP);
+	m_Contacts.Clear();
 }
 
-SPEAR_THROW_EVENT SpearCalc::Step(float dt, const SPEAR_THROW_PARAMS& params, const TENTACLE_TARGET* targets, int count)
+ARM_PHASE_STEP SpearThrustCalc::Step(float dt)
 {
-	if (!m_Flying || dt <= 0.0f) return SPEAR_THROW_NONE;
-	// このフレームに穂先が通る線（届く距離を超える分は切る）の上で、最初に触れた相手に刺す。
-	const float step = fminf(params.Speed * dt, params.Range - m_Traveled);
-	float distance = step;
-	const int hit = AreaCalcFirstOnRay(m_Tip, m_Direction, step, params.Radius, targets, count, &distance);
-	if (hit >= 0) {
-		m_Tip = Vec3Add(m_Tip, Vec3Scale(m_Direction, fmaxf(0.0f, distance)));
-		m_Flying = false;
-		m_StuckTarget = hit;
-		return SPEAR_THROW_STUCK;
+	m_Combo.Step(dt);
+	const ARM_PHASE_STEP step = m_Phase.Step(dt, GetSeconds(), SPEAR_THRUST_PHASE_COUNT);
+	if (step.Entered == SPEAR_THRUST_RECOVER && !IsFinal()) {
+		m_Combo.Open(GetSeconds()[SPEAR_THRUST_RECOVER] + COMBO_WINDOW);
 	}
-	m_Tip = Vec3Add(m_Tip, Vec3Scale(m_Direction, step));
-	m_Traveled += step;
-	if (m_Traveled < params.Range) return SPEAR_THROW_NONE;
-	m_Flying = false;
-	return SPEAR_THROW_MISSED;
+	if (step.Finished) {
+		if (IsFinal()) m_Combo.Reset();
+		else m_Combo.Open(COMBO_WINDOW);
+	}
+	return step;
 }
 
-bool SpearCalcHasFallen(const STAGE& stage, const VEC3& feet)
+bool SpearThrustCalc::CanTakeTap() const
 {
-	return feet.Y < stage.TopY || !StageCalcIsOnPlatform(stage, feet.X, feet.Z);
+	return !IsActive() || (GetPhase() == SPEAR_THRUST_RECOVER && m_Combo.IsOpen());
 }
 
-float SpearCalcFrontDistance(const VEC3& origin, const VEC3& direction, const CAPSULE& body)
+bool SpearThrustCalc::TryContact(int target, const VEC3& origin, const VEC3& direction, const CAPSULE& body, SPEAR_THRUST_HIT& hit)
 {
-	const VEC3 center = Vec3Scale(Vec3Add(body.Start, body.End), 0.5f);
-	return Vec3Dot(Vec3Sub(center, origin), direction) - body.Radius;
+	if (GetPhase() != SPEAR_THRUST_STRIKE || m_Contacts.Contains(target)) return false;
+	const CAPSULE thrust{ origin, Vec3Add(origin, Vec3Scale(direction, REACH)), RADIUS };
+	if (!CollisionCapsuleCapsule(thrust, body).Hit || !m_Contacts.TryAdd(target)) return false;
+	hit = GetHit(origin, direction, body);
+	return true;
 }
 
-SPEAR_THRUST_HIT SpearCalcThrustHit(const VEC3& origin, const VEC3& direction, const CAPSULE& body, const SPEAR_THRUST_PARAMS& params)
+SPEAR_THRUST_HIT SpearThrustCalc::GetHit(const VEC3& origin, const VEC3& direction, const CAPSULE& body) const
 {
-	if (SpearCalcFrontDistance(origin, direction, body) >= params.TipStart) return { params.TipDamage, params.TipPower, true };
-	return { params.BaseDamage, params.BasePower, false };
+	const float start = Vec3Dot(Vec3Sub(body.Start, origin), direction);
+	const float end = Vec3Dot(Vec3Sub(body.End, origin), direction);
+	const float front = fminf(start, end) - body.Radius;
+	return front >= TIP_START ? TIP_HITS[m_Stage] : BASE_HITS[m_Stage];
 }
 
-bool SpearCalcShouldStopLunge(const VEC3& origin, const VEC3& direction, const SPEAR_THRUST_PARAMS& params, float radius,
-	const TENTACLE_TARGET* targets, int count)
+float SpearThrustCalc::GetTipDamage() const
 {
-	// 穂先の始まる距離までの短い突きに誰かが入れば、もう踏み込まなくても穂先が届く。
-	bool hits[16] = {};
-	if (count > 16) count = 16;
-	return LaserCalcPierce(origin, direction, params.TipStart, radius, targets, count, hits) > 0;
+	return TIP_HITS[m_Stage].Damage;
+}
+
+const float* SpearThrustCalc::GetSeconds() const
+{
+	return THRUST_SECONDS[m_Stage];
+}
+
+bool SpearCalcShouldStopLunge(const VEC3& origin, const VEC3& direction, const TENTACLE_TARGET* targets, int count)
+{
+	const CAPSULE reach{ origin, Vec3Add(origin, Vec3Scale(direction, SpearThrustCalc::TIP_START)), SpearThrustCalc::RADIUS };
+	for (int i = 0; i < count; ++i) {
+		if (targets[i].Available && CollisionCapsuleCapsule(reach, targets[i].Body).Hit) return true;
+	}
+	return false;
+}
+
+SPEAR_FLIGHT SpearCalcStartFlight(const VEC3& feet, const VEC3& direction)
+{
+	const float length = sqrtf(direction.X * direction.X + direction.Z * direction.Z);
+	const VEC3 flat = length > 0.0f ? VEC3{ direction.X / length, 0.0f, direction.Z / length } : VEC3{ 0.0f, 0.0f, 1.0f };
+	return { feet, { flat.X * FLIGHT_SPEED, FLIGHT_RISE_SPEED, flat.Z * FLIGHT_SPEED }, false };
+}
+
+void SpearCalcStartDive(SPEAR_FLIGHT& flight)
+{
+	flight.Diving = true;
+	flight.Velocity = { 0.0f, -DIVE_SPEED, 0.0f };
+}
+
+// 体の軸は鉛直なので、下端を落下距離だけ伸ばすと通過した体全体になる。
+static bool DiveTouches(const CAPSULE& body, float drop, const CAPSULE& target)
+{
+	const CAPSULE swept{ { body.Start.X, body.Start.Y - drop, body.Start.Z }, body.End, body.Radius };
+	return CollisionCapsuleCapsule(swept, target).Hit;
+}
+
+static int FindDiveContact(const CAPSULE& body, const TENTACLE_TARGET* targets, int count, float& drop)
+{
+	int nearest = -1;
+	for (int i = 0; i < count; ++i) {
+		if (!targets[i].Available || !DiveTouches(body, drop, targets[i].Body)) continue;
+		float near = 0.0f;
+		float far = drop;
+		for (int j = 0; j < CONTACT_SEARCH_STEPS; ++j) {
+			const float middle = (near + far) * 0.5f;
+			if (DiveTouches(body, middle, targets[i].Body)) far = middle;
+			else near = middle;
+		}
+		drop = far;
+		nearest = i;
+	}
+	return nearest;
+}
+
+// 落下が敵で止まったとき、足元とは別に敵のカプセル表面上の接触点を求める。
+static VEC3 DiveImpact(const CAPSULE& body, const CAPSULE& target, float drop)
+{
+	const VEC3 offset{ 0.0f, -drop, 0.0f };
+	VEC3 ownAxis, targetAxis;
+	CollisionClosestPointsOfSegments(Vec3Add(body.Start, offset), Vec3Add(body.End, offset), target.Start, target.End, ownAxis, targetAxis);
+	const VEC3 delta = Vec3Sub(ownAxis, targetAxis);
+	const float length = Vec3Length(delta);
+	return length > 0.0f ? Vec3Add(targetAxis, Vec3Scale(delta, target.Radius / length)) : targetAxis;
+}
+
+SPEAR_FLIGHT_STEP SpearCalcStepFlight(SPEAR_FLIGHT& flight, const STAGE& stage, float dt,
+	const CAPSULE& body, const TENTACLE_TARGET* targets, int count)
+{
+	if (dt <= 0.0f) return {};
+	const VEC3 from = flight.Feet;
+	VEC3 next = from;
+	if (!flight.Diving) {
+		flight.Velocity.Y = PlayerCalcFall(flight.Velocity.Y, FLIGHT_GRAVITY, 0.0f, dt);
+		StageCalcMoveBody(stage, from.X, from.Y, from.Z, flight.Velocity.X * dt, flight.Velocity.Z * dt, false, next.X, next.Z);
+	}
+	next.Y += flight.Velocity.Y * dt;
+	float groundY = 0.0f;
+	const bool landed = flight.Velocity.Y <= 0.0f && StageCalcFindLanding(stage, next.X, next.Z, from.Y, next.Y, groundY);
+	if (landed) next.Y = groundY;
+	if (flight.Diving && count > 0) {
+		// 足場か下の場外線までを調べ、それより先に触れた敵がいればそこで止まる。
+		float drop = fmaxf(0.0f, from.Y - fmaxf(next.Y, stage.OutY));
+		const int target = FindDiveContact(body, targets, count, drop);
+		if (target >= 0) {
+			flight.Feet = { from.X, from.Y - drop, from.Z };
+			const bool onGround = landed && flight.Feet.Y <= groundY;
+			if (onGround) flight.Feet.Y = groundY;
+			flight.Velocity = {};
+			return { SPEAR_FLIGHT_EVENT::Impact, onGround, onGround ? flight.Feet : DiveImpact(body, targets[target].Body, drop) };
+		}
+	}
+	flight.Feet = next;
+	if (StageCalcIsRingOut(stage, next)) return { SPEAR_FLIGHT_EVENT::RingOut };
+	if (!landed) return {};
+	flight.Velocity = {};
+	return { flight.Diving ? SPEAR_FLIGHT_EVENT::Impact : SPEAR_FLIGHT_EVENT::Landed, true, next };
+}
+
+SPEAR_PREVIEW SpearCalcPredictFlight(const STAGE& stage, const VEC3& feet, const VEC3& direction, float dt)
+{
+	SPEAR_PREVIEW preview;
+	if (dt <= 0.0f) return preview;
+	SPEAR_FLIGHT flight = SpearCalcStartFlight(feet, direction);
+	preview.Points[preview.Count++] = feet;
+	for (int frame = 1; preview.Count < SPEAR_PREVIEW::POINT_MAX; ++frame) {
+		const SPEAR_FLIGHT_STEP step = SpearCalcStepFlight(flight, stage, dt);
+		const bool finished = step.Event != SPEAR_FLIGHT_EVENT::Moving;
+		if (finished || frame % PREVIEW_SAMPLE_FRAMES == 0) preview.Points[preview.Count++] = flight.Feet;
+		if (finished) {
+			preview.Landed = step.Event == SPEAR_FLIGHT_EVENT::Landed;
+			break;
+		}
+	}
+	return preview;
 }

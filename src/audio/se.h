@@ -43,7 +43,7 @@ enum SE_ID
 
 	// 刀
 	SE_KATANA_HIT, ///< 単押しの居合が当たった
-	SE_KATANA_HIT2, ///< 刀のヒット音の2つ目（今は刀では使わず、槍が刺さったときに使う）
+	SE_KATANA_HIT2, ///< 刀のヒット音の2つ目（現在は槍の単押しが当たったときの仮音）
 	SE_KATANA_MISS, ///< 単押しの居合が空振りした
 	SE_KATANA_DASH, ///< 長押しで移動した
 
@@ -53,9 +53,9 @@ enum SE_ID
 	SE_LASER_CANNON, ///< 長押しで撃った
 
 	// 槍
-	SE_SPEAR_THROW, ///< 投げた・突いた
+	SE_SPEAR_THROW, ///< 槍投げの素材（突き・急降下の仮の風切り音）
 	SE_SPEAR_STAB, ///< 刺さった（当たった）
-	SE_SPEAR_PULL, ///< 当たったあとに引き寄せる・移動する
+	SE_SPEAR_PULL, ///< 槍ヒット時移動の素材（跳躍の踏み切りの仮音）
 
 	// モーニングスター
 	SE_FLAIL_SPIN, ///< 振り回している（途中で止める）

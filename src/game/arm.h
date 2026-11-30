@@ -18,6 +18,7 @@ class Fighter;
 class FighterManager;
 class ArmManager;
 class Camera;
+class PlayerBodyCalc;
 
 /// @brief 腕の種類（1段目の数字キー 1〜8 の順）
 enum ARM_TYPE
@@ -95,6 +96,10 @@ public:
 	virtual bool IsHolding() const = 0;
 	/// @brief この腕の動作中、もう片手の腕に新しい動作を始めさせないなら true を返す（基本は false）
 	virtual bool LocksOtherHand() const { return false; }
+	/// @brief 構えからボタンを離すと反対の手を止める技を始めるなら true
+	virtual bool WillLockOtherHandOnRelease() const { return false; }
+	/// @brief 腕が体を動かす技を1フレーム進める（動かす腕がなければ false）
+	virtual bool StepBodyMotion(PlayerBodyCalc&, bool, float) { return false; }
 	/// @brief 単押しをすぐ受け付けられるなら true を返す（false の間の単押しは少しの間覚えておく。基本は待機中だけ）
 	virtual bool CanTakeTap() const { return !IsActive(); }
 	/// @brief 長押しをすぐ始められるなら true を返す（false の間は押し続けていれば待つ。基本は待機中だけ）
@@ -301,6 +306,8 @@ public:
 	/// @brief DEBUG では装備を切り替え、試合中は左手・右手の順に更新する（カメラとキャラの向きの更新後）
 	/// @param playing 腕の更新を設定する（true：試合中として更新、false：装備切り替えだけ）
 	void Update(bool playing);
+	/// @brief 通常移動の代わりに腕で体を動かし、腕が移動を担当したら true
+	bool StepBodyMotion(PlayerBodyCalc& body, const Fighter& player, float dt) const;
 	/// @brief 左手・右手の順に装備している腕を描画する
 	void Draw(void) const;
 	/// @brief どちらかの腕が効いているか（待機以外なら true）
@@ -360,7 +367,8 @@ private:
 	void SpawnGuardEffects(int attacker, bool parried); // 防いだ・パリィしたときの火花・輪・画面の光（見た目だけ）
 	void UpdateWearEffects(float dt); // 耐久が残りわずかな腕から、ときどき煙と火花を出す（見た目だけ）
 	void PlayOwnSe(SE_ID id) const; // 腕の破壊・ガードの音を、自分の体の位置で鳴らす
-	void UpdateGuards(const Fighter& player, float dt, bool interrupted);
+	int GetOtherHandLock(const Fighter& player) const;
+	void UpdateGuards(const Fighter& player, float dt, bool interrupted, int lockingHand);
 	ARM_LINKS m_Links = {};
 	GAME_RULE m_Rule = GAME_RULE_DEBUG;
 	MATCH_TUNING m_Tuning = TuningCalcDefault();

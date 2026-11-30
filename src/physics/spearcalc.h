@@ -1,110 +1,124 @@
 ﻿#pragma once
 
-#include "physics/stagecalc.h"
+#include "physics/armphasecalc.h"
+#include "physics/combocalc.h"
 #include "physics/tentaclecalc.h"
-#include "physics/vec3.h"
 
 /// @file spearcalc.h
-/// @brief 槍の投げた穂先の飛び方・刺さった相手の判定と、突っ込むのをやめる判定（DirectX・Windows なし）
+/// @brief 槍の3段連撃・跳躍・急降下と着地予測の計算（DirectX・Windows なし）
 
-/// @brief 投げた槍の速さ・届く距離・太さ
-struct SPEAR_THROW_PARAMS
+/// @brief 単押し1段の段階
+enum SPEAR_THRUST_PHASE
 {
-	float Speed; ///< 1秒あたりに穂先が進む距離
-	float Range; ///< 投げた所から届く距離（これを超えたら外れ）
-	float Radius; ///< 穂先の当たりの太さ（半径）
+	SPEAR_THRUST_WINDUP, ///< 発生前の踏み込み・切り返し
+	SPEAR_THRUST_STRIKE, ///< 当たりを調べる時間
+	SPEAR_THRUST_RECOVER, ///< 攻撃の後の硬直
+	SPEAR_THRUST_PHASE_COUNT, ///< 段階の数
 };
 
-/// @brief 1フレームに投げた槍に起きたこと
-enum SPEAR_THROW_EVENT
-{
-	SPEAR_THROW_NONE, ///< まだ飛んでいる（または投げていない）
-	SPEAR_THROW_STUCK, ///< 相手に刺さった（刺さった相手の番号は GetStuckTarget）
-	SPEAR_THROW_MISSED, ///< 誰にも刺さらず届く距離を超えた
-};
-
-/// @brief 投げた槍を直線上に飛ばし、最初に触れた相手に刺す
-class SpearCalc
-{
-public:
-	/// @brief 槍を手に戻す（飛んでいない・刺さっていない状態にする）
-	void Reset();
-	/// @brief 槍を投げる
-	/// @param origin 投げた所（穂先の始まり）
-	/// @param direction 飛ぶ単位方向（上下も含む）
-	void Throw(const VEC3& origin, const VEC3& direction);
-	/// @brief 1フレーム進め、穂先が通った線の上で最初に触れた相手に刺す
-	/// @param dt 1フレームの秒数（0 以下なら進めない）
-	/// @param params 速さ・届く距離・太さ
-	/// @param targets 相手の並び（Available が false の相手は見ない）
-	/// @param count 相手の数
-	/// @return このフレームに起きたこと
-	SPEAR_THROW_EVENT Step(float dt, const SPEAR_THROW_PARAMS& params, const TENTACLE_TARGET* targets, int count);
-	/// @brief 槍が飛んでいる間なら true を返す
-	bool IsFlying() const { return m_Flying; }
-	/// @brief 槍が相手に刺さっている間なら true を返す
-	bool IsStuck() const { return m_StuckTarget >= 0; }
-	/// @brief 刺さった相手の番号を取得する（刺さっていなければ -1）
-	int GetStuckTarget() const { return m_StuckTarget; }
-	/// @brief 穂先の位置を取得する
-	VEC3 GetTip() const { return m_Tip; }
-	/// @brief 飛ぶ単位方向を取得する
-	VEC3 GetDirection() const { return m_Direction; }
-
-private:
-	bool m_Flying = false;
-	int m_StuckTarget = -1;
-	float m_Traveled = 0.0f; // 投げた所から進んだ距離
-	VEC3 m_Tip = {};
-	VEC3 m_Direction = { 0.0f, 0.0f, 1.0f };
-};
-
-/// @brief 吹っ飛んだ相手が浮島から落ちたか調べる（落ちた相手には突っ込まない）
-/// @param stage ステージ
-/// @param feet 相手の足元の位置
-/// @return 浮島の範囲の外にいるか、浮島の上の面より下にいれば true
-bool SpearCalcHasFallen(const STAGE& stage, const VEC3& feet);
-
-/// @brief 槍の単押しの突きの、穂先と手元の強さ
-struct SPEAR_THRUST_PARAMS
-{
-	float TipStart; ///< 肩からこの距離より先（体の手前の面まで）で当たれば穂先の当たり
-	float TipDamage; ///< 穂先の当たりで足すダメージ（%）
-	float TipPower; ///< 穂先の当たりの吹っ飛ばしの強さ
-	float BaseDamage; ///< 手元の当たりで足すダメージ（%）
-	float BasePower; ///< 手元の当たりの吹っ飛ばしの強さ
-};
-
-/// @brief 突きの当たりのダメージと吹っ飛ばしの強さ
+/// @brief 突きのダメージ・吹っ飛ばしの強さ
 struct SPEAR_THRUST_HIT
 {
-	float Damage; ///< 足すダメージ（%）
-	float Power; ///< 吹っ飛ばしの強さ
-	bool Tip; ///< 穂先の当たりなら true、手元なら false
+	float Damage = 0.0f; ///< 足すダメージ（%）
+	float Power = 0.0f; ///< 吹っ飛ばしの強さ
+	bool Tip = false; ///< 穂先の当たりなら true
 };
 
-/// @brief 突きの直線上の、肩から相手の体の手前の面までの距離を求める
-/// @param origin 突きの始まり（肩）
-/// @param direction 突きの単位方向
-/// @param body 相手の体
-/// @return 体の中心を直線へ映した距離から体の半径を引いた距離
-float SpearCalcFrontDistance(const VEC3& origin, const VEC3& direction, const CAPSULE& body);
+/// @brief 片手の3段連撃と、段ごとの相手への当たりを管理する
+class SpearThrustCalc
+{
+public:
+	static constexpr int STAGE_COUNT = 3; ///< 連撃の段数
+	static constexpr float REACH = 3.2f; ///< 肩から正面への射程
+	static constexpr float RADIUS = 0.4f; ///< 突きの当たり判定の半径
+	static constexpr float TIP_START = 2.2f; ///< 肩から体の手前までこの距離以上なら穂先
 
-/// @brief 突きが当たった相手への強さを、穂先か手元かで決める
-/// @param origin 突きの始まり（肩）
-/// @param direction 突きの単位方向
-/// @param body 当たった相手の体
-/// @param params 穂先と手元の強さ
-/// @return ダメージ・吹っ飛ばしの強さと、穂先の当たりか
-SPEAR_THRUST_HIT SpearCalcThrustHit(const VEC3& origin, const VEC3& direction, const CAPSULE& body, const SPEAR_THRUST_PARAMS& params);
+	/// @brief 連撃の段と当たりの記録を待機状態に戻す
+	void Reset();
+	/// @brief 受け付けた単押しでその手の次の段を始める
+	void Start();
+	/// @brief 今の攻撃と次段の受付時間を進める
+	ARM_PHASE_STEP Step(float dt);
+	/// @brief 待機中、または1・2段目の硬直で次段を受け付けられるなら true
+	bool CanTakeTap() const;
+	/// @brief 突きの線と相手の体が触れたとき、段内で初めてなら強さを書き込んで true を返す
+	bool TryContact(int target, const VEC3& origin, const VEC3& direction, const CAPSULE& body, SPEAR_THRUST_HIT& hit);
+	/// @brief 今の段の強さを、体の手前への距離で手元と穂先に分ける
+	SPEAR_THRUST_HIT GetHit(const VEC3& origin, const VEC3& direction, const CAPSULE& body) const;
+	/// @brief 今の段の穂先のダメージを取得する（柱への攻撃用）
+	float GetTipDamage() const;
+	/// @brief 発生・攻撃・硬直のどれかが進行中なら true
+	bool IsActive() const { return !m_Phase.IsIdle(); }
+	/// @brief 最終段なら true
+	bool IsFinal() const { return m_Stage == STAGE_COUNT - 1; }
+	/// @brief 今の段を取得する（0 が1段目）
+	int GetStage() const { return m_Stage; }
+	/// @brief 今の発生・攻撃・硬直の段階を取得する（待機は -1）
+	int GetPhase() const { return m_Phase.GetPhase(); }
+	/// @brief 今の段階で経過した秒数を取得する
+	float GetTime() const { return m_Phase.GetTime(); }
+	/// @brief 今の段の発生・攻撃・硬直の秒数を取得する
+	const float* GetSeconds() const;
 
-/// @brief 踏み込みを止めるか調べる（突きの直線上で、穂先の距離より近くに相手がいれば止める）
-/// @param origin 突きの始まり（肩）
-/// @param direction 突きの単位方向
-/// @param params 穂先の始まる距離（TipStart）を使う
-/// @param radius 突きの太さ（半径）
+private:
+	ArmPhaseCalc m_Phase;
+	ComboCalc m_Combo;
+	HitRecord m_Contacts;
+	int m_Stage = 0;
+};
+
+/// @brief 穂先付近に相手が入ったので踏み込みを止めるなら true
+bool SpearCalcShouldStopLunge(const VEC3& origin, const VEC3& direction, const TENTACLE_TARGET* targets, int count);
+
+/// @brief 跳躍の1フレームに起きたこと
+enum class SPEAR_FLIGHT_EVENT
+{
+	Moving, ///< 空中を移動中
+	Landed, ///< 再入力せず自然に着地
+	Impact, ///< 急降下で敵か地面に接触
+	RingOut, ///< 着地・接触せず場外に出た
+};
+
+/// @brief 跳躍中の足元・速度と急降下の状態
+struct SPEAR_FLIGHT
+{
+	VEC3 Feet{}; ///< 足元の位置
+	VEC3 Velocity{}; ///< 1秒あたりの速度
+	bool Diving = false; ///< 急降下中なら true
+};
+
+/// @brief 跳躍を1フレーム進めた結果
+struct SPEAR_FLIGHT_STEP
+{
+	SPEAR_FLIGHT_EVENT Event = SPEAR_FLIGHT_EVENT::Moving; ///< このフレームの移動の結果
+	bool OnGround = false; ///< 足元が地面に着いた場合は true
+	VEC3 Impact{}; ///< 急降下の接触点（地面か敵）
+};
+
+/// @brief 槍の跳躍の着地予測
+struct SPEAR_PREVIEW
+{
+	static constexpr int POINT_MAX = 76; ///< 軌道を描く点の最大数
+	VEC3 Points[POINT_MAX]{}; ///< 始点から着地か場外までの点
+	int Count = 0; ///< Points のうち使う点の数
+	bool Landed = false; ///< 場外に出る前に足場に着くなら true
+};
+
+/// @brief 足元を始点に、水平の照準方向へ跳ぶ状態を作る
+SPEAR_FLIGHT SpearCalcStartFlight(const VEC3& feet, const VEC3& direction);
+
+/// @brief 跳躍をその場からの急降下に切り替える
+void SpearCalcStartDive(SPEAR_FLIGHT& flight);
+
+/// @brief 地形に沿って跳躍を進め、急降下中は敵と地面のうち最初に触れたところを返す
+/// @param flight 移動前後の足元・速度・急降下の状態
+/// @param stage 地形
+/// @param dt 1フレームの秒数
+/// @param body 移動前の体（急降下中の敵との接触に使う）
 /// @param targets 相手の並び（Available が false の相手は見ない）
 /// @param count 相手の数
-/// @return 穂先の距離より近くに相手がいれば true
-bool SpearCalcShouldStopLunge(const VEC3& origin, const VEC3& direction, const SPEAR_THRUST_PARAMS& params, float radius,
-	const TENTACLE_TARGET* targets, int count);
+SPEAR_FLIGHT_STEP SpearCalcStepFlight(SPEAR_FLIGHT& flight, const STAGE& stage, float dt,
+	const CAPSULE& body = {}, const TENTACLE_TARGET* targets = nullptr, int count = 0);
+
+/// @brief 実移動と同じ計算で急降下しないときの軌道と着地を予測する
+SPEAR_PREVIEW SpearCalcPredictFlight(const STAGE& stage, const VEC3& feet, const VEC3& direction, float dt);

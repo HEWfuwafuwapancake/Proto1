@@ -129,15 +129,15 @@ public:
 	bool IsPulled() const { return m_Pulled; }
 	/// @brief 腕を操作できる状態か取得する（吹っ飛ばされた直後の一瞬と、ダメージ%に応じた何もできない間は使えず、出していた腕が中断される。そのあとは吹っ飛び中も使える）
 	bool CanUseArms() const { return IsActive() && !IsHeld() && m_FlinchFrames <= 0 && m_HitstunTime <= 0.0f; }
-	/// @brief 体当たりで押し合える状態か取得する（吹っ飛び中・保持中・復活待ちは押し合わない）
-	bool CanPushBodies() const { return IsActive() && !IsHeld() && !m_Launched; }
+	/// @brief 体当たりで押し合える状態か取得する（吹っ飛び・腕での跳躍・保持・復活待ちの間は押し合わない）
+	bool CanPushBodies() const { return IsActive() && !IsHeld() && !m_Launched && !m_ArmBodyMotion; }
 	/// @brief ヒットストップで、このフレームの動き・腕・アニメを止めているか取得する
 	bool IsInHitstop() const { return m_Frozen; }
 	/// @brief このフレームの動きのきっかけ（FIGHTER_MOVE_EVENT の組み合わせ）を取得する（エフェクトに使う。見た目だけ）
 	int GetMoveEvents() const { return m_MoveEvents; }
 	/// @brief ダッシュを始めた向きを取得する（GetMoveEvents にダッシュがあるフレームだけ意味がある）
 	const VEC3& GetDashDirection() const { return m_DashDirection; }
-	/// @brief 次の残像の更新で、ダッシュと同じ体の残像を置くよう頼む（ナックルの突進・槍で飛ぶ間に、腕から毎フレーム呼ぶ。見た目だけ）
+	/// @brief 次の残像の更新で、ダッシュと同じ体の残像を置くよう頼む（ナックルの突進などで腕から毎フレーム呼ぶ。見た目だけ）
 	void RequestGhosts() { m_GhostRequested = true; }
 	/// @brief 今の速さ（1秒あたりの移動量）を取得する（吹っ飛び中の煙の尾に使う）
 	float GetSpeed() const;
@@ -241,6 +241,7 @@ private:
 	HitstopCalc m_Hitstop; // ヒットストップの残り（オンラインでも全員同じに数える）
 	bool m_Frozen = false; // このフレームをヒットストップで止めたか
 	bool m_HitstopShake = false; // 止まっている間に体を震わせるか（当てられた人）
+	bool m_ArmBodyMotion = false; // このフレームは腕で体を動かした。
 	int m_MoveEvents = 0; // このフレームの動きのきっかけ（FIGHTER_MOVE_EVENT。見た目だけ）
 	VEC3 m_DashDirection = {}; // 最後にダッシュを始めた向き（見た目だけ）
 	float m_AirSeconds = 0.0f; // 足場を離れてからの秒数（重い着地を決める。見た目だけ）
