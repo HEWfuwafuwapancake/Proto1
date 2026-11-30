@@ -53,6 +53,7 @@ private:
 	void SlashTargets();
 	void IaiTargets();
 	void DashTargets(const VEC3& from, const VEC3& to);
+	int FindTurnTarget(const VEC3& end) const;
 	void StartPierce();
 	void PierceTargets(const VEC3& from, const VEC3& to);
 	void StepPierce();
@@ -73,6 +74,7 @@ private:
 	VEC3 m_PierceStart = {}; // 3段目の通り抜けを始めた足元。
 	VEC3 m_PierceEnd = {}; // 3段目の通り抜けで着く足元。
 	HitRecord m_Hits; // 1回の斬撃・一閃で当たった相手
+	HitRecord m_DashHits; // 長押しの通り抜けが実際に効いた相手
 	DelayedHitCalc m_Delayed; // 着いたときの一閃で当てて、あとから効かせる斬撃
 	bool m_DashHitConsumed = false; // 飛行と着地を通して追加の耐久10を減らしたか
 	bool m_IaiConsumed = false; // 今の動作で耐久を消費したか

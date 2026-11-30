@@ -26,6 +26,35 @@ namespace Proto1Tests
 		EXPECT_FALSE(AreaCalcInSector(origin, forward, 0.0f, 2.0f, half, 1.0f, high));
 	}
 
+	// 相手の上側への斜め下の攻撃は、前へ少し進みながら下へ飛ばす。
+	TEST(AreaCalcTest, MeteorLaunchesDownOnUpperContact)
+	{
+		const CAPSULE attacker{ { 0, 1.5f, 0 }, { 0, 2.3f, 0 }, 0.5f };
+		const CAPSULE strike{ { 0, 2.2f, 0 }, { 0, 0.8f, 2.2f }, 0.4f };
+		VEC3 direction{};
+		ASSERT_TRUE(AreaCalcMeteorDirection(strike, attacker, AreaBody(0, 1.7f), direction));
+		EXPECT_LT(direction.Y, -0.9f);
+		EXPECT_GT(direction.Z, 0.0f);
+		EXPECT_NEAR(1.0f, Vec3Length(direction), AREA_EPSILON);
+	}
+
+	// 横・下側からも通常の当たりは取れるが、メテオにはならない。
+	TEST(AreaCalcTest, MeteorRejectsSideAndLowerContacts)
+	{
+		const CAPSULE target = AreaBody(0, 1.7f);
+		const CAPSULE high{ { 0, 1.0f, 0 }, { 0, 1.8f, 0 }, 0.5f };
+		const CAPSULE side{ { 0, 1.6f, 0 }, { 0, 1.6f, 2.2f }, 0.4f };
+		const CAPSULE lower{ { 0, 0.9f, 0 }, { 0, 0.0f, 2.0f }, 0.4f };
+		const CAPSULE down{ { 0, 2.2f, 0 }, { 0, 0.8f, 2.2f }, 0.4f };
+		VEC3 direction{};
+		ASSERT_TRUE(CollisionCapsuleCapsule(side, target).Hit);
+		ASSERT_TRUE(CollisionCapsuleCapsule(lower, target).Hit);
+		EXPECT_FALSE(AreaCalcMeteorDirection(side, high, target, direction));
+		EXPECT_FALSE(AreaCalcMeteorDirection(lower, high, target, direction));
+		EXPECT_FALSE(AreaCalcMeteorDirection(down, AreaBody(0, 0), target, direction));
+		EXPECT_FALSE(AreaCalcMeteorDirection(down, high, AreaBody(2.0f, 1.7f), direction));
+	}
+
 	// 吹っ飛ばす向きは水平＋上で長さ 1、まわりへの向きは中心から外。
 	TEST(AreaCalcTest, LaunchAndRadialDirections)
 	{

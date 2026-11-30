@@ -567,15 +567,17 @@ void FighterManager::Hit(int index, int attacker, const XMFLOAT3& direction, flo
 	m_Versus.RecordAttack(attacker, index);
 }
 
-bool FighterManager::Launch(int index, int attacker, const VEC3& direction, float damage, float power)
+bool FighterManager::Launch(int index, int attacker, const VEC3& direction, float damage, float power,
+	float maxHitstun, int extraVictimHitstop)
 {
 	if (!CanAttack(index, attacker)) return false;
 	// つかまれている相手は飛ばさず、ダメージだけ足す（つかんでいる側が殴り続けて投げられる）。
+	const bool held = m_Fighters[index].IsHeld();
 	float speed = 0.0f;
-	if (m_Fighters[index].IsHeld()) m_Fighters[index].AddDamage(damage);
-	else speed = m_Fighters[index].Launch(direction, damage, power);
+	if (held) m_Fighters[index].AddDamage(damage);
+	else speed = m_Fighters[index].Launch(direction, damage, power, maxHitstun);
 	const int frames = HitstopCalcFrames(damage, speed, HITSTOP);
-	StartHitstop(index, frames, true);
+	StartHitstop(index, frames + (held ? 0 : extraVictimHitstop), true);
 	StartHitstop(attacker, frames, false);
 	const float shake = frames >= HITSTOP.FinishFrames ? SHAKE_FINISH : frames >= HITSTOP.HeavyFrames ? SHAKE_HEAVY
 		: frames >= HITSTOP.MediumFrames ? SHAKE_MEDIUM : 0.0f;

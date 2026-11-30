@@ -9,7 +9,7 @@
 
 // 調整用の値（通信の版を変えるときは送受信側をそろえる）
 /// @brief 通信の版の番号
-static constexpr uint16_t LOCKSTEP_VERSION = 34; // 34：槍の3段連撃・跳躍・急降下（33：横の場外の壁の距離を試合の設定に追加）
+static constexpr uint16_t LOCKSTEP_VERSION = 35; // 35：近接の打ち上げ・メテオ・振り向き（34：槍の3段連撃・跳躍・急降下）
 /// @brief 指定がないときの入力の遅れ（フレーム）
 static constexpr int LOCKSTEP_DEFAULT_DELAY = 3;
 /// @brief 設定できる入力の遅れの上限（フレーム）

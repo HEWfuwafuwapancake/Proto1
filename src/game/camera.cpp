@@ -59,6 +59,9 @@ static constexpr float NEAR_Z = 0.1f;								// これより近いものは描�
 static constexpr float FAR_Z = 1000.0f;								// これより遠いものは描かない
 
 
+static constexpr float ATTACK_TURN_SECONDS = 0.28f; // 刀の通り抜け後に振り向く秒数。
+static constexpr float ATTACK_TURN_MAX = XMConvertToRadians(155.0f); // 一度の振り向きで回る左右の角度の上限。
+
 // プレイヤーの頭のあたり（見ている点の目標）
 VEC3 Camera::PlayerHead(void) const
 {
@@ -235,6 +238,8 @@ void Camera::SnapToPlayer(void)
 	m_SavedTarget = -1;
 	m_WasHolding = false;
 	m_SwitchRemaining = 0.0f;
+	m_AttackTurnPending = false;
+	m_AttackTurnSeconds = 0.0f;
 	if (m_LockTarget >= 0) {
 		m_Yaw = m_YawGoal = CameraCalcYawTo(PlayerHead(), targets[m_LockTarget].Position, m_Yaw);
 	}
@@ -267,6 +272,43 @@ void Camera::Finalize(void)
 
 }
 
+void Camera::RequestAttackTurn(const VEC3& direction, int target)
+{
+	m_AttackTurnPending = true;
+	m_AttackTurnTarget = target;
+	m_AttackTurnGoal = CameraCalcYawTo({}, direction, m_Yaw);
+}
+
+bool Camera::UpdateAttackTurn(const CAMERA_FOCUS_TARGET* targets, float dt)
+{
+	// ロックオンの向きが優先。振り向きの途中で相手を見失った場合も現在角から操作へ戻す。
+	if (GetTarget() >= 0) {
+		m_AttackTurnPending = false;
+		m_AttackTurnSeconds = 0.0f;
+		return false;
+	}
+	if (m_AttackTurnPending) {
+		m_AttackTurnPending = false;
+		m_AttackTurnSeconds = ATTACK_TURN_SECONDS;
+		m_AttackTurnStart = m_Yaw;
+		if (IsTargetAvailable(m_AttackTurnTarget, targets)) {
+			m_AttackTurnGoal = CameraCalcYawTo(PlayerHead(), targets[m_AttackTurnTarget].Position, m_AttackTurnGoal);
+		}
+		else m_AttackTurnTarget = -1;
+	}
+	if (m_AttackTurnSeconds <= 0.0f) return false;
+	if (m_AttackTurnTarget >= 0 && !IsTargetAvailable(m_AttackTurnTarget, targets)) {
+		m_AttackTurnSeconds = 0.0f;
+		return false;
+	}
+	m_AttackTurnSeconds = fmaxf(0.0f, m_AttackTurnSeconds - dt);
+	const float progress = 1.0f - m_AttackTurnSeconds / ATTACK_TURN_SECONDS;
+	m_Yaw = m_YawGoal = CameraCalcAttackTurnYaw(m_AttackTurnStart, m_AttackTurnGoal, ATTACK_TURN_MAX, progress);
+	m_YawVelocity = 0.0f;
+	m_ManualPause = MANUAL_PAUSE;
+	return true;
+}
+
 void Camera::Update(void)
 {
 	m_Shake.Step(GameTimeGetDeltaTime(), SHAKE_DECAY);
@@ -275,6 +317,8 @@ void Camera::Update(void)
 		return;
 	}
 	if (!m_Player->IsActive()) {
+		m_AttackTurnPending = false;
+		m_AttackTurnSeconds = 0.0f;
 		UpdateWaiting(GameTimeGetDeltaTime());
 		return;
 	}
@@ -285,12 +329,13 @@ void Camera::Update(void)
 	UpdateLockTarget(targets);
 	// カメラが相手を向き続けるのはハードロックだけ（ソフトロックは狙うだけで、カメラは自由に回せる）。
 	const bool hardLock = m_Mode == CAMERA_MODE_HARD && m_LockTarget >= 0;
+	const bool attackTurn = UpdateAttackTurn(targets, dt);
 	// 手動入力も横移動の sway も、現在角ではなく目標角へ足す。
 	const ACTION_AXIS look = m_Player->GetLookInput();
 	if (hardLock) {
 		m_YawGoal = CameraCalcYawTo(PlayerHead(), targets[m_LockTarget].Position, m_YawGoal);
 	}
-	else {
+	else if (!attackTurn) {
 		m_YawGoal += look.X;
 	}
 	m_PitchGoal += look.Y;

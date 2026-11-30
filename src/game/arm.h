@@ -40,7 +40,7 @@ struct ARM_LINKS
 {
 	FighterManager* Fighters; ///< 自分と相手の体・候補・保持・命中を受け持つ管理
 	int Slot; ///< 自分のスロット番号（0〜3。相手の候補から除く）
-	const Camera* CameraObject; ///< 狙いと投げる向きを読むカメラ
+	Camera* CameraObject; ///< 狙いと投げる向きを読み、振り向きを依頼するカメラ
 	Stage* StageObject; ///< 浮島と場外の線を読み、倒れる柱に攻撃を当てるステージ
 	const ArmManager* Arms; ///< 片手の残り耐久を読む腕の管理
 };
@@ -147,6 +147,10 @@ protected:
 	int GetSlot() const { return m_Links.Slot; }
 	/// @brief カメラへの参照を取得する
 	const Camera& GetCamera() const { return *m_Links.CameraObject; }
+	/// @brief 通り抜けの終了方向と命中相手をカメラへ渡す
+	void RequestCameraTurn(const VEC3& direction, int target) const;
+	/// @brief 自分がガードを構えているなら true
+	bool IsGuarding() const;
 	/// @brief ステージへの参照を取得する
 	const Stage& GetStage() const { return *m_Links.StageObject; }
 	/// @brief 当たり判定に使う肩のワールド座標を取得する（共通の取付位置に GetMountOffset のずらしを足す）
@@ -188,6 +192,10 @@ protected:
 	/// @param flat 攻撃の左右の向き（上下は使わない）
 	/// @return 長さ1の向き（狙う相手がいなければ flat を水平にしたもの）
 	VEC3 GetStrikeDirection(const VEC3& flat) const;
+	/// @brief 空中の単押しで使う上下の狙いを、ロックオンか下向きの既定角度から取得する
+	VEC3 GetAerialStrikeDirection(const VEC3& flat, float defaultPitch) const;
+	/// @brief 命中済みの単押しを効かせ、上からの空中攻撃ならメテオにする
+	bool LaunchMeleeTap(int target, const CAPSULE& strike, const CAPSULE& body, float up, float damage, float power, float maxHitstun) const;
 	/// @brief 攻撃クリップを再生している間、腕と武器の向きをアニメの骨の向きへ寄せる（描画だけ）
 	/// @param arm 腕の単位方向（コードで決めた向きを渡し、結果を受け取る）
 	/// @param weapon 武器の単位方向（コードで決めた向きを渡し、結果を受け取る）
@@ -286,7 +294,7 @@ class ArmManager
 {
 public:
 	/// @brief 自分のスロットと体の管理を受け取り、左右とも触手を装備する（体の初期化後）
-	void Initialize(Stage& stage, FighterManager& fighters, int slot, const Camera& camera);
+	void Initialize(Stage& stage, FighterManager& fighters, int slot, Camera& camera);
 	/// @brief 腕の処理を終了し、保持している敵を離す
 	void Finalize(void);
 	/// @brief 左右の腕を待機に戻す（装備はそのまま。時間切れ・やり直し用）

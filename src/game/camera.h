@@ -63,6 +63,11 @@ public:
 	/// @details 毎フレーム、FighterManager::Update のあとに呼ぶ（動いたあとの自分の体を追いかける）。浮島にめり込むときは手前まで近づける
 	void Update(void);
 
+	/// @brief 通り抜けの終了後に振り向く。命中相手がいなければ終了方向を向く
+	/// @param direction 攻撃終了方向（上下は使わない）
+	/// @param target 命中相手のスロット番号（いなければ -1）
+	void RequestAttackTurn(const VEC3& direction, int target);
+
 	/// @brief 画面の揺れ（画ぶれ）を足す（描画だけ。向き・入力の向きは変えない）
 	/// @param strength 足す強さ（0〜1。重ねても上限 1）
 	void AddShake(float strength) { m_Shake.Add(strength); }
@@ -106,6 +111,7 @@ private:
 	int PickFrontTarget(const CAMERA_FOCUS_TARGET* targets) const;
 	VEC3 LockFocusPoint(const VEC3& player, const CAMERA_FOCUS_TARGET* targets) const;
 	void UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets);
+	bool UpdateAttackTurn(const CAMERA_FOCUS_TARGET* targets, float dt);
 	int PickSoftTarget(const CAMERA_FOCUS_TARGET* targets) const; // ソフトロック：画面に見えている相手を選ぶ
 	void PlaceCamera(float dt, float desiredDistance, bool snap);
 	float GetViewPitch(void) const; // 見せる上下の向き（操作で決める m_Pitch に、地形を越えるために見下ろす分を足したもの）
@@ -140,6 +146,11 @@ private:
 	int m_SavedTarget = -1;	// つかむ前のターゲット番号
 	bool m_WasHolding = false;	// 1つ前のフレームで敵をつかんでいたか
 	float m_SwitchRemaining = 0.0f;	// 切り替え用の速い角度のバネを使う残り秒数
+	bool m_AttackTurnPending = false;
+	int m_AttackTurnTarget = -1;
+	float m_AttackTurnSeconds = 0.0f; // 振り向きの残り秒数
+	float m_AttackTurnStart = 0.0f;
+	float m_AttackTurnGoal = 0.0f;
 	const Stage* m_Stage = nullptr;
 	const Fighter* m_Player = nullptr;
 	const FighterManager* m_Fighters = nullptr;

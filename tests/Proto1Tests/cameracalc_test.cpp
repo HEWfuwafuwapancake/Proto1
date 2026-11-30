@@ -10,6 +10,17 @@ namespace Proto1Tests
 	static constexpr float CAMERA_EPSILON = 1.0e-4f;	// float の比較で許す誤差
 	static constexpr float CAMERA_PI = 3.14159265f;
 
+	// 背後へは短い方向へ回り、決めた角度の上限で止まる。
+	TEST(CameraCalcTest, AttackTurnInterpolatesAndLimitsYaw)
+	{
+		const float start = CAMERA_PI - 0.2f;
+		const float goal = -CAMERA_PI + 0.8f;
+		EXPECT_NEAR(start, CameraCalcAttackTurnYaw(start, goal, 0.6f, 0.0f), CAMERA_EPSILON);
+		EXPECT_NEAR(-CAMERA_PI + 0.1f, CameraCalcAttackTurnYaw(start, goal, 0.6f, 0.5f), CAMERA_EPSILON);
+		EXPECT_NEAR(-CAMERA_PI + 0.4f, CameraCalcAttackTurnYaw(start, goal, 0.6f, 1.0f), CAMERA_EPSILON);
+		EXPECT_NEAR(0.4f, CameraCalcAttackTurnYaw(0.0f, 0.4f, 0.6f, 1.0f), CAMERA_EPSILON);
+	}
+
 	// ゲームと同じ形の浮島（30 × 30、上の面 y = 0、厚さ 2）
 	static STAGE MakeCameraStage(void)
 	{

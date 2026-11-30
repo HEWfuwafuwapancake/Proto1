@@ -38,6 +38,8 @@ static constexpr XMFLOAT4 RIGHT_COLOR{ 0.35f, 0.8f, 0.6f, 1.0f };
 static constexpr XMFLOAT4 HOLD_COLOR{ 1.0f, 0.7f, 0.2f, 1.0f };
 static constexpr float STUB_RADIUS = 0.06f; // モデルのない腕の円柱の半径。
 static constexpr float STRIKE_PITCH_MAX = XMConvertToRadians(70.0f); // 狙う相手へ攻撃の当たりを上下に傾ける最大の角度。
+static constexpr float METEOR_POWER = 2.2f;
+static constexpr int METEOR_EXTRA_HITSTOP = 2; // 当てられた側だけに足すフレーム数。
 static constexpr int RANGE_RING_POINTS = 32; // 当たる範囲の円に並べる球の数。
 static constexpr float RANGE_RING_RADIUS = 0.08f; // 当たる範囲の円に並べる球の半径。
 static constexpr ACTION ARM_ACTIONS[] = { ACTION_ARM_LEFT, ACTION_ARM_RIGHT };
@@ -119,7 +121,7 @@ void ArmManager::ChangeType(int hand, int next, int direction)
 #endif
 }
 
-void ArmManager::Initialize(Stage& stage, FighterManager& fighters, int slot, const Camera& camera)
+void ArmManager::Initialize(Stage& stage, FighterManager& fighters, int slot, Camera& camera)
 {
 	m_Links = { &fighters, slot, &camera, &stage, this };
 	m_Rule = GAME_RULE_DEBUG;
@@ -731,6 +733,37 @@ VEC3 Arm::GetStrikeDirection(const VEC3& flat) const
 {
 	const float pitch = GetAimTarget() >= 0 ? asinf(fmaxf(-1.0f, fminf(1.0f, GetAim(true).Y))) : 0.0f;
 	return ArmCalcPitchDirection(flat, fmaxf(-STRIKE_PITCH_MAX, fminf(STRIKE_PITCH_MAX, pitch)));
+}
+
+VEC3 Arm::GetAerialStrikeDirection(const VEC3& flat, float defaultPitch) const
+{
+	return GetAimTarget() >= 0 ? GetStrikeDirection(flat) : ArmCalcPitchDirection(flat, defaultPitch);
+}
+
+bool Arm::LaunchMeleeTap(int target, const CAPSULE& strike, const CAPSULE& body, float up, float damage, float power, float maxHitstun) const
+{
+	FighterManager& fighters = GetFighters();
+	VEC3 direction;
+	const bool meteor = !GetPlayer().IsOnGround() && !fighters.GetFighter(target).IsHeld()
+		&& AreaCalcMeteorDirection(strike, GetPlayer().GetBody(), body, direction);
+	if (!meteor) direction = AreaCalcLaunchDirection(Vec3Sub(strike.End, strike.Start), up);
+	if (!fighters.Launch(target, GetSlot(), direction, damage, meteor ? METEOR_POWER : power,
+		maxHitstun, meteor ? METEOR_EXTRA_HITSTOP : 0)) return false;
+	if (meteor) {
+		fighters.SpawnEffect(EFFECT_RUSH_STREAK, fighters.GetBodyPoint(target, 0.75f), direction);
+		PlayHitSe(SE_HAMMER_HIT, target);
+	}
+	return true;
+}
+
+void Arm::RequestCameraTurn(const VEC3& direction, int target) const
+{
+	m_Links.CameraObject->RequestAttackTurn(direction, target);
+}
+
+bool Arm::IsGuarding() const
+{
+	return m_Links.Arms->GetGuard().Kind != GUARD_NONE;
 }
 
 VEC3 Arm::DrawStubArm(const VEC3& direction, float length, const XMFLOAT4& color) const

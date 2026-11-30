@@ -3,6 +3,14 @@
 #include "core/mathutil.h"
 
 
+float CameraCalcAttackTurnYaw(float start, float goal, float maxAngle, float progress)
+{
+	const float t = fminf(1.0f, fmaxf(0.0f, progress));
+	const float ease = t * t * (3.0f - 2.0f * t);
+	const float delta = WrapYaw(goal - start);
+	return WrapYaw(start + fmaxf(-maxAngle, fminf(maxAngle, delta)) * ease);
+}
+
 VEC3 CameraCalcOrbitPosition(const VEC3& target, float yaw, float pitch, float distance)
 {
 	const float dirX = cosf(pitch) * sinf(yaw);

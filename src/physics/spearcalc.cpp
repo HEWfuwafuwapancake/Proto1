@@ -5,10 +5,17 @@
 static constexpr float THRUST_SECONDS[SpearThrustCalc::STAGE_COUNT][SPEAR_THRUST_PHASE_COUNT] = {
 	{ 0.12f, 0.10f, 0.18f },
 	{ 0.08f, 0.10f, 0.18f },
-	{ 0.12f, 0.12f, 0.32f },
+	{ 0.12f, 0.12f, 0.18f },
 };
-static constexpr SPEAR_THRUST_HIT BASE_HITS[] = { { 4.0f, 0.45f, false }, { 4.0f, 0.45f, false }, { 7.0f, 1.4f, false } };
-static constexpr SPEAR_THRUST_HIT TIP_HITS[] = { { 5.0f, 0.6f, true }, { 5.0f, 0.6f, true }, { 9.0f, 1.8f, true } };
+static constexpr float AIR_THRUST_SECONDS[] = { 0.07f, 0.08f, 0.10f };
+static constexpr SPEAR_THRUST_HIT BASE_HITS[] = {
+	{ 4.0f, 0.45f, false, 0.35f }, { 4.0f, 0.45f, false, 0.55f }, { 7.0f, 1.4f, false, 2.2f }
+};
+static constexpr SPEAR_THRUST_HIT TIP_HITS[] = {
+	{ 5.0f, 0.6f, true, 0.35f }, { 5.0f, 0.6f, true, 0.55f }, { 9.0f, 1.8f, true, 2.2f }
+};
+static constexpr SPEAR_THRUST_HIT AIR_BASE_HIT{ 4.0f, 0.65f, false, 0.65f };
+static constexpr SPEAR_THRUST_HIT AIR_TIP_HIT{ 5.0f, 0.8f, true, 0.65f };
 static constexpr float COMBO_WINDOW = 0.65f; // 硬直終了後の次段の受付時間。
 static constexpr float FLIGHT_SPEED = 22.0f;
 static constexpr float FLIGHT_RISE_SPEED = 20.0f;
@@ -23,26 +30,34 @@ void SpearThrustCalc::Reset()
 	m_Combo.Reset();
 	m_Contacts.Clear();
 	m_Stage = 0;
+	m_Aerial = false;
+	m_ContinueCombo = false;
 }
 
-void SpearThrustCalc::Start()
+void SpearThrustCalc::Start(bool grounded)
 {
+	if (!grounded) m_Combo.Reset();
 	m_Stage = m_Combo.Start(STAGE_COUNT);
+	m_Aerial = !grounded;
+	m_ContinueCombo = grounded && !IsFinal();
 	m_Phase.Start(SPEAR_THRUST_WINDUP);
 	m_Contacts.Clear();
+}
+
+void SpearThrustCalc::BreakCombo()
+{
+	m_Combo.Reset();
+	m_ContinueCombo = false;
 }
 
 ARM_PHASE_STEP SpearThrustCalc::Step(float dt)
 {
 	m_Combo.Step(dt);
 	const ARM_PHASE_STEP step = m_Phase.Step(dt, GetSeconds(), SPEAR_THRUST_PHASE_COUNT);
-	if (step.Entered == SPEAR_THRUST_RECOVER && !IsFinal()) {
+	if (step.Entered == SPEAR_THRUST_RECOVER && m_ContinueCombo) {
 		m_Combo.Open(GetSeconds()[SPEAR_THRUST_RECOVER] + COMBO_WINDOW);
 	}
-	if (step.Finished) {
-		if (IsFinal()) m_Combo.Reset();
-		else m_Combo.Open(COMBO_WINDOW);
-	}
+	if (step.Finished && m_ContinueCombo) m_Combo.Open(COMBO_WINDOW);
 	return step;
 }
 
@@ -65,17 +80,19 @@ SPEAR_THRUST_HIT SpearThrustCalc::GetHit(const VEC3& origin, const VEC3& directi
 	const float start = Vec3Dot(Vec3Sub(body.Start, origin), direction);
 	const float end = Vec3Dot(Vec3Sub(body.End, origin), direction);
 	const float front = fminf(start, end) - body.Radius;
-	return front >= TIP_START ? TIP_HITS[m_Stage] : BASE_HITS[m_Stage];
+	const bool tip = front >= TIP_START;
+	if (m_Aerial) return tip ? AIR_TIP_HIT : AIR_BASE_HIT;
+	return tip ? TIP_HITS[m_Stage] : BASE_HITS[m_Stage];
 }
 
 float SpearThrustCalc::GetTipDamage() const
 {
-	return TIP_HITS[m_Stage].Damage;
+	return m_Aerial ? AIR_TIP_HIT.Damage : TIP_HITS[m_Stage].Damage;
 }
 
 const float* SpearThrustCalc::GetSeconds() const
 {
-	return THRUST_SECONDS[m_Stage];
+	return m_Aerial ? AIR_THRUST_SECONDS : THRUST_SECONDS[m_Stage];
 }
 
 bool SpearCalcShouldStopLunge(const VEC3& origin, const VEC3& direction, const TENTACLE_TARGET* targets, int count)

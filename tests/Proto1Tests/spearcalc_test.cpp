@@ -33,7 +33,7 @@ TEST(SpearCalcTest, ThreeThrustsUseSpecifiedTimingAndPower)
 	SpearThrustCalc thrust;
 	const int windup[] = { 8, 5, 8 };
 	const int strike[] = { 6, 6, 8 };
-	const int recover[] = { 11, 11, 20 };
+	const int recover[] = { 11, 11, 11 };
 	const float basePower[] = { 0.45f, 0.45f, 1.4f };
 	const float tipPower[] = { 0.6f, 0.6f, 1.8f };
 	float baseTotal = 0.0f;
@@ -54,6 +54,8 @@ TEST(SpearCalcTest, ThreeThrustsUseSpecifiedTimingAndPower)
 		EXPECT_TRUE(tip.Tip);
 		EXPECT_FLOAT_EQ(basePower[stage], base.Power);
 		EXPECT_FLOAT_EQ(tipPower[stage], tip.Power);
+		EXPECT_GT(base.Up, 0.0f);
+		if (stage == 2) EXPECT_GT(base.Up, 1.0f); // 最後は横より上へ強く飛ばす。
 		baseTotal += base.Damage;
 		tipTotal += tip.Damage;
 
@@ -100,6 +102,39 @@ TEST(SpearCalcTest, ComboWindowContinuesAfterRecoveryThenExpires)
 	thrust.Start();
 	EXPECT_EQ(1, thrust.GetStage());
 	StepFrames(thrust, 5 + 6 + 11 + 40);
+	thrust.Start();
+	EXPECT_EQ(0, thrust.GetStage());
+}
+
+// 地上の受付中でも空中では単発になり、着地してからはまた1段目を出す。
+TEST(SpearCalcTest, AerialThrustDoesNotContinueGroundCombo)
+{
+	SpearThrustCalc thrust;
+	thrust.Start();
+	StepFrames(thrust, 8 + 6);
+	ASSERT_TRUE(thrust.CanTakeTap());
+	thrust.Start(false);
+	EXPECT_TRUE(thrust.IsAerial());
+	EXPECT_EQ(0, thrust.GetStage());
+	StepFrames(thrust, 5 + 5);
+	EXPECT_EQ(SPEAR_THRUST_RECOVER, thrust.GetPhase());
+	EXPECT_FALSE(thrust.CanTakeTap());
+	StepFrames(thrust, 6);
+	ASSERT_TRUE(thrust.CanTakeTap());
+	thrust.Start();
+	EXPECT_FALSE(thrust.IsAerial());
+	EXPECT_EQ(0, thrust.GetStage());
+}
+
+// 攻撃が防がれた段は、その後に硬直へ入っても次段の受付を開かない。
+TEST(SpearCalcTest, BreakingComboClosesNextThrustWindow)
+{
+	SpearThrustCalc thrust;
+	thrust.Start();
+	StepFrames(thrust, 8);
+	thrust.BreakCombo();
+	StepFrames(thrust, 6 + 11);
+	ASSERT_TRUE(thrust.CanTakeTap());
 	thrust.Start();
 	EXPECT_EQ(0, thrust.GetStage());
 }
