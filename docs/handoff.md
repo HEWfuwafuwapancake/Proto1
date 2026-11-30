@@ -27,7 +27,7 @@
 
 **作り方**
 1. `stagecalc.h/.cpp`（「調整用の値」に `FOOT_INNER_RADIUS = 0.3f`。外は `STAGE_BODY_RADIUS`）
-   - `StageCalcFollowGround` と `StageCalcFindLanding` に、足元の円の半径の引数を足す（省略は 0 ＝ 今まで通りの1点。槍の着地予測 `breachcalc`・弾 `projectilecalc` は変えない）。
+   - `StageCalcFollowGround` と `StageCalcFindLanding` に、足元の円の半径の引数を足す（省略は 0 ＝ 今まで通りの1点。槍・剣の長押しの着地点探し `breachcalc`・弾 `projectilecalc` は変えない。着地点が床の上の点なら、着いたあとも中心の1点で立てるので落ちない）。
    - 調べ方：まず中心（今まで通り。坂の上り下りを変えない）。中心で立てないときだけ、円周の8点を調べ、段差の上限の中にある床のうち**いちばん高い床**に立つ。
    - 着地は**外の円**で拾う（体の円がかかった足場には必ず乗る。落ちていく途中で体の円が足場の横に食い込まない）。
    - `StageCalcPushOffEdge(stage, x, y, z, radius, outX, outZ)` を足す：16 の向き × 0.05m 刻み（最大 radius）で、外の円がその高さの床から外れ、壁にも当たらないいちばん近い位置を探す（同じ距離なら向きの順。通信で全員の結果をそろえるため乱数は使わない）。見つからなければ false（体の幅より狭いすき間をまたいでいるときなど。立ったままにする）。
