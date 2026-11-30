@@ -154,7 +154,8 @@ void TentacleArm::Reset()
 {
 	if (m_ReachPending) ConsumeDurability(GetCost(COST_ROW, ARM_COST_TAP_MISS));
 	m_ReachPending = false;
-	if (!m_Spin.IsIdle() && !m_SpinConsumed) ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_MISS));
+	// 長押しでためている間（まだ離していない）に被弾などで止められたときは、回していないので減らさない。
+	if (!m_Spin.IsIdle() && !m_Spin.IsHeld() && !m_SpinConsumed) ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_MISS));
 	m_SpinConsumed = true;
 	TentacleCalc& arm = m_Arm;
 	GetFighters().Release(arm.GetTarget(), GetSlot(), false, {}, 0.0f, 0.0f);
