@@ -354,7 +354,8 @@ void Fighter::UpdateFacing(const Camera& camera, const ArmManager& arms, const F
 		return;
 	}
 	// 単押しは離したときに始まるので、押した瞬間では向きを変えない。
-	const bool armActive = activeHands != 0;
+	// 触手でつかんでいる間は向きを止めず、腕を使っていないときと同じく歩く向きへ振り向く。
+	const bool armActive = arms.LocksFacing();
 	// フリーカメラでは、攻撃は画面の正面ではなく体の向き（使い始めた瞬間のスティックの向き）へ出す。
 	// ソフトロックで画面に見えている相手がいれば、使い始めた瞬間にその相手の方へ向く。
 	const int target = camera.GetTarget();
