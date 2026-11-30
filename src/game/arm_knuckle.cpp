@@ -160,6 +160,7 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 	// ためている間にボタンを受け付けなくなった（ガードなど）ときは、出さずにやめる。
 	else if (!input.Pressed && m_Phase.IsHeld()) m_Phase.Reset();
 	const ARM_PHASE_STEP step = m_Phase.Step(dt, GetSeconds(), KNUCKLE_PHASE_COUNT);
+	if (step.Filled) PlaySe(SE_ARM_CHARGED);
 	// 最後の段でなければ、休みに入ったときに次の段の受付を開く。
 	if (step.Entered == KNUCKLE_RECOVER && !m_Rush && m_TapStep < COMBO_STEPS - 1) {
 		m_Combo.Open(PUNCH_SECONDS[m_TapStep][KNUCKLE_RECOVER] + COMBO_WINDOW);
@@ -177,9 +178,8 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 			StrikePillarsOnPunch(PUNCH_REACH, PUNCH_RADIUS, PUNCH_DAMAGE[m_TapStep]);
 			const int target = FindTarget(PUNCH_REACH, PUNCH_RADIUS);
 			if (target >= 0) Strike(target, PUNCH_UP[m_TapStep], PUNCH_DAMAGE[m_TapStep], PUNCH_POWER[m_TapStep]);
-			// 空振りは刀の空振りの音を使う（No.195。ナックル空振り.wav は表に残す）。
 			if (target >= 0) PlayHitSe(SE_KNUCKLE_TAP, target);
-			else PlaySe(SE_KATANA_MISS);
+			else PlaySe(SE_KNUCKLE_SWING);
 		}
 		else if (GetAirRushPitch() > 0.0f) {
 			const float pitch = GetAirRushPitch();
@@ -191,6 +191,7 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 			m_AirRush = true;
 			m_AirRushPitch = pitch;
 			GetPlayer().SetPulled(true);
+			if (IsOffStage()) PlaySe(SE_MOVE_RECOVER); // 場外から腕で戻る
 		}
 	}
 	if (m_AirRush) {
@@ -206,6 +207,7 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 		const int target = FindTarget(RUSH_REACH, RUSH_RADIUS);
 		if (target >= 0) {
 			Strike(target, RUSH_UP, RUSH_DAMAGE, RUSH_POWER);
+			PlayHitSe(SE_KNUCKLE_RUSH_HIT, target);
 			m_Phase.Start(KNUCKLE_RECOVER); // 当たったら止まる。
 			StopAirRush();
 		}

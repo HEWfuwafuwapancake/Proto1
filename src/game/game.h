@@ -16,6 +16,7 @@
 #include "game/netsession.h"
 #include "game/cpu.h"
 #include "game/menuse.h"
+#include "game/battlese.h"
 
 /// @brief ゲームの部品を所有し、初期化・更新・描画・やり直しの順番をまとめる
 class Game
@@ -90,6 +91,7 @@ private:
 	SceneCalc m_Scene;
 	CodexMenu m_CodexMenu;
 	MenuSe m_MenuSe; // メニューの状態の変わり方から効果音を鳴らす
+	BattleSe m_BattleSe; // 試合中の状態の変わり方から効果音を鳴らす（GO!・残り時間・得点・ロックオンなど）
 	NetSession m_Net;
 	SessionAddressCalc m_JoinAddress;
 	uint32_t m_OfflineSeed = 0;

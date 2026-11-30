@@ -1,6 +1,7 @@
 ﻿#include "game/fightermanager.h"
 #include "core/gametime.h"
 #include "game/stage.h"
+#include "audio/se.h"
 #include "game/camera.h"
 #include "game/arm.h"
 #include "render/damagecolorcalc.h"
@@ -140,6 +141,7 @@ void FighterManager::Update()
 			// 場外になった所に、その人の色の光の柱を立てる（下へ落ちたときは下から上へ）。
 			const PARTICLE_COLOR color = GetEffectColor(i);
 			SpawnEffect(shake == SHAKE_RING_OUT_FALL ? EFFECT_PILLAR_FALL : EFFECT_PILLAR_WALL, m_Fighters[i].GetOutPosition(), { 0.0f, 1.0f, 0.0f }, &color);
+			SePlayAt(shake == SHAKE_RING_OUT_FALL ? SE_OUT_FALL : SE_OUT_WALL, m_Fighters[i].GetOutPosition(), i, m_Versus.GetLastAttacker(i));
 			m_Versus.RecordOut(i);
 		}
 		else if (event == DUMMY_EVENT_RESPAWN && m_Rule == GAME_RULE_GAME) RespawnAtSafePoint(i);
@@ -149,9 +151,11 @@ void FighterManager::Update()
 			const VEC3 feet = GetBodyPoint(i, 0.0f);
 			SpawnEffect(EFFECT_PILLAR_RESPAWN, { feet.X, feet.Y + RESPAWN_PILLAR_HEIGHT, feet.Z }, { 0.0f, -1.0f, 0.0f }, &color);
 			SpawnEffect(EFFECT_FEET_RING, feet, { 0.0f, 1.0f, 0.0f }, &color);
+			SePlayAt(SE_MOVE_RESPAWN, feet, i);
 		}
 		else if (wasInvincible && !m_Fighters[i].IsInvincible() && m_Fighters[i].IsActive()) {
 			SpawnEffect(EFFECT_SPARKLE, GetBodyPoint(i, HIT_EFFECT_HEIGHT), { 0.0f, 1.0f, 0.0f });
+			SePlayAt(SE_INVINCIBLE_END, GetBodyPoint(i, HIT_EFFECT_HEIGHT), i);
 		}
 		UpdateDamageEffects(i, dt);
 		SpawnMoveEffects(i);
@@ -196,6 +200,7 @@ void FighterManager::UpdateEscape()
 		for (int holder = 0; holder < FIGHTER_COUNT; ++holder) {
 			if (fighter.IsHeldBy(holder)) {
 				fighter.Release(holder); // ダメージも吹っ飛びも足さず、その場で離す。
+				SePlayAt(SE_ESCAPED, GetBodyPoint(i, HIT_EFFECT_HEIGHT), i, holder);
 				m_Escapes[i].Reset();
 				break;
 			}
@@ -355,11 +360,18 @@ void FighterManager::SpawnMoveEffects(int index)
 	if (events == 0 || !m_Fighters[index].IsActive()) return;
 	const VEC3 feet = GetBodyPoint(index, DUST_HEIGHT);
 	if (events & (FIGHTER_MOVE_JUMP | FIGHTER_MOVE_LAND)) SpawnEffect(EFFECT_DUST_RING, feet, { 0.0f, 1.0f, 0.0f });
+	if (events & FIGHTER_MOVE_JUMP) SePlayAt(SE_MOVE_JUMP, feet, index);
+	if (events & FIGHTER_MOVE_LAND) SePlayAt(SE_MOVE_LAND, feet, index);
 	if (events & FIGHTER_MOVE_LAND_HEAVY) {
 		SpawnEffect(EFFECT_DUST_RING_LARGE, feet, { 0.0f, 1.0f, 0.0f });
 		AddShake(index, SHAKE_HEAVY_LAND);
+		SePlayAt(SE_MOVE_LAND_HEAVY, feet, index);
 	}
-	if (events & FIGHTER_MOVE_AIR_JUMP) SpawnEffect(EFFECT_AIR_RING, GetBodyPoint(index, AIR_RING_HEIGHT), { 0.0f, 1.0f, 0.0f });
+	if (events & FIGHTER_MOVE_AIR_JUMP) {
+		SpawnEffect(EFFECT_AIR_RING, GetBodyPoint(index, AIR_RING_HEIGHT), { 0.0f, 1.0f, 0.0f });
+		SePlayAt(SE_MOVE_AIR_JUMP, feet, index);
+	}
+	if (events & (FIGHTER_MOVE_DASH | FIGHTER_MOVE_AIR_DASH)) SePlayAt(SE_MOVE_DASH, feet, index);
 	const VEC3& dash = m_Fighters[index].GetDashDirection();
 	// 地上のダッシュは足元から後ろへ土ぼこり、空中のダッシュは後ろに空気の輪。
 	if (events & FIGHTER_MOVE_DASH) SpawnEffect(EFFECT_DUST_KICK, feet, { -dash.X, 0.35f, -dash.Z });
@@ -369,6 +381,7 @@ void FighterManager::SpawnMoveEffects(int index)
 		SpawnEffect(EFFECT_HIT_SPARK_MEDIUM, GetBodyPoint(index, HIT_EFFECT_HEIGHT), { 0.0f, 1.0f, 0.0f });
 		StartHitstop(index, WALL_HIT_HITSTOP_FRAMES, true);
 		AddShake(index, SHAKE_WALL_HIT);
+		SePlayAt(SE_HIT_WALL, GetBodyPoint(index, HIT_EFFECT_HEIGHT), index);
 	}
 }
 
@@ -407,16 +420,26 @@ void FighterManager::SpawnHitEffects(int index, int attacker, const VEC3& direct
 	const VEC3 toward{ from.x - feet.x, 0.0f, from.z - feet.z };
 	const float length = Vec3Length(toward);
 	if (length > 1.0e-4f) point = Vec3Add(point, Vec3Scale(toward, HIT_EFFECT_FORWARD / length));
+	// どの腕でも鳴る被弾の音（腕ごとの当たりの音に重ねる）。強い一撃は風を切る音、決め手は低い「ドンッ」も重ねる。
 	if (frames >= HITSTOP.HeavyFrames) {
 		SpawnEffect(EFFECT_HIT_SPARK_HEAVY, point, direction);
 		SpawnEffect(EFFECT_HIT_RING_LARGE, point, direction);
-		if (frames >= HITSTOP.FinishFrames) SpawnEffect(EFFECT_FINISH_STREAK, point, direction);
+		SePlayAt(SE_HIT_HEAVY, point, attacker, index);
+		SePlayAt(SE_HIT_LAUNCH, point, attacker, index);
+		if (frames >= HITSTOP.FinishFrames) {
+			SpawnEffect(EFFECT_FINISH_STREAK, point, direction);
+			SePlayAt(SE_HIT_FINISH, point, attacker, index);
+		}
 	}
 	else if (frames >= HITSTOP.MediumFrames) {
 		SpawnEffect(EFFECT_HIT_SPARK_MEDIUM, point, direction);
 		SpawnEffect(EFFECT_HIT_RING, point, direction);
+		SePlayAt(SE_HIT_MEDIUM, point, attacker, index);
 	}
-	else SpawnEffect(EFFECT_HIT_SPARK_LIGHT, point, direction);
+	else {
+		SpawnEffect(EFFECT_HIT_SPARK_LIGHT, point, direction);
+		SePlayAt(SE_HIT_LIGHT, point, attacker, index);
+	}
 }
 
 void FighterManager::AddScreenFlash(int index, const SCREEN_FLASH& flash)

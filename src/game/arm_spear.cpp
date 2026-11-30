@@ -137,7 +137,7 @@ void SpearArm::CheckThrust(bool entered)
 		PlayHitSe(SE_KATANA_HIT2, i);
 		firstHit = true;
 	}
-	if (entered && !firstHit) PlaySe(SE_SPEAR_THROW, THRUST_SE_VOLUME);
+	if (entered && !firstHit) PlaySe(SE_SPEAR_SWING);
 }
 
 VEC3 SpearArm::GetFeet() const

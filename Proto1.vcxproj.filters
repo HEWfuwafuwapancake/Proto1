@@ -129,6 +129,9 @@
     <ClCompile Include="src\game\menuse.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
+    <ClCompile Include="src\game\battlese.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
     <ClCompile Include="src\audio\sound.cpp">
       <Filter>src\audio</Filter>
     </ClCompile>
@@ -306,6 +309,9 @@
       <Filter>src\physics</Filter>
     </ClInclude>
     <ClInclude Include="src\game\menuse.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\battlese.h">
       <Filter>src\game</Filter>
     </ClInclude>
     <ClInclude Include="src\audio\sound.h">

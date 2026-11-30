@@ -67,6 +67,94 @@ enum SE_ID
 	SE_MISSILE_FIRE, ///< 撃った
 	SE_MISSILE_EXPLODE, ///< 爆発した
 
+	// 仮の効果音（Kenney の CC0 素材。チームが「候補の一覧.xlsx」で ○ にしたもの。assets/sounds/se/仮_Kenney/）
+	SE_MENU_GAME_START, ///< タイトルで GAME START を押した
+	SE_MENU_JOIN, ///< キャラ選択に参加した
+	SE_MENU_ALL_READY, ///< 全員が準備OKになった
+	SE_MENU_MAP_DECIDED, ///< マップを決めて試合へ進んだ
+	SE_MENU_CHARACTER, ///< キャラを切り替えた
+	SE_MENU_MAP, ///< マップを切り替えた
+	SE_MENU_PAUSE_OPEN, ///< 試合中のメニューを開いた
+	SE_MENU_PAUSE_CLOSE, ///< 試合中のメニューを閉じた
+	SE_MENU_EDGE, ///< 値が端まで来て、それ以上動かない
+	SE_MENU_SAVED, ///< オプションを保存した
+	SE_MENU_IP_TYPE, ///< IP を1文字入れた
+	SE_MENU_IP_DELETE, ///< IP を1文字消した
+	SE_RESULT_RANK, ///< 結果画面で順位を出した
+	SE_ONLINE_CONNECTED, ///< オンラインでつながった
+	SE_ONLINE_JOINED, ///< ほかの人がロビーに入ってきた
+	SE_ONLINE_FAILED, ///< つながらなかった
+	SE_ONLINE_LOST, ///< 通信が切れた
+	SE_MATCH_GO, ///< 試合が始まった（GO! の声）
+	SE_MATCH_GO_BEEP, ///< 試合が始まった（GO! の電子音。声に重ねる）
+	SE_MATCH_TIME_WARN, ///< 残り10秒から1秒ごと
+	SE_MATCH_TIME_UP, ///< 時間切れ
+	SE_MATCH_SCORE, ///< 相手を場外にした（決めた人に聞こえる）
+	SE_MATCH_LOSE, ///< 自分が場外になった（その人に聞こえる）
+	SE_MOVE_JUMP, ///< 地上から跳んだ
+	SE_MOVE_AIR_JUMP, ///< 空中ジャンプ
+	SE_MOVE_LAND, ///< 着地した
+	SE_MOVE_LAND_HEAVY, ///< 高い所から着地した
+	SE_MOVE_DASH, ///< ダッシュした（地上・空中）
+	SE_MOVE_STEP, ///< 足音（走っている間）
+	SE_MOVE_RECOVER, ///< 場外から腕で戻った（斜め上への突進・上への跳ね）
+	SE_MOVE_RESPAWN, ///< 復活した
+	SE_MOVE_LIFT_START, ///< Ｇで高所へ移りはじめた
+	SE_MOVE_LIFT_ARRIVE, ///< Ｇで高所に着いた
+	SE_MOVE_PLATFORM_PASS, ///< 高台を下から通り抜けた
+	SE_HIT_LIGHT, ///< 被弾（小）
+	SE_HIT_MEDIUM, ///< 被弾（中）
+	SE_HIT_HEAVY, ///< 被弾（大）
+	SE_HIT_FINISH, ///< 決め手の「ドンッ」（被弾（大）に重ねる）
+	SE_HIT_LAUNCH, ///< 強く吹っ飛んだ（風を切る）
+	SE_HIT_WALL, ///< 吹っ飛び中に壁にぶつかった
+	SE_OUT_WALL, ///< 横の場外の壁を越えた
+	SE_OUT_FALL, ///< 下へ落ちて場外
+	SE_GRABBED, ///< 触手でつかまれた（つかまれた人に聞こえる）
+	SE_ESCAPED, ///< 連打で抜け出した
+	SE_STUN_ON, ///< しびれた
+	SE_STUN_OFF, ///< しびれが解けた
+	SE_BURN_LOOP, ///< 燃えている間（くり返す）
+	SE_BURN_OFF, ///< 火が消えた
+	SE_INVINCIBLE_END, ///< 復活の無敵が切れた
+	SE_PERCENT_DANGER, ///< % が危ない所を越えた
+	SE_LOCK_ON, ///< ロックオンした
+	SE_LOCK_OFF, ///< ロックオンが外れた
+	SE_LOCK_CHANGE, ///< 狙う相手が変わった
+	SE_CAMERA_MODE, ///< カメラの状態を切り替えた
+	SE_CAPSULE_APPEAR, ///< 腕カプセルが出てきた
+	SE_CAPSULE_PICK, ///< 腕カプセルを拾った
+	SE_ARM_LOW, ///< 耐久が残りわずか
+	SE_ARM_BARE, ///< 腕が壊れて素手になった
+	SE_ARM_GUARD_UP, ///< ガードを構えた
+	SE_ARM_CHARGED, ///< 長押しのためが満ちた
+	SE_TENTACLE_REACH, ///< 触手を伸ばした
+	SE_TENTACLE_GRAB, ///< 触手でつかんだ
+	SE_TENTACLE_THROW, ///< つかんだ相手を投げた
+	SE_TENTACLE_SPIN, ///< 長押しで振り回した
+	SE_TENTACLE_EMPTY, ///< 何もつかめず戻った
+	SE_HAMMER_HIT, ///< 単押しが当たった
+	SE_HAMMER_SWING, ///< 単押しの空振り
+	SE_HAMMER_WAVE_HIT, ///< 衝撃波が当たった
+	SE_KNUCKLE_RUSH_HIT, ///< 突進が当たった
+	SE_KNUCKLE_SWING, ///< パンチの空振り
+	SE_KATANA_SWING2, ///< 単押しの2振り目
+	SE_KATANA_SWING3, ///< 単押しの3振り目（いちばん大きい振り）
+	SE_KATANA_ARRIVE, ///< 長押しのワープで着いた
+	SE_LASER_HIT, ///< 単発が当たった
+	SE_LASER_FULL, ///< 溜めが満ちた
+	SE_LASER_PIERCE, ///< 砲が相手を貫いた
+	SE_SPEAR_SWING, ///< 突きの空振り
+	SE_FLAIL_HEAVY, ///< 強く当てたときの重い衝撃
+	SE_FLAIL_REWIND, ///< 鎖を巻き戻す
+	SE_MISSILE_EMPTY, ///< 撃つ相手がいない
+	SE_MISSILE_FLY, ///< ミサイルが飛んでいる（くり返す）
+	SE_GIMMICK_PAD, ///< ジャンプ台で跳んだ
+	SE_GIMMICK_BELT, ///< ダッシュ板で加速した
+	SE_GIMMICK_PILLAR_CRACK, ///< 柱にヒビが入った（倒れる前）
+	SE_GIMMICK_PILLAR_FALL, ///< 柱が倒れた
+	SE_GIMMICK_PILLAR_HIT, ///< 倒れた柱に当たった
+
 	SE_COUNT ///< 効果音の数（鳴らす名前ではない）
 };
 

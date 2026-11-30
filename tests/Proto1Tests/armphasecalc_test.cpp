@@ -59,4 +59,22 @@ namespace Proto1Tests
 		phase.Release();
 		EXPECT_EQ(1, phase.Step(1.0f / 60.0f, seconds, 2).Entered);
 	}
+
+	// 押して止めている段階は、終わりの時間まで来たフレームに1回だけ「ためが満ちた」を返す（30 フレーム目）。
+	TEST(ArmPhaseCalcTest, Held_ReportsFilledOnceAtPhaseEnd)
+	{
+		const float seconds[2] = { 0.5f, 0.2f };
+		ArmPhaseCalc phase;
+		phase.Start(0);
+		phase.SetHeld(true);
+		int filledFrame = 0;
+		int filledCount = 0;
+		for (int frame = 1; frame <= 120; ++frame) {
+			if (!phase.Step(1.0f / 60.0f, seconds, 2).Filled) continue;
+			if (filledFrame == 0) filledFrame = frame;
+			++filledCount;
+		}
+		EXPECT_EQ(30, filledFrame);
+		EXPECT_EQ(1, filledCount);
+	}
 }

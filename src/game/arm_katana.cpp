@@ -356,7 +356,8 @@ void KatanaArm::StepIai(float dt)
 	const ARM_PHASE_STEP step = m_Phase.Step(dt, IAI_SECONDS[m_TapStep], IAI_PHASE_COUNT);
 	if (step.Entered == IAI_DRAW) {
 		BeginDraw();
-		PlaySe(SE_KATANA_MISS); // 振った音（当たったら当たった音を重ねる）
+		// 振った音（当たったら当たった音を重ねる）。2振り目・3振り目は段ごとの音。
+		PlaySe(m_TapStep == 0 ? SE_KATANA_MISS : m_TapStep == 1 ? SE_KATANA_SWING2 : SE_KATANA_SWING3);
 		// 振った向きへ白い筋を広げる（3振り目は大きく。見た目だけ）。
 		const VEC3 slashFrom = Vec3Add(GetShoulder(), Vec3Scale(GetStrikeDirection(m_Direction), SLASH_EFFECT_FORWARD));
 		GetFighters().SpawnEffect(m_TapStep == PIERCE_STEP ? EFFECT_SLASH_LARGE : EFFECT_SLASH, slashFrom, GetStrikeDirection(m_Direction));
@@ -472,6 +473,7 @@ void KatanaArm::StepBreach(const ARM_INPUT& input, float dt)
 		if (arrived) {
 			ReleasePull();
 			SetBreach(BREACH_RECOVER);
+			PlaySe(SE_KATANA_ARRIVE);
 			// 着いた瞬間に、飛んだ向きを前として居合の一閃を出す。
 			m_IaiDirection = ArmCalcPitchDirection(m_Direction, 0.0f);
 			IaiTargets();

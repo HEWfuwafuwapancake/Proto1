@@ -310,8 +310,9 @@ void TentacleArm::StepSpin(const ARM_INPUT& input, float dt)
 	// ためている間は狙いを追い、離した瞬間の向きから回す。
 	if (m_Spin.GetPhase() == SPIN_CHARGE) m_SpinForward = GetAim(false);
 	const ARM_PHASE_STEP step = m_Spin.Step(dt, SPIN_PHASE_SECONDS, SPIN_PHASE_COUNT);
-	// 振り回しは、空振りでも当たっても「振り回したときのヒット音」を回し始めに1回（当たったときに重ねない。No.195）。
-	if (step.Entered == SPIN_SWING) PlaySe(SE_TENTACLE_SWING_HIT);
+	// 振り回しは、空振りでも当たっても振り回す音を回し始めに1回（当たったときに重ねない。No.195）。
+	if (step.Filled) PlaySe(SE_ARM_CHARGED);
+	if (step.Entered == SPIN_SWING) PlaySe(SE_TENTACLE_SPIN);
 	if (step.Finished && !m_SpinConsumed) {
 		ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_MISS));
 		m_SpinConsumed = true;
@@ -406,7 +407,7 @@ void TentacleArm::Update(const ARM_INPUT& input)
 		if (swing) {
 			m_GrabStep = 3;
 			m_ComboTime = 0.0f;
-			PlaySe(SE_TENTACLE_SWING_HIT); // つかんだ相手を振り回すのも、回転と同じ音
+			PlaySe(SE_TENTACLE_SPIN); // つかんだ相手を振り回すのも、回転と同じ音
 		}
 		// 離す瞬間は、体のクリップの振り抜きを途中から続ける。
 		if (throwNow) m_ThrowClipElapsed = m_ComboTime - WINDUP_SECONDS;
@@ -416,7 +417,7 @@ void TentacleArm::Update(const ARM_INPUT& input)
 		m_ReachPending = true;
 		m_ThrowClipElapsed = -1.0f;
 		StartReach(targets, origin, cameraForward, aim, grip, hasGrip);
-		PlaySe(SE_TENTACLE_SWING); // 伸ばすときは「振り回したとき」の音（No.195。伸ばしたとき.wav は表に残す）
+		PlaySe(SE_TENTACLE_REACH);
 	}
 	const bool cancel = GetPlayer().DidRespawn() || (arm.GetTarget() >= 0 && !GetFighters().IsHeldBy(arm.GetTarget(), GetSlot()));
 	// 段階攻撃は腕のほうで投げる時を決めるので、計算の自動の投げ・解放は使わない。
@@ -436,11 +437,13 @@ void TentacleArm::Update(const ARM_INPUT& input)
 			m_ReachPending = false;
 			GetFighters().AddDamage(event.Grabbed, GetSlot(), GRAB_DAMAGE);
 			GetFighters().SpawnEffect(EFFECT_GRAB_SPARK, GetFighters().GetBodyPoint(event.Grabbed, 0.6f), { 0.0f, 1.0f, 0.0f });
+			PlayHitSe(SE_TENTACLE_GRAB, event.Grabbed);
 			Rumble(GRAB_RUMBLE_SMALL, GRAB_RUMBLE_LARGE, GRAB_RUMBLE_SECONDS);
 		}
 		else arm.Reset();
 	}
 	if (m_ReachPending && arm.GetState() == TENTACLE_IDLE) {
+		PlaySe(SE_TENTACLE_EMPTY);
 		ConsumeDurability(GetCost(COST_ROW, ARM_COST_TAP_MISS));
 		m_ReachPending = false;
 	}
@@ -453,7 +456,10 @@ void TentacleArm::Update(const ARM_INPUT& input)
 		const VEC3 throwForward = AreaCalcLaunchDirection({ sinf(throwYaw), 0.0f, cosf(throwYaw) }, THROW_UP);
 		GetFighters().Release(event.Released, GetSlot(), event.Throw, throwForward,
 			m_SwingFinish ? FINISH_THROW_DAMAGE : THROW_DAMAGE, m_SwingFinish ? FINISH_THROW_POWER : THROW_POWER);
-		if (event.Throw) Rumble(THROW_RUMBLE_SMALL, THROW_RUMBLE_LARGE, THROW_RUMBLE_SECONDS);
+		if (event.Throw) {
+			Rumble(THROW_RUMBLE_SMALL, THROW_RUMBLE_LARGE, THROW_RUMBLE_SECONDS);
+			PlaySe(SE_TENTACLE_THROW);
+		}
 		// 投げたら（段階攻撃の終わり）、しばらくこの腕で攻撃できない（続けてつかみ続けられないように）。
 		if (event.Throw) m_Cooldown.StartCooldown(COMBO_COOLDOWN);
 	}
