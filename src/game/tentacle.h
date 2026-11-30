@@ -33,6 +33,8 @@ public:
 	bool IsActive() const override;
 	/// @brief 保持中なら true を返す
 	bool IsHolding() const override;
+	/// @brief 伸ばしている間・引っぱり・回転の間だけ体の向きを止める（つかんでいる間は歩く向きへ振り向き、つかんだ敵もついて回る）
+	bool LocksFacing() const override;
 	/// @brief 腕を戻している間・回転中・たたきつけと振り回しの動きの間を除いて単押しを受け付ける（つかんでいる間は次の段、引っぱり中は取りやめになる）
 	bool CanTakeTap() const override;
 	/// @brief 腕が待機で回転もしていないなら true を返す

@@ -94,6 +94,8 @@ public:
 	virtual bool IsBusy() const { return false; }
 	/// @brief 敵をつかんでいる間だけ true を返す
 	virtual bool IsHolding() const = 0;
+	/// @brief この腕の動作中、体の向きを止める（歩く向きへ振り向かせない）なら true を返す（基本は動作中ずっと止める）
+	virtual bool LocksFacing() const { return IsActive(); }
 	/// @brief この腕の動作中、もう片手の腕に新しい動作を始めさせないなら true を返す（基本は false）
 	virtual bool LocksOtherHand() const { return false; }
 	/// @brief 構えからボタンを離すと反対の手を止める技を始めるなら true
@@ -326,6 +328,8 @@ public:
 	ARM_BODY_CLIP GetBodyClip(int hand) const;
 	/// @brief どちらかの腕が敵をつかんでいるか（保持中なら true）
 	bool IsHolding(void) const;
+	/// @brief 左右どちらかの装備が、体の向きを止めているなら true を返す（触手でつかんでいる間は止めない）
+	bool LocksFacing(void) const;
 	/// @brief どちらかの腕が狙って撃つ向きへ体を向けているか（レーザーの溜めと撃った直後なら true）
 	bool IsAiming(void) const;
 	/// @brief 左右の溜めの割合の大きいほうを取得する（0〜1。どちらも溜めていなければ -1。カメラを肩越しに寄せ、レティクルのゲージに使う）
