@@ -235,7 +235,7 @@ DUMMY_EVENT Fighter::Update(const Camera* camera, const ArmManager* arms)
 			params.MoveSpeed = MOVE_SPEED * arms->GetMoveScale() * m_Status.GetMoveScale();
 			params.JumpSpeed = JUMP_SPEED;
 			if (!m_Status.IsActive(STATUS_STUN)) {
-				// 茨の中と、腕が止めている間（ミサイルの長押し・槍の跳躍の間）は跳べない。
+				// 茨の中と、腕が止めている間（槍の跳躍の間）は跳べない。
 				jump = IsTrigger(ACTION_JUMP) && !m_Status.IsActive(STATUS_THORN) && !arms->BlocksJump();
 				rushVelocity = arms->GetRushVelocity();
 				// 腕の突進中と、腕が足を止めている間（刀が空間を斬っている間など）はダッシュできない。

@@ -39,12 +39,8 @@ public:
 	bool IsActive() const override;
 	/// @brief 敵をつかまないので、常に false を返す
 	bool IsHolding() const override;
-	/// @brief 単押しで撃つ間は少し遅く、長押しの構えから撃ち終わるまでは止まる
+	/// @brief 撃つ間（単押し・長押しとも）は少し遅くし、長押しで構えている間はふつうに歩ける（ジャンプ・ダッシュもできる）
 	float GetMoveScale() const override;
-	/// @brief 長押しの構えから撃ち終わるまでは、ジャンプをできなくするので true を返す
-	bool BlocksJump() const override;
-	/// @brief 長押しの構えから撃ち終わるまでは、ダッシュをできなくするので true を返す
-	bool BlocksDash() const override;
 	/// @brief 構えと撃った反動の上半身の攻撃クリップ（ガンランスの射撃を使い回す）を取得する
 	ARM_BODY_CLIP GetBodyClip() const override;
 

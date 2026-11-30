@@ -316,18 +316,8 @@ bool MissileArm::IsHolding() const
 float MissileArm::GetMoveScale() const
 {
 	if (m_Phase.IsIdle()) return 1.0f;
-	if (m_Hold) return 0.0f;
+	// 長押しで構えている間はふつうに歩ける（No.240）。撃つ瞬間だけ単押しと同じ速さにする。
 	return m_Phase.GetPhase() == MISSILE_FIRE ? TAP_MOVE_SCALE : 1.0f;
-}
-
-bool MissileArm::BlocksJump() const
-{
-	return m_Hold && !m_Phase.IsIdle();
-}
-
-bool MissileArm::BlocksDash() const
-{
-	return m_Hold && !m_Phase.IsIdle();
 }
 
 ARM_BODY_CLIP MissileArm::GetBodyClip() const
