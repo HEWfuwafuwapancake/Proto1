@@ -69,8 +69,8 @@ SpearArm::SpearArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 
 void SpearArm::Reset()
 {
-	// 動作の途中でやめたら外れとして1回だけ減らす。
-	if ((!m_Phase.IsIdle() || m_Spear.IsFlying()) && !m_UseConsumed) Consume(m_Throw ? ARM_COST_HOLD_MISS : ARM_COST_TAP_MISS);
+	// 動作の途中でやめたら外れとして1回だけ減らす（長押しで構えている間（まだ離していない）に止められたときは、投げていないので減らさない）。
+	if (((!m_Phase.IsIdle() && !m_Phase.IsHeld()) || m_Spear.IsFlying()) && !m_UseConsumed) Consume(m_Throw ? ARM_COST_HOLD_MISS : ARM_COST_TAP_MISS);
 	m_UseConsumed = true;
 	EndRush();
 	m_Phase.Reset();

@@ -67,7 +67,8 @@ void KnuckleArm::StopAirRush()
 
 void KnuckleArm::Reset()
 {
-	if (!m_Phase.IsIdle() && !m_UseConsumed) ConsumeDurability(GetCost(COST_ROW, m_Rush ? ARM_COST_HOLD_MISS : ARM_COST_TAP_MISS));
+	// 長押しでためている間（まだ離していない）に被弾などで止められたときは、出していないので減らさない。
+	if (!m_Phase.IsIdle() && !m_Phase.IsHeld() && !m_UseConsumed) ConsumeDurability(GetCost(COST_ROW, m_Rush ? ARM_COST_HOLD_MISS : ARM_COST_TAP_MISS));
 	m_UseConsumed = true;
 	StopAirRush();
 	m_Phase.Reset();

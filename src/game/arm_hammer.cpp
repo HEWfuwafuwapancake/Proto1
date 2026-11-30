@@ -93,7 +93,8 @@ void HammerArm::StartHop()
 
 void HammerArm::Reset()
 {
-	if (!m_Phase.IsIdle() && !m_UseConsumed) ConsumeDurability(GetCost(COST_ROW, m_Wave ? ARM_COST_HOLD_MISS : ARM_COST_TAP_MISS));
+	// 長押しでためている間（まだ離していない）に被弾などで止められたときは、出していないので減らさない。
+	if (!m_Phase.IsIdle() && !m_Phase.IsHeld() && !m_UseConsumed) ConsumeDurability(GetCost(COST_ROW, m_Wave ? ARM_COST_HOLD_MISS : ARM_COST_TAP_MISS));
 	m_UseConsumed = true;
 	StopHop();
 	m_Phase.Reset();
