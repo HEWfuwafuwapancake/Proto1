@@ -121,7 +121,7 @@ enum SE_ID
 	SE_LOCK_ON, ///< ロックオンした
 	SE_LOCK_OFF, ///< ロックオンが外れた
 	SE_LOCK_CHANGE, ///< 狙う相手が変わった
-	SE_CAMERA_MODE, ///< カメラの状態を切り替えた
+	SE_CAMERA_MODE, ///< カメラの状態を切り替えた（今は鳴らさない。No.237 で操作の切り替えをなくした）
 	SE_CAPSULE_APPEAR, ///< 腕カプセルが出てきた
 	SE_CAPSULE_PICK, ///< 腕カプセルを拾った
 	SE_ARM_LOW, ///< 耐久が残りわずか

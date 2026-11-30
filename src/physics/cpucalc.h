@@ -48,6 +48,8 @@ struct CPU_VIEW
 	bool CanAct = false; ///< 腕を使える状態か（吹っ飛ばされた直後・つかまれ中は false）
 	float CameraYaw = 0.0f; ///< 自分のカメラの左右の向き（ラジアン。移動の入力はこの向きが前）
 	int CameraTarget = -1; ///< 自分のカメラがロックオンしている相手のスロット（なしは -1）
+	bool CameraHard = false; ///< 自分のカメラがハードロックか（true：ハードロック（レーザーの溜め）、false：ソフトロック）
+	bool CanSwitchTarget = false; ///< ハードロック中に ← → で相手を替えてよいか（true：替えてよい、false：替えられない）
 	CPU_ARM Arms[2]; ///< 左手（0）・右手（1）の使い方
 	bool WantsArm = false; ///< カプセルを拾いに行くか（GAME で空いている手があるとき true）
 	CPU_OPPONENT Opponents[FIGHTER_COUNT]; ///< スロット番号ごとの相手（自分の番号は Available を false にする）

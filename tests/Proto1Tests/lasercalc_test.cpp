@@ -55,6 +55,31 @@ TEST(LaserCalcTest, LosingInputCancelsCharge)
 	EXPECT_FALSE(laser.IsCharging());
 }
 
+// 溜め始めてよくない（狙う相手がいない）ときは、長押しで溜めず、離しても撃たない。
+TEST(LaserCalcTest, HoldWithoutChargeAllowedDoesNothing)
+{
+	LaserCalc laser;
+	ARM_INPUT start = Pressed(); start.HoldStarted = true;
+	ARM_INPUT release; release.HoldReleased = true;
+	EXPECT_EQ(LASER_FIRE_NONE, laser.Step(start, 0.0f, PARAMS, false));
+	EXPECT_FALSE(laser.IsCharging());
+	EXPECT_EQ(LASER_FIRE_NONE, laser.Step(release, 0.016f, PARAMS, false));
+}
+
+// 溜めを打ち切ると撃たずに最初へ戻り、休みも入らないので、すぐ単発を撃てる。
+TEST(LaserCalcTest, CancelChargeAllowsNextShotAtOnce)
+{
+	LaserCalc laser;
+	ARM_INPUT start = Pressed(); start.HoldStarted = true;
+	ARM_INPUT tap; tap.Tap = true;
+	laser.Step(start, 0.0f, PARAMS);
+	laser.Step(Pressed(), 1.0f, PARAMS);
+	laser.CancelCharge();
+	EXPECT_FALSE(laser.IsCharging());
+	EXPECT_FALSE(laser.IsRecovering());
+	EXPECT_EQ(LASER_FIRE_SHOT, laser.Step(tap, 0.016f, PARAMS));
+}
+
 // 視線の先の最初の相手の手前を狙い、いなければ届く距離の点を狙う。
 TEST(LaserCalcTest, AimPointStopsAtFirstTarget)
 {

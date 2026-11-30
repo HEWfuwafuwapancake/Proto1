@@ -120,6 +120,10 @@ public:
 	virtual bool IsAiming() const { return false; }
 	/// @brief 溜めの割合を取得する（0：溜め始め、1：溜めきった。溜めていなければ -1。基本は -1）
 	virtual float GetAimCharge() const { return -1.0f; }
+	/// @brief カメラをハードロックにしたい間なら true を返す（いつもはソフトロック。レーザーの溜め。基本は false）
+	virtual bool WantsHardLock() const { return false; }
+	/// @brief ハードロック中に、← → の操作で狙う相手を替えてよいなら true を返す（WantsHardLock の腕だけ見る。基本は false）
+	virtual bool AllowsTargetSwitch() const { return false; }
 	/// @brief 受け持つ手（左 0・右 1）を取得する
 	int GetHand() const { return m_Hand; }
 
@@ -326,6 +330,10 @@ public:
 	bool IsAiming(void) const;
 	/// @brief 左右の溜めの割合の大きいほうを取得する（0〜1。どちらも溜めていなければ -1。カメラを肩越しに寄せ、レティクルのゲージに使う）
 	float GetAimCharge(void) const;
+	/// @brief 左右どちらかの装備が、カメラをハードロックにしたいなら true を返す
+	bool WantsHardLock(void) const;
+	/// @brief ハードロックを求めている腕が、← → の操作で相手を替えることを許しているなら true を返す
+	bool AllowsTargetSwitch(void) const;
 	/// @brief 左右の装備している腕のガードの強いほうを取得する
 	GUARD GetGuard() const;
 	/// @brief 左右の装備している腕の、歩く速さの倍率の小さいほうを取得する

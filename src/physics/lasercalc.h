@@ -34,8 +34,11 @@ public:
 	/// @param input このフレームの腕の入力
 	/// @param dt 1フレームの秒数
 	/// @param params 溜めと発射の時間
+	/// @param canCharge 溜め始めてよいかを設定する（true：長押しで溜める、false：長押しでは溜めず、離しても撃たない。単押しは撃つ）
 	/// @return このフレームに撃ったもの
-	LASER_FIRE Step(const ARM_INPUT& input, float dt, const LASER_PARAMS& params);
+	LASER_FIRE Step(const ARM_INPUT& input, float dt, const LASER_PARAMS& params, bool canCharge = true);
+	/// @brief 溜めを撃たずにやめ、最初に戻す（撃ったあとの休みも入れない。狙っている相手がいなくなったとき）
+	void CancelCharge();
 	/// @brief 溜めている間なら true を返す
 	bool IsCharging() const { return m_Charging; }
 	/// @brief 撃ったあとの休みの間なら true を返す
