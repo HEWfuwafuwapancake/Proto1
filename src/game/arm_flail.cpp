@@ -378,11 +378,6 @@ float FlailArm::GetMoveScale() const
 	return m_Spinning ? SPIN_MOVE_SCALE : 1.0f;
 }
 
-bool FlailArm::BlocksJump() const
-{
-	return m_Spinning; // 回している間もダッシュ（ステップ）はできる
-}
-
 ARM_BODY_CLIP FlailArm::GetBodyClip() const
 {
 	ARM_BODY_CLIP clip;
