@@ -8,7 +8,9 @@
 /// @brief 片手のレーザーの単発・溜めた砲と描画
 
 /// @brief 単押しですぐ当たる単発のレーザー銃、3秒溜めて離すと全員を貫通するレーザー砲を撃つ腕
-/// @details ロックオン（ハード・ソフト）中は狙っている相手へ必ず当たる。フリーカメラは画面の真ん中のレティクルの先へ撃つ。
+/// @details ロックオン（ハード・ソフト）中は狙っている相手へ必ず当たる。狙う相手がいなければ画面の真ん中のレティクルの先へ撃つ。
+///          長押しはソフトロックで狙っている相手がいるときだけ溜め始め、溜めている間はその相手をハードロックする（壁越しでも続く）。
+///          ロックの相手がいなくなったら、撃たずに溜めを打ち切る。
 ///          溜めている間はカメラが肩越しに寄り、レティクルの周りに溜めのゲージが出る（camera.cpp・hud.cpp）
 class LaserArm : public Arm
 {
@@ -40,6 +42,8 @@ public:
 	bool IsAiming() const override;
 	/// @brief 溜めの割合を取得する（溜めていなければ -1）
 	float GetAimCharge() const override;
+	/// @brief 溜めている間は、カメラをハードロックにしたいので true を返す
+	bool WantsHardLock() const override;
 
 private:
 	VEC3 GetAimPoint(int* target) const;

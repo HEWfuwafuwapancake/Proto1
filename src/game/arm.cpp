@@ -487,6 +487,24 @@ float ArmManager::GetAimCharge(void) const
 	return charge;
 }
 
+bool ArmManager::WantsHardLock(void) const
+{
+	for (int hand = 0; hand < 2; ++hand) {
+		if (m_Arms[hand][m_Types[hand]]->WantsHardLock()) return true;
+	}
+	return false;
+}
+
+bool ArmManager::AllowsTargetSwitch(void) const
+{
+	// もう片手の腕の許しで、ハードロックの相手が替わらないようにする。
+	for (int hand = 0; hand < 2; ++hand) {
+		const Arm& arm = *m_Arms[hand][m_Types[hand]];
+		if (arm.WantsHardLock() && arm.AllowsTargetSwitch()) return true;
+	}
+	return false;
+}
+
 int ArmManager::GetActiveHand() const
 {
 	// 投げ終わって判定が待機へ戻っても、描画だけの振り抜きは最後まで見せる。

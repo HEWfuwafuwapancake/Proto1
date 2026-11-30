@@ -23,7 +23,7 @@ public:
 	/// @param stage ステージ
 	/// @param fighters 全員の体
 	/// @param arms 自分の腕
-	/// @param camera 自分のカメラ（ハードロックで使う）
+	/// @param camera 自分のカメラ（移動の向き・ロックの相手・ソフトかハードか）
 	/// @param capsules 腕カプセル
 	/// @param rule 試合のルール（GAME ならカプセルを拾いに行く）
 	/// @return 人のパッドと同じ形の入力

@@ -262,14 +262,6 @@ namespace Proto1Tests
 		EXPECT_NEAR(-2.0f, b.Z, CAMERA_EPSILON);
 	}
 
-	// カメラの状態はハード → ソフト → フリー → ハードの順に回る。
-	TEST(CameraCalcTest, NextModeCycles)
-	{
-		EXPECT_EQ(CAMERA_MODE_SOFT, CameraCalcNextMode(CAMERA_MODE_HARD));
-		EXPECT_EQ(CAMERA_MODE_FREE, CameraCalcNextMode(CAMERA_MODE_SOFT));
-		EXPECT_EQ(CAMERA_MODE_HARD, CameraCalcNextMode(CAMERA_MODE_FREE));
-	}
-
 	// ソフトロックは画面に映っている相手のうち真ん中に近い相手を選び、後ろ・画面の外・高台の上で画面の外の相手は選ばない。
 	// 今狙っている相手は、少しだけ真ん中から離れていても選び続ける。
 	TEST(CameraCalcTest, PickVisible_CenterMostOnScreen)

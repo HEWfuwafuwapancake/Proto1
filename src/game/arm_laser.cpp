@@ -69,7 +69,7 @@ void LaserArm::Reset()
 	m_GlowTime = 0.0f;
 }
 
-// ロックオン（ハード・ソフト）中は狙っている相手の体の中心。フリーカメラ（と狙う相手がいないとき）は、
+// ロックオン（ハード・ソフト）中は狙っている相手の体の中心。狙う相手がいないときは、
 // 画面の真ん中のレティクル（カメラの視線）の先で最初に当たる相手、いなければ届く距離の点。
 VEC3 LaserArm::GetAimPoint(int* target) const
 {
@@ -96,7 +96,7 @@ void LaserArm::Fire(LASER_FIRE fire)
 	for (int i = 0; i < FIGHTER_COUNT; ++i) targets[i] = GetFighters().GetTarget(i, GetSlot());
 	bool hit = false;
 	if (fire == LASER_FIRE_SHOT) {
-		// ロックオン中は必ず当たる。フリーカメラは光線の上で最初の相手に当たる。
+		// ロックオン中は必ず当たる（溜めのハードロック中は壁越しでも）。狙う相手がいなければ光線の上で最初の相手に当たる。
 		float distance = SHOT_RANGE;
 		const int victim = target >= 0 ? target
 			: AreaCalcFirstOnRay(shoulder, m_Direction, SHOT_RANGE, SHOT_RADIUS, targets, FIGHTER_COUNT, &distance);
@@ -148,7 +148,11 @@ void LaserArm::Update(const ARM_INPUT& input)
 {
 	const float dt = fmaxf(0.0f, GameTimeGetDeltaTime());
 	if (GetPlayer().DidRespawn()) Reset();
-	const LASER_FIRE fire = m_Calc.Step(input, dt, PARAMS);
+	// 溜めている間にロックの相手がいなくなったら（場外・やられた・隠れた）、撃たずに打ち切る（耐久も減らない）。
+	// 離したのと同じフレームでも撃たないように、溜めを進める前に調べる。
+	if (m_Calc.IsCharging() && GetAimTarget() < 0) m_Calc.CancelCharge();
+	// ソフトロックで誰も狙っていなければ、長押しで溜め始めない（単押しの単発は撃てる）。
+	const LASER_FIRE fire = m_Calc.Step(input, dt, PARAMS, GetAimTarget() >= 0);
 	if (fire != LASER_FIRE_NONE) Fire(fire);
 	else if (m_Calc.IsCharging()) {
 		// 溜めている間も、腕と砲身を狙う点へ向ける（描画だけ）。
@@ -251,4 +255,9 @@ bool LaserArm::IsAiming() const
 float LaserArm::GetAimCharge() const
 {
 	return m_Calc.IsCharging() ? m_Calc.GetCharge(PARAMS) : -1.0f;
+}
+
+bool LaserArm::WantsHardLock() const
+{
+	return m_Calc.IsCharging();
 }

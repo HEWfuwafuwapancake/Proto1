@@ -19,7 +19,13 @@ LASER_FIRE LaserCalc::Fire(LASER_FIRE fire, const LASER_PARAMS& params)
 	return fire;
 }
 
-LASER_FIRE LaserCalc::Step(const ARM_INPUT& input, float dt, const LASER_PARAMS& params)
+void LaserCalc::CancelCharge()
+{
+	m_Charging = false;
+	m_Seconds = 0.0f;
+}
+
+LASER_FIRE LaserCalc::Step(const ARM_INPUT& input, float dt, const LASER_PARAMS& params, bool canCharge)
 {
 	if (dt < 0.0f) dt = 0.0f;
 	m_Recover = m_Recover > dt ? m_Recover - dt : 0.0f;
@@ -36,7 +42,7 @@ LASER_FIRE LaserCalc::Step(const ARM_INPUT& input, float dt, const LASER_PARAMS&
 	}
 	if (m_Recover > 0.0f) return LASER_FIRE_NONE;
 	if (input.Tap) return Fire(LASER_FIRE_SHOT, params);
-	if (input.HoldStarted) {
+	if (input.HoldStarted && canCharge) {
 		// 長押しに達したのと同じフレームに離していれば（休みの間ずっと押していた）、単発にする。
 		if (input.HoldReleased) return Fire(LASER_FIRE_SHOT, params);
 		m_Charging = true;

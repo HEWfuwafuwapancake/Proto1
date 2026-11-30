@@ -6,7 +6,6 @@
 #include "game/stage.h"
 #include "game/fightermanager.h"
 #include "game/arm.h"
-#include <limits>
 #include "input/action.h"
 #include "physics/cameracalc.h"
 
@@ -84,13 +83,6 @@ bool Camera::IsTargetAvailable(int target, const CAMERA_FOCUS_TARGET* targets) c
 	return target >= 0 && target < FIGHTER_COUNT && targets[target].Available;
 }
 
-// 角度は全周・距離は無制限。現在の敵への優先ボーナスも付けない。
-int Camera::PickFrontTarget(const CAMERA_FOCUS_TARGET* targets) const
-{
-	return CameraCalcPickFocus(m_Yaw, PlayerHead(), targets, FIGHTER_COUNT, -1,
-		XM_PI, (std::numeric_limits<float>::infinity)(), 0.0f);
-}
-
 VEC3 Camera::LockFocusPoint(const VEC3& player, const CAMERA_FOCUS_TARGET* targets) const
 {
 	// 身長を半径にすれば、頭付近を中心に体全体を安全側で囲める。
@@ -112,28 +104,30 @@ int Camera::PickSoftTarget(const CAMERA_FOCUS_TARGET* targets) const
 		SOFT_MAX_DISTANCE, visible, FIGHTER_COUNT, m_LockTarget, SOFT_KEEP_BONUS);
 }
 
+// いつもはソフトロック。腕が求めている間（レーザーの溜め）だけハードロックにする（F / R3 の切り替えはない）。
 void Camera::UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets)
 {
 	const bool holding = m_Arms->IsHolding();
-	if (m_Player->IsTrigger(ACTION_CAMERA_TOGGLE)) {
-		m_Mode = CameraCalcNextMode(m_Mode);
-		m_ModeSeconds = 0.0f;
+	// カメラは腕より先に動くので、1つ前のフレームの腕の状態を見る。
+	// 求め始めたら、今のソフトの相手（腕が溜め始めたときに狙っていた相手）をそのままハードロックする。
+	const bool wantsHard = m_Arms->WantsHardLock();
+	if (wantsHard && !m_HardRequested && m_Mode == CAMERA_MODE_SOFT && !holding && IsTargetAvailable(m_LockTarget, targets)) {
+		m_Mode = CAMERA_MODE_HARD;
 		m_SavedTarget = -1;
-		// ハードロックをやめるときは、今の角度から自由に回せるようにする。戻すときは下の処理が正面の相手を選び直す。
-		if (m_Mode != CAMERA_MODE_HARD) {
-			m_LockTarget = -1;
-			m_YawGoal = m_Yaw;
-			m_SwitchRemaining = 0.0f;
-		}
+		m_SwitchRemaining = SWITCH_TIME;
 	}
-	// ソフトロックは毎フレーム、画面に見えている相手を選び直す（カメラは動かさない）。フリーは狙わない。
-	// レーザーを溜めている間は、溜め始めに狙っていた相手にレティクルを固定する。
+	else if (!wantsHard && m_Mode == CAMERA_MODE_HARD) {
+		LeaveHardLock();
+	}
+	m_HardRequested = wantsHard;
 	if (m_Mode != CAMERA_MODE_HARD) {
-		const bool keep = m_Mode == CAMERA_MODE_SOFT && m_Arms->GetAimCharge() >= 0.0f && IsTargetAvailable(m_LockTarget, targets);
-		if (!keep) m_LockTarget = (m_Mode == CAMERA_MODE_SOFT && !holding) ? PickSoftTarget(targets) : -1;
+		// ソフトロックは毎フレーム、画面に見えている相手を選び直す（カメラは動かさない）。
+		// 腕がハードロックを求めたまま相手がいなくなったときは、求めるのをやめるまで選び直さない（別の相手を狙わない）。
+		m_LockTarget = (holding || wantsHard) ? -1 : PickSoftTarget(targets);
 		m_WasHolding = holding;
 		return;
 	}
+	// ハードロック：相手が狙える間は、壁にさえぎられてもロックを続ける。
 	if (holding) {
 		if (!m_WasHolding) {
 			m_SavedTarget = m_LockTarget;
@@ -141,29 +135,40 @@ void Camera::UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets)
 			m_YawGoal = m_Yaw;
 			m_SwitchRemaining = 0.0f;
 		}
+		m_WasHolding = holding;
+		return;
 	}
-	else {
-		int next = m_LockTarget;
-		if (m_WasHolding) {
-			next = IsTargetAvailable(m_SavedTarget, targets) ? m_SavedTarget : PickFrontTarget(targets);
-			m_SavedTarget = -1;
-		}
-		else if (!IsTargetAvailable(next, targets)) {
-			next = PickFrontTarget(targets);
-		}
-		else {
-			const int direction = (m_Player->IsTrigger(ACTION_TARGET_RIGHT) ? 1 : 0)
-				- (m_Player->IsTrigger(ACTION_TARGET_LEFT) ? 1 : 0);
-			next = CameraCalcNextTarget(PlayerHead(), targets, FIGHTER_COUNT, next, direction);
-		}
-		if (next != m_LockTarget) {
-			m_LockTarget = next;
-			m_SwitchRemaining = next >= 0 ? SWITCH_TIME : 0.0f;
-			// 自由カメラへ移るときも、角度の速度は持ち越す。
-			if (next < 0) m_YawGoal = m_Yaw;
-		}
+	int next = m_LockTarget;
+	if (m_WasHolding) {
+		next = m_SavedTarget;
+		m_SavedTarget = -1;
 	}
 	m_WasHolding = holding;
+	// ロックの相手がいなくなったら（場外・やられた・隠れた）、ほかの相手を選ばずにロックを打ち切る。
+	if (!IsTargetAvailable(next, targets)) {
+		LeaveHardLock();
+		return;
+	}
+	// ← → で相手を替える操作は、ハードロックを求めている腕が許しているときだけ使う。
+	if (m_Arms->AllowsTargetSwitch()) {
+		const int direction = (m_Player->IsTrigger(ACTION_TARGET_RIGHT) ? 1 : 0)
+			- (m_Player->IsTrigger(ACTION_TARGET_LEFT) ? 1 : 0);
+		next = CameraCalcNextTarget(PlayerHead(), targets, FIGHTER_COUNT, next, direction);
+	}
+	if (next != m_LockTarget) {
+		m_LockTarget = next;
+		m_SwitchRemaining = SWITCH_TIME;
+	}
+}
+
+// ハードロックをやめてソフトロックへ戻る。今の角度から自由に回せるようにし、相手はソフトの処理で選び直す。
+void Camera::LeaveHardLock(void)
+{
+	m_Mode = CAMERA_MODE_SOFT;
+	m_LockTarget = -1;
+	m_SavedTarget = -1;
+	m_YawGoal = m_Yaw;
+	m_SwitchRemaining = 0.0f;
 }
 
 // 復活を待つ間は、落ちた下から浮島の高さへ戻し、場外にした相手（いなければ浮島の中心）を映す。
@@ -230,8 +235,10 @@ void Camera::SnapToPlayer(void)
 	m_Pitch = m_PitchGoal;
 	CAMERA_FOCUS_TARGET targets[FIGHTER_COUNT];
 	CollectTargets(targets);
-	// ソフトロックの相手は次の Update で画面から選ぶ。
-	m_LockTarget = m_Mode != CAMERA_MODE_HARD ? -1 : PickFrontTarget(targets);
+	// やり直し・復活はソフトロックから始める（腕の溜めも Reset で止まっている）。相手は次の Update で画面から選ぶ。
+	m_Mode = CAMERA_MODE_SOFT;
+	m_HardRequested = false;
+	m_LockTarget = -1;
 	m_SavedTarget = -1;
 	m_WasHolding = false;
 	m_SwitchRemaining = 0.0f;
@@ -281,7 +288,6 @@ void Camera::Update(void)
 	const float dt = GameTimeGetDeltaTime();
 	CAMERA_FOCUS_TARGET targets[FIGHTER_COUNT];
 	CollectTargets(targets);
-	m_ModeSeconds = fminf(MODE_SHOW_NEVER, m_ModeSeconds + dt);
 	UpdateLockTarget(targets);
 	// カメラが相手を向き続けるのはハードロックだけ（ソフトロックは狙うだけで、カメラは自由に回せる）。
 	const bool hardLock = m_Mode == CAMERA_MODE_HARD && m_LockTarget >= 0;
@@ -338,7 +344,7 @@ void Camera::Update(void)
 	m_Target.X = CameraCalcSmoothDamp(m_Target.X, m_TargetGoal.X, m_TargetVelocity.X, LOOK_SMOOTH_TIME, dt);
 	m_Target.Z = CameraCalcSmoothDamp(m_Target.Z, m_TargetGoal.Z, m_TargetVelocity.Z, LOOK_SMOOTH_TIME, dt);
 	m_Target.Y = CameraCalcSmoothDamp(m_Target.Y, m_TargetGoal.Y, m_TargetVelocity.Y, LOOK_HEIGHT_SMOOTH_TIME, dt);
-	// ハードロック中は肩越しに横へ寄せ、ソフトロック・フリー・相手がいないときは真ん中。左右へ動く間はキャラを画面の端へ流す。
+	// ハードロック中は肩越しに横へ寄せ、ソフトロック・相手がいないときは真ん中。左右へ動く間はキャラを画面の端へ流す。
 	const float moveX = m_Match->IsPlaying() ? m_Player->GetMoveInput().X * m_Arms->GetMoveScale() : 0.0f;
 	const bool aiming = m_Arms->GetAimCharge() >= 0.0f;
 	// レーザーを溜めている間は、どのカメラでも肩越しに右へ寄せて近づける（キャラは画面の左、レティクルは真ん中）。
