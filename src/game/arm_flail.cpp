@@ -210,6 +210,8 @@ void FlailArm::StepBall(float dt)
 	const FLAIL_STATE moving = m_Ball.GetState();
 	if (moving != FLAIL_IDLE) GetFighters().SpawnEffect(EFFECT_TRAIL, m_Ball.GetPosition(), { 0.0f, 1.0f, 0.0f }); // 飛んでいる鉄球の軌跡（見た目だけ）
 	m_Ball.Step(dt, GetShoulder(), THROW_PARAMS);
+	// 行きから帰りに変わったら、鎖を巻き戻す音。
+	if (moving == FLAIL_OUT && m_Ball.GetState() == FLAIL_BACK) PlaySe(SE_FLAIL_REWIND);
 	const CAPSULE sweep{ m_Ball.GetPrevious(), m_Ball.GetPosition(), BALL_RADIUS };
 	GetFighters().ShowHitCapsule(sweep); // 当たり判定の表示（見た目だけ）
 	StrikePillarsOnLine(sweep, moving == FLAIL_OUT ? OUT_DAMAGE : BACK_DAMAGE, m_Ball.GetMoveDirection());
@@ -233,6 +235,7 @@ void FlailArm::StepBall(float dt)
 	if (hit) {
 		Rumble(HIT_RUMBLE_SMALL, HIT_RUMBLE_LARGE, HIT_RUMBLE_SECONDS);
 		PlayHitSe(SE_FLAIL_HIT, hitTarget);
+		if (moving == FLAIL_OUT) PlayHitSe(SE_FLAIL_HEAVY, hitTarget); // 行きの強い当たりは重い衝撃を重ねる
 	}
 	if (!m_Ball.IsFlying() && !m_ThrowHit) {
 		ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_MISS));
@@ -273,7 +276,9 @@ void FlailArm::Update(const ARM_INPUT& input)
 		if (!input.Pressed || !CanUse()) ThrowBall();
 		else {
 			m_SpinSe.KeepAt(SE_FLAIL_SPIN, GetSpinCenter(), GetSlot()); // 鳴り終わったらもう一度鳴らす（動いたら音の場所もついてくる）
+			const bool wasFull = m_SpinSeconds >= SPIN_FULL_SECONDS;
 			StepSpin(dt);
+			if (!wasFull && m_SpinSeconds >= SPIN_FULL_SECONDS) PlaySe(SE_ARM_CHARGED); // ためが満ちた
 		}
 	}
 	StepBall(dt);

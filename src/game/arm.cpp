@@ -243,7 +243,13 @@ void ArmManager::UpdateWearEffects(float dt)
 		const int durability = GetDurability(hand);
 		if (m_Types[hand] == ARM_TYPE_NONE || durability < 0 || durability > WEAR_DURABILITY) {
 			m_WearSeconds[hand] = 0.0f;
+			m_WearWarned[hand] = false;
 			continue;
+		}
+		// 耐久わずかになった瞬間に、壊れる前の警告の音を1回。
+		if (!m_WearWarned[hand]) {
+			m_WearWarned[hand] = true;
+			PlayOwnSe(SE_ARM_LOW);
 		}
 		m_WearSeconds[hand] -= dt;
 		if (m_WearSeconds[hand] > 0.0f) continue;
@@ -281,6 +287,7 @@ void ArmManager::BreakExhaustedArm(int hand)
 		SpawnBreakEffects(hand, { 0.0f, 1.0f, 0.0f });
 		ChangeType(hand, ARM_TYPE_NONE);
 		PlayOwnSe(SE_ARM_BREAK);
+		PlayOwnSe(SE_ARM_BARE);
 	}
 }
 
@@ -318,6 +325,7 @@ void ArmManager::UpdateGuards(const Fighter& player, float dt, bool interrupted,
 				SpawnBreakEffects(hand, { sinf(player.GetYaw()), 0.6f, cosf(player.GetYaw()) });
 				ChangeType(hand, ARM_TYPE_NONE);
 				PlayOwnSe(SE_ARM_BREAK);
+				PlayOwnSe(SE_ARM_BARE);
 			}
 		}
 	}
@@ -329,6 +337,7 @@ void ArmManager::UpdateGuards(const Fighter& player, float dt, bool interrupted,
 			&& m_Types[hand] != ARM_TYPE_NONE && !arm.IsActive() && !arm.IsBusy();
 		m_Guards[hand].Step(guarding, dt);
 		if (guarding && !wasGuarding) {
+			PlayOwnSe(SE_ARM_GUARD_UP);
 			m_LastBodyHand = hand;
 			// 刀の無敵など、構える前に防いだ記録を今回のガードへ持ち越さない。
 			if (!hadGuard && !any) m_Links.Fighters->ConsumeGuardedHit(m_Links.Slot);

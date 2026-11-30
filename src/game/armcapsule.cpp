@@ -46,6 +46,7 @@ void ArmCapsule::Update(const FighterManager& fighters, ArmManager* arms)
 		if (!fighter.IsHuman() || !fighter.CanUseArms()) continue;
 		const int index = m_Calc.FindTouching(fighter.GetBody());
 		if (index >= 0 && arms[slot].TryEquipPickup(static_cast<ARM_TYPE>(m_Calc.GetItems()[index].Type))) {
+			SePlayAt(SE_CAPSULE_PICK, m_Calc.GetItems()[index].Position, slot);
 			m_Calc.Remove(index);
 		}
 	}

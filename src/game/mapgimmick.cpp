@@ -97,6 +97,8 @@ int MapGimmick::PreUpdate()
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 		if (started & (1 << slot)) {
 			m_Fighters->GetFighter(slot).SetPulled(true); // 体の通常の動きを止める（被弾で外れる）
+			const XMFLOAT3 p = m_Fighters->GetFighter(slot).GetPosition();
+			SePlayAt(SE_MOVE_LIFT_START, { p.x, p.y, p.z }, slot);
 			m_HeldButtons[slot] |= requestButtons[slot];
 		}
 		if (m_Lift.IsMoving(slot)) masked |= 1 << slot;
@@ -128,6 +130,7 @@ void MapGimmick::PostUpdate()
 		else if (m_Lift.DidLand(slot)) {
 			fighter.SetPulled(false);
 			fighter.PlaceOnGround(m_Lift.GetFeet(slot));
+			SePlayAt(SE_MOVE_LIFT_ARRIVE, m_Lift.GetFeet(slot), slot);
 		}
 		else if (m_Lift.DidDrop(slot)) {
 			fighter.SetPulled(false);
@@ -158,7 +161,10 @@ void MapGimmick::UpdateBelts()
 				if (p.x >= belt.MinX && p.x <= belt.MaxX && p.z >= belt.MinZ && p.z <= belt.MaxZ) onBelt = true;
 			}
 		}
-		if (onBelt && !m_OnBelt[slot]) fighter.Boost({ 0.0f, BOOST_UP_SPEED, (p.z > 0.0f ? -1.0f : 1.0f) * BOOST_SPEED });
+		if (onBelt && !m_OnBelt[slot]) {
+			fighter.Boost({ 0.0f, BOOST_UP_SPEED, (p.z > 0.0f ? -1.0f : 1.0f) * BOOST_SPEED });
+			SePlayAt(SE_GIMMICK_BELT, { p.x, p.y, p.z }, slot);
+		}
 		m_OnBelt[slot] = onBelt;
 	}
 }
@@ -177,7 +183,7 @@ void MapGimmick::UpdatePads()
 			|| fabsf(p.y - StageCalcRegionHeight(stage.Regions[region], p.x, p.z)) > PAD_REACH) continue;
 		fighter.Boost({ 0.0f, upSpeed, 0.0f });
 		m_PadReadyFrame[slot] = m_Frame + PAD_COOLDOWN_FRAMES;
-		SePlayAt(SE_KATANA_DASH, { p.x, p.y, p.z }, slot);
+		SePlayAt(SE_GIMMICK_PAD, { p.x, p.y, p.z }, slot);
 		m_Fighters->SpawnEffect(EFFECT_PAD_BURST, { p.x, p.y, p.z }, { 0.0f, 1.0f, 0.0f });
 	}
 }
@@ -204,16 +210,16 @@ void MapGimmick::UpdatePillars()
 		if (byAttacker) m_Fighters->Launch(impact.Victim, impact.Attacker, launch, PILLAR_DAMAGE, PILLAR_POWER);
 		else m_Fighters->GetFighter(impact.Victim).Launch(launch, PILLAR_DAMAGE, PILLAR_POWER);
 		const XMFLOAT3 p = m_Fighters->GetFighter(impact.Victim).GetPosition();
-		SePlayAt(SE_HAMMER_TAP, { p.x, p.y, p.z }, impact.Attacker, impact.Victim);
+		SePlayAt(SE_GIMMICK_PILLAR_HIT, { p.x, p.y, p.z }, impact.Attacker, impact.Victim);
 	}
 	// 耐久が尽きたとき（ひびの音）と、倒れ終わったとき（地響き）に音を出す。
 	for (int i = 0; i < pillars.GetCount(); ++i) {
 		const PILLAR_STATE state = pillars.GetState(i);
 		if (state == m_PillarStates[i]) continue;
 		const PILLAR_POSE pose = pillars.GetPose(i);
-		if (state == PILLAR_WARNING) SePlayAt(SE_ARM_BREAK, pose.Base, -1);
+		if (state == PILLAR_WARNING) SePlayAt(SE_GIMMICK_PILLAR_CRACK, pose.Base, -1);
 		if (state == PILLAR_FALLEN) {
-			SePlayAt(SE_HAMMER_HOLD, pose.Base, -1);
+			SePlayAt(SE_GIMMICK_PILLAR_FALL, pose.Base, -1);
 			// 倒れた所に大きな土ぼこりを出し、近くの人ほど画面を強く揺らす（見た目だけ）。
 			m_Fighters->SpawnEffect(EFFECT_DUST_RING_LARGE, pose.Base, { 0.0f, 1.0f, 0.0f });
 			for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {

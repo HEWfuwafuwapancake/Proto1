@@ -388,6 +388,7 @@ private:
 	int m_GuardFeedbackHand = -1; // 最後に防いだ手（構えを解いたあとも描画する）
 	float m_WearSeconds[2] = {}; // 耐久わずかの煙を次に出すまでの秒数（見た目だけ）
 	int m_WearCount[2] = {}; // 耐久わずかの煙を出した回数（何回かに1回火花も出す）
+	bool m_WearWarned[2] = {}; // 耐久わずかの音を鳴らしたか（耐久が戻るか腕が変わるまで1回だけ）
 	VEC3 m_GuardFeedbackPosition = {}; // 防いだ瞬間の肩の前の座標
 	int m_GuardHand = -1; // 両手なら後から構えた手で受ける
 };

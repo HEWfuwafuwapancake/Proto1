@@ -233,6 +233,7 @@ void Game::Restart(bool retry)
 		if (m_Fighters.GetFighter(slot).IsCpu()) m_Cpus[slot].Reset(m_MatchSeed, slot, m_Participants.GetCpuLevel(slot));
 	}
 	m_Match.Reset();
+	m_BattleSe.Reset(); // 次のフレームで GO! を鳴らす
 #ifdef _DEBUG
 	hal::dout << "試合：やり直し" << std::endl;
 #endif
@@ -395,17 +396,21 @@ void Game::Update()
 	const MENU_SE_STATE before = GetMenuSeState();
 	bool back = false;
 	bool decide = false;
+	bool side = false;
 	for (int device = 0; device < ACTION_DEVICE_COUNT; ++device) {
 		if (m_Net.IsOnline() && m_Net.GetLocalDevice() >= 0 && device != m_Net.GetLocalDevice()) continue;
 		const ACTION_MENU_INPUT menu = ActionGetMenuInput(device);
 		back = back || menu.Back;
 		decide = decide || menu.Decide;
+		side = side || menu.CharacterDirection != 0;
 	}
 	m_TuningResetSe = false;
 	m_OptionsSaveSe = false;
 	UpdateSeListeners();
 	UpdateFrame();
-	m_MenuSe.Update(before, GetMenuSeState(), back, decide, m_TuningResetSe, m_OptionsSaveSe);
+	m_MenuSe.Update(before, GetMenuSeState(), back, decide, side, m_TuningResetSe, m_OptionsSaveSe);
+	const SCENE scene = m_Scene.GetScene();
+	m_BattleSe.Update(scene == SCENE_MATCH || scene == SCENE_PAUSE, m_Fighters, m_Cameras, m_Match, m_ArmCapsule, m_Stage);
 }
 
 void Game::UpdateSeListeners() const
@@ -507,7 +512,13 @@ MENU_SE_STATE Game::GetMenuSeState() const
 		const unsigned mine = local >= 0 && m_Net.IsLocalReady() ? 1u << local : 0u;
 		state.Joined = mine;
 		state.Ready = mine;
+		state.Online = true;
+		state.Host = m_Net.IsHost();
+		state.NetMask = m_Net.GetMask();
+		state.NetLost = m_Net.GetDisconnectedMask();
+		state.NetError = !m_Net.GetError().empty();
 	}
+	if (state.Scene == SCENE_JOIN_ADDRESS) state.Address = m_JoinAddress.GetText();
 	return state;
 }
 

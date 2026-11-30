@@ -168,6 +168,7 @@
     <ClCompile Include="src\physics\liftcalc.cpp" />
     <ClCompile Include="src\game\mapgimmick.cpp" />
     <ClCompile Include="src\game\menuse.cpp" />
+    <ClCompile Include="src\game\battlese.cpp" />
     <ClCompile Include="src\audio\sound.cpp" />
     <ClCompile Include="src\audio\se.cpp" />
     <ClCompile Include="src\audio\wavcalc.cpp" />
@@ -273,6 +274,7 @@
     <ClInclude Include="src\physics\liftcalc.h" />
     <ClInclude Include="src\game\mapgimmick.h" />
     <ClInclude Include="src\game\menuse.h" />
+    <ClInclude Include="src\game\battlese.h" />
     <ClInclude Include="src\audio\sound.h" />
     <ClInclude Include="src\audio\se.h" />
     <ClInclude Include="src\audio\wavcalc.h" />
