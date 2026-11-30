@@ -71,6 +71,8 @@ public:
 	///          2. 足元に足場があるときにジャンプを押したら、上向きの速さを与える。空中では params.AirJumps 回まで出せる
 	///          3. 立っていなければ重力で下向きの速さを増やし、位置を動かす
 	///          4. 足場から出たら立っていない状態にする。上から足場の上面を通り過ぎたら、その上面に着地する
+	///          足元は内の円（STAGE_FOOT_RADIUS）と外の円（STAGE_BODY_RADIUS）で調べる。内の円が床から外れても
+	///          外の円に床があれば少しの間（コヨーテタイム）は立ったまま。過ぎたら足場の外へ押し出して落とす
 	/// @param moveX 移動の向きの X（ワールドの向き。-1〜1）
 	/// @param moveZ 移動の向きの Z（ワールドの向き。-1〜1）
 	/// @param jump ジャンプ入力を設定する（true：押した瞬間、false：押していない）
@@ -110,8 +112,8 @@ public:
 	/// @param velocity 1秒あたりの移動量
 	void SetVelocity(const VEC3& velocity) { m_VelocityX = velocity.X; m_VelocityY = velocity.Y; m_VelocityZ = velocity.Z; }
 
-	/// @brief 着地状態を設定する（true：足場の上。空中ジャンプの回数も戻す、false：空中）
-	void SetOnGround(bool onGround) { m_OnGround = onGround; if (onGround) m_AirJumpsUsed = 0; }
+	/// @brief 着地状態を設定する（true：足場の上。空中ジャンプの回数も戻す、false：空中）。足場のふちに立っていた時間も 0 に戻す
+	void SetOnGround(bool onGround) { m_OnGround = onGround; m_CoyoteTime = 0.0f; if (onGround) m_AirJumpsUsed = 0; }
 
 	/// @brief ジャンプする（足場の上ならふつうのジャンプ、空中なら残りがあれば空中ジャンプ。横の速さは変えない）
 	/// @param jumpSpeed ジャンプした瞬間の上向きの速さ
@@ -126,6 +128,10 @@ public:
 	int GetAirJumpsUsed() const { return m_AirJumpsUsed; }
 
 private:
+	/// @brief 立っている体の足元を調べ、床の高さに合わせる（足場のふちでは dt だけ時間を進め、過ぎたら押し出す）
+	/// @return 立ち続けられれば true
+	bool StandOnFeet(const STAGE& stage, float dt);
+
 	float m_X{}; ///< 足元の X
 	float m_Y{}; ///< 足元の高さ
 	float m_Z{}; ///< 足元の Z
@@ -134,4 +140,5 @@ private:
 	float m_VelocityZ{}; ///< 速度の Z
 	bool m_OnGround{}; ///< 足場の上に立っているか
 	int m_AirJumpsUsed{}; ///< 着地してから空中ジャンプを使った回数
+	float m_CoyoteTime{}; ///< 内の円が床から外れ、外の円だけで立っている秒数
 };

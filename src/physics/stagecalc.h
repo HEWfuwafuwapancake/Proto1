@@ -35,11 +35,21 @@ static constexpr int STAGE_OUTLINE_MAX = 32;
 static constexpr float STAGE_BODY_RADIUS = 0.5f;
 /// @brief 地形を調べるときの体の高さ
 static constexpr float STAGE_BODY_HEIGHT = 1.8f;
+/// @brief 足元の内の円の半径（見た目に近い。この円が床から外れると、外の円（STAGE_BODY_RADIUS）だけで少しの間立つ）
+static constexpr float STAGE_FOOT_RADIUS = 0.3f;
 
 /// @brief StageCalcMoveBody の戻り値で、X の移動が壁で止まったことを表すビット
 static constexpr int STAGE_STOP_X = 1;
 /// @brief StageCalcMoveBody の戻り値で、Z の移動が壁で止まったことを表すビット
 static constexpr int STAGE_STOP_Z = 2;
+
+/// @brief 立っている体の足元が、どの円で床に乗っているか（StageCalcFeet の戻り値）
+enum STAGE_FEET
+{
+	STAGE_FEET_NONE,	///< どちらの円にも床がない（落ちる）
+	STAGE_FEET_INNER,	///< 内の円（STAGE_FOOT_RADIUS）に床がある（ふつうに立つ）
+	STAGE_FEET_OUTER,	///< 内の円にはなく、外の円（STAGE_BODY_RADIUS）にだけ床がある（足場のふち）
+};
 
 /// @brief 地形の区画の見た目の種類（描く色と、効果を付ける区画の目印）
 enum STAGE_SURFACE
@@ -169,14 +179,25 @@ bool StageCalcGroundHeight(const STAGE& stage, float x, float z, float& height);
 
 /// @brief 地面に立っている体が水平に動いたあと、足元の床へ合わせる（坂を上り下りする）
 /// @details 地形のないステージは、今の高さに足場があるかだけを調べる（高さは変えない）。
-///          地形のマップは、足元の床が今の高さから段差の上限の中にあれば、その高さに合わせる
+///          地形のマップは、足元の床が今の高さから段差の上限の中にあれば、その高さに合わせる。
+///          まず中心の1点で調べ、立てないときだけ半径 radius の円周の点で調べて、いちばん高い床に合わせる
 /// @param stage ステージ
 /// @param x 移動後の足元の X
 /// @param y 移動前の足元の高さ
 /// @param z 移動後の足元の Z
 /// @param groundY 立ち続けられるときに足元の高さを書き込む先
+/// @param radius 足元の円の半径（0 以下なら中心の1点だけ）
 /// @return 立ち続けられれば true（床なし・大きな下り段差なら false で、そこから落ちる）
-bool StageCalcFollowGround(const STAGE& stage, float x, float y, float z, float& groundY);
+bool StageCalcFollowGround(const STAGE& stage, float x, float y, float z, float& groundY, float radius = 0.0f);
+
+/// @brief 立っている体の足元を、内の円（STAGE_FOOT_RADIUS）と外の円（STAGE_BODY_RADIUS）で調べる
+/// @param stage ステージ
+/// @param x 足元の X
+/// @param y 足元の高さ
+/// @param z 足元の Z
+/// @param groundY 床があったときに足元の高さを書き込む先
+/// @return 床が乗っている円（STAGE_FEET_INNER・STAGE_FEET_OUTER。どちらにもなければ STAGE_FEET_NONE）
+STAGE_FEET StageCalcFeet(const STAGE& stage, float x, float y, float z, float& groundY);
 
 /// @brief 体を水平に動かし、地形の側面（足が上縁より低い段差）で止めて、残りを壁に沿わせる
 /// @details 地形のないステージはそのまま動かす。今いる場所がすでに壁の中なら、抜け出せるようにそのまま動かす
@@ -192,6 +213,18 @@ bool StageCalcFollowGround(const STAGE& stage, float x, float y, float z, float&
 /// @return 壁で止まった軸（STAGE_STOP_X・STAGE_STOP_Z の組み合わせ。止まらなければ 0）
 int StageCalcMoveBody(const STAGE& stage, float x, float y, float z, float dx, float dz, bool onGround,
 	float& outX, float& outZ);
+
+/// @brief 足場のふちにいる体を、足元の円が床から外れるまで横へ押し出す（体の円が足場の横に食い込んだまま落ちないように）
+/// @details 近い距離から順に、決まった向きの順で探す（乱数は使わない）。押し出した先は壁にも当たらない
+/// @param stage ステージ
+/// @param x 足元の X
+/// @param y 足元の高さ
+/// @param z 足元の Z
+/// @param radius 床から外す円の半径（ふつうは STAGE_BODY_RADIUS。この距離まで探す）
+/// @param outX 押し出した X を書き込む先
+/// @param outZ 押し出した Z を書き込む先
+/// @return 押し出せたら true（体の幅より狭いすき間をまたいでいるときなど、見つからなければ false）
+bool StageCalcPushOffEdge(const STAGE& stage, float x, float y, float z, float radius, float& outX, float& outZ);
 
 /// @brief その場所の真下（または真上）に浮島があるか調べる
 /// @details 高さは見ない。あれば上の面（TopY）に着地できる。端ちょうどは「ある」。地形のマップでは、その場所に床の区画があるか
@@ -216,8 +249,10 @@ bool StageCalcHasSupport(const STAGE& stage, float x, float y, float z);
 /// @param previousY 移動前の高さ
 /// @param y 移動後の高さ
 /// @param landingY 上面が見つかったときに書き込む高さ
+/// @param radius 足元の円の半径（0 以下なら中心の1点だけ。円周の点で通り過ぎた上面のうち、いちばん高い所に乗る）
 /// @return 上面が見つかったら true（同じ高さでの接触を含む）
-bool StageCalcFindLanding(const STAGE& stage, float x, float z, float previousY, float y, float& landingY);
+bool StageCalcFindLanding(const STAGE& stage, float x, float z, float previousY, float y, float& landingY,
+	float radius = 0.0f);
 
 /// @brief 触手がつかむ足場のふち
 struct STAGE_GRIP

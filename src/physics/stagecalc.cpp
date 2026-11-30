@@ -14,7 +14,9 @@ static constexpr float TERRAIN_EDGE_PROBE = 0.3f;		// ふちの外側に床が�
 static constexpr float TERRAIN_GRIP_INSET = 0.6f;		// 地形のふちをつかんだときの着地点（ふちから内側への距離）
 static constexpr int BLOCK_SAMPLES = 24;				// 地形のマップで、線が地形をくぐるか調べる点の数
 static constexpr float BRIDGE_THICKNESS = 0.5f;			// 片面の橋を、線をさえぎる板として見る厚さ
-static constexpr int BODY_SAMPLES = 8;					// 体の側面を調べる、円周上の点の数
+static constexpr int BODY_SAMPLES = 8;					// 体の側面・足元の円を調べる、円周上の点の数
+static constexpr int PUSH_DIRECTIONS = 16;				// 足場のふちから押し出す向きを探す数
+static constexpr float PUSH_STEP = 0.05f;				// 足場のふちから押し出す距離を探す刻み
 
 
 static constexpr float ABOVE_ALL = FLT_MAX;			// 足の高さを決めずに調べるとき（片面の橋も含めて、いちばん上の区画を使う）
@@ -101,7 +103,8 @@ bool StageCalcGroundHeight(const STAGE& stage, float x, float z, float& height)
 	return found;
 }
 
-bool StageCalcFollowGround(const STAGE& stage, float x, float y, float z, float& groundY)
+// 足元の1点が、立っている高さから段差の上限の中の床に乗っているか調べる（実体の区画に入っていたら上面へ押し上げる）。
+static bool FollowPoint(const STAGE& stage, float x, float y, float z, float& groundY)
 {
 	if (!stage.HasTerrain) {
 		groundY = y;
@@ -117,17 +120,51 @@ bool StageCalcFollowGround(const STAGE& stage, float x, float y, float z, float&
 	return true;
 }
 
+// 足元の円の i 番目の点（円周を BODY_SAMPLES 等分）を求める。
+static void CirclePoint(float x, float z, float radius, int i, float& px, float& pz)
+{
+	const float angle = 6.2831853f * i / BODY_SAMPLES;
+	px = x + cosf(angle) * radius;
+	pz = z + sinf(angle) * radius;
+}
+
+bool StageCalcFollowGround(const STAGE& stage, float x, float y, float z, float& groundY, float radius)
+{
+	// まず中心の1点（坂の上り下りは今まで通り）。中心で立てないときだけ、足元の円の上でいちばん高い床に立つ。
+	if (FollowPoint(stage, x, y, z, groundY)) return true;
+	if (radius <= 0.0f) return false;
+	bool found = false;
+	for (int i = 0; i < BODY_SAMPLES; ++i) {
+		float px = 0.0f, pz = 0.0f, height = 0.0f;
+		CirclePoint(x, z, radius, i, px, pz);
+		// 円の上の点は、埋まった体を上面へ押し上げない（横の壁を床とみなさないように）。
+		if (stage.HasTerrain) {
+			if (FindSurface(stage, px, pz, y, GROUND_STEP, height) < 0 || fabsf(height - y) > GROUND_STEP) continue;
+		}
+		else {
+			if (!StageCalcHasSupport(stage, px, y, pz)) continue;
+			height = y;
+		}
+		if (!found || height > groundY) groundY = height;
+		found = true;
+	}
+	return found;
+}
+
+STAGE_FEET StageCalcFeet(const STAGE& stage, float x, float y, float z, float& groundY)
+{
+	if (StageCalcFollowGround(stage, x, y, z, groundY, STAGE_FOOT_RADIUS)) return STAGE_FEET_INNER;
+	if (StageCalcFollowGround(stage, x, y, z, groundY, STAGE_BODY_RADIUS)) return STAGE_FEET_OUTER;
+	return STAGE_FEET_NONE;
+}
+
 // 足元がその場所にあるとき、体が地形の側面に食い込むか調べる（足の高さより step 以上高い実体の区画が、体の円の中にある）。
 static bool IsBodyBlocked(const STAGE& stage, float x, float y, float z, float step)
 {
 	if (y + STAGE_BODY_HEIGHT <= stage.GroundBottomY) return false; // 地盤の下面より下を通っている
 	for (int i = 0; i <= BODY_SAMPLES; ++i) {
 		float px = x, pz = z;
-		if (i < BODY_SAMPLES) {
-			const float angle = 6.2831853f * i / BODY_SAMPLES;
-			px += cosf(angle) * STAGE_BODY_RADIUS;
-			pz += sinf(angle) * STAGE_BODY_RADIUS;
-		}
+		if (i < BODY_SAMPLES) CirclePoint(x, z, STAGE_BODY_RADIUS, i, px, pz);
 		// 足より上の片面の橋はくぐるので、その下の区画で調べる（橋そのものは壁にならない）。
 		float height = 0.0f;
 		const int region = FindSurface(stage, px, pz, y, step, height);
@@ -152,6 +189,27 @@ int StageCalcMoveBody(const STAGE& stage, float x, float y, float z, float dx, f
 	outX = x;
 	outZ = z;
 	return STAGE_STOP_X | STAGE_STOP_Z;
+}
+
+bool StageCalcPushOffEdge(const STAGE& stage, float x, float y, float z, float radius, float& outX, float& outZ)
+{
+	// 近い距離から順に、決まった向きの順で調べる（通信で全員の結果をそろえるため、乱数は使わない）。
+	const int steps = (int)ceilf(radius / PUSH_STEP - 0.001f);
+	for (int n = 1; n <= steps; ++n) {
+		const float distance = fminf(PUSH_STEP * n, radius);
+		for (int k = 0; k < PUSH_DIRECTIONS; ++k) {
+			const float angle = 6.2831853f * k / PUSH_DIRECTIONS;
+			const float px = x + cosf(angle) * distance;
+			const float pz = z + sinf(angle) * distance;
+			float groundY = 0.0f;
+			if (StageCalcFollowGround(stage, px, y, pz, groundY, radius)) continue;
+			if (IsBodyBlocked(stage, px, y, pz, GROUND_STEP)) continue;
+			outX = px;
+			outZ = pz;
+			return true;
+		}
+	}
+	return false;
 }
 
 int StageCalcRegionOutline(const STAGE_REGION& region, float corners[][2])
@@ -288,7 +346,8 @@ bool StageCalcHasSupport(const STAGE& stage, float x, float y, float z)
 	return StageCalcFindLanding(stage, x, z, y, y, landingY);
 }
 
-bool StageCalcFindLanding(const STAGE& stage, float x, float z, float previousY, float y, float& landingY)
+// 足元の1点が、上から上面を通り過ぎたか調べる（rescue：実体の区画の中に入っていた体も上面に拾うか）。
+static bool LandingAt(const STAGE& stage, float x, float z, float previousY, float y, float& landingY, bool rescue)
 {
 	if (y > previousY) return false;
 	if (stage.HasTerrain) {
@@ -300,7 +359,7 @@ bool StageCalcFindLanding(const STAGE& stage, float x, float z, float previousY,
 		// 押し合い・引っぱりなどで実体の区画の中に入っていた体も、すり抜けて落ちないように上面に拾う。
 		const float reach = stage.Regions[region].Solid ? AIR_STEP : 0.0f;
 		if (y > height) return false;
-		if (previousY < height - reach && !IsInsideSolid(stage, region, height, previousY)) return false;
+		if (previousY < height - reach && !(rescue && IsInsideSolid(stage, region, height, previousY))) return false;
 		landingY = height;
 		return true;
 	}
@@ -315,6 +374,21 @@ bool StageCalcFindLanding(const STAGE& stage, float x, float z, float previousY,
 			landingY = platform.TopY;
 			found = true;
 		}
+	}
+	return found;
+}
+
+bool StageCalcFindLanding(const STAGE& stage, float x, float z, float previousY, float y, float& landingY, float radius)
+{
+	bool found = LandingAt(stage, x, z, previousY, y, landingY, true);
+	if (radius <= 0.0f) return found;
+	// 足元の円の上の点で通り過ぎた上面のうち、いちばん高い所に乗る（体の円がかかった足場の横に食い込まないように）。
+	for (int i = 0; i < BODY_SAMPLES; ++i) {
+		float px = 0.0f, pz = 0.0f, height = 0.0f;
+		CirclePoint(x, z, radius, i, px, pz);
+		if (!LandingAt(stage, px, pz, previousY, y, height, false)) continue;
+		if (!found || height > landingY) landingY = height;
+		found = true;
 	}
 	return found;
 }
