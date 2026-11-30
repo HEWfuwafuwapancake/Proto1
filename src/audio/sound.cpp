@@ -37,6 +37,8 @@ namespace
 	SOUND_VOICE s_Voices[SOUND_VOICE_COUNT];
 	uint32_t s_PlayCount = 0;
 	int s_OutputChannels = 2; // 出力先（スピーカー）のチャンネル数
+	float s_MasterVolume = 1.0f; // オプションで選んだ全体の音量（音を出さない間も覚えておく）
+	bool s_Muted = false; // 音を出さないか（--no-input・--ai-test。鳴らす処理は動かす）
 	float s_MonoDefault = 0.7071f; // 左右を指定しないモノラルの音が、左のスピーカーへ配られる大きさ（XAudio2 の既定）
 
 	// 番号 = 世代 × 枠の数 + 枠。古い番号は世代が合わないので何もしない。
@@ -101,6 +103,7 @@ bool SoundInitialize(void)
 	XAUDIO2_VOICE_DETAILS details{};
 	s_Master->GetVoiceDetails(&details);
 	s_OutputChannels = static_cast<int>(details.InputChannels);
+	s_Master->SetVolume(s_Muted ? 0.0f : s_MasterVolume);
 	// 左右を指定しないときのモノラルの配り方を調べ、左右を配るときも真ん中では同じ大きさにする。
 	WAVEFORMATEX mono{};
 	mono.wFormatTag = WAVE_FORMAT_PCM;
@@ -241,5 +244,12 @@ void SoundStopAll(void)
 
 void SoundSetMasterVolume(float volume)
 {
-	if (s_Master) s_Master->SetVolume(volume);
+	s_MasterVolume = volume;
+	if (s_Master) s_Master->SetVolume(s_Muted ? 0.0f : s_MasterVolume);
+}
+
+void SoundSetMuted(bool muted)
+{
+	s_Muted = muted;
+	if (s_Master) s_Master->SetVolume(s_Muted ? 0.0f : s_MasterVolume);
 }

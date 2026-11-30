@@ -13,6 +13,10 @@
 /// @brief 読み取れるパッドの最大台数
 static constexpr int PAD_COUNT = 4;
 
+/// @brief 人のパッドを使わないかを設定する（true：使わない（パッドを探さず、入力も読まず、振動・ライトも送らない）、false：使う）
+/// @details --no-input・--ai-test のとき、PadInitialize より前に1回だけ true にする
+void PadSetBlocked(bool blocked);
+
 /// @brief Raw Input にゲームパッドを登録する（つないだ・外れたの知らせも受け取る）
 /// @param hWnd 入力を受け取るウィンドウ
 void PadInitialize(HWND hWnd);

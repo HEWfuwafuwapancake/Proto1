@@ -1,10 +1,15 @@
 ﻿
 #include "core/dx11.h"
+#include "core/errorbox.h"
 #include "core/letterboxcalc.h"
 #include <d3d11_1.h>
+#include <wincodec.h>
+#include <string>
+#include <vector>
 
 //スタティックリンクライブラリのリンク
 #pragma comment (lib, "d3d11.lib")
+#pragma comment (lib, "windowscodecs.lib")
 
 static ID3D11Device* g_Device = NULL;
 static ID3D11DeviceContext* g_DeviceContext = NULL;
@@ -47,7 +52,7 @@ static bool CreateTargets(HWND hWnd, UINT width, UINT height)
 	if (SUCCEEDED(hr)) hr = g_Device->CreateRenderTargetView(backBuffer, NULL, &g_RenderTargetView);
 	SAFE_RELEASE(backBuffer);
 	if (FAILED(hr)) {
-		MessageBox(hWnd, "レンダーターゲットビューの作成に失敗しました", "エラー", MB_OK);
+		ErrorBoxShow(hWnd, "レンダーターゲットビューの作成に失敗しました", "エラー");
 		return false;
 	}
 
@@ -63,7 +68,7 @@ static bool CreateTargets(HWND hWnd, UINT width, UINT height)
 	td.BindFlags = D3D11_BIND_DEPTH_STENCIL;
 	hr = g_Device->CreateTexture2D(&td, NULL, &g_DepthStencilTexture);
 	if (FAILED(hr)) {
-		MessageBox(hWnd, "デプスステンシル用テクスチャーの作成に失敗しました", "エラー", MB_OK);
+		ErrorBoxShow(hWnd, "デプスステンシル用テクスチャーの作成に失敗しました", "エラー");
 		return false;
 	}
 
@@ -73,7 +78,7 @@ static bool CreateTargets(HWND hWnd, UINT width, UINT height)
 	dsvd.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
 	hr = g_Device->CreateDepthStencilView(g_DepthStencilTexture, &dsvd, &g_DepthStencilView);
 	if (FAILED(hr)) {
-		MessageBox(hWnd, "デプスステンシルビューの作成に失敗しました", "エラー", MB_OK);
+		ErrorBoxShow(hWnd, "デプスステンシルビューの作成に失敗しました", "エラー");
 		return false;
 	}
 
@@ -136,7 +141,7 @@ bool DirectXInitialize(HWND hWnd)
 #endif
 
 	if (FAILED(hr)) {
-		MessageBox(hWnd, "DirectXのデバイスの作成に失敗しました", "エラー", MB_OK);
+		ErrorBoxShow(hWnd, "DirectXのデバイスの作成に失敗しました", "エラー");
 		return false;
 	}
 
@@ -152,7 +157,7 @@ bool DirectXInitialize(HWND hWnd)
 	SAFE_RELEASE(adapter);
 	SAFE_RELEASE(dxgiDevice);
 	if (FAILED(hr)) {
-		MessageBox(hWnd, "全画面の切り替えの設定に失敗しました", "エラー", MB_OK);
+		ErrorBoxShow(hWnd, "全画面の切り替えの設定に失敗しました", "エラー");
 		return false;
 	}
 
@@ -351,4 +356,96 @@ void Present(void)
 {
 	// バックバッファとフロントバッファの交換（垂直同期ありなら、モニターの書き換えを待ってから）
 	g_SwapChain->Present(VSYNC ? 1 : 0, 0);
+}
+
+
+//=============================================================================
+// 画面の保存（AI テストモードの shot）
+//=============================================================================
+// マルチバイト（ANSI）のパスを、WIC が受け取るワイド文字に変える。
+static std::wstring ToWide(const char* text)
+{
+	const int length = MultiByteToWideChar(CP_ACP, 0, text, -1, nullptr, 0);
+	if (length <= 0) return std::wstring();
+	std::wstring wide(static_cast<size_t>(length), L'\0');
+	MultiByteToWideChar(CP_ACP, 0, text, -1, &wide[0], length);
+	wide.resize(static_cast<size_t>(length - 1));
+	return wide;
+}
+
+bool DirectXSaveBackBuffer(const char* path)
+{
+	if (g_SwapChain == NULL) return false;
+	ID3D11Texture2D* backBuffer = NULL;
+	if (FAILED(g_SwapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&backBuffer))) return false;
+	// バックバッファは CPU から読めないので、読み出し用のテクスチャーへ写してから読む。
+	D3D11_TEXTURE2D_DESC desc{};
+	backBuffer->GetDesc(&desc);
+	desc.BindFlags = 0;
+	desc.MiscFlags = 0;
+	desc.Usage = D3D11_USAGE_STAGING;
+	desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+	ID3D11Texture2D* staging = NULL;
+	HRESULT hr = g_Device->CreateTexture2D(&desc, NULL, &staging);
+	if (SUCCEEDED(hr)) g_DeviceContext->CopyResource(staging, backBuffer);
+	SAFE_RELEASE(backBuffer);
+	if (FAILED(hr)) return false;
+
+	D3D11_MAPPED_SUBRESOURCE mapped{};
+	hr = g_DeviceContext->Map(staging, 0, D3D11_MAP_READ, 0, &mapped);
+	if (FAILED(hr)) {
+		SAFE_RELEASE(staging);
+		return false;
+	}
+	// WIC（Windows に入っている画像の部品）で PNG に書く。バックバッファは R8G8B8A8 なので、そのままの並びで渡す。
+	IWICImagingFactory* factory = NULL;
+	IWICStream* stream = NULL;
+	IWICBitmapEncoder* encoder = NULL;
+	IWICBitmapFrameEncode* frame = NULL;
+	const std::wstring widePath = ToWide(path);
+	hr = CoCreateInstance(CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory));
+	if (SUCCEEDED(hr)) hr = factory->CreateStream(&stream);
+	if (SUCCEEDED(hr)) hr = stream->InitializeFromFilename(widePath.c_str(), GENERIC_WRITE);
+	if (SUCCEEDED(hr)) hr = factory->CreateEncoder(GUID_ContainerFormatPng, NULL, &encoder);
+	if (SUCCEEDED(hr)) hr = encoder->Initialize(stream, WICBitmapEncoderNoCache);
+	if (SUCCEEDED(hr)) hr = encoder->CreateNewFrame(&frame, NULL);
+	if (SUCCEEDED(hr)) hr = frame->Initialize(NULL);
+	if (SUCCEEDED(hr)) hr = frame->SetSize(desc.Width, desc.Height);
+	WICPixelFormatGUID format = GUID_WICPixelFormat32bppRGBA;
+	if (SUCCEEDED(hr)) hr = frame->SetPixelFormat(&format);
+	if (SUCCEEDED(hr) && format != GUID_WICPixelFormat32bppRGBA) {
+		// PNG の部品が RGBA を受け取れないときは、色を並べ替えて渡す（BGRA）
+		std::vector<BYTE> pixels(static_cast<size_t>(desc.Width) * desc.Height * 4);
+		for (UINT y = 0; y < desc.Height; ++y) {
+			const BYTE* src = static_cast<const BYTE*>(mapped.pData) + static_cast<size_t>(mapped.RowPitch) * y;
+			BYTE* dst = &pixels[static_cast<size_t>(desc.Width) * 4 * y];
+			for (UINT x = 0; x < desc.Width; ++x) {
+				dst[x * 4 + 0] = src[x * 4 + 2];
+				dst[x * 4 + 1] = src[x * 4 + 1];
+				dst[x * 4 + 2] = src[x * 4 + 0];
+				dst[x * 4 + 3] = 255;
+			}
+		}
+		hr = frame->WritePixels(desc.Height, desc.Width * 4, static_cast<UINT>(pixels.size()), pixels.data());
+	}
+	else if (SUCCEEDED(hr)) {
+		// 透明にならないよう、アルファは 255 にそろえて渡す
+		std::vector<BYTE> pixels(static_cast<size_t>(desc.Width) * desc.Height * 4);
+		for (UINT y = 0; y < desc.Height; ++y) {
+			const BYTE* src = static_cast<const BYTE*>(mapped.pData) + static_cast<size_t>(mapped.RowPitch) * y;
+			BYTE* dst = &pixels[static_cast<size_t>(desc.Width) * 4 * y];
+			memcpy(dst, src, static_cast<size_t>(desc.Width) * 4);
+			for (UINT x = 0; x < desc.Width; ++x) dst[x * 4 + 3] = 255;
+		}
+		hr = frame->WritePixels(desc.Height, desc.Width * 4, static_cast<UINT>(pixels.size()), pixels.data());
+	}
+	if (SUCCEEDED(hr)) hr = frame->Commit();
+	if (SUCCEEDED(hr)) hr = encoder->Commit();
+	SAFE_RELEASE(frame);
+	SAFE_RELEASE(encoder);
+	SAFE_RELEASE(stream);
+	SAFE_RELEASE(factory);
+	g_DeviceContext->Unmap(staging, 0);
+	SAFE_RELEASE(staging);
+	return SUCCEEDED(hr);
 }

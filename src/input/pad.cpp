@@ -72,6 +72,7 @@ static PAD_DEVICE g_Pads[PAD_COUNT];
 static HWND g_Window = NULL;
 static bool g_RumbleEnabled = RUMBLE_ENABLED_AT_START;
 static float g_XInputPollRemaining = 0.0f;
+static bool g_Blocked = false;	// 人のパッドを使わない（--no-input・--ai-test。入力も、振動・ライトの出力もしない）
 #ifdef _DEBUG
 static std::vector<unsigned long long> g_UnsupportedIds; // 同じ VID/PID は一度だけ知らせる
 #endif
@@ -112,6 +113,7 @@ static bool FinishSwitch2Write(PAD_DEVICE& pad, DWORD waitMs)
 // 送信するバイト列が変わったときだけ書く。非選択中は必ず振動 0 にする。
 static void SendOutput(PAD_DEVICE& pad)
 {
+	if (g_Blocked) return;	// 人が持っているパッドを震わせたり光らせたりしない
 	const bool active = g_Window != NULL && GetForegroundWindow() == g_Window;
 	if (pad.Model == PAD_MODEL_XINPUT) {
 		XINPUT_VIBRATION vibration{};
@@ -476,6 +478,7 @@ void PadInitialize(HWND hWnd)
 	g_Window = hWnd;
 	g_RumbleEnabled = RUMBLE_ENABLED_AT_START;
 	g_XInputPollRemaining = 0.0f;
+	if (g_Blocked) return;	// パッドを探さず、Raw Input にも登録しない
 
 	// Raw Input にゲームパッドとジョイスティックを登録する。RIDEV_DEVNOTIFY で、つないだ・外したときに WM_INPUT_DEVICE_CHANGE が届く
 	// （Switch Pro 形式はジョイスティックとして見える。対応外の機器は GetDeviceModel で捨てる）
@@ -499,8 +502,14 @@ void PadFinalize(void)
 	g_Window = NULL;
 }
 
+void PadSetBlocked(bool blocked)
+{
+	g_Blocked = blocked;
+}
+
 void PadUpdate(void)
 {
+	if (g_Blocked) return;	// 状態はいつも空のまま（XInput も読まない）
 	const bool active = g_Window != NULL && GetForegroundWindow() == g_Window;
 	// 接続済みは毎フレーム読む。切断時はその番号だけを空け、ライトバーの予約色は残す。
 	for (PAD_DEVICE& pad : g_Pads) {
@@ -558,6 +567,7 @@ void PadUpdate(void)
 
 void PadOnRawInput(LPARAM lParam)
 {
+	if (g_Blocked) return;
 	// HID のデータは RAWINPUT 構造体より大きいので、大きめのバッファで受け取る
 	alignas(8) BYTE buffer[RAW_INPUT_BUFFER_SIZE];
 	UINT size = sizeof(buffer);
@@ -593,6 +603,7 @@ void PadOnRawInput(LPARAM lParam)
 
 void PadOnDeviceChange(WPARAM wParam, LPARAM lParam)
 {
+	if (g_Blocked) return;
 	if (wParam == GIDC_ARRIVAL) {
 		AddDevice((HANDLE)lParam);
 		return;
