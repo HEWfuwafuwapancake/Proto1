@@ -75,7 +75,7 @@ static constexpr XMFLOAT4 GUARD_TEXT_COLOR{ 0.6f, 0.6f, 0.6f, 1.0f };
 static constexpr int CONTROL_GUIDE_LINE_COUNT = 8;
 static constexpr const char* CONTROL_GUIDE_LINES[CONTROL_GUIDE_LINE_COUNT][3] = {	// { 行動, キーボード, パッド }
 	{ "移動",			"W A S D",							"左スティック" },
-	{ "カメラ",			"↑ ↓ ← →",							"右スティック" },
+	{ "カメラ",			"マウス・↑ ↓ ← →",					"右スティック" },
 	{ "ジャンプ",		"Space",							"×" },
 	{ "ダッシュ",		"C",								"○" },
 	{ "左腕 / 右腕",	"J / K・クリック（長押しでため）",	"L1 / R1（長押しでため）" },

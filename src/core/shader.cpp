@@ -8,6 +8,7 @@
    マテリアル・ライトを渡せるように拡張したもの
 ==============================================================================*/
 #include "core/shader.h"
+#include "core/errorbox.h"
 #include "core/debug_ostream.h"
 #include <fstream>
 #include <vector>
@@ -104,7 +105,7 @@ bool Shader_Initialize(ID3D11Device* pDevice, ID3D11DeviceContext* pContext)
 	// 事前コンパイル済み頂点シェーダーの読み込み
 	std::vector<unsigned char> vsbinary;
 	if (!LoadShaderFile("shaderVertex3D.cso", vsbinary)) {
-		MessageBox(nullptr, "頂点シェーダーの読み込みに失敗しました\n\nshaderVertex3D.cso", "エラー", MB_OK);
+		ErrorBoxShow(nullptr, "頂点シェーダーの読み込みに失敗しました\n\nshaderVertex3D.cso", "エラー");
 		return false;
 	}
 
@@ -137,7 +138,7 @@ bool Shader_Initialize(ID3D11Device* pDevice, ID3D11DeviceContext* pContext)
 	// スキニング用は頂点シェーダーとレイアウトだけを切り替える。
 	std::vector<unsigned char> skinnedBinary;
 	if (!LoadShaderFile("shaderVertex3DSkinned.cso", skinnedBinary)) {
-		MessageBox(nullptr, "頂点シェーダーの読み込みに失敗しました\n\nshaderVertex3DSkinned.cso", "エラー", MB_OK);
+		ErrorBoxShow(nullptr, "頂点シェーダーの読み込みに失敗しました\n\nshaderVertex3DSkinned.cso", "エラー");
 		return false;
 	}
 	D3D11_INPUT_ELEMENT_DESC skinnedLayout[] = {
@@ -155,7 +156,7 @@ bool Shader_Initialize(ID3D11Device* pDevice, ID3D11DeviceContext* pContext)
 	// 事前コンパイル済みピクセルシェーダーの読み込み
 	std::vector<unsigned char> psbinary;
 	if (!LoadShaderFile("shaderPixel3D.cso", psbinary)) {
-		MessageBox(nullptr, "ピクセルシェーダーの読み込みに失敗しました\n\nshaderPixel3D.cso", "エラー", MB_OK);
+		ErrorBoxShow(nullptr, "ピクセルシェーダーの読み込みに失敗しました\n\nshaderPixel3D.cso", "エラー");
 		return false;
 	}
 

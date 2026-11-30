@@ -249,6 +249,17 @@ const MATCH_TUNING& Game::GetTuning() const
 	return m_Net.IsOnline() ? m_Net.GetTuning() : m_Tuning;
 }
 
+bool Game::IsKeyboardInMatch() const
+{
+	if (m_Scene.GetScene() != SCENE_MATCH) return false;
+	// オンラインでも、このPCの人の枠には自分の機器が入っている（ほかのPCの人は VERSUS_DEVICE_REMOTE）。
+	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
+		const int device = m_Participants.GetDevice(slot);
+		if (device == ACTION_DEVICE_KEYBOARD || device == VERSUS_DEVICE_COMBINED) return true;
+	}
+	return false;
+}
+
 bool Game::CanEditTuning() const
 {
 	return !m_Net.IsOnline() || (m_Net.IsHost() && !m_Net.IsRunning() && m_Scene.GetScene() != SCENE_MATCH);

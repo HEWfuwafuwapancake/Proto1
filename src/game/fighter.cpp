@@ -235,7 +235,7 @@ DUMMY_EVENT Fighter::Update(const Camera* camera, const ArmManager* arms)
 			params.MoveSpeed = MOVE_SPEED * arms->GetMoveScale() * m_Status.GetMoveScale();
 			params.JumpSpeed = JUMP_SPEED;
 			if (!m_Status.IsActive(STATUS_STUN)) {
-				// 茨の中と、腕が止めている間（モーニングスターを回している間）は跳べない。
+				// 茨の中と、腕が止めている間（槍の跳躍の間）は跳べない。
 				jump = IsTrigger(ACTION_JUMP) && !m_Status.IsActive(STATUS_THORN) && !arms->BlocksJump();
 				rushVelocity = arms->GetRushVelocity();
 				// 腕の突進中と、腕が足を止めている間（刀が空間を斬っている間など）はダッシュできない。
@@ -354,7 +354,8 @@ void Fighter::UpdateFacing(const Camera& camera, const ArmManager& arms, const F
 		return;
 	}
 	// 単押しは離したときに始まるので、押した瞬間では向きを変えない。
-	const bool armActive = activeHands != 0;
+	// 触手でつかんでいる間は向きを止めず、腕を使っていないときと同じく歩く向きへ振り向く。
+	const bool armActive = arms.LocksFacing();
 	// フリーカメラでは、攻撃は画面の正面ではなく体の向き（使い始めた瞬間のスティックの向き）へ出す。
 	// ソフトロックで画面に見えている相手がいれば、使い始めた瞬間にその相手の方へ向く。
 	const int target = camera.GetTarget();

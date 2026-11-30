@@ -83,6 +83,7 @@
     <ClCompile Include="letterboxcalc_test.cpp" />
     <ClCompile Include="..\..\src\core\timer.cpp" />
     <ClCompile Include="..\..\src\input\actioncalc.cpp" />
+    <ClCompile Include="..\..\src\input\aitestcalc.cpp" />
     <ClCompile Include="..\..\src\net\lockstepcalc.cpp" />
     <ClInclude Include="..\..\src\net\lockstepcalc.h" />
     <ClCompile Include="lockstepcalc_test.cpp" />
@@ -113,6 +114,7 @@
     <ClCompile Include="..\..\src\audio\sespatialcalc.cpp" />
     <ClCompile Include="..\..\src\physics\liftcalc.cpp" />
     <ClCompile Include="actioncalc_test.cpp" />
+    <ClCompile Include="aitestcalc_test.cpp" />
     <ClCompile Include="armcalc_test.cpp" />
     <ClCompile Include="delayedhitcalc_test.cpp" />
     <ClCompile Include="grapplecalc_test.cpp" />

@@ -45,6 +45,9 @@
     <ClCompile Include="src\core\dx11.cpp">
       <Filter>src\core</Filter>
     </ClCompile>
+    <ClCompile Include="src\core\errorbox.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
     <ClCompile Include="src\core\gametime.cpp">
       <Filter>src\core</Filter>
     </ClCompile>
@@ -153,6 +156,9 @@
     <ClCompile Include="src\input\actioncalc.cpp">
       <Filter>src\input</Filter>
     </ClCompile>
+    <ClCompile Include="src\input\aitestcalc.cpp">
+      <Filter>src\input</Filter>
+    </ClCompile>
     <ClCompile Include="src\input\keyboard.cpp">
       <Filter>src\input</Filter>
     </ClCompile>
@@ -219,6 +225,9 @@
       <Filter>src\core</Filter>
     </ClInclude>
     <ClInclude Include="src\core\dx11.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core\errorbox.h">
       <Filter>src\core</Filter>
     </ClInclude>
     <ClInclude Include="src\core\gametime.h">
@@ -333,6 +342,9 @@
       <Filter>src\input</Filter>
     </ClInclude>
     <ClInclude Include="src\input\actioncalc.h">
+      <Filter>src\input</Filter>
+    </ClInclude>
+    <ClInclude Include="src\input\aitestcalc.h">
       <Filter>src\input</Filter>
     </ClInclude>
     <ClInclude Include="src\input\keyboard.h">

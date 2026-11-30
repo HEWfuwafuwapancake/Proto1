@@ -14,7 +14,7 @@ using namespace DirectX;
 
 /// @brief DirectX を初期化する（デバイス、スワップチェイン、深度バッファ、各ステート）
 /// @param hWnd 描画するウィンドウ
-/// @return 成功したら true（失敗したときはメッセージボックスを出す）
+/// @return 成功したら true（失敗したときはメッセージボックスを出す。AI テストモードではログに書く）
 bool DirectXInitialize(HWND hWnd);
 
 /// @brief ウィンドウの大きさが変わったことを知らせる（次のフレームの Clear でバックバッファと深度バッファを作り直し、黒い帯の置き方を決め直す）
@@ -64,6 +64,12 @@ void SetClearColor(const XMFLOAT4& color);
 /// @brief 描いた画面を表示する（毎フレーム、描き終わったら呼ぶ）
 /// @details dx11.cpp の VSYNC が true なら、モニターの書き換え（垂直同期）を待ってから表示する
 void Present(void);
+
+/// @brief 描き終わった画面（バックバッファ）を PNG に保存する（AI テストモードの shot。Present の前に呼ぶ）
+/// @details ウィンドウがほかのウィンドウに隠れていても、ゲームが描いたそのままを保存する
+/// @param path 保存するファイルのパス（.png）
+/// @return 保存できたら true
+bool DirectXSaveBackBuffer(const char* path);
 
 #define SCREEN_WIDTH	(1280)		///< ウインドウの幅
 #define SCREEN_HEIGHT	(720)		///< ウインドウの高さ

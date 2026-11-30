@@ -722,6 +722,11 @@ bool TentacleArm::IsHolding() const
 	return m_Arm.GetState() == TENTACLE_HOLDING;
 }
 
+bool TentacleArm::LocksFacing() const
+{
+	return IsActive() && !IsHolding();
+}
+
 bool TentacleArm::IsActive() const
 {
 	return m_Arm.GetState() != TENTACLE_IDLE || !m_Spin.IsIdle();

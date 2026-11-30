@@ -471,6 +471,14 @@ int ArmManager::GetActiveHands(void) const
 	return hands;
 }
 
+bool ArmManager::LocksFacing(void) const
+{
+	for (int hand = 0; hand < 2; ++hand) {
+		if (m_Arms[hand][m_Types[hand]]->LocksFacing()) return true;
+	}
+	return false;
+}
+
 bool ArmManager::IsHolding(void) const
 {
 	for (int hand = 0; hand < 2; ++hand) {

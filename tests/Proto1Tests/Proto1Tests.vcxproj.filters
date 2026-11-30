@@ -120,6 +120,10 @@
     </ClCompile>
     <ClCompile Include="framestats_test.cpp" />
     <ClCompile Include="letterboxcalc_test.cpp" />
+    <ClCompile Include="aitestcalc_test.cpp" />
+    <ClCompile Include="..\..\src\input\aitestcalc.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\core\letterboxcalc.cpp">
       <Filter>src\core</Filter>
     </ClCompile>
