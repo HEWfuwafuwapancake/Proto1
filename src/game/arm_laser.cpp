@@ -11,8 +11,8 @@
 // 調整用の値
 // 耐久の減る量は physics/armcostcalc の表のレーザーの行（弱：単発、強：溜めきった砲）。
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_LASER;
-// 溜め：押し始めから 3 秒で砲を撃てる（長押しの判定 0.25 秒は armpresscalc.cpp の HOLD_SECONDS と同じにする）。
-static constexpr LASER_PARAMS PARAMS{ 3.0f, 0.25f, 0.4f, 0.6f };
+// 溜め：押し始めから 3 秒で砲を撃てる。自動発動までの猶予は腕の共通入力で数える。
+static constexpr LASER_PARAMS PARAMS{ 3.0f, 0.4f, 0.6f };
 static constexpr float AIM_RANGE = 60.0f; // フリーカメラの視線で相手を探す距離。
 static constexpr float AIM_RADIUS = 0.3f; // フリーカメラの視線の太さ（レティクルに少しかかれば狙える）。
 static constexpr float SHOT_RANGE = 60.0f; // 単発の届く距離。
@@ -62,6 +62,7 @@ LaserArm::LaserArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 void LaserArm::Reset()
 {
 	m_Calc.Reset();
+	m_ChargeTarget = -1;
 	m_ChargeSe.Stop();
 	m_ChargeSePlaying = false;
 	m_BeamSeconds = 0.0f;
@@ -148,11 +149,13 @@ void LaserArm::Update(const ARM_INPUT& input)
 {
 	const float dt = fmaxf(0.0f, GameTimeGetDeltaTime());
 	if (GetPlayer().DidRespawn()) Reset();
-	// 溜めている間にロックの相手がいなくなったら（場外・やられた・隠れた）、撃たずに打ち切る（耐久も減らない）。
-	// 離したのと同じフレームでも撃たないように、溜めを進める前に調べる。
-	if (m_Calc.IsCharging() && GetAimTarget() < 0) m_Calc.CancelCharge();
-	// ソフトロックで誰も狙っていなければ、長押しで溜め始めない（単押しの単発は撃てる）。
-	const LASER_FIRE fire = m_Calc.Step(input, dt, PARAMS, GetAimTarget() >= 0);
+	const int lockedTarget = GetAimTarget();
+	// ロックした相手がいなくなったら、発動と同じフレームでも溜めを打ち切る。
+	if (m_Calc.IsCharging() && m_ChargeTarget >= 0 && lockedTarget != m_ChargeTarget) m_Calc.CancelCharge();
+	// 相手がいない間も構えられる。対象が見つかったらその相手をロックする。
+	if (input.HoldStarted || (m_Calc.IsCharging() && m_ChargeTarget < 0)) m_ChargeTarget = lockedTarget;
+	const LASER_FIRE fire = m_Calc.Step(input, dt, PARAMS);
+	if (!m_Calc.IsCharging()) m_ChargeTarget = -1;
 	if (fire != LASER_FIRE_NONE) Fire(fire);
 	else if (m_Calc.IsCharging()) {
 		// 溜めている間も、腕と砲身を狙う点へ向ける（描画だけ）。
@@ -259,5 +262,10 @@ float LaserArm::GetAimCharge() const
 
 bool LaserArm::WantsHardLock() const
 {
-	return m_Calc.IsCharging();
+	return m_Calc.IsCharging() && m_ChargeTarget >= 0;
+}
+
+ARM_HOLD_TIMING LaserArm::GetHoldTiming() const
+{
+	return { PARAMS.ChargeSeconds, true };
 }

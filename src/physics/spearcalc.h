@@ -22,6 +22,7 @@ struct SPEAR_THRUST_HIT
 	float Damage = 0.0f; ///< 足すダメージ（%）
 	float Power = 0.0f; ///< 吹っ飛ばしの強さ
 	bool Tip = false; ///< 穂先の当たりなら true
+	float Up = 0.0f; ///< 吹っ飛ばす水平の単位方向へ足す上向きの量
 };
 
 /// @brief 片手の3段連撃と、段ごとの相手への当たりを管理する
@@ -36,7 +37,10 @@ public:
 	/// @brief 連撃の段と当たりの記録を待機状態に戻す
 	void Reset();
 	/// @brief 受け付けた単押しでその手の次の段を始める
-	void Start();
+	/// @param grounded 技を選ぶ（true：地上の連撃、false：空中の単発）
+	void Start(bool grounded = true);
+	/// @brief 今の突きから次段へつなぐ受付を閉じる
+	void BreakCombo();
 	/// @brief 今の攻撃と次段の受付時間を進める
 	ARM_PHASE_STEP Step(float dt);
 	/// @brief 待機中、または1・2段目の硬直で次段を受け付けられるなら true
@@ -50,7 +54,9 @@ public:
 	/// @brief 発生・攻撃・硬直のどれかが進行中なら true
 	bool IsActive() const { return !m_Phase.IsIdle(); }
 	/// @brief 最終段なら true
-	bool IsFinal() const { return m_Stage == STAGE_COUNT - 1; }
+	bool IsFinal() const { return !m_Aerial && m_Stage == STAGE_COUNT - 1; }
+	/// @brief 空中で始めた単発攻撃なら true
+	bool IsAerial() const { return m_Aerial; }
 	/// @brief 今の段を取得する（0 が1段目）
 	int GetStage() const { return m_Stage; }
 	/// @brief 今の発生・攻撃・硬直の段階を取得する（待機は -1）
@@ -65,6 +71,8 @@ private:
 	ComboCalc m_Combo;
 	HitRecord m_Contacts;
 	int m_Stage = 0;
+	bool m_Aerial = false;
+	bool m_ContinueCombo = false;
 };
 
 /// @brief 穂先付近に相手が入ったので踏み込みを止めるなら true

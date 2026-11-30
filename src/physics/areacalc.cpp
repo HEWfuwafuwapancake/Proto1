@@ -3,6 +3,10 @@
 
 // 調整用の値
 static constexpr float MIN_LENGTH = 0.0001f; // これより短い向きは「向きなし」とみなす。
+static constexpr float METEOR_MIN_DROP = 0.20f; // 攻撃者の体の中心は相手よりこの高さ以上にいる。
+static constexpr float METEOR_MIN_CONTACT_HEIGHT = 0.10f; // 接触は相手の体の中心より上。
+static constexpr float METEOR_MIN_DOWN = 0.30f; // 攻撃の単位方向の下向き成分。
+static constexpr float METEOR_LAUNCH_DOWN = -3.5f; // 横の単位方向に足す下向きの量。
 
 bool AreaCalcInSector(const VEC3& origin, const VEC3& forward, float minRadius, float radius,
 	float halfAngle, float halfHeight, const CAPSULE& body)
@@ -50,6 +54,26 @@ VEC3 AreaCalcLaunchDirection(const VEC3& direction, float up)
 	const VEC3 result = Vec3Add(flat, { 0.0f, up, 0.0f });
 	const float total = Vec3Length(result);
 	return total < MIN_LENGTH ? VEC3{ 0.0f, 1.0f, 0.0f } : Vec3Scale(result, 1.0f / total);
+}
+
+bool AreaCalcMeteorDirection(const CAPSULE& strike, const CAPSULE& attacker, const CAPSULE& target, VEC3& direction)
+{
+	const VEC3 axis = Vec3Sub(strike.End, strike.Start);
+	const float length = Vec3Length(axis);
+	if (length < MIN_LENGTH || axis.Y > -METEOR_MIN_DOWN * length) return false;
+	const VEC3 center = Vec3Scale(Vec3Add(target.Start, target.End), 0.5f);
+	const float attackerY = (attacker.Start.Y + attacker.End.Y) * 0.5f;
+	if (attackerY - center.Y < METEOR_MIN_DROP || Vec3Dot(axis, Vec3Sub(center, strike.Start)) <= 0.0f) return false;
+
+	// 攻撃軸のうち相手の上側にある区間だけで触れたか調べる。
+	const float contactY = center.Y + METEOR_MIN_CONTACT_HEIGHT;
+	if (strike.Start.Y < contactY) return false;
+	const float fraction = fminf(1.0f, (strike.Start.Y - contactY) / -axis.Y);
+	const CAPSULE upperStrike{ strike.Start, Vec3Add(strike.Start, Vec3Scale(axis, fraction)), strike.Radius };
+	if (!CollisionCapsuleCapsule(upperStrike, target).Hit) return false;
+
+	direction = AreaCalcLaunchDirection(axis, METEOR_LAUNCH_DOWN);
+	return true;
 }
 
 VEC3 AreaCalcRadialDirection(const VEC3& center, const CAPSULE& body, float up, const VEC3& fallback)

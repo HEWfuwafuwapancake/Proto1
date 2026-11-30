@@ -42,21 +42,25 @@ namespace Proto1Tests
 		EXPECT_EQ(3, settings.VolumeLevels[SOUND_ITEM_MENU]);
 	}
 
-	// 槍投げの既定25だけを急降下の既定30へ移し、ほかの設定と手で調整した値を残す。
+	// 槍の旧既定値を新しい既定値へ移し、ほかの設定と手で調整した値を残す。
 	TEST(SettingsCalcTest, OldSpearDefaultMigratesAndCustomCostsSurvive)
 	{
 		OPTION_SETTINGS legacy;
-		SettingsCalcParse("armcost.6.3=25\narmcost.6.2=46\n", legacy);
+		SettingsCalcParse("armcost.6.0=34\narmcost.6.3=25\narmcost.6.2=46\n", legacy);
+		EXPECT_EQ(24, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_TAP_HIT]);
 		EXPECT_EQ(30, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_MISS]);
 		EXPECT_EQ(46, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_HIT]);
 
 		OPTION_SETTINGS customized;
-		SettingsCalcParse("armcost.6.3=27\n", customized);
+		SettingsCalcParse("armcost.6.0=29\narmcost.6.3=27\n", customized);
+		EXPECT_EQ(29, customized.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_TAP_HIT]);
 		EXPECT_EQ(27, customized.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_MISS]);
 		ArmCostCalcSet(customized.ArmCosts, ARM_COST_ROW_SPEAR, ARM_COST_HOLD_MISS, 25);
+		ArmCostCalcSet(customized.ArmCosts, ARM_COST_ROW_SPEAR, ARM_COST_TAP_HIT, 34);
 
 		OPTION_SETTINGS reloaded;
 		SettingsCalcParse(SettingsCalcFormat(customized), reloaded);
+		EXPECT_EQ(34, reloaded.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_TAP_HIT]);
 		EXPECT_EQ(25, reloaded.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_MISS]);
 	}
 

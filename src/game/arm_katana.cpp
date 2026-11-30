@@ -261,9 +261,12 @@ void KatanaArm::DashTargets(const VEC3& from, const VEC3& to)
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());
 		if (!target.Available || !CollisionCapsuleCapsule(path, target.Body).Hit || !m_Hits.TryAdd(i)) continue;
-		if (GetFighters().Launch(i, GetSlot(), AreaCalcLaunchDirection(flat, DASH_UP), DASH_DAMAGE, DASH_POWER) && !m_DashHitConsumed) {
-			ConsumeDurability((std::max)(0, GetCost(COST_ROW, ARM_COST_HOLD_HIT) - GetCost(COST_ROW, ARM_COST_HOLD_MISS)));
-			m_DashHitConsumed = true;
+		if (GetFighters().Launch(i, GetSlot(), AreaCalcLaunchDirection(flat, DASH_UP), DASH_DAMAGE, DASH_POWER)) {
+			m_DashHits.TryAdd(i);
+			if (!m_DashHitConsumed) {
+				ConsumeDurability((std::max)(0, GetCost(COST_ROW, ARM_COST_HOLD_HIT) - GetCost(COST_ROW, ARM_COST_HOLD_MISS)));
+				m_DashHitConsumed = true;
+			}
 		}
 		m_SlashDirections[i] = flat;
 		m_SlashSeconds[i] = SLASH_SHOW_SECONDS;
@@ -274,6 +277,22 @@ void KatanaArm::DashTargets(const VEC3& from, const VEC3& to)
 		Rumble(HIT_RUMBLE_SMALL, HIT_RUMBLE_LARGE, HIT_RUMBLE_SECONDS);
 		PlayHitSe(SE_KATANA_HIT, hitTarget);
 	}
+}
+
+int KatanaArm::FindTurnTarget(const VEC3& end) const
+{
+	int nearest = -1;
+	float nearestDistance = 0.0f;
+	for (int i = 0; i < FIGHTER_COUNT; ++i) {
+		if (!m_DashHits.Contains(i) || !GetCamera().CanLockOn(i)) continue;
+		const VEC3 delta = Vec3Sub(GetFighters().GetBodyPoint(i, 0.5f), end);
+		const float distance = Vec3Dot(delta, delta);
+		if (nearest < 0 || distance < nearestDistance) {
+			nearest = i;
+			nearestDistance = distance;
+		}
+	}
+	return nearest;
 }
 
 void KatanaArm::StepDelayedHits(float dt)
@@ -422,6 +441,7 @@ void KatanaArm::StartDash()
 	m_Direction = ArmCalcBlendDirection(GetForward(), Vec3Sub(m_Landing, m_RiftStart), 1.0f);
 	SetBreach(BREACH_DASH);
 	m_Hits.Clear();
+	m_DashHits.Clear();
 	GetPlayer().SetPulled(true);
 	m_OwnPull = true;
 	ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_MISS));
@@ -449,9 +469,9 @@ void KatanaArm::StepBreach(const ARM_INPUT& input, float dt)
 	m_BreachTime += dt;
 	if (m_Breach == BREACH_AIM) {
 		UpdateLanding();
-		if (input.Pressed) return;
-		// 離したときに着地点があれば空間を斬る（もう一方の手や触手で動いている間は斬らない）。
-		if (m_HasLanding && !GetPlayer().IsPulled()) StartCut();
+		if (input.Pressed && !input.HoldTriggered) return;
+		// 発動したフレームに着地点があれば空間を斬る（もう一方の手や触手で動いている間は斬らない）。
+		if (input.HoldTriggered && m_HasLanding && !GetPlayer().IsPulled()) StartCut();
 		else SetBreach(BREACH_NONE);
 		m_HasLanding = false;
 		return;
@@ -477,6 +497,7 @@ void KatanaArm::StepBreach(const ARM_INPUT& input, float dt)
 			// 着いた瞬間に、飛んだ向きを前として居合の一閃を出す。
 			m_IaiDirection = ArmCalcPitchDirection(m_Direction, 0.0f);
 			IaiTargets();
+			RequestCameraTurn(m_IaiDirection, FindTurnTarget(next));
 		}
 		return;
 	}

@@ -73,7 +73,10 @@ public:
 	bool AddDamage(int index, int attacker, float damage);
 	/// @brief 攻撃者を記録し、ダメージを足して指定した3D方向へ吹っ飛ばす（つかまれている相手はダメージだけ足し、つかまれたままにする）
 	/// @return 相手に効いたら true（ガードされた場合などは false）
-	bool Launch(int index, int attacker, const VEC3& direction, float damage, float power);
+	/// @param maxHitstun 操作不能時間の上限（秒）
+	/// @param extraVictimHitstop つかまれていない相手だけに足す停止フレーム数
+	bool Launch(int index, int attacker, const VEC3& direction, float damage, float power,
+		float maxHitstun = FLT_MAX, int extraVictimHitstop = 0);
 	/// @brief 状態異常をかけて攻撃者を記録する（隠れるだけは自分にもかけられ、攻撃者を記録しない）
 	/// @return かけられたら true
 	bool ApplyStatus(int index, int attacker, STATUS_TYPE type, float seconds, float value);

@@ -28,8 +28,8 @@ public:
 	bool CanTakeTap() const override;
 	/// @brief 跳躍・急降下中は反対の手の入力を止めるので true
 	bool LocksOtherHand() const override { return m_Flying; }
-	/// @brief 構えからボタンを離すと跳躍を始められるなら true
-	bool WillLockOtherHandOnRelease() const override;
+	/// @brief 長押しが発動すると跳躍を始められるなら true
+	bool WillLockOtherHandOnHoldTrigger() const override;
 	/// @brief 跳躍・急降下中の体を1フレーム動かし、着地・衝突を記録する
 	/// @param body 移動を適用する体
 	/// @param pressed ボタンの押下を設定する（true：このフレームに押した、false：新しい押下なし）

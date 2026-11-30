@@ -40,7 +40,7 @@ struct ARM_LINKS
 {
 	FighterManager* Fighters; ///< 自分と相手の体・候補・保持・命中を受け持つ管理
 	int Slot; ///< 自分のスロット番号（0〜3。相手の候補から除く）
-	const Camera* CameraObject; ///< 狙いと投げる向きを読むカメラ
+	Camera* CameraObject; ///< 狙いと投げる向きを読み、振り向きを依頼するカメラ
 	Stage* StageObject; ///< 浮島と場外の線を読み、倒れる柱に攻撃を当てるステージ
 	const ArmManager* Arms; ///< 片手の残り耐久を読む腕の管理
 };
@@ -98,14 +98,16 @@ public:
 	virtual bool LocksFacing() const { return IsActive(); }
 	/// @brief この腕の動作中、もう片手の腕に新しい動作を始めさせないなら true を返す（基本は false）
 	virtual bool LocksOtherHand() const { return false; }
-	/// @brief 構えからボタンを離すと反対の手を止める技を始めるなら true
-	virtual bool WillLockOtherHandOnRelease() const { return false; }
+	/// @brief 長押しが発動すると反対の手を止める技が出るなら true
+	virtual bool WillLockOtherHandOnHoldTrigger() const { return false; }
 	/// @brief 腕が体を動かす技を1フレーム進める（動かす腕がなければ false）
 	virtual bool StepBodyMotion(PlayerBodyCalc&, bool, float) { return false; }
 	/// @brief 単押しをすぐ受け付けられるなら true を返す（false の間の単押しは少しの間覚えておく。基本は待機中だけ）
 	virtual bool CanTakeTap() const { return !IsActive(); }
 	/// @brief 長押しをすぐ始められるなら true を返す（false の間は押し続けていれば待つ。基本は待機中だけ）
 	virtual bool CanTakeHold() const { return !IsActive(); }
+	/// @brief 長押しの最大ため時間と、その起点を取得する（基本は長押し開始時に最大）
+	virtual ARM_HOLD_TIMING GetHoldTiming() const { return {}; }
 	/// @brief 歩く速さの倍率を取得する（基本は 1.0、派生クラスで変更できる）
 	virtual float GetMoveScale() const { return 1.0f; }
 	/// @brief この腕の動作中、ジャンプをできなくするなら true を返す（基本は false）
@@ -153,6 +155,10 @@ protected:
 	int GetSlot() const { return m_Links.Slot; }
 	/// @brief カメラへの参照を取得する
 	const Camera& GetCamera() const { return *m_Links.CameraObject; }
+	/// @brief 通り抜けの終了方向と命中相手をカメラへ渡す
+	void RequestCameraTurn(const VEC3& direction, int target) const;
+	/// @brief 自分がガードを構えているなら true
+	bool IsGuarding() const;
 	/// @brief ステージへの参照を取得する
 	const Stage& GetStage() const { return *m_Links.StageObject; }
 	/// @brief 当たり判定に使う肩のワールド座標を取得する（共通の取付位置に GetMountOffset のずらしを足す）
@@ -194,6 +200,10 @@ protected:
 	/// @param flat 攻撃の左右の向き（上下は使わない）
 	/// @return 長さ1の向き（狙う相手がいなければ flat を水平にしたもの）
 	VEC3 GetStrikeDirection(const VEC3& flat) const;
+	/// @brief 空中の単押しで使う上下の狙いを、ロックオンか下向きの既定角度から取得する
+	VEC3 GetAerialStrikeDirection(const VEC3& flat, float defaultPitch) const;
+	/// @brief 命中済みの単押しを効かせ、上からの空中攻撃ならメテオにする
+	bool LaunchMeleeTap(int target, const CAPSULE& strike, const CAPSULE& body, float up, float damage, float power, float maxHitstun) const;
 	/// @brief 攻撃クリップを再生している間、腕と武器の向きをアニメの骨の向きへ寄せる（描画だけ）
 	/// @param arm 腕の単位方向（コードで決めた向きを渡し、結果を受け取る）
 	/// @param weapon 武器の単位方向（コードで決めた向きを渡し、結果を受け取る）
@@ -292,7 +302,7 @@ class ArmManager
 {
 public:
 	/// @brief 自分のスロットと体の管理を受け取り、左右とも触手を装備する（体の初期化後）
-	void Initialize(Stage& stage, FighterManager& fighters, int slot, const Camera& camera);
+	void Initialize(Stage& stage, FighterManager& fighters, int slot, Camera& camera);
 	/// @brief 腕の処理を終了し、保持している敵を離す
 	void Finalize(void);
 	/// @brief 左右の腕を待機に戻す（装備はそのまま。時間切れ・やり直し用）
@@ -379,7 +389,7 @@ private:
 	void SpawnGuardEffects(int attacker, bool parried); // 防いだ・パリィしたときの火花・輪・画面の光（見た目だけ）
 	void UpdateWearEffects(float dt); // 耐久が残りわずかな腕から、ときどき煙と火花を出す（見た目だけ）
 	void PlayOwnSe(SE_ID id) const; // 腕の破壊・ガードの音を、自分の体の位置で鳴らす
-	int GetOtherHandLock(const Fighter& player) const;
+	int GetOtherHandLock(const Fighter& player, float dt) const;
 	void UpdateGuards(const Fighter& player, float dt, bool interrupted, int lockingHand);
 	ARM_LINKS m_Links = {};
 	GAME_RULE m_Rule = GAME_RULE_DEBUG;

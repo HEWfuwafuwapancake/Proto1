@@ -799,13 +799,13 @@ void Fighter::StartHitstop(int frames, bool shake)
 	if (shake) m_HitstopShake = true;
 }
 
-float Fighter::Launch(const VEC3& direction, float damage, float power)
+float Fighter::Launch(const VEC3& direction, float damage, float power, float maxHitstun)
 {
 	if (!IsActive()) return 0.0f;
 	AddDamage(damage);
 	const KNOCKBACK_PARAMS params = KnockbackParams();
 	const float speed = KnockbackCalcSpeed(m_Percent, power, params) * m_KnockbackScale;
-	SetLaunchVelocity(KnockbackCalcDirectedVelocity(direction, speed), KnockbackCalcHitstun(m_Percent, params));
+	SetLaunchVelocity(KnockbackCalcDirectedVelocity(direction, speed), fminf(maxHitstun, KnockbackCalcHitstun(m_Percent, params)));
 	return speed;
 }
 

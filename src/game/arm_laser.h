@@ -34,6 +34,8 @@ public:
 	bool CanTakeTap() const override;
 	/// @brief 撃ったあとの休みの間は、長押しを待たせる
 	bool CanTakeHold() const override;
+	/// @brief 押し始めからレーザー砲を最大までためる時間を取得する
+	ARM_HOLD_TIMING GetHoldTiming() const override;
 	/// @brief 溜めている間は歩く速さを下げる
 	float GetMoveScale() const override;
 	/// @brief 構えと撃った反動の上半身の攻撃クリップを取得する
@@ -42,13 +44,14 @@ public:
 	bool IsAiming() const override;
 	/// @brief 溜めの割合を取得する（溜めていなければ -1）
 	float GetAimCharge() const override;
-	/// @brief 溜めている間は、カメラをハードロックにしたいので true を返す
+	/// @brief 溜め中に狙う相手がいれば、カメラにハードロックを求める
 	bool WantsHardLock() const override;
 
 private:
 	VEC3 GetAimPoint(int* target) const;
 	void Fire(LASER_FIRE fire);
 	LaserCalc m_Calc;
+	int m_ChargeTarget = -1; // 溜め中にハードロックした相手。
 	int m_ArmModel = -1;
 	int m_BarrelModel = -1;
 	VEC3 m_Direction = { 0.0f, 0.0f, 1.0f }; // 肩から狙う点への向き（上下も含む。描画だけでなく撃つ向き）

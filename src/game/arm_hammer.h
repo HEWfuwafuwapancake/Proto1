@@ -31,6 +31,8 @@ public:
 	ARM_BODY_CLIP GetBodyClip() const override;
 	/// @brief 待機中と、地上の単押しの次の段を受け付けている休みの間は true を返す
 	bool CanTakeTap() const override;
+	/// @brief 長押し開始から衝撃波を最大までためる時間を取得する
+	ARM_HOLD_TIMING GetHoldTiming() const override;
 	/// @brief ため・叩き・休みの間だけ歩く速さを下げる
 	float GetMoveScale() const override;
 

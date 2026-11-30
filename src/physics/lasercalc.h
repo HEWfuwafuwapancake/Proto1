@@ -12,14 +12,13 @@ enum LASER_FIRE
 {
 	LASER_FIRE_NONE, ///< 撃っていない
 	LASER_FIRE_SHOT, ///< 単発のレーザー銃（単押し、または溜めきる前に離した）
-	LASER_FIRE_CANNON, ///< 全員を貫通するレーザー砲（溜めきってから離した）
+	LASER_FIRE_CANNON, ///< 全員を貫通するレーザー砲（溜めきってから離すか時間切れ）
 };
 
 /// @brief 溜めと発射の時間
 struct LASER_PARAMS
 {
 	float ChargeSeconds; ///< 押し始めから砲を撃てるようになるまでの秒数
-	float HoldStartSeconds; ///< 長押しと判定されるまでの秒数（溜めはこの秒数から数え始める）
 	float ShotRecoverSeconds; ///< 単発を撃ってから次を撃てるまでの秒数
 	float CannonRecoverSeconds; ///< 砲を撃ってから次を撃てるまでの秒数
 };
@@ -30,13 +29,12 @@ class LaserCalc
 public:
 	/// @brief 溜めと撃ったあとの休みを消し、待機に戻す
 	void Reset();
-	/// @brief 1フレーム進める（単押しで単発。長押しで溜め、離したときに溜めきっていれば砲、まだなら単発）
+	/// @brief 1フレーム進める（単押しで単発。長押しは発動時に溜めきっていれば砲、まだなら単発）
 	/// @param input このフレームの腕の入力
 	/// @param dt 1フレームの秒数
 	/// @param params 溜めと発射の時間
-	/// @param canCharge 溜め始めてよいかを設定する（true：長押しで溜める、false：長押しでは溜めず、離しても撃たない。単押しは撃つ）
 	/// @return このフレームに撃ったもの
-	LASER_FIRE Step(const ARM_INPUT& input, float dt, const LASER_PARAMS& params, bool canCharge = true);
+	LASER_FIRE Step(const ARM_INPUT& input, float dt, const LASER_PARAMS& params);
 	/// @brief 溜めを撃たずにやめ、最初に戻す（撃ったあとの休みも入れない。狙っている相手がいなくなったとき）
 	void CancelCharge();
 	/// @brief 溜めている間なら true を返す

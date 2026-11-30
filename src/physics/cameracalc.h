@@ -88,6 +88,10 @@ struct CAMERA_FOCUS_TARGET
 /// @param fallbackYaw 水平距離がほぼ0のときの角度（ラジアン）
 /// @return 水平角（ラジアン。0で+Z方向、プラスで右回り）
 float CameraCalcYawTo(const VEC3& from, const VEC3& to, float fallbackYaw);
+
+/// @brief 開始角から最短方向へ、角度上限を守って振り向く途中の角度を求める
+/// @param progress 振り向きの進み具合（0 から 1）
+float CameraCalcAttackTurnYaw(float start, float goal, float maxAngle, float progress);
 /// @brief yaw から maxAngle ラジアン・3D距離 maxDistance 以内の最も中央の敵を選ぶ。current は bonus ラジアン優先（なしは -1）
 /// @param yaw カメラの水平角（ラジアン）
 /// @param player プレイヤーの注視点

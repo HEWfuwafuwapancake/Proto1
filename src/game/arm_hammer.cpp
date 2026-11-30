@@ -166,8 +166,8 @@ void HammerArm::Update(const ARM_INPUT& input)
 		if (!m_UseConsumed) ConsumeDurability(GetCost(COST_ROW, ARM_COST_TAP_MISS));
 		m_Phase.Reset();
 	}
-	// 長押しは押している間ためた姿勢で待ち、離した瞬間に叩く。
-	if (m_Phase.IsIdle() && (input.Tap || input.HoldStarted || input.HoldReleased)) {
+	// 長押しは離すか時間切れになるまで構え、そのフレームで叩く。
+	if (m_Phase.IsIdle() && (input.Tap || input.HoldStarted)) {
 		m_Wave = !input.Tap;
 		// 空中の単押しは、ためを短くして、振った瞬間に上へ跳ねる。
 		m_AirTap = !m_Wave && !GetPlayer().IsOnGround();
@@ -181,15 +181,14 @@ void HammerArm::Update(const ARM_INPUT& input)
 		m_Direction = GetAim(false);
 		m_Phase.Start(HAMMER_CHARGE);
 		m_Phase.SetHeld(m_Wave);
-		if (input.HoldReleased) m_Phase.Release();
-		else if (m_Wave) PlaySe(SE_ARM_HOLD);
+		if (m_Wave) PlaySe(SE_ARM_HOLD);
 	}
-	else if (input.HoldReleased && m_Wave) m_Phase.Release();
+	else if (input.HoldTriggered && m_Wave) m_Phase.Release();
 	// ためている間にボタンを受け付けなくなった（ガードなど）ときは、出さずにやめる。
 	else if (!input.Pressed && m_Phase.IsHeld()) m_Phase.Reset();
 	// ためている間は狙いを追い続け、叩く瞬間の向き（ロックオン中は相手の方）に叩く。
 	if (m_Phase.GetPhase() == HAMMER_CHARGE) m_Direction = GetAim(false);
-	const ARM_PHASE_STEP step = m_Phase.Step(dt, GetSeconds(), HAMMER_PHASE_COUNT);
+	const ARM_PHASE_STEP step = m_Phase.Step(input.HoldStarted ? 0.0f : dt, GetSeconds(), HAMMER_PHASE_COUNT);
 	if (step.Filled) PlaySe(SE_ARM_CHARGED);
 	if (step.Entered == HAMMER_RECOVER && !m_Wave && !m_AirTap) m_Combo.Open(TAP_SECONDS[HAMMER_RECOVER] + COMBO_WINDOW);
 	if (step.Entered == HAMMER_SLAM) {
@@ -270,6 +269,11 @@ float HammerArm::GetSwingYaw(bool end) const
 bool HammerArm::IsHolding() const
 {
 	return false;
+}
+
+ARM_HOLD_TIMING HammerArm::GetHoldTiming() const
+{
+	return { WAVE_SECONDS[HAMMER_CHARGE] };
 }
 
 float HammerArm::GetMoveScale() const

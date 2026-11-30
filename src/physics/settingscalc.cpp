@@ -7,7 +7,9 @@
 namespace
 {
 	constexpr char SPEAR_DIVE_MISS_KEY[] = "armcost.spear_dive_miss";
+	constexpr char SPEAR_THRUST_HIT_KEY[] = "armcost.spear_thrust_hit";
 	constexpr int OLD_SPEAR_THROW_MISS = 25;
+	constexpr int OLD_SPEAR_THRUST_HIT = 34;
 	// 「名前=値」の値を整数として読む（数でなければ false）。
 	bool ReadInt(const std::string& value, int& out)
 	{
@@ -57,11 +59,16 @@ namespace
 			ArmCostCalcSet(settings.ArmCosts, ARM_COST_ROW_SPEAR, ARM_COST_HOLD_MISS, value);
 			return;
 		}
+		if (key == SPEAR_THRUST_HIT_KEY) {
+			ArmCostCalcSet(settings.ArmCosts, ARM_COST_ROW_SPEAR, ARM_COST_TAP_HIT, value);
+			return;
+		}
 		const int row = ReadIndex(key, "armcost.", ARM_COST_ROW_COUNT, rest);
 		int item = 0;
 		if (row < 0 || !ReadInt(rest, item) || item < 0 || item >= ARM_COST_ITEM_COUNT) return;
-		// 旧ファイルは既定値も保存する。槍投げの既定値なら、新しい技の既定値を使う。
+		// 旧ファイルは既定値も保存する。旧版の槍の既定値だけ、新しい既定値に移す。
 		if (row == ARM_COST_ROW_SPEAR && item == ARM_COST_HOLD_MISS && value == OLD_SPEAR_THROW_MISS) return;
+		if (row == ARM_COST_ROW_SPEAR && item == ARM_COST_TAP_HIT && value == OLD_SPEAR_THRUST_HIT) return;
 		ArmCostCalcSet(settings.ArmCosts, row, item, value);
 	}
 }
@@ -87,6 +94,7 @@ std::string SettingsCalcFormat(const OPTION_SETTINGS& settings)
 			if (!ArmCostCalcIsUsed(row, item)) continue;
 			const int value = settings.ArmCosts.Values[row][item];
 			if (row == ARM_COST_ROW_SPEAR && item == ARM_COST_HOLD_MISS) sprintf_s(line, "%s=%d\n", SPEAR_DIVE_MISS_KEY, value);
+			else if (row == ARM_COST_ROW_SPEAR && item == ARM_COST_TAP_HIT) sprintf_s(line, "%s=%d\n", SPEAR_THRUST_HIT_KEY, value);
 			else sprintf_s(line, "armcost.%d.%d=%d\n", row, item, value);
 			text += line;
 		}

@@ -8,14 +8,13 @@
 #include "physics/areacalc.h"
 #include "physics/armcalc.h"
 #include "physics/playercalc.h"
-#include "physics/statuscalc.h"
 #include "render/shape.h"
 
 // 調整用の値
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_SPEAR;
 static constexpr float LUNGE_SPEED = 15.0f;
-static constexpr float THRUST_UP = 0.6f;
-static constexpr float FINISH_STUN = 2.0f;
+static constexpr float AIR_THRUST_PITCH = XMConvertToRadians(-25.0f);
+static constexpr float THRUST_MAX_HITSTUN = 0.18f; // 高い % でも追撃の間に回避できるようにする。
 static constexpr float CHARGE_MOVE_SCALE = 0.3f;
 static constexpr float IMPACT_RADIUS = 3.0f;
 static constexpr float IMPACT_DAMAGE = 14.0f;
@@ -94,7 +93,7 @@ bool SpearArm::CanTakeTap() const
 	return !m_Charging && !m_Flying && m_Thrust.CanTakeTap();
 }
 
-bool SpearArm::WillLockOtherHandOnRelease() const
+bool SpearArm::WillLockOtherHandOnHoldTrigger() const
 {
 	return m_Charging && !GetPlayer().IsPulled();
 }
@@ -102,15 +101,20 @@ bool SpearArm::WillLockOtherHandOnRelease() const
 void SpearArm::StartThrust()
 {
 	m_Direction = GetAim(false);
-	m_Thrust.Start();
+	if (IsGuarding()) m_Thrust.BreakCombo();
+	m_Thrust.Start(GetPlayer().IsOnGround());
 	m_UseConsumed = false;
-	m_Lunging = true;
+	m_Lunging = GetPlayer().IsOnGround();
 	m_Extend = 0.0f;
 }
 
 void SpearArm::StepLunge()
 {
 	if (!m_Lunging) return;
+	if (!GetPlayer().IsOnGround()) {
+		m_Lunging = false;
+		return;
+	}
 	m_Direction = GetAim(false);
 	TENTACLE_TARGET targets[FIGHTER_COUNT];
 	for (int i = 0; i < FIGHTER_COUNT; ++i) targets[i] = GetFighters().GetMeleeTarget(i, GetSlot());
@@ -129,8 +133,10 @@ void SpearArm::CheckThrust(bool entered)
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());
 		SPEAR_THRUST_HIT hit;
 		if (!target.Available || !m_Thrust.TryContact(i, shoulder, m_StrikeDirection, target.Body, hit)) continue;
-		if (!GetFighters().Launch(i, GetSlot(), AreaCalcLaunchDirection(m_Direction, THRUST_UP), hit.Damage, hit.Power)) continue;
-		if (m_Thrust.IsFinal()) GetFighters().ApplyStatus(i, GetSlot(), STATUS_STUN, FINISH_STUN, 0.0f);
+		if (!LaunchMeleeTap(i, strike, target.Body, hit.Up, hit.Damage, hit.Power, THRUST_MAX_HITSTUN)) {
+			m_Thrust.BreakCombo();
+			continue;
+		}
 		if (m_UseConsumed) continue;
 		Consume(ARM_COST_TAP_HIT);
 		Rumble(HIT_RUMBLE, HIT_RUMBLE, HIT_RUMBLE_SECONDS);
@@ -210,8 +216,8 @@ void SpearArm::Update(const ARM_INPUT& input)
 		if (m_FlightStep.Event != SPEAR_FLIGHT_EVENT::Moving || GetPlayer().IsPulled()) FinishFlight();
 	}
 	else if (m_Charging) {
-		if (input.HoldReleased || !input.Pressed) {
-			if (input.HoldReleased && WillLockOtherHandOnRelease()) StartFlight();
+		if (input.HoldTriggered || !input.Pressed) {
+			if (input.HoldTriggered && WillLockOtherHandOnHoldTrigger()) StartFlight();
 			m_Charging = false;
 			m_Preview.Count = 0;
 		}
@@ -229,11 +235,12 @@ void SpearArm::Update(const ARM_INPUT& input)
 			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_Direction, dt);
 			PlaySe(SE_ARM_HOLD);
 		}
+		if (!GetPlayer().IsOnGround() || IsGuarding()) m_Thrust.BreakCombo();
 		const ARM_PHASE_STEP step = m_Thrust.Step(dt);
 		if (step.Entered == SPEAR_THRUST_STRIKE) {
 			m_Lunging = false;
 			m_Direction = GetAim(false);
-			m_StrikeDirection = GetStrikeDirection(m_Direction);
+			m_StrikeDirection = m_Thrust.IsAerial() ? GetAerialStrikeDirection(m_Direction, AIR_THRUST_PITCH) : GetStrikeDirection(m_Direction);
 		}
 		if (m_Thrust.GetPhase() == SPEAR_THRUST_WINDUP) StepLunge();
 		if (m_Thrust.GetPhase() == SPEAR_THRUST_STRIKE) CheckThrust(step.Entered == SPEAR_THRUST_STRIKE);

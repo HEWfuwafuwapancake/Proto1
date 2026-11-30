@@ -9,7 +9,7 @@
 
 // 調整用の値（通信の版を変えるときは送受信側をそろえる）
 /// @brief 通信の版の番号
-static constexpr uint16_t LOCKSTEP_VERSION = 35; // 35：カメラの切り替えの行動を消した（ボタンのビットがずれる）（34：槍の3段連撃・跳躍・急降下）
+static constexpr uint16_t LOCKSTEP_VERSION = 36; // 36：近接攻撃と長押しの自動発動（35：カメラの切り替え入力を廃止）
 /// @brief 指定がないときの入力の遅れ（フレーム）
 static constexpr int LOCKSTEP_DEFAULT_DELAY = 3;
 /// @brief 設定できる入力の遅れの上限（フレーム）

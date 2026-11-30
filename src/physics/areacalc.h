@@ -39,6 +39,13 @@ bool AreaCalcInAimedSector(const VEC3& origin, const VEC3& forward, float minRad
 /// @return 長さ 1 の向き（水平がほぼ 0 なら真上）
 VEC3 AreaCalcLaunchDirection(const VEC3& direction, float up);
 
+/// @brief 上から下向きに当たる単押しなら、下向きのメテオの方向を書き込んで true を返す
+/// @param strike 攻撃カプセル（Start から End へ向かう）
+/// @param attacker 攻撃者の体（空中にいることは呼び出し側で確認する）
+/// @param target 相手の体
+/// @param[out] direction メテオの吹っ飛ばし方向
+bool AreaCalcMeteorDirection(const CAPSULE& strike, const CAPSULE& attacker, const CAPSULE& target, VEC3& direction);
+
 /// @brief 中心から体の中心への水平の向きに上を足し、長さ 1 にする（爆発・まわりへの押し出し）
 /// @param center 中心（爆心など）
 /// @param body 体のカプセル

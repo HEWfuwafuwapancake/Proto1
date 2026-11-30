@@ -10,6 +10,7 @@
 #include "physics/knockbackcalc.h"
 #include "physics/statuscalc.h"
 #include "physics/tentaclecalc.h"
+#include <cfloat>
 #include "physics/versuscalc.h"
 #include "game/character.h"
 #include "render/motioncalc.h"
@@ -175,7 +176,7 @@ public:
 	void Hit(const VEC3& direction, float damage, float power);
 	/// @brief ダメージを足し、上下を含む指定方向へ吹っ飛ばす
 	/// @return 吹っ飛ぶ速さ（1秒あたりの移動量。動けない状態なら 0）
-	float Launch(const VEC3& direction, float damage, float power);
+	float Launch(const VEC3& direction, float damage, float power, float maxHitstun = FLT_MAX);
 	/// @brief %を変えず、指定速度で吹っ飛ばす
 	void Push(const VEC3& velocity);
 	/// @brief 移動として飛ばす（ダッシュ板）。ダメージ・何もできない時間・やられの姿勢はなく、空中ジャンプ・ダッシュ・腕も使える
