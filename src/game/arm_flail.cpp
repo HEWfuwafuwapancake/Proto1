@@ -25,8 +25,6 @@ static constexpr float SPIN_RADIUS = 2.2f; // 頭の上の輪の半径（この�
 static constexpr float SPIN_HEIGHT = 1.6f; // 輪の足元からの高さ（頭の高さ）
 static constexpr float SPIN_MOVE_SCALE = 0.5f; // 回している間の歩く速さの倍率
 static constexpr float SPIN_DAMAGE = 2.0f;
-static constexpr float SPIN_POWER = 1.0f;
-static constexpr float SPIN_UP = 0.5f;
 static constexpr float SPIN_HIT_COOLDOWN = 0.5f; // 同じ相手にまた当たるまでの秒数
 static constexpr int SPIN_DRAIN_COST = 5; // 回している間、1秒ごとに減る耐久（持ちの倍率で割る）
 static constexpr float THROW_RANGE_MIN = 6.0f; // ためなしの飛距離
@@ -152,7 +150,7 @@ void FlailArm::StrikeFan()
 	}
 }
 
-// 頭の上で回し、輪の中（全方向）にいる相手を外へ小さく弾く（同じ相手には少しあけて当てる）。
+// 頭の上で回し、輪の中（全方向）にいる相手にダメージだけを与える（弾かない。同じ相手には少しあけて当てる）。
 // 回している間は1秒ごとに耐久が減る。
 void FlailArm::StepSpin(float dt)
 {
@@ -177,7 +175,7 @@ void FlailArm::StepSpin(float dt)
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());
 		if (!target.Available || m_SpinCooldowns[i] > 0.0f || !inside(target.Body)) continue;
 		m_SpinCooldowns[i] = SPIN_HIT_COOLDOWN;
-		if (GetFighters().Launch(i, GetSlot(), AreaCalcRadialDirection(center, target.Body, SPIN_UP, GetForward()), SPIN_DAMAGE, SPIN_POWER)) {
+		if (GetFighters().AddDamage(i, GetSlot(), SPIN_DAMAGE)) {
 			hit = true;
 			hitTarget = i;
 		}
