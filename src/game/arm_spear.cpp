@@ -93,7 +93,7 @@ bool SpearArm::CanTakeTap() const
 	return !m_Charging && !m_Flying && m_Thrust.CanTakeTap();
 }
 
-bool SpearArm::WillLockOtherHandOnRelease() const
+bool SpearArm::WillLockOtherHandOnHoldTrigger() const
 {
 	return m_Charging && !GetPlayer().IsPulled();
 }
@@ -216,8 +216,8 @@ void SpearArm::Update(const ARM_INPUT& input)
 		if (m_FlightStep.Event != SPEAR_FLIGHT_EVENT::Moving || GetPlayer().IsPulled()) FinishFlight();
 	}
 	else if (m_Charging) {
-		if (input.HoldReleased || !input.Pressed) {
-			if (input.HoldReleased && WillLockOtherHandOnRelease()) StartFlight();
+		if (input.HoldTriggered || !input.Pressed) {
+			if (input.HoldTriggered && WillLockOtherHandOnHoldTrigger()) StartFlight();
 			m_Charging = false;
 			m_Preview.Count = 0;
 		}

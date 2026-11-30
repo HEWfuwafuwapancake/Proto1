@@ -230,11 +230,6 @@ VEC3 CameraCalcSideShift(const VEC3& point, float yaw, float offset)
 	return { point.X + cosf(yaw) * offset, point.Y, point.Z - sinf(yaw) * offset };
 }
 
-CAMERA_MODE CameraCalcNextMode(CAMERA_MODE mode)
-{
-	return (CAMERA_MODE)(((int)mode + 1) % CAMERA_MODE_COUNT);
-}
-
 int CameraCalcPickVisible(const VEC3& eye, float yaw, float pitch, float fov, float aspect, float margin,
 	float maxDistance, const CAMERA_FOCUS_TARGET* targets, int count, int current, float bonus)
 {

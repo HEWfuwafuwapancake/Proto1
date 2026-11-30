@@ -33,6 +33,8 @@ public:
 	bool CanTakeTap() const override;
 	/// @brief 待機中は true を返す（アッパーのあとの攻撃できない間は false）
 	bool CanTakeHold() const override;
+	/// @brief 長押し開始から突進を最大までためる時間を取得する
+	ARM_HOLD_TIMING GetHoldTiming() const override;
 	/// @brief 突進のためと休みの間だけ歩く速さを下げる
 	float GetMoveScale() const override;
 	/// @brief 地上の突進の間のワールド速度を取得する（空中の突進は自分で体を動かすのでゼロ）

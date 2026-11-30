@@ -35,7 +35,6 @@ private:
 	struct SLOT_STATE
 	{
 		bool Active = false;
-		int CameraMode = -1;
 		int LockTarget = -1;
 		bool Stun = false;
 		bool Burn = false;

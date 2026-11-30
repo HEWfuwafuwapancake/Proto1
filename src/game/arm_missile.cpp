@@ -225,21 +225,20 @@ void MissileArm::Update(const ARM_INPUT& input)
 {
 	const float dt = fmaxf(0.0f, GameTimeGetDeltaTime());
 	if (GetPlayer().DidRespawn()) Reset();
-	// 単押しはすぐ撃つ。長押しは押している間構えて待ち、離した瞬間に残りを全部撃つ。
-	if (m_Phase.IsIdle() && (input.Tap || input.HoldStarted || input.HoldReleased)) {
+	// 単押しはすぐ撃つ。長押しは離すか時間切れになるまで構え、残りを全部撃つ。
+	if (m_Phase.IsIdle() && (input.Tap || input.HoldStarted)) {
 		m_Hold = !input.Tap;
 		if (m_Hold) {
 			m_Phase.Start(MISSILE_AIM);
 			m_Phase.SetHeld(true);
 			// ロックオンの音は鳴らさない（No.195）。
-			if (input.HoldReleased) m_Phase.Release();
 		}
 		else {
 			m_Phase.Start(MISSILE_FIRE);
 			FireVolley(false);
 		}
 	}
-	else if (input.HoldReleased && m_Hold) m_Phase.Release();
+	else if (input.HoldTriggered && m_Hold) m_Phase.Release();
 	// 構えている間にボタンを受け付けなくなった（ガードなど）ときは、撃たずにやめる。
 	else if (!input.Pressed && m_Phase.IsHeld()) StopAction();
 	const ARM_PHASE_STEP step = m_Phase.Step(dt, PHASE_SECONDS, MISSILE_PHASE_COUNT);

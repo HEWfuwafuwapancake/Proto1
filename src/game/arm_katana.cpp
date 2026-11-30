@@ -469,9 +469,9 @@ void KatanaArm::StepBreach(const ARM_INPUT& input, float dt)
 	m_BreachTime += dt;
 	if (m_Breach == BREACH_AIM) {
 		UpdateLanding();
-		if (input.Pressed) return;
-		// 離したときに着地点があれば空間を斬る（もう一方の手や触手で動いている間は斬らない）。
-		if (m_HasLanding && !GetPlayer().IsPulled()) StartCut();
+		if (input.Pressed && !input.HoldTriggered) return;
+		// 発動したフレームに着地点があれば空間を斬る（もう一方の手や触手で動いている間は斬らない）。
+		if (input.HoldTriggered && m_HasLanding && !GetPlayer().IsPulled()) StartCut();
 		else SetBreach(BREACH_NONE);
 		m_HasLanding = false;
 		return;

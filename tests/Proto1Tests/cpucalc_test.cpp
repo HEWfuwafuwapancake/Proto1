@@ -145,10 +145,12 @@ namespace Proto1Tests
 		EXPECT_FALSE(moved);
 	}
 
-	// ロックオンを合わせるときは、狙う相手のいる側へ切り替える。カメラがロックしていなければ押さない。
+	// ハードロック中に替えてよいときは、狙う相手のいる側へ切り替える。カメラがロックしていなければ押さない。
 	TEST(CpuCalcTest, TargetSwitch_PressesTowardWantedSide)
 	{
 		CPU_VIEW view = MakeView();
+		view.CameraHard = true;
+		view.CanSwitchTarget = true;
 		view.Opponents[1] = { true, { 0.0f, 0.0f, 3.0f }, 0.0f };
 		view.Opponents[2] = { false, { 3.0f, 0.0f, 0.0f }, 0.0f }; // ロックしているが狙えない相手（右）
 		CpuCalc cpu;
@@ -165,5 +167,20 @@ namespace Proto1Tests
 		const PLAYER_INPUT input = cpu.Step(view);
 		EXPECT_TRUE(Pressed(input, ACTION_TARGET_LEFT)); // 正面（+Z）の相手は、右（+X）の相手から見て左
 		EXPECT_FALSE(Pressed(input, ACTION_TARGET_RIGHT));
+	}
+
+	// ソフトロックのときは、狙う相手の方へカメラを回す（右の相手なら右へ。1フレームに回る量には上限がある）。
+	TEST(CpuCalcTest, SoftLook_TurnsCameraTowardTarget)
+	{
+		CPU_VIEW view = MakeView();
+		view.Opponents[1] = { true, { 10.0f, 0.0f, 0.0f }, 0.0f }; // 右（+X）。カメラは +Z を向いている
+		CpuCalc cpu;
+		cpu.Reset(7, 0, VERSUS_CPU_NORMAL);
+		PLAYER_INPUT input{};
+		for (int i = 0; i < CPU_STEPS; ++i) input = cpu.Step(view);
+		EXPECT_EQ(1, cpu.GetTarget());
+		const ACTION_AXIS look = ActionCalcPlayerLook(input);
+		EXPECT_GT(look.X, 0.0f);
+		EXPECT_LT(look.X, 1.5707f); // 一度に 90° 回りきらない
 	}
 }

@@ -24,7 +24,8 @@ static constexpr float RECOVER_ARM_BELOW = 2.5f; // 浮島の上の面よりこ�
 static constexpr float RECOVER_HOLD_SECONDS = 0.5f; // 腕の復帰技を長押しする秒数
 static constexpr float GUARD_RANGE = 3.0f; // この距離（m）以内に相手がいるとガードを考える
 static constexpr float GUARD_SECONDS = 0.5f; // ガードを続ける秒数
-static constexpr float TARGET_SWITCH_SECONDS = 0.2f; // ロックオンを切り替えるボタンを押す間隔（秒）
+static constexpr float TARGET_SWITCH_SECONDS = 0.2f; // ハードロック中に相手を切り替えるボタンを押す間隔（秒）
+static constexpr float LOOK_TURN_SPEED = 6.0f; // ソフトロックのとき、狙う相手の方へカメラを回すいちばん速い速さ（ラジアン／秒。約 340°）
 
 static uint16_t Bit(ACTION action) { return static_cast<uint16_t>(1u << action); }
 static ACTION ArmAction(int hand) { return hand == 0 ? ACTION_ARM_LEFT : ACTION_ARM_RIGHT; }
@@ -107,6 +108,10 @@ PLAYER_INPUT CpuCalc::Step(const CPU_VIEW& view)
 	m_JumpTimer -= dt;
 	m_TargetTimer -= dt;
 	if (m_ThinkTimer <= 0.0f) Think(view);
+	// ハードロック中で相手を替えられないときは、カメラがロックしている相手を狙う
+	// （溜めている相手に照準を向けたまま、動きだけ別の相手を追わないように）。
+	if (view.CameraHard && !view.CanSwitchTarget && view.CameraTarget >= 0 && view.CameraTarget < FIGHTER_COUNT
+		&& view.Opponents[view.CameraTarget].Available) m_Target = view.CameraTarget;
 	if (m_Target >= 0 && !view.Opponents[m_Target].Available) m_Target = -1;
 
 	uint16_t buttons = 0;
@@ -204,10 +209,18 @@ PLAYER_INPUT CpuCalc::Step(const CPU_VIEW& view)
 		buttons |= Bit(GuardAction(m_GuardHand));
 		m_GuardTimer -= dt;
 	}
-	// ロックオンの相手を、狙っている相手にそろえる（攻撃の向きはハードロックが合わせる）。
-	// カメラがロックしていないときは、カメラが自分で正面の相手を選ぶので押さない。
+	// ソフトロック：狙う相手の方へカメラを回す（画面に入った相手をカメラが狙い、攻撃がその相手へ向く）。
+	ACTION_AXIS look{};
+	if (!view.CameraHard && m_Target >= 0) {
+		const VEC3& p = view.Opponents[m_Target].Position;
+		float turn = atan2f(p.X - self.X, p.Z - self.Z) - view.CameraYaw;
+		turn = atan2f(sinf(turn), cosf(turn));
+		const float limit = LOOK_TURN_SPEED * dt;
+		look.X = turn > limit ? limit : (turn < -limit ? -limit : turn);
+	}
+	// ハードロック中に替えてよいときは、ロックの相手を狙っている相手にそろえる。
 	// 狙う相手が今のロックの相手より右にいれば右、左にいれば左へ切り替える（遠回りして画面を回さない）。
-	if (m_Target >= 0 && view.CameraTarget >= 0 && view.CameraTarget < FIGHTER_COUNT
+	if (view.CameraHard && view.CanSwitchTarget && m_Target >= 0 && view.CameraTarget >= 0 && view.CameraTarget < FIGHTER_COUNT
 		&& view.CameraTarget != m_Target && m_TargetTimer <= 0.0f) {
 		const VEC3& locked = view.Opponents[view.CameraTarget].Position;
 		const VEC3& wanted = view.Opponents[m_Target].Position;
@@ -216,5 +229,5 @@ PLAYER_INPUT CpuCalc::Step(const CPU_VIEW& view)
 		buttons |= Bit(turn >= 0.0f ? ACTION_TARGET_RIGHT : ACTION_TARGET_LEFT);
 		m_TargetTimer = TARGET_SWITCH_SECONDS;
 	}
-	return ActionCalcPlayerInput(CpuCalcWorldToMove(worldX, worldZ, view.CameraYaw), {}, buttons);
+	return ActionCalcPlayerInput(CpuCalcWorldToMove(worldX, worldZ, view.CameraYaw), look, buttons);
 }

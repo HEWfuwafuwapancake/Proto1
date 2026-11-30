@@ -49,6 +49,8 @@ PLAYER_INPUT Cpu::Update(const Stage& stage, const FighterManager& fighters, con
 	view.CanAct = self.CanUseArms();
 	view.CameraYaw = camera.GetYaw();
 	view.CameraTarget = camera.GetTarget();
+	view.CameraHard = camera.GetMode() == CAMERA_MODE_HARD;
+	view.CanSwitchTarget = arms.AllowsTargetSwitch();
 	bool emptyHand = false;
 	for (int hand = 0; hand < 2; ++hand) {
 		const ARM_TYPE type = arms.GetType(hand);

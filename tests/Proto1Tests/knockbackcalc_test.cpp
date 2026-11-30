@@ -159,10 +159,13 @@ namespace Proto1Tests
 		EXPECT_NEAR(stage.Platforms[0].TopY, body.GetY(), KB_EPSILON);
 		EXPECT_GT(body.GetVelocityX(), 0.0f);
 
-		for (int i = 0; i < 3; ++i) {
+		// 内の円がふちから外れたら、立っていられる時間を作らずに押し出されて落ちる。
+		for (int i = 0; i < 6 && body.GetOnGround(); ++i) {
 			EXPECT_TRUE(KnockbackCalcStep(body, KB_DT, params, stage));
 		}
 		EXPECT_FALSE(body.GetOnGround());
+		EXPECT_GT(body.GetX(), -5.0f + STAGE_BODY_RADIUS);
+		EXPECT_TRUE(KnockbackCalcStep(body, KB_DT, params, stage));
 		EXPECT_LT(body.GetY(), stage.Platforms[0].TopY);
 	}
 

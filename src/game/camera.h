@@ -10,19 +10,20 @@ class ArmManager;
 class Match;
 
 /// @file camera.h
-/// @brief TPS カメラ（ハードロック・ソフトロック・フリーの3つ。F / R3 で順に切り替える）
+/// @brief TPS カメラ（いつもはソフトロック。腕が求める間だけハードロック。操作では切り替えない）
 /// @details
-///   - ハードロック：カメラが相手を向き続ける。ソフトロック：カメラは自由に回せ、画面に見えている相手を狙う。フリー：狙わない
-///   - 開幕は正面の敵。左右の弾き入力で次の敵へ切り替え、角度・注視点をバネで追う
-///   - ロックオン中は上下だけ手動で回せる。保持中・敵がいないときは左右も自由に回せる
-///   - 自由カメラでは試合中の横移動について回り、自分で回したあとは少し止める
+///   - ソフトロック：カメラは自由に回せ、画面に見えていて浮島・高台にさえぎられていない相手を狙う
+///   - ハードロック：腕が求めている間（レーザーの溜め）だけ。求め始めたときのソフトの相手をロックし、カメラが向き続ける。
+///     壁にさえぎられてもロックは続き、相手がいなくなったら（場外・やられた・隠れた）ソフトへ戻る。
+///     ← → で相手を替える操作は、腕が許したときだけ使う（今は許す腕はない）
+///   - ハードロック中は上下だけ手動で回せる。保持中は左右も自由に回せる
 ///   - 注視点の左右には遊びがあり、ジャンプ中は最後に立っていた高さを保つ。場外への落下は追う
 ///   - 浮島にめり込むときはすぐ近づき、離れるときはバネで戻る。復活・やり直しでは速度を0にしてすぐ合わせる
 ///   - ロックオン中は肩越しに右へ寄せ（キャラは画面の左）、左右へ動く間はキャラを画面の端へ流す（AC6 風）
 ///   - レーザーを溜めている間は、どのカメラでも肩越しに右へ寄せて近づける（ソフトロックは狙う相手を固定する）
 ///   - 計算は physics/cameracalc.h
 
-/// @brief ロックオンと自由カメラの状態・行列を管理する
+/// @brief ロックオン（ソフト・ハード）の状態とカメラの行列を管理する
 class Camera
 {
 public:
@@ -42,19 +43,12 @@ public:
 	/// @brief 状態を最初に戻す（参照はそのまま）
 	void Reset(void);
 
-	/// @brief ハードロックのカメラに戻す（オンラインを始めるとき。相手とカメラの状態をそろえる）
-	void ResetFreeLook(void) { m_Mode = CAMERA_MODE_HARD; m_ModeSeconds = MODE_SHOW_NEVER; }
-
-	/// @brief カメラを自由に回せる状態か取得する（true：ソフトロック・フリー、false：ハードロック）
+	/// @brief カメラを自由に回せる状態か取得する（true：ソフトロック、false：ハードロック）
 	bool IsFreeLook(void) const { return m_Mode != CAMERA_MODE_HARD; }
 
-	/// @brief 今のカメラの状態（ハードロック・ソフトロック・フリー）を取得する
-	/// @return カメラの状態
+	/// @brief 今のカメラの状態（ハードロック・ソフトロック）を取得する
+	/// @return カメラの状態（フリーにはならない）
 	CAMERA_MODE GetMode(void) const { return m_Mode; }
-
-	/// @brief 状態を切り替えてからの秒数を取得する（切り替えた直後に状態の名前を大きく出すのに使う）
-	/// @return 秒数（試合の始めなど、まだ切り替えていなければ大きな値）
-	float GetModeSeconds(void) const { return m_ModeSeconds; }
 
 	/// @brief カメラの終了処理（今は何もしない）
 	void Finalize(void);
@@ -96,7 +90,7 @@ public:
 	float GetPitch(void) const { return m_Pitch; }
 
 	/// @brief 現在狙っている相手（ハードロック・ソフトロック）のスロット番号を取得する
-	/// @return スロット番号（0〜3。自分を除く）。ターゲットなし・フリー・敵をつかんでいる間は-1
+	/// @return スロット番号（0〜3。自分を除く）。ターゲットなし・敵をつかんでいる間は-1
 	int GetTarget(void) const;
 
 	/// @brief その相手をロックオンできるかを取得する（CPU が、カメラで狙えない相手を選ばないために使う）
@@ -108,10 +102,10 @@ private:
 	VEC3 PlayerHead(void) const;
 	void CollectTargets(CAMERA_FOCUS_TARGET* targets) const;
 	bool IsTargetAvailable(int target, const CAMERA_FOCUS_TARGET* targets) const;
-	int PickFrontTarget(const CAMERA_FOCUS_TARGET* targets) const;
 	VEC3 LockFocusPoint(const VEC3& player, const CAMERA_FOCUS_TARGET* targets) const;
 	void UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets);
 	bool UpdateAttackTurn(const CAMERA_FOCUS_TARGET* targets, float dt);
+	void LeaveHardLock(void); // ハードロックをやめてソフトロックへ戻る
 	int PickSoftTarget(const CAMERA_FOCUS_TARGET* targets) const; // ソフトロック：画面に見えている相手を選ぶ
 	void PlaceCamera(float dt, float desiredDistance, bool snap);
 	float GetViewPitch(void) const; // 見せる上下の向き（操作で決める m_Pitch に、地形を越えるために見下ろす分を足したもの）
@@ -139,9 +133,8 @@ private:
 	float m_AimZoom = {};			// レーザーを溜めている間の肩越しの寄せ具合（0：ふつう、1：寄せきった）
 	float m_AimZoomVelocity = {};	// 寄せ具合のバネの速度
 	VEC3 m_PlayerGoal = {};			// 自由カメラ用の遊び・最後に立っていた高さ（敵の注視点と分ける）
-	static constexpr float MODE_SHOW_NEVER = 1000.0f;	// まだ切り替えていないときの m_ModeSeconds
-	CAMERA_MODE m_Mode = CAMERA_MODE_HARD;	// カメラの状態（ハードロック・ソフトロック・フリー）
-	float m_ModeSeconds = MODE_SHOW_NEVER;	// 状態を切り替えてからの秒数
+	CAMERA_MODE m_Mode = CAMERA_MODE_SOFT;	// カメラの状態（いつもはソフトロック。腕が求める間だけハードロック）
+	bool m_HardRequested = false;	// 1つ前のフレームで腕がハードロックを求めていたか（求め始めたフレームを見つける）
 	int m_LockTarget = -1;		// 現在ロックオンしている相手のスロット番号
 	int m_SavedTarget = -1;	// つかむ前のターゲット番号
 	bool m_WasHolding = false;	// 1つ前のフレームで敵をつかんでいたか

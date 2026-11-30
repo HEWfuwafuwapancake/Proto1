@@ -11,8 +11,8 @@
 // 調整用の値
 // 耐久の減る量は physics/armcostcalc の表のレーザーの行（弱：単発、強：溜めきった砲）。
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_LASER;
-// 溜め：押し始めから 3 秒で砲を撃てる（長押しの判定 0.25 秒は armpresscalc.cpp の HOLD_SECONDS と同じにする）。
-static constexpr LASER_PARAMS PARAMS{ 3.0f, 0.25f, 0.4f, 0.6f };
+// 溜め：押し始めから 3 秒で砲を撃てる。自動発動までの猶予は腕の共通入力で数える。
+static constexpr LASER_PARAMS PARAMS{ 3.0f, 0.4f, 0.6f };
 static constexpr float AIM_RANGE = 60.0f; // フリーカメラの視線で相手を探す距離。
 static constexpr float AIM_RADIUS = 0.3f; // フリーカメラの視線の太さ（レティクルに少しかかれば狙える）。
 static constexpr float SHOT_RANGE = 60.0f; // 単発の届く距離。
@@ -62,6 +62,7 @@ LaserArm::LaserArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 void LaserArm::Reset()
 {
 	m_Calc.Reset();
+	m_ChargeTarget = -1;
 	m_ChargeSe.Stop();
 	m_ChargeSePlaying = false;
 	m_BeamSeconds = 0.0f;
@@ -69,7 +70,7 @@ void LaserArm::Reset()
 	m_GlowTime = 0.0f;
 }
 
-// ロックオン（ハード・ソフト）中は狙っている相手の体の中心。フリーカメラ（と狙う相手がいないとき）は、
+// ロックオン（ハード・ソフト）中は狙っている相手の体の中心。狙う相手がいないときは、
 // 画面の真ん中のレティクル（カメラの視線）の先で最初に当たる相手、いなければ届く距離の点。
 VEC3 LaserArm::GetAimPoint(int* target) const
 {
@@ -96,7 +97,7 @@ void LaserArm::Fire(LASER_FIRE fire)
 	for (int i = 0; i < FIGHTER_COUNT; ++i) targets[i] = GetFighters().GetTarget(i, GetSlot());
 	bool hit = false;
 	if (fire == LASER_FIRE_SHOT) {
-		// ロックオン中は必ず当たる。フリーカメラは光線の上で最初の相手に当たる。
+		// ロックオン中は必ず当たる（溜めのハードロック中は壁越しでも）。狙う相手がいなければ光線の上で最初の相手に当たる。
 		float distance = SHOT_RANGE;
 		const int victim = target >= 0 ? target
 			: AreaCalcFirstOnRay(shoulder, m_Direction, SHOT_RANGE, SHOT_RADIUS, targets, FIGHTER_COUNT, &distance);
@@ -148,7 +149,13 @@ void LaserArm::Update(const ARM_INPUT& input)
 {
 	const float dt = fmaxf(0.0f, GameTimeGetDeltaTime());
 	if (GetPlayer().DidRespawn()) Reset();
+	const int lockedTarget = GetAimTarget();
+	// ロックした相手がいなくなったら、発動と同じフレームでも溜めを打ち切る。
+	if (m_Calc.IsCharging() && m_ChargeTarget >= 0 && lockedTarget != m_ChargeTarget) m_Calc.CancelCharge();
+	// 相手がいない間も構えられる。対象が見つかったらその相手をロックする。
+	if (input.HoldStarted || (m_Calc.IsCharging() && m_ChargeTarget < 0)) m_ChargeTarget = lockedTarget;
 	const LASER_FIRE fire = m_Calc.Step(input, dt, PARAMS);
+	if (!m_Calc.IsCharging()) m_ChargeTarget = -1;
 	if (fire != LASER_FIRE_NONE) Fire(fire);
 	else if (m_Calc.IsCharging()) {
 		// 溜めている間も、腕と砲身を狙う点へ向ける（描画だけ）。
@@ -251,4 +258,14 @@ bool LaserArm::IsAiming() const
 float LaserArm::GetAimCharge() const
 {
 	return m_Calc.IsCharging() ? m_Calc.GetCharge(PARAMS) : -1.0f;
+}
+
+bool LaserArm::WantsHardLock() const
+{
+	return m_Calc.IsCharging() && m_ChargeTarget >= 0;
+}
+
+ARM_HOLD_TIMING LaserArm::GetHoldTiming() const
+{
+	return { PARAMS.ChargeSeconds, true };
 }

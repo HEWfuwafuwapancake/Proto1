@@ -37,6 +37,8 @@ public:
 	bool CanTakeTap() const override;
 	/// @brief 待機中で鉄球が手元にあるときだけ長押しを受け付ける
 	bool CanTakeHold() const override;
+	/// @brief 長押し開始から鉄球の投げを最大までためる時間を取得する
+	ARM_HOLD_TIMING GetHoldTiming() const override;
 	/// @brief 回している間は歩く速さを半分にする
 	float GetMoveScale() const override;
 	/// @brief 回している間はジャンプをできなくする（ダッシュ（ステップ）はできる）

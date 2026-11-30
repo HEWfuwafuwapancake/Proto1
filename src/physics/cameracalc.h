@@ -147,19 +147,12 @@ float CameraCalcSideOffsetGoal(bool lockOn, float moveX, float shoulder, float d
 /// @return ずらしたあとの点（高さは変えない）
 VEC3 CameraCalcSideShift(const VEC3& point, float yaw, float offset);
 
-/// @brief カメラの状態（右スティック押し込み・F で順に切り替える）
+/// @brief カメラの状態（いつもはソフトロック。腕が求める間だけハードロック。操作では切り替えない）
 enum CAMERA_MODE
 {
-	CAMERA_MODE_HARD,	///< ハードロック：カメラが相手を向き続ける（左右の弾きで相手を切り替える）
+	CAMERA_MODE_HARD,	///< ハードロック：カメラが相手を向き続け、壁にさえぎられてもロックを続ける（左右の弾きで替えるのは腕が許したときだけ）
 	CAMERA_MODE_SOFT,	///< ソフトロック：カメラは自由に回せ、画面に見えている相手を狙う
-	CAMERA_MODE_FREE,	///< フリー：カメラは自由に回せ、相手を狙わない
-	CAMERA_MODE_COUNT,	///< 状態の数
 };
-
-/// @brief 次のカメラの状態を返す（ハード → ソフト → フリー → ハードの順）
-/// @param mode 今の状態
-/// @return 次の状態
-CAMERA_MODE CameraCalcNextMode(CAMERA_MODE mode);
 
 /// @brief 画面に映っている相手のうち、画面の真ん中にいちばん近い相手を選ぶ（ソフトロック）
 /// @details 画面の端から margin の割合の内側に中心が入り、eye から maxDistance 以内の相手だけを選ぶ。

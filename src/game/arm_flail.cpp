@@ -272,12 +272,17 @@ void FlailArm::Update(const ARM_INPUT& input)
 		m_FanConsumed = true;
 	}
 	if (m_Spinning) {
-		// 離したら、ためた分だけ遠くへ投げる。回している間に耐久が尽きたら、その場で投げる。
-		if (!input.Pressed || !CanUse()) ThrowBall();
+		// 発動フレームにためた分だけ遠くへ投げる。回転で耐久が尽きても投げる。
+		if (input.HoldTriggered || (input.Pressed && !CanUse())) ThrowBall();
+		else if (!input.Pressed) {
+			m_Spinning = false;
+			m_SpinSeconds = 0.0f;
+			m_SpinSe.Stop();
+		}
 		else {
 			m_SpinSe.KeepAt(SE_FLAIL_SPIN, GetSpinCenter(), GetSlot()); // 鳴り終わったらもう一度鳴らす（動いたら音の場所もついてくる）
 			const bool wasFull = m_SpinSeconds >= SPIN_FULL_SECONDS;
-			StepSpin(dt);
+			StepSpin(input.HoldStarted ? 0.0f : dt);
 			if (!wasFull && m_SpinSeconds >= SPIN_FULL_SECONDS) PlaySe(SE_ARM_CHARGED); // ためが満ちた
 		}
 	}
@@ -371,6 +376,11 @@ bool FlailArm::CanTakeTap() const
 bool FlailArm::CanTakeHold() const
 {
 	return !IsActive() && !m_Ball.IsFlying();
+}
+
+ARM_HOLD_TIMING FlailArm::GetHoldTiming() const
+{
+	return { SPIN_FULL_SECONDS };
 }
 
 float FlailArm::GetMoveScale() const

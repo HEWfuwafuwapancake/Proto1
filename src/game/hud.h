@@ -62,9 +62,8 @@ private:
 	void DrawFighterPercent(int index) const;
 	void DrawArmName(int hand) const;
 	void DrawGuardFeedback(int slot) const;
-	void DrawReticle(void) const; // ハード・ソフトロックで狙う相手を囲むかぎ括弧と距離、フリーでは画面の真ん中の十字
+	void DrawReticle(void) const; // ハード（黄）・ソフト（緑）ロックで狙う相手を囲むかぎ括弧と距離、狙う相手がいなければ画面の真ん中の十字
 	void DrawChargeGauge(float centerX, float centerY) const; // レーザーを溜めている間、レティクルの周りに溜めの輪を出す
-	void DrawCameraMode(void) const; // カメラの状態（ハードロック・ソフトロック・フリー）の名前
 	void DrawMenuItem(const char* text, float y, bool selected) const;
 	void DrawMenuHelp(float selectY, float decideY) const;
 	const Camera* m_Camera = nullptr;
@@ -74,7 +73,7 @@ private:
 	const ArmManager* m_Arms = nullptr;
 	const ArmManager* m_AllArms = nullptr; // 全員の結果を各画面のカメラで描くための参照
 	int m_ArmNames[ARM_TYPE_COUNT] = {};
-	int m_GuideTexts[10][3] = {}; // 操作一覧の文字画像（hud.cpp の CONTROL_GUIDE_LINES と同じ並び）
+	int m_GuideTexts[8][3] = {}; // 操作一覧の文字画像（hud.cpp の CONTROL_GUIDE_LINES と同じ並び）
 	struct ARM_FLIP
 	{
 		ARM_TYPE Previous = ARM_TYPE_TENTACLE;

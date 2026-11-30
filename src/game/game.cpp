@@ -31,7 +31,7 @@ static constexpr float DEBUG_DUMMY_FORWARD = 2.5f;	// 呼んだダミーを置�
 static constexpr float DEBUG_DUMMY_SPACING = 1.5f;	// 呼んだダミーどうしの横の間隔
 // Ｇで動いている間も残す入力（メニュー・カメラの操作）。ほかの移動・攻撃・ガードなどは使わない。
 static constexpr uint32_t LIFT_KEPT_BUTTONS = (1u << ACTION_RESTART) | (1u << ACTION_RUMBLE_TOGGLE) | (1u << ACTION_DECIDE)
-	| (1u << ACTION_CAMERA_TOGGLE) | (1u << ACTION_TARGET_LEFT) | (1u << ACTION_TARGET_RIGHT);
+	| (1u << ACTION_TARGET_LEFT) | (1u << ACTION_TARGET_RIGHT);
 
 VERSUS_VIEWPORT Game::GetViewport(int index) const
 {
@@ -374,11 +374,7 @@ void Game::UpdateMenu()
 		else m_Scene.ShowModes(); // 理由は NetSession がタイトルバーへ残す。
 		ActionSetOnlineEquip(m_Net.IsOnline());
 		// オフラインで替えた装備が残ると、相手の画面と腕がずれて DESYNC になる。
-		// フリーカメラの切り替えも同じなので、ロックオンにそろえる。
-		for (int i = 0; i < FIGHTER_COUNT; ++i) {
-			m_Arms[i].ResetEquip();
-			m_Cameras[i].ResetFreeLook();
-		}
+		for (int i = 0; i < FIGHTER_COUNT; ++i) m_Arms[i].ResetEquip();
 		ResetParticipants();
 	}
 	else if (oldScene == SCENE_MODE_SELECT && m_Scene.GetScene() == SCENE_TITLE) {

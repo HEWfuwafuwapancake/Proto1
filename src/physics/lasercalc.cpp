@@ -19,29 +19,28 @@ LASER_FIRE LaserCalc::Fire(LASER_FIRE fire, const LASER_PARAMS& params)
 	return fire;
 }
 
+void LaserCalc::CancelCharge()
+{
+	m_Charging = false;
+	m_Seconds = 0.0f;
+}
+
 LASER_FIRE LaserCalc::Step(const ARM_INPUT& input, float dt, const LASER_PARAMS& params)
 {
 	if (dt < 0.0f) dt = 0.0f;
 	m_Recover = m_Recover > dt ? m_Recover - dt : 0.0f;
-	if (m_Charging) {
-		m_Seconds += dt;
-		// 離したとき：溜めきっていれば砲、まだなら単発。
-		if (input.HoldReleased) return Fire(m_Seconds >= params.ChargeSeconds ? LASER_FIRE_CANNON : LASER_FIRE_SHOT, params);
-		// 押していないのに離したことにならない（ガードなどで入力を取り上げられた）ときは、撃たずにやめる。
-		if (!input.Pressed) {
-			m_Charging = false;
-			m_Seconds = 0.0f;
-		}
-		return LASER_FIRE_NONE;
-	}
 	if (m_Recover > 0.0f) return LASER_FIRE_NONE;
-	if (input.Tap) return Fire(LASER_FIRE_SHOT, params);
-	if (input.HoldStarted) {
-		// 長押しに達したのと同じフレームに離していれば（休みの間ずっと押していた）、単発にする。
-		if (input.HoldReleased) return Fire(LASER_FIRE_SHOT, params);
-		m_Charging = true;
-		m_Seconds = params.HoldStartSeconds;
+	if (m_Charging || input.HoldStarted) {
+		if (input.HoldTriggered) {
+			return Fire(input.PressSeconds >= params.ChargeSeconds ? LASER_FIRE_CANNON : LASER_FIRE_SHOT, params);
+		}
+		if (input.Pressed) {
+			m_Charging = true;
+			m_Seconds = input.PressSeconds;
+		}
+		else CancelCharge(); // ガードなどで入力を取り上げられたら撃たない。
 	}
+	else if (input.Tap) return Fire(LASER_FIRE_SHOT, params);
 	return LASER_FIRE_NONE;
 }
 

@@ -37,6 +37,38 @@ namespace Proto1Tests
 		return stage;
 	}
 
+	// 地形のマップ：床（y = 0）の上に、高い実体の地形（x -5〜0、y = 3）がある。gapEnd > 0 なら、x gapEnd〜5 にも同じ高さの地形を置く
+	static STAGE MakeTerrainStage(float gapEnd = 0.0f)
+	{
+		STAGE stage{};
+		stage.HalfWidth = 20.0f;
+		stage.HalfDepth = 20.0f;
+		stage.OutY = -15.0f;
+		stage.HasTerrain = true;
+		stage.GroundBottomY = -6.0f;
+		STAGE_REGION block{};
+		block.MinX = -5.0f;
+		block.MaxX = 0.0f;
+		block.MinZ = -5.0f;
+		block.MaxZ = 5.0f;
+		block.BaseY = 3.0f;
+		block.Solid = true;
+		stage.Regions[stage.RegionCount++] = block;
+		if (gapEnd > 0.0f) {
+			block.MinX = gapEnd;
+			block.MaxX = 5.0f;
+			stage.Regions[stage.RegionCount++] = block;
+		}
+		STAGE_REGION floor{};
+		floor.MinX = -20.0f;
+		floor.MaxX = 20.0f;
+		floor.MinZ = -20.0f;
+		floor.MaxZ = 20.0f;
+		floor.Solid = true;
+		stage.Regions[stage.RegionCount++] = floor;
+		return stage;
+	}
+
 	// 浮島の上の (x, z) に立っている体
 	static PlayerBodyCalc MakeStandingBody(float x, float z)
 	{
@@ -143,7 +175,7 @@ namespace Proto1Tests
 		EXPECT_NEAR(6.0f, speed, PLAYER_EPSILON);
 	}
 
-	// 逆方向に移動入力を入れても突進の速度で進み、ふちを越えたら落ちる。
+	// 逆方向に移動入力を入れても突進の速度で進み、体の円がふちを越えたら落ちる。
 	TEST(PlayerCalcTest, Step_RushOverridesWalkingAndFallsOffEdge)
 	{
 		PlayerBodyCalc body = MakeStandingBody(14.95f, 0.0f);
@@ -154,7 +186,7 @@ namespace Proto1Tests
 		EXPECT_NEAR(14.0f, body.GetVelocityX(), PLAYER_EPSILON);
 		EXPECT_NEAR(14.95f + 14.0f * PLAYER_DT, body.GetX(), PLAYER_EPSILON);
 
-		body.Step(-1.0f, 0.0f, false, PLAYER_DT, params, stage, rush);
+		for (int i = 0; i < 3; ++i) body.Step(-1.0f, 0.0f, false, PLAYER_DT, params, stage, rush);
 		EXPECT_FALSE(body.GetOnGround());
 		EXPECT_LT(body.GetY(), stage.TopY);
 	}
@@ -203,9 +235,10 @@ namespace Proto1Tests
 		PlayerBodyCalc body{};
 		body.SetPosition({ -5.05f, stage.Platforms[0].TopY, 8.0f });
 		body.SetOnGround(true);
-		body.Step(1.0f, 0.0f, false, PLAYER_DT, params, stage);
+		for (int i = 0; i < 30 && body.GetOnGround(); ++i) {
+			body.Step(1.0f, 0.0f, false, PLAYER_DT, params, stage);
+		}
 		EXPECT_FALSE(body.GetOnGround());
-		EXPECT_NEAR(stage.Platforms[0].TopY, body.GetY(), PLAYER_EPSILON);
 
 		for (int i = 0; i < 120 && !body.GetOnGround(); ++i) {
 			body.Step(0.0f, 0.0f, false, PLAYER_DT, params, stage);
@@ -332,5 +365,68 @@ namespace Proto1Tests
 		for (int i = 0; i < 240 && !body.GetOnGround(); i++) body.Step(0.0f, 0.0f, false, PLAYER_DT, params, stage);
 		EXPECT_TRUE(body.GetOnGround());
 		EXPECT_EQ(0, body.GetAirJumpsUsed());
+	}
+}
+
+namespace Proto1Tests
+{
+	// 足場のふち（内の円は外れ、外の円だけが乗っている）では 0.3 秒立ったままで、過ぎたら体の円が外れるまで押し出されて落ちる。
+	TEST(PlayerCalcTest, Step_CoyoteTimeThenPushedOffEdge)
+	{
+		const STAGE stage = MakePlayerStage();
+		const PLAYER_PARAMS params = MakeParams();
+		PlayerBodyCalc body = MakeStandingBody(15.4f, 0.0f);
+		for (int i = 0; i < 15; ++i) body.Step(0.0f, 0.0f, false, PLAYER_DT, params, stage);
+		EXPECT_TRUE(body.GetOnGround());
+		EXPECT_NEAR(15.4f, body.GetX(), PLAYER_EPSILON);
+
+		for (int i = 0; i < 10; ++i) body.Step(0.0f, 0.0f, false, PLAYER_DT, params, stage);
+		EXPECT_FALSE(body.GetOnGround());
+		EXPECT_GT(body.GetX(), 15.0f + STAGE_BODY_RADIUS);
+	}
+
+	// 足場のふちに立っている間は、地上のジャンプができる（空中ジャンプの回数は使わない）。
+	TEST(PlayerCalcTest, Step_JumpDuringCoyoteTime)
+	{
+		PlayerBodyCalc body = MakeStandingBody(15.4f, 0.0f);
+		const PLAYER_PARAMS params = MakeParams();
+		body.Step(0.0f, 0.0f, true, PLAYER_DT, params, MakePlayerStage());
+		EXPECT_GT(body.GetVelocityY(), 0.0f);
+		EXPECT_EQ(0, body.GetAirJumpsUsed());
+	}
+
+	// 報告された不具合：高い地形のふちから歩いて落ちたあと、壁の方へ歩いても地形の上へ移らない（壁で止まる）。
+	TEST(PlayerCalcTest, Step_FallingOffTerrainEdgeDoesNotWarpOntoTop)
+	{
+		const STAGE stage = MakeTerrainStage();
+		const PLAYER_PARAMS params = MakeParams();
+		PlayerBodyCalc body{};
+		body.SetPosition({ -0.2f, 3.0f, 0.0f });
+		body.SetOnGround(true);
+		for (int i = 0; i < 60 && body.GetOnGround(); ++i) body.Step(1.0f, 0.0f, false, PLAYER_DT, params, stage);
+		EXPECT_FALSE(body.GetOnGround());
+		// 上の面より少し下まで落ちてから、壁の方へ歩く（ここで壁の中へ入って上へ移っていた）。
+		for (int i = 0; i < 15; ++i) body.Step(0.0f, 0.0f, false, PLAYER_DT, params, stage);
+		EXPECT_LT(body.GetY(), 2.5f);
+
+		for (int i = 0; i < 120; ++i) {
+			body.Step(-1.0f, 0.0f, false, PLAYER_DT, params, stage);
+			EXPECT_LT(body.GetY(), 2.9f);
+		}
+		EXPECT_TRUE(body.GetOnGround());
+		EXPECT_NEAR(0.0f, body.GetY(), PLAYER_EPSILON);
+		EXPECT_GE(body.GetX(), STAGE_BODY_RADIUS * 0.9f);
+	}
+
+	// 体の幅より狭いすき間の上では、押し出せないので落ちずに立っている。
+	TEST(PlayerCalcTest, Step_StandsOverGapNarrowerThanBody)
+	{
+		const STAGE stage = MakeTerrainStage(0.8f);
+		PlayerBodyCalc body{};
+		body.SetPosition({ 0.4f, 3.0f, 0.0f });
+		body.SetOnGround(true);
+		for (int i = 0; i < 60; ++i) body.Step(0.0f, 0.0f, false, PLAYER_DT, MakeParams(), stage);
+		EXPECT_TRUE(body.GetOnGround());
+		EXPECT_NEAR(3.0f, body.GetY(), PLAYER_EPSILON);
 	}
 }

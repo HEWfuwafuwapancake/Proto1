@@ -157,8 +157,8 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 		if (!m_UseConsumed) ConsumeDurability(GetCost(COST_ROW, ARM_COST_TAP_MISS));
 		m_Phase.Reset();
 	}
-	// 長押しは押している間ためた姿勢で待ち、離した瞬間に突進する。
-	if (m_Phase.IsIdle() && (input.Tap || input.HoldStarted || input.HoldReleased)) {
+	// 長押しは離すか時間切れになるまで構え、そのフレームで突進する。
+	if (m_Phase.IsIdle() && (input.Tap || input.HoldStarted)) {
 		m_Rush = !input.Tap;
 		// 単押しは受付の間なら次の段、そうでなければ1段目。長押しは段を切る。
 		if (m_Rush) m_Combo.Reset();
@@ -169,13 +169,12 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 		m_Direction = GetAim(false);
 		m_Phase.Start(KNUCKLE_CHARGE);
 		m_Phase.SetHeld(m_Rush);
-		if (input.HoldReleased) m_Phase.Release();
-		else if (m_Rush) PlaySe(SE_ARM_HOLD);
+		if (m_Rush) PlaySe(SE_ARM_HOLD);
 	}
-	else if (input.HoldReleased && m_Rush) m_Phase.Release();
+	else if (input.HoldTriggered && m_Rush) m_Phase.Release();
 	// ためている間にボタンを受け付けなくなった（ガードなど）ときは、出さずにやめる。
 	else if (!input.Pressed && m_Phase.IsHeld()) m_Phase.Reset();
-	const ARM_PHASE_STEP step = m_Phase.Step(dt, GetSeconds(), KNUCKLE_PHASE_COUNT);
+	const ARM_PHASE_STEP step = m_Phase.Step(input.HoldStarted ? 0.0f : dt, GetSeconds(), KNUCKLE_PHASE_COUNT);
 	if (step.Filled) PlaySe(SE_ARM_CHARGED);
 	// 最後の段でなければ、休みに入ったときに次の段の受付を開く。
 	if (step.Entered == KNUCKLE_RECOVER && !m_Rush && m_TapStep < COMBO_STEPS - 1) {
@@ -300,6 +299,11 @@ float KnuckleArm::GetMoveScale() const
 bool KnuckleArm::CanTakeHold() const
 {
 	return !m_Combo.IsCoolingDown() && Arm::CanTakeHold();
+}
+
+ARM_HOLD_TIMING KnuckleArm::GetHoldTiming() const
+{
+	return { RUSH_SECONDS[KNUCKLE_CHARGE] };
 }
 
 VEC3 KnuckleArm::GetRushVelocity() const

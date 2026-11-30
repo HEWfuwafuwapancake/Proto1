@@ -54,7 +54,6 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 			SLOT_STATE& state = m_Slots[slot];
 			state.Active = fighter.IsActive();
 			const bool listener = SeIsListener(slot);
-			state.CameraMode = listener ? cameras[slot].GetMode() : -1;
 			state.LockTarget = listener ? cameras[slot].GetTarget() : -1;
 			state.Stun = fighter.IsStatus(STATUS_STUN);
 			state.Burn = false;
@@ -97,11 +96,9 @@ void BattleSe::UpdateSlot(int slot, const FighterManager& fighters, const Camera
 	state.Score = score;
 	if (state.Active && !active) PlayForListener(slot, SE_MATCH_LOSE);
 
-	// カメラの状態の切り替えと、ロックオン（この PC で遊ぶ人だけ。ほかの人のカメラは動かしていない）。
+	// ロックオン（この PC で遊ぶ人だけ。ほかの人のカメラは動かしていない）。
+	// ソフト・ハードの切り替えの音は鳴らさない（レーザーを溜めるたびに鳴るため。状態の名前も出さない）。
 	const bool listener = SeIsListener(slot);
-	const int mode = listener ? camera.GetMode() : -1;
-	if (listener && state.CameraMode >= 0 && mode != state.CameraMode) SePlay(SE_CAMERA_MODE);
-	state.CameraMode = mode;
 	const int target = listener ? camera.GetTarget() : -1;
 	if (listener && target != state.LockTarget) {
 		if (state.LockTarget < 0) SePlay(SE_LOCK_ON);

@@ -96,14 +96,16 @@ public:
 	virtual bool IsHolding() const = 0;
 	/// @brief この腕の動作中、もう片手の腕に新しい動作を始めさせないなら true を返す（基本は false）
 	virtual bool LocksOtherHand() const { return false; }
-	/// @brief 構えからボタンを離すと反対の手を止める技を始めるなら true
-	virtual bool WillLockOtherHandOnRelease() const { return false; }
+	/// @brief 長押しが発動すると反対の手を止める技が出るなら true
+	virtual bool WillLockOtherHandOnHoldTrigger() const { return false; }
 	/// @brief 腕が体を動かす技を1フレーム進める（動かす腕がなければ false）
 	virtual bool StepBodyMotion(PlayerBodyCalc&, bool, float) { return false; }
 	/// @brief 単押しをすぐ受け付けられるなら true を返す（false の間の単押しは少しの間覚えておく。基本は待機中だけ）
 	virtual bool CanTakeTap() const { return !IsActive(); }
 	/// @brief 長押しをすぐ始められるなら true を返す（false の間は押し続けていれば待つ。基本は待機中だけ）
 	virtual bool CanTakeHold() const { return !IsActive(); }
+	/// @brief 長押しの最大ため時間と、その起点を取得する（基本は長押し開始時に最大）
+	virtual ARM_HOLD_TIMING GetHoldTiming() const { return {}; }
 	/// @brief 歩く速さの倍率を取得する（基本は 1.0、派生クラスで変更できる）
 	virtual float GetMoveScale() const { return 1.0f; }
 	/// @brief この腕の動作中、ジャンプをできなくするなら true を返す（基本は false）
@@ -120,6 +122,10 @@ public:
 	virtual bool IsAiming() const { return false; }
 	/// @brief 溜めの割合を取得する（0：溜め始め、1：溜めきった。溜めていなければ -1。基本は -1）
 	virtual float GetAimCharge() const { return -1.0f; }
+	/// @brief カメラをハードロックにしたい間なら true を返す（いつもはソフトロック。レーザーの溜め。基本は false）
+	virtual bool WantsHardLock() const { return false; }
+	/// @brief ハードロック中に、← → の操作で狙う相手を替えてよいなら true を返す（WantsHardLock の腕だけ見る。基本は false）
+	virtual bool AllowsTargetSwitch() const { return false; }
 	/// @brief 受け持つ手（左 0・右 1）を取得する
 	int GetHand() const { return m_Hand; }
 
@@ -334,6 +340,10 @@ public:
 	bool IsAiming(void) const;
 	/// @brief 左右の溜めの割合の大きいほうを取得する（0〜1。どちらも溜めていなければ -1。カメラを肩越しに寄せ、レティクルのゲージに使う）
 	float GetAimCharge(void) const;
+	/// @brief 左右どちらかの装備が、カメラをハードロックにしたいなら true を返す
+	bool WantsHardLock(void) const;
+	/// @brief ハードロックを求めている腕が、← → の操作で相手を替えることを許しているなら true を返す
+	bool AllowsTargetSwitch(void) const;
 	/// @brief 左右の装備している腕のガードの強いほうを取得する
 	GUARD GetGuard() const;
 	/// @brief 左右の装備している腕の、歩く速さの倍率の小さいほうを取得する
@@ -375,7 +385,7 @@ private:
 	void SpawnGuardEffects(int attacker, bool parried); // 防いだ・パリィしたときの火花・輪・画面の光（見た目だけ）
 	void UpdateWearEffects(float dt); // 耐久が残りわずかな腕から、ときどき煙と火花を出す（見た目だけ）
 	void PlayOwnSe(SE_ID id) const; // 腕の破壊・ガードの音を、自分の体の位置で鳴らす
-	int GetOtherHandLock(const Fighter& player) const;
+	int GetOtherHandLock(const Fighter& player, float dt) const;
 	void UpdateGuards(const Fighter& player, float dt, bool interrupted, int lockingHand);
 	ARM_LINKS m_Links = {};
 	GAME_RULE m_Rule = GAME_RULE_DEBUG;
