@@ -197,6 +197,8 @@
     <ClCompile Include="src\game\arm_knuckle.cpp" />
     <ClCompile Include="src\game\arm_laser.cpp" />
     <ClCompile Include="src\game\arm_spear.cpp" />
+    <ClCompile Include="src\game\arm_strongest.cpp" />
+    <ClCompile Include="src\game\strongestcapsule.cpp" />
     <ClCompile Include="src\game\arm_missile.cpp" />
     <ClCompile Include="src\physics\areacalc.cpp" />
     <ClCompile Include="src\physics\armphasecalc.cpp" />
@@ -209,6 +211,7 @@
     <ClCompile Include="src\physics\armcostcalc.cpp" />
     <ClCompile Include="src\physics\lasercalc.cpp" />
     <ClCompile Include="src\physics\spearcalc.cpp" />
+    <ClCompile Include="src\physics\strongestcalc.cpp" />
     <ClCompile Include="src\physics\missilecalc.cpp" />
     <ClCompile Include="src\physics\armusecalc.cpp" />
     <ClCompile Include="src\physics\breachcalc.cpp" />
@@ -306,6 +309,8 @@
     <ClInclude Include="src\game\arm_knuckle.h" />
     <ClInclude Include="src\game\arm_laser.h" />
     <ClInclude Include="src\game\arm_spear.h" />
+    <ClInclude Include="src\game\arm_strongest.h" />
+    <ClInclude Include="src\game\strongestcapsule.h" />
     <ClInclude Include="src\game\arm_missile.h" />
     <ClInclude Include="src\physics\areacalc.h" />
     <ClInclude Include="src\physics\armphasecalc.h" />
@@ -318,6 +323,7 @@
     <ClInclude Include="src\physics\armcostcalc.h" />
     <ClInclude Include="src\physics\lasercalc.h" />
     <ClInclude Include="src\physics\spearcalc.h" />
+    <ClInclude Include="src\physics\strongestcalc.h" />
     <ClInclude Include="src\physics\missilecalc.h" />
     <ClInclude Include="src\physics\armusecalc.h" />
     <ClInclude Include="src\physics\breachcalc.h" />

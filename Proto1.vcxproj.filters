@@ -461,6 +461,12 @@
     <ClCompile Include="src\game\arm_spear.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
+    <ClCompile Include="src\game\arm_strongest.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\game\strongestcapsule.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
     <ClCompile Include="src\game\arm_missile.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
@@ -498,6 +504,9 @@
       <Filter>src\physics</Filter>
     </ClCompile>
     <ClCompile Include="src\physics\spearcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="src\physics\strongestcalc.cpp">
       <Filter>src\physics</Filter>
     </ClCompile>
     <ClCompile Include="src\physics\missilecalc.cpp">
@@ -596,6 +605,12 @@
     <ClInclude Include="src\game\arm_spear.h">
       <Filter>src\game</Filter>
     </ClInclude>
+    <ClInclude Include="src\game\arm_strongest.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\strongestcapsule.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
     <ClInclude Include="src\game\arm_missile.h">
       <Filter>src\game</Filter>
     </ClInclude>
@@ -627,6 +642,9 @@
       <Filter>src\physics</Filter>
     </ClInclude>
     <ClInclude Include="src\physics\spearcalc.h">
+      <Filter>src\physics</Filter>
+    </ClInclude>
+    <ClInclude Include="src\physics\strongestcalc.h">
       <Filter>src\physics</Filter>
     </ClInclude>
     <ClInclude Include="src\physics\missilecalc.h">

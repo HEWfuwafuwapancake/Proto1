@@ -1,0 +1,39 @@
+﻿#pragma once
+
+#include "physics/strongestcalc.h"
+
+class ArmManager;
+class FighterManager;
+class Stage;
+
+/// @file strongestcapsule.h
+/// @brief GAME の試合の残り30秒にマップ中央に1つだけ出る、最強アームのカプセル
+
+/// @brief 最強カプセルの出現・取得（両手を最強アームにする）・描画をまとめる
+class StrongestCapsule
+{
+public:
+	/// @brief 置き場所を探すステージを受け取る
+	/// @param stage ステージ
+	void Initialize(const Stage& stage);
+	/// @brief 試合の始めに、まだ出していない状態へ戻す
+	void Reset();
+	/// @brief ステージの参照を外す
+	void Finalize();
+	/// @brief 残り30秒で出し、最初に触れた人（復活待ち・つかまれている人とダミーは除く）の両手を最強アームにする
+	/// @param fighters 体の管理（触れたかを調べ、出現・取得の光を出す）
+	/// @param arms スロットごとの腕（FIGHTER_COUNT 個の配列）
+	/// @param remainingSeconds 画面に出す残り秒数
+	void Update(FighterManager& fighters, ArmManager* arms, int remainingSeconds);
+	/// @brief 出ていれば、白金色のカプセル・太い枠・上へ伸びる光を描く
+	void Draw() const;
+	/// @brief 拾えるカプセルが出ているなら true を返す
+	bool IsActive() const { return m_Calc.IsActive(); }
+	/// @brief カプセルの置き場所（床の上面の点）を取得する
+	const VEC3& GetPosition() const { return m_Calc.GetPosition(); }
+
+private:
+	const Stage* m_Stage = nullptr;
+	StrongestCapsuleCalc m_Calc;
+	float m_SparkleSeconds = 0.0f; // 上へ昇る粒を次に出すまでの秒（見た目だけ）
+};

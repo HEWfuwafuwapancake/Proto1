@@ -31,6 +31,7 @@ enum ARM_TYPE
 	ARM_TYPE_FLAIL, ///< モーニングスター（1段目 6）
 	ARM_TYPE_SPEAR, ///< 槍（1段目 7）
 	ARM_TYPE_MISSILE, ///< ミサイル（1段目 8）
+	ARM_TYPE_STRONGEST, ///< 最強アーム（1段目 9。GAME では残り30秒に出る最強カプセルだけで付く。耐久なし）
 	ARM_TYPE_NONE, ///< 素手（装備なし）
 	ARM_TYPE_COUNT ///< 腕の種類の数（装備ではない）
 };
@@ -319,6 +320,12 @@ public:
 	void ResetEquip(void);
 	/// @brief 拾った腕を空いている左手、次に右手へ装備し、耐久100を入れる（装備できたら true）
 	bool TryEquipPickup(ARM_TYPE type);
+	/// @brief 最強カプセルを拾ったとき、両手の腕を種類や耐久に関係なく最強アームに替える（GAME だけ。替えたら true）
+	bool TryEquipStrongest();
+	/// @brief 場外から復活したときに腕を戻す（最強アームは試合が終わるまで残し、それ以外は ResetForMatch と同じく素手にする）
+	void ResetForRespawn();
+	/// @brief その手の腕が耐久を持たず壊れない（最強アーム）なら true を返す（範囲外は false）
+	bool IsUnbreakable(int hand) const;
 	/// @brief DEBUG では装備を切り替え、試合中は左手・右手の順に更新する（カメラとキャラの向きの更新後）
 	/// @param playing 腕の更新を設定する（true：試合中として更新、false：装備切り替えだけ）
 	void Update(bool playing);

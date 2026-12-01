@@ -6,6 +6,7 @@
 #include "game/camera.h"
 #include "game/arm.h"
 #include "game/armcapsule.h"
+#include "game/strongestcapsule.h"
 #include "game/match.h"
 #include "game/hud.h"
 #include "game/mapgimmick.h"
@@ -76,6 +77,7 @@ private:
 	EffectManager m_Effects;	// 当たりの火花・ガードの光などのパーティクル（見た目だけ）
 	FighterManager m_Fighters;
 	ArmCapsule m_ArmCapsule;
+	StrongestCapsule m_StrongestCapsule; // GAME の残り30秒に1つだけ出る最強アームのカプセル
 	MapGimmick m_Gimmick; // 対戦マップのＧ・ダッシュ板
 	std::array<CHARACTER_TYPE, FIGHTER_COUNT> m_LobbyCharacters{};
 	// カメラ・腕・HUD はスロット番号で持つ。使うのは人のスロットだけ。
