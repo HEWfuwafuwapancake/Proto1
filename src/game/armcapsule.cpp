@@ -19,7 +19,7 @@ static constexpr XMFLOAT4 CAPSULE_COLORS[] = {
 	{ 0.55f, 0.55f, 0.62f, 1.0f }, { 0.85f, 0.65f, 0.4f, 1.0f },
 	{ 0.45f, 0.05f, 0.15f, 1.0f }, // ミサイル：ワインレッド（ナックルの赤より暗く）
 };
-static_assert(ArmCapsuleCalc::TYPE_COUNT == ARM_TYPE_NONE, "袋には素手以外の腕を入れる");
+static_assert(ArmCapsuleCalc::TYPE_COUNT == ARM_TYPE_STRONGEST, "袋には最強アームと素手以外の腕を入れる");
 static_assert(sizeof(CAPSULE_COLORS) / sizeof(CAPSULE_COLORS[0]) == ArmCapsuleCalc::TYPE_COUNT, "腕ごとに色を設定する");
 
 void ArmCapsule::Initialize(const Stage& stage)

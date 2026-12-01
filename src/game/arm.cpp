@@ -11,6 +11,7 @@
 #include "game/arm_katana.h"
 #include "game/arm_missile.h"
 #include "game/arm_spear.h"
+#include "game/arm_strongest.h"
 #include "game/tentacle.h"
 #include "input/pad.h"
 #include "game/camera.h"
@@ -97,10 +98,11 @@ static const ArmFactory ARM_FACTORIES[ARM_TYPE_COUNT] = {
 	CreateArm<FlailArm>, // モーニングスター
 	CreateArm<SpearArm>, // 槍
 	CreateArm<MissileArm>, // ミサイル
+	CreateArm<StrongestArm>, // 最強アーム
 	CreateArm<BareArm>, // 素手
 };
 static const char* const ARM_NAMES[ARM_TYPE_COUNT] = {
-	"触手", "ハンマー", "ナックル", "レーザー", "刀", "モーニングスター", "槍", "ミサイル", "素手"
+	"触手", "ハンマー", "ナックル", "レーザー", "刀", "モーニングスター", "槍", "ミサイル", "最強アーム", "素手"
 };
 
 void ArmManager::ChangeType(int hand, int next, int direction)
@@ -173,6 +175,28 @@ void ArmManager::ResetForMatch(GAME_RULE rule, const MATCH_TUNING& tuning)
 		else if (m_Types[hand] == ARM_TYPE_NONE) ChangeType(hand, ARM_TYPE_TENTACLE);
 	}
 	Reset();
+}
+
+void ArmManager::ResetForRespawn()
+{
+	// 最強アームは試合が終わるまで残す（両手とも最強アームのときだけ。腕を待機へ戻すのは同じ）。
+	if (m_Rule == GAME_RULE_GAME && m_Types[0] == ARM_TYPE_STRONGEST && m_Types[1] == ARM_TYPE_STRONGEST) {
+		Reset();
+		return;
+	}
+	ResetForMatch(m_Rule, m_Tuning);
+}
+
+bool ArmManager::TryEquipStrongest()
+{
+	if (m_Rule != GAME_RULE_GAME) return false;
+	for (int hand = 0; hand < 2; ++hand) ChangeType(hand, ARM_TYPE_STRONGEST);
+	return true;
+}
+
+bool ArmManager::IsUnbreakable(int hand) const
+{
+	return hand >= 0 && hand < 2 && m_Types[hand] == ARM_TYPE_STRONGEST;
 }
 
 void ArmManager::ResetEquip(void)
@@ -319,7 +343,7 @@ void ArmManager::UpdateGuards(const Fighter& player, float dt, bool interrupted,
 			SpawnGuardEffects(attacker, m_GuardFeedbackParry);
 		}
 		if (result == PARRY_SUCCESS) arm.Rumble(PARRY_RUMBLE, PARRY_RUMBLE, PARRY_RUMBLE_SECONDS);
-		else if (result == PARRY_BREAK_ARM && !IsDurabilityLocked()) {
+		else if (result == PARRY_BREAK_ARM && !IsDurabilityLocked() && !IsUnbreakable(hand)) {
 			m_Uses[hand].Consume(TuningCalcDurabilityCost(m_Costs.Values[ARM_COST_ROW_GUARD][ARM_COST_EXTRA], m_Tuning));
 			if (CanBreak() && m_Uses[hand].IsExhausted()) {
 				arm.Rumble(BREAK_RUMBLE, BREAK_RUMBLE, BREAK_RUMBLE_SECONDS);
@@ -422,7 +446,7 @@ void ArmManager::Update(bool playing)
 				m_LastBodyHand = hand;
 			}
 		}
-		if (!IsDurabilityLocked()) m_Uses[hand].Consume(arm.m_Used);
+		if (!IsDurabilityLocked() && !IsUnbreakable(hand)) m_Uses[hand].Consume(arm.m_Used);
 		arm.m_Used = 0;
 		BreakExhaustedArm(hand);
 	}
@@ -556,12 +580,12 @@ ARM_TYPE ArmManager::GetType(int hand) const
 int ArmManager::GetDurability(int hand) const
 {
 	if (hand < 0 || hand >= 2) return 0;
-	return IsDurabilityLocked() ? -1 : m_Uses[hand].GetRemaining();
+	return IsDurabilityLocked() || IsUnbreakable(hand) ? -1 : m_Uses[hand].GetRemaining();
 }
 
 void ArmManager::SetDurability(int hand, int value)
 {
-	if (hand < 0 || hand >= 2 || m_Types[hand] == ARM_TYPE_NONE) return;
+	if (hand < 0 || hand >= 2 || m_Types[hand] == ARM_TYPE_NONE || IsUnbreakable(hand)) return;
 	m_Uses[hand].Reset((std::max)(0, (std::min)(ARM_MAX_DURABILITY, value)));
 	BreakExhaustedArm(hand);
 }

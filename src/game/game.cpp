@@ -55,6 +55,7 @@ bool Game::Initialize(const NET_OPTIONS& options)
 	m_HitboxView.Initialize();
 	m_Fighters.BindHitboxView(m_HitboxView);
 	m_ArmCapsule.Initialize(m_Stage);
+	m_StrongestCapsule.Initialize(m_Stage);
 	// 腕のモデルは起動時に4枠分だけ読む。参加やTITLE・RETRYでは作り直さない。
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		m_Cameras[i].Initialize(m_Stage, m_Fighters, i, m_Arms[i], m_Match);
@@ -64,6 +65,7 @@ bool Game::Initialize(const NET_OPTIONS& options)
 	m_Gimmick.Initialize(m_Stage, m_Fighters, m_Arms);
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		m_Huds[i].Initialize(m_Cameras[i], m_Fighters, i, m_Match, m_Scene, m_Arms);
+		m_Huds[i].BindStrongestCapsule(m_StrongestCapsule);
 	}
 	ConfigurePlayers();
 	m_CodexMenu.Initialize();
@@ -90,6 +92,7 @@ void Game::Finalize()
 		m_Cameras[i].Finalize();
 	}
 	m_ArmCapsule.Finalize();
+	m_StrongestCapsule.Finalize();
 	m_Fighters.Finalize();
 	m_Effects.Finalize();
 	m_RingOutWall.Finalize();
@@ -227,6 +230,7 @@ void Game::Restart(bool retry)
 	m_HitboxView.Reset();
 	m_Gimmick.Reset();
 	if (rule == GAME_RULE_GAME) m_ArmCapsule.Reset(m_MatchSeed ^ CAPSULE_SEED_MASK);
+	m_StrongestCapsule.Reset();
 	for (int k = 0; k < m_FightingCount; ++k) m_Cameras[m_Fighting[k]].Reset();
 	for (int k = 0; k < m_FightingCount; ++k) {
 		const int slot = m_Fighting[k];
@@ -720,9 +724,10 @@ void Game::UpdateFrame()
 				// 復活した地点で拾った腕まで、あとから外さないようにする。
 				for (int k = 0; k < m_FightingCount; ++k) {
 					const int slot = m_Fighting[k];
-					if (m_Fighters.GetFighter(slot).DidRespawn()) m_Arms[slot].ResetForMatch(GAME_RULE_GAME, m_Arms[slot].GetTuning());
+					if (m_Fighters.GetFighter(slot).DidRespawn()) m_Arms[slot].ResetForRespawn();
 				}
 				m_ArmCapsule.Update(m_Fighters, m_Arms);
+				m_StrongestCapsule.Update(m_Fighters, m_Arms, m_Match.GetRemainingSeconds());
 			}
 		}
 		for (int k = 0; k < m_FightingCount; ++k) m_Cameras[m_Fighting[k]].Update();
@@ -864,6 +869,7 @@ void Game::Draw() const
 		}
 		m_Gimmick.Draw(m_HumanCount > 0 ? slot : -1);
 		if (drawCapsules) m_ArmCapsule.Draw();
+		if (drawCapsules) m_StrongestCapsule.Draw();
 		m_Fighters.Draw(camera.GetTarget());
 		for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
 		m_Effects.Draw(); // 半透明の粒は、不透明な物のあとに描く

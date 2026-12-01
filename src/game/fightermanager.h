@@ -135,10 +135,22 @@ public:
 	void BindHitboxView(HitboxView& view) { m_HitboxView = &view; }
 	/// @brief 攻撃の当たりを調べた球を、当たり判定の表示へ渡す（見た目だけ。表示していなければ何もしない）
 	/// @param sphere 球
-	void ShowHitSphere(const SPHERE& sphere) { if (m_HitboxView != nullptr) m_HitboxView->AddSphere(sphere); }
+	/// @param color 描く色の種類
+	void ShowHitSphere(const SPHERE& sphere, HITBOX_COLOR color = HITBOX_COLOR_ATTACK) { if (m_HitboxView != nullptr) m_HitboxView->AddSphere(sphere, color); }
 	/// @brief 攻撃の当たりを調べたカプセル（太さのある線・通り道）を、当たり判定の表示へ渡す（見た目だけ）
 	/// @param capsule カプセル
-	void ShowHitCapsule(const CAPSULE& capsule) { if (m_HitboxView != nullptr) m_HitboxView->AddCapsule(capsule); }
+	/// @param color 描く色の種類
+	void ShowHitCapsule(const CAPSULE& capsule, HITBOX_COLOR color = HITBOX_COLOR_ATTACK) { if (m_HitboxView != nullptr) m_HitboxView->AddCapsule(capsule, color); }
+	/// @brief 攻撃の当たりを調べた、線に沿って伸ばした箱を、当たり判定の表示へ渡す（見た目だけ。引数は HitboxView::AddBox と同じ）
+	/// @param start 箱の一方の端の面の中心
+	/// @param end 箱のもう一方の端の面の中心
+	/// @param width 箱の幅（水平に近い向き）
+	/// @param height 箱の厚さ
+	/// @param color 描く色の種類
+	void ShowHitBox(const VEC3& start, const VEC3& end, float width, float height, HITBOX_COLOR color)
+	{
+		if (m_HitboxView != nullptr) m_HitboxView->AddBox(start, end, width, height, color);
+	}
 	/// @brief 攻撃の当たりを調べた扇を、当たり判定の表示へ渡す（見た目だけ。引数は AreaCalcInSector と同じ）
 	/// @param origin 扇の中心
 	/// @param forward 扇の正面（上下に傾いていれば傾けて描く）

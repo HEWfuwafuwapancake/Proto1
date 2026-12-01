@@ -10,6 +10,9 @@ namespace
 	// ---- 調整用の値 ----
 	static constexpr float KEEP_SECONDS = 0.15f; // 記録した攻撃の形を残す秒数（速い振りの通り道も見えるように）
 	static constexpr XMFLOAT4 ATTACK_COLOR = { 0.85f, 0.05f, 0.05f, 0.45f }; // 攻撃の当たり判定の色
+	// HITBOX_COLOR の順：ふつうの攻撃・地砕き突進・巨大拳・異空間の輪（濃さは ATTACK_COLOR.w を使う）。
+	static constexpr XMFLOAT3 TINTS[] = { { 0.85f, 0.05f, 0.05f }, { 1.0f, 0.55f, 0.05f }, { 0.75f, 0.15f, 0.95f }, { 0.2f, 0.85f, 1.0f } };
+	static_assert(sizeof(TINTS) / sizeof(TINTS[0]) == HITBOX_COLOR_COUNT, "色の種類ごとに色を決める");
 	static constexpr XMFLOAT4 BODY_COLOR = { 1.0f, 1.0f, 1.0f, 0.30f }; // 体の当たり判定の色
 	static constexpr XMFLOAT4 BODY_HELD_COLOR = { 1.0f, 0.85f, 0.2f, 0.35f }; // つかまれている体の色
 	static constexpr int SECTOR_RIBS = 12; // 扇を描く板の数
@@ -69,14 +72,19 @@ void HitboxView::Add(const HITBOX& hitbox)
 	++m_Count;
 }
 
-void HitboxView::AddSphere(const SPHERE& sphere)
+void HitboxView::AddSphere(const SPHERE& sphere, HITBOX_COLOR color)
 {
-	Add({ HITBOX_SPHERE, sphere.Center, {}, sphere.Radius, 0.0f, 0.0f, 0.0f, 0.0f });
+	Add({ HITBOX_SPHERE, sphere.Center, {}, sphere.Radius, 0.0f, 0.0f, 0.0f, 0.0f, color });
 }
 
-void HitboxView::AddCapsule(const CAPSULE& capsule)
+void HitboxView::AddCapsule(const CAPSULE& capsule, HITBOX_COLOR color)
 {
-	Add({ HITBOX_CAPSULE, capsule.Start, capsule.End, capsule.Radius, 0.0f, 0.0f, 0.0f, 0.0f });
+	Add({ HITBOX_CAPSULE, capsule.Start, capsule.End, capsule.Radius, 0.0f, 0.0f, 0.0f, 0.0f, color });
+}
+
+void HitboxView::AddBox(const VEC3& start, const VEC3& end, float width, float height, HITBOX_COLOR color)
+{
+	Add({ HITBOX_BOX, start, end, 0.0f, 0.0f, width, height, 0.0f, color });
 }
 
 void HitboxView::AddSector(const VEC3& origin, const VEC3& forward, float minRadius, float radius, float halfAngle, float halfHeight)
@@ -141,11 +149,13 @@ void HitboxView::Draw(const FighterManager& fighters) const
 		const HITBOX& hitbox = m_Hitboxes[i];
 		// 消える前の少しの間だけ、だんだん薄くする。
 		const float alpha = ATTACK_COLOR.w * fminf(1.0f, hitbox.Seconds / KEEP_SECONDS * 2.0f);
-		const XMFLOAT4 color{ ATTACK_COLOR.x, ATTACK_COLOR.y, ATTACK_COLOR.z, alpha };
+		const XMFLOAT3& tint = TINTS[hitbox.Color];
+		const XMFLOAT4 color{ tint.x, tint.y, tint.z, alpha };
 		switch (hitbox.Kind) {
 		case HITBOX_SPHERE: ShapeDrawSphere(ToFloat3(hitbox.Start), hitbox.Radius, color); break;
 		case HITBOX_CAPSULE: DrawCapsuleShape({ hitbox.Start, hitbox.End, hitbox.Radius }, color); break;
 		case HITBOX_SECTOR: DrawSector(hitbox, alpha); break;
+		case HITBOX_BOX: ShapeDrawBoxAlong(ToFloat3(hitbox.Start), ToFloat3(hitbox.End), hitbox.HalfAngle, hitbox.HalfHeight, color); break;
 		}
 	}
 }
