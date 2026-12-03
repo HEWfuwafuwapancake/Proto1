@@ -37,6 +37,8 @@ public:
 	void ClearLeftover() override;
 	/// @brief 構え・撃つ・次に撃てるまでの間なら true を返す
 	bool IsActive() const override;
+	/// @brief 中間ロックの強さを取得する（ソフトロックの相手へカメラを寄せる強さ）
+	float GetCameraAssist() const override;
 	/// @brief 敵をつかまないので、常に false を返す
 	bool IsHolding() const override;
 	/// @brief 撃つ間（単押し・長押しとも）は少し遅くし、長押しで構えている間はふつうに歩ける（ジャンプ・ダッシュもできる）

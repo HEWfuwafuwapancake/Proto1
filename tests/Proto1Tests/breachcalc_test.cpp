@@ -27,12 +27,26 @@ namespace
 	static constexpr float FEET_Y = 0.0f;
 	static constexpr float RANGE = 25.0f;
 	static constexpr float INSET = 1.0f;
+	static constexpr float LEDGE = 2.0f;
+
+	// 高台の壁の上のふちのすぐ下を狙うと、高台の上（ふちから内側）へ着地する。ledge が 0 なら今まで通り下へ下ろす
+	TEST(BreachCalcTest, LandsOnTopWhenViewHitsWallNearLedge)
+	{
+		VEC3 landing{};
+		// 線は高台の手前の壁（z = 5、高さ 5.4〜6）に高さ 5.7 で当たる。
+		const VEC3 direction = Normalized({ 0.0f, 4.2f, 5.0f });
+		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), HEAD, direction, RANGE, FEET_Y, INSET, LEDGE, landing));
+		EXPECT_NEAR(6.0f, landing.Y, 0.001f);
+		EXPECT_NEAR(6.0f, landing.Z, 0.001f);
+		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), HEAD, direction, RANGE, FEET_Y, INSET, 0.0f, landing));
+		EXPECT_NEAR(0.0f, landing.Y, 0.001f);
+	}
 
 	// 見下ろすと、線が地面に当たる所へ着地する
 	TEST(BreachCalcTest, LandsWhereViewHitsGround)
 	{
 		VEC3 landing{};
-		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), HEAD, Normalized({ 0.0f, -1.5f, 6.0f }), RANGE, FEET_Y, INSET, landing));
+		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), HEAD, Normalized({ 0.0f, -1.5f, 6.0f }), RANGE, FEET_Y, INSET, LEDGE, landing));
 		EXPECT_NEAR(6.0f, landing.Z, 0.001f);
 		EXPECT_NEAR(0.0f, landing.Y, 0.001f);
 	}
@@ -42,7 +56,7 @@ namespace
 	{
 		VEC3 landing{};
 		// 線は z = 6.93 で高台の下の面（高さ 5.4）に当たる。
-		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), HEAD, Normalized({ 0.0f, 4.5f, 8.0f }), RANGE, FEET_Y, INSET, landing));
+		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), HEAD, Normalized({ 0.0f, 4.5f, 8.0f }), RANGE, FEET_Y, INSET, LEDGE, landing));
 		EXPECT_NEAR(0.0f, landing.Y, 0.001f);
 		EXPECT_GT(landing.Z, 5.0f);
 		EXPECT_LT(landing.Z, 6.93f);
@@ -53,7 +67,7 @@ namespace
 	{
 		VEC3 landing{};
 		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), { 17.0f, -3.0f, 0.0f }, Normalized({ -0.2f, 1.0f, 0.0f }),
-			RANGE, -4.2f, INSET, landing));
+			RANGE, -4.2f, INSET, LEDGE, landing));
 		EXPECT_NEAR(14.0f, landing.X, 0.001f);
 		EXPECT_NEAR(0.0f, landing.Y, 0.001f);
 		EXPECT_NEAR(0.0f, landing.Z, 0.001f);
@@ -63,7 +77,7 @@ namespace
 	TEST(BreachCalcTest, DropsToGroundWhenViewHitsNothing)
 	{
 		VEC3 landing{};
-		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), HEAD, { 1.0f, 0.0f, 0.0f }, 10.0f, FEET_Y, INSET, landing));
+		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), HEAD, { 1.0f, 0.0f, 0.0f }, 10.0f, FEET_Y, INSET, LEDGE, landing));
 		EXPECT_NEAR(10.0f, landing.X, 0.001f);
 		EXPECT_NEAR(0.0f, landing.Y, 0.001f);
 	}
@@ -72,7 +86,7 @@ namespace
 	TEST(BreachCalcTest, BacktracksToLastGroundBeforeEdge)
 	{
 		VEC3 landing{};
-		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), HEAD, { 1.0f, 0.0f, 0.0f }, RANGE, FEET_Y, INSET, landing));
+		ASSERT_TRUE(BreachCalcFindLanding(MakeStage(), HEAD, { 1.0f, 0.0f, 0.0f }, RANGE, FEET_Y, INSET, LEDGE, landing));
 		EXPECT_LE(landing.X, 15.0f);
 		EXPECT_GT(landing.X, 14.0f);
 	}
@@ -81,6 +95,6 @@ namespace
 	TEST(BreachCalcTest, ReturnsFalseOverVoid)
 	{
 		VEC3 landing{};
-		EXPECT_FALSE(BreachCalcFindLanding(MakeStage(), { 40.0f, 1.5f, 0.0f }, { 1.0f, 0.0f, 0.0f }, RANGE, FEET_Y, INSET, landing));
+		EXPECT_FALSE(BreachCalcFindLanding(MakeStage(), { 40.0f, 1.5f, 0.0f }, { 1.0f, 0.0f, 0.0f }, RANGE, FEET_Y, INSET, LEDGE, landing));
 	}
 }

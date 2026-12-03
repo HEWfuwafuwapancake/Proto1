@@ -25,6 +25,8 @@ public:
 	void Reset() override;
 	/// @brief 待機以外なら true を返す
 	bool IsActive() const override;
+	/// @brief 中間ロックの強さを取得する（ソフトロックの相手へカメラを寄せる強さ）
+	float GetCameraAssist() const override;
 	/// @brief 敵をつかまないので、常に false を返す
 	bool IsHolding() const override;
 	/// @brief 地上の単押しは上半身、空中の単押しと長押しは全身の攻撃クリップを取得する

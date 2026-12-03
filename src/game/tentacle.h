@@ -31,6 +31,8 @@ public:
 	void Reset() override;
 	/// @brief 伸長・保持・収縮・引っぱり・回転中なら true を返す
 	bool IsActive() const override;
+	/// @brief 中間ロックの強さを取得する（地形へ伸ばして自分を引っぱる間は 0。視点で戻る先を狙う）
+	float GetCameraAssist() const override;
 	/// @brief 保持中なら true を返す
 	bool IsHolding() const override;
 	/// @brief 伸ばしている間・引っぱり・回転の間だけ体の向きを止める（つかんでいる間は歩く向きへ振り向き、つかんだ敵もついて回る）

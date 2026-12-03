@@ -25,6 +25,8 @@ public:
 	void Reset() override;
 	/// @brief 待機以外なら true を返す
 	bool IsActive() const override;
+	/// @brief 中間ロックの強さを取得する（空中の突進の間は 0。視点の上下で飛ぶ向きを決める）
+	float GetCameraAssist() const override;
 	/// @brief 敵をつかまないので、常に false を返す
 	bool IsHolding() const override;
 	/// @brief 単押しの1・2段目は上半身、アッパーと長押しは全身の攻撃クリップを取得する

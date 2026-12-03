@@ -29,6 +29,8 @@ public:
 	void Interrupt() override;
 	/// @brief 待機以外なら true を返す
 	bool IsActive() const override;
+	/// @brief 中間ロックの強さを取得する（長押しで構えてから飛び終わるまでは 0。視点で飛ぶ先を狙う）
+	float GetCameraAssist() const override;
 	/// @brief 遅れて効く斬撃や、その表示が残っていれば true を返す
 	bool IsBusy() const override;
 	/// @brief 待機中と、段階攻撃の次の段を受け付けている休みの間に単押しを受け付ける（GAME では前の居合が効くまで待つ。3段目のあとの攻撃できない間は受け付けない）

@@ -89,6 +89,17 @@ struct CAMERA_FOCUS_TARGET
 /// @return 水平角（ラジアン。0で+Z方向、プラスで右回り）
 float CameraCalcYawTo(const VEC3& from, const VEC3& to, float fallbackYaw);
 
+/// @brief 中間ロック：左右の向きを、狙っている相手の向きへ少しだけ寄せる
+/// @details 残りの角度の差を、1秒あたり strength × rate の速さで指数的に縮める（フレームの長さによらず同じ寄り方）。
+///          strength が 0 なら寄せない（今のソフトロックと同じ）
+/// @param yaw 今の左右の目標角（ラジアン）
+/// @param targetYaw 相手のいる左右の向き（ラジアン）
+/// @param strength 寄せる強さ（0〜1。0 以下なら寄せない）
+/// @param rate 強さ 1 のときの、1秒あたりに縮める速さ（大きいほど速く寄る）
+/// @param dt 1フレームの秒数（0 以下なら寄せない）
+/// @return 寄せたあとの左右の角度（-π〜π）
+float CameraCalcAssistYaw(float yaw, float targetYaw, float strength, float rate, float dt);
+
 /// @brief 開始角から最短方向へ、角度上限を守って振り向く途中の角度を求める
 /// @param progress 振り向きの進み具合（0 から 1）
 float CameraCalcAttackTurnYaw(float start, float goal, float maxAngle, float progress);

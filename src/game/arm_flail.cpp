@@ -10,6 +10,7 @@
 // 調整用の値（ダメージは低く、吹っ飛ばしは強く）
 // 耐久の減る量は physics/armcostcalc の表のモーニングスターの行（弱：扇、強：投げ）。回している間は当たりに関係なく1秒ごとに SPIN_DRAIN_COST 減る。
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_FLAIL;
+static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる）
 static constexpr float FAN_SECONDS[] = { 0.15f, 0.1f, 0.25f }; // 単押し：振りかぶり・振り・休み
 static constexpr float FAN_CLIP_SECONDS[] = { 4.0f / 24.0f, 3.0f / 24.0f, 5.0f / 24.0f }; // ナックルの殴りのクリップの区切り
 static constexpr float FAN_RADIUS = 3.0f; // 扇の半径（肩から）
@@ -351,6 +352,11 @@ void FlailArm::Draw()
 	}
 	DrawChain(hand, ball, drawScale);
 	DrawBall(ball, m_Ball.IsFlying() || m_Spinning || !m_Phase.IsIdle() ? 1.0f : drawScale);
+}
+
+float FlailArm::GetCameraAssist() const
+{
+	return CAMERA_ASSIST;
 }
 
 bool FlailArm::IsActive() const

@@ -12,6 +12,7 @@
 
 // 調整用の値
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_SPEAR;
+static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる。跳躍・急降下の間は 0）
 static constexpr float LUNGE_SPEED = 15.0f;
 static constexpr float AIR_THRUST_PITCH = XMConvertToRadians(-25.0f);
 static constexpr float THRUST_MAX_HITSTUN = 0.18f; // 高い % でも追撃の間に回避できるようにする。
@@ -81,6 +82,11 @@ void SpearArm::Consume(ARM_COST_ITEM item)
 	if (m_UseConsumed) return;
 	ConsumeDurability(GetCost(COST_ROW, item));
 	m_UseConsumed = true;
+}
+
+float SpearArm::GetCameraAssist() const
+{
+	return m_Flying ? 0.0f : CAMERA_ASSIST;
 }
 
 bool SpearArm::IsActive() const

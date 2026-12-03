@@ -12,6 +12,7 @@
 
 // 調整用の値
 // 耐久はない（ArmManager::IsUnbreakable）。何回使っても壊れない。
+static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる）
 // ---- 長押し「異空間の巨大拳」 ----
 static constexpr float CHARGE_MOVE_SCALE = 0.3f; // 構えの間の歩く速さの倍率
 static constexpr float RING_RIGHT = 1.2f; // 輪の中心の、足元から右へのずれ（左手でも右手でも右）
@@ -315,6 +316,11 @@ void StrongestArm::Draw()
 	}
 	ShapeDrawCylinder(ToFloat3(center), ToFloat3(tip), BIG_ARM_RADIUS, GOLD);
 	ShapeDrawSphere(ToFloat3(tip), BIG_FIST_RADIUS, GOLD_CORE);
+}
+
+float StrongestArm::GetCameraAssist() const
+{
+	return CAMERA_ASSIST;
 }
 
 bool StrongestArm::IsActive() const

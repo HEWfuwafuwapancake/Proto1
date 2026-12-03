@@ -29,6 +29,8 @@ public:
 	void Interrupt() override;
 	/// @brief 扇を振っている間か、頭の上で回している間なら true を返す
 	bool IsActive() const override;
+	/// @brief 中間ロックの強さを取得する（ソフトロックの相手へカメラを寄せる強さ）
+	float GetCameraAssist() const override;
 	/// @brief 投げた鉄球が戻るまで true を返す
 	bool IsBusy() const override;
 	/// @brief 敵をつかまないので、常に false を返す

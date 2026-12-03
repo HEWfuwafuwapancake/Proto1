@@ -12,6 +12,7 @@
 // 調整用の値
 // 耐久の減る量は physics/armcostcalc の表のナックルの行（弱：単押し、強：突進。空中の突進も地上と同じく、当たりか外れで1回だけ減らす）。
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_KNUCKLE;
+static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる。空中の突進の間は 0）
 // 単押しは3段：1・2段目で軽く浮かせ、3段目をアッパーで締める。
 static constexpr int COMBO_STEPS = 3;
 static constexpr float COMBO_COOLDOWN = 0.5f; // 最後の段を出し終えてから、この腕で攻撃できない秒数。
@@ -255,6 +256,11 @@ void KnuckleArm::Draw()
 	const VEC3 hand = Vec3Add(shoulder, Vec3Scale(direction, armLength));
 	if (m_ArmModel >= 0) DrawPiece(m_ArmModel, shoulder, hand, ARM_LENGTH, scale, color);
 	DrawAlong(m_FistModel, hand, direction, FIST_LENGTH, scale * FIST_SIZE, color);
+}
+
+float KnuckleArm::GetCameraAssist() const
+{
+	return m_AirRush ? 0.0f : CAMERA_ASSIST;
 }
 
 bool KnuckleArm::IsActive() const

@@ -11,6 +11,7 @@
 // 調整用の値
 // 耐久の減る量は physics/armcostcalc の表のハンマーの行（弱：単押し、強：衝撃波、そのほか：空中の跳ね）。
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_HAMMER;
+static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる）
 // 地上の単押しは2段をくり返す：1段目は腕の側の斜め上から、2段目は反対の斜め上から叩く。
 static constexpr int COMBO_STEPS = 2;
 static constexpr float COMBO_WINDOW = 0.35f; // 休みが終わってから、次の段の単押しを受け付ける秒数（休みの間も受け付ける）。
@@ -232,6 +233,11 @@ void HammerArm::Draw()
 	const VEC3 hand = DrawAlong(m_ArmModel, GetDrawShoulder(), armDirection, ARM_LENGTH, scale, color);
 	DrawAlong(m_HeadModel, hand, headDirection, HEAD_LENGTH, scale, color);
 	if (m_RangeSeconds > 0.0f) DrawRangeRing(m_RangeCenter, m_RangeRadius, RANGE_COLOR);
+}
+
+float HammerArm::GetCameraAssist() const
+{
+	return CAMERA_ASSIST;
 }
 
 bool HammerArm::IsActive() const
