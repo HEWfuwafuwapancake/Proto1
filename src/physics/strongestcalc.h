@@ -5,7 +5,7 @@
 #include "physics/vec3.h"
 
 /// @file strongestcalc.h
-/// @brief 最強アームの計算（巨大拳の通り道の当たり・突進の曲がり・衝撃の時刻・最強カプセルの出現と置き場所）
+/// @brief 最強アームの計算（巨大拳の通り道の当たり・輪の位置・叩きつけの衝撃波・最強カプセルの出現と置き場所）
 /// @details DirectX と Windows を使わないので、単体テスト（tests/Proto1Tests）からそのまま使える
 
 /// @brief 巨大拳の通り道（輪から終点までの線のまわりの、向きのある直方体）
@@ -24,20 +24,37 @@ struct STRONGEST_FIST_PATH
 /// @return 入っていれば true（体の太さの分だけ広く見る）
 bool StrongestCalcInFistPath(const STRONGEST_FIST_PATH& path, float reach, const CAPSULE& body);
 
-/// @brief 突進の向きを、入力の向きへ曲げる（始めの向きから左右 maxAngle まで）
-/// @param base 突進を始めたときの水平の向き
+/// @brief 向きを、入力の向きへ曲げる（始めの向きから左右 maxAngle まで。maxAngle 0 なら水平にならすだけ）
+/// @param base 始めの水平の向き
 /// @param wish 入力の水平の向き（長さ 0 なら base のまま）
 /// @param maxAngle 曲げられる角度の上限（ラジアン）
 /// @return 長さ1の水平の向き
 VEC3 StrongestCalcSteer(const VEC3& base, const VEC3& wish, float maxAngle);
 
-/// @brief 決まった間隔で出る衝撃のうち、before から after の間に出る数を数える
-/// @param before 前のフレームまでの経過秒
-/// @param after このフレームまでの経過秒
-/// @param interval 衝撃の間隔（1回目は interval 秒）
-/// @param count 衝撃の合計の回数
-/// @return このフレームに出る衝撃の数
-int StrongestCalcCountShocks(float before, float after, float interval, int count);
+/// @brief 押した手と同じ側の後ろにある、異空間の輪の中心を求める
+/// @param feet 足元
+/// @param forward 体の水平の向き（長さ1）
+/// @param hand 押した手（左 0・右 1）
+/// @param side 足元から横（押した手の側）へのずれ（m）
+/// @param back 足元から後ろへのずれ（m）
+/// @param up 足元からの高さ（m）
+/// @return 輪の中心
+VEC3 StrongestCalcRingCenter(const VEC3& feet, const VEC3& forward, int hand, float side, float back, float up);
+
+/// @brief 叩きつけの衝撃波が、このフレームに相手へ届いたか調べる（地面に沿って広がるので、跳んでいればよけられる）
+/// @param center 叩きつけた地点
+/// @param before 前のフレームの波の半径（m）
+/// @param after このフレームの波の半径（m）
+/// @param feet 相手の足元
+/// @param onGround 相手が地面に立っているなら true
+/// @return 波の先が前のフレームから今のフレームの間に相手の所を通り、相手が地面にいれば true
+bool StrongestCalcWaveReaches(const VEC3& center, float before, float after, const VEC3& feet, bool onGround);
+
+/// @brief 衝撃波がフィールド全体に届く半径を求める（叩きつけた地点から、ステージのいちばん遠い角まで）
+/// @param stage ステージ
+/// @param center 叩きつけた地点
+/// @return 半径（m）
+float StrongestCalcWaveMaxRadius(const STAGE& stage, const VEC3& center);
 
 /// @brief 最強カプセルを置く場所を探す（中央に床があればそこ、なければ中央からいちばん近い床）
 /// @param stage ステージ
@@ -49,10 +66,10 @@ class StrongestCapsuleCalc
 {
 public:
 	/// @brief 残り何秒になったら出すか
-	static constexpr int SPAWN_REMAINING_SECONDS = 30;
+	static constexpr int SPAWN_REMAINING_SECONDS = 20;
 	/// @brief 試合の始めに、まだ出していない状態へ戻す
 	void Reset();
-	/// @brief 残り時間を見て、残り30秒になった瞬間に1回だけ出す
+	/// @brief 残り時間を見て、残り20秒になった瞬間に1回だけ出す
 	/// @param stage ステージ
 	/// @param remainingSeconds 画面に出す残り秒数（切り上げ）
 	/// @return このフレームに出したら true

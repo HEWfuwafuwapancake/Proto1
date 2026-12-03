@@ -7,7 +7,6 @@ static constexpr float PICKUP_CENTER_HEIGHT = 0.9f; // 取れる球の中心の�
 static constexpr float SEARCH_STEP = 0.5f; // 中央に床がないとき、外へ探していく間隔（m）
 static constexpr int SEARCH_ANGLES = 16; // 1周で調べる向きの数
 static constexpr float PI = 3.14159265f;
-static constexpr float TIME_EPSILON = 0.00001f; // 1/60 秒を足し続けたときの丸め誤差だけを吸収する
 
 bool StrongestCalcInFistPath(const STRONGEST_FIST_PATH& path, float reach, const CAPSULE& body)
 {
@@ -51,19 +50,28 @@ VEC3 StrongestCalcSteer(const VEC3& base, const VEC3& wish, float maxAngle)
 	return { sinf(yaw), 0.0f, cosf(yaw) };
 }
 
-// 経過秒 seconds までに出た衝撃の数。
-static int ShocksBy(float seconds, float interval, int count)
+VEC3 StrongestCalcRingCenter(const VEC3& feet, const VEC3& forward, int hand, float side, float back, float up)
 {
-	if (interval <= 0.0f || seconds <= 0.0f) return 0;
-	const int fired = static_cast<int>(floorf(seconds / interval + TIME_EPSILON));
-	return fired < count ? fired : count;
+	// 右は向きを Y のまわりに -90°回した向き。左手なら反対側。
+	const float sign = hand == 0 ? -1.0f : 1.0f;
+	const VEC3 right{ forward.Z * sign, 0.0f, -forward.X * sign };
+	return { feet.X + right.X * side - forward.X * back, feet.Y + up, feet.Z + right.Z * side - forward.Z * back };
 }
 
-int StrongestCalcCountShocks(float before, float after, float interval, int count)
+bool StrongestCalcWaveReaches(const VEC3& center, float before, float after, const VEC3& feet, bool onGround)
 {
-	const int now = ShocksBy(after, interval, count);
-	const int was = ShocksBy(before, interval, count);
-	return now > was ? now - was : 0;
+	if (!onGround) return false;
+	const float dx = feet.X - center.X;
+	const float dz = feet.Z - center.Z;
+	const float distance = sqrtf(dx * dx + dz * dz);
+	return distance > before && distance <= after;
+}
+
+float StrongestCalcWaveMaxRadius(const STAGE& stage, const VEC3& center)
+{
+	const float dx = fabsf(center.X - stage.CenterX) + stage.HalfWidth;
+	const float dz = fabsf(center.Z - stage.CenterZ) + stage.HalfDepth;
+	return sqrtf(dx * dx + dz * dz);
 }
 
 VEC3 StrongestCalcSpawnPoint(const STAGE& stage)

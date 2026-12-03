@@ -31,7 +31,7 @@ enum ARM_TYPE
 	ARM_TYPE_FLAIL, ///< モーニングスター（1段目 6）
 	ARM_TYPE_SPEAR, ///< 槍（1段目 7）
 	ARM_TYPE_MISSILE, ///< ミサイル（1段目 8）
-	ARM_TYPE_STRONGEST, ///< 最強アーム（1段目 9。GAME では残り30秒に出る最強カプセルだけで付く。耐久なし）
+	ARM_TYPE_STRONGEST, ///< 最強アーム（1段目 9。GAME では残り20秒に出る最強カプセルだけで付く。耐久なし）
 	ARM_TYPE_NONE, ///< 素手（装備なし）
 	ARM_TYPE_COUNT ///< 腕の種類の数（装備ではない）
 };

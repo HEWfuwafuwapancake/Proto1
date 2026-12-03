@@ -2,12 +2,13 @@
 
 #include "game/arm.h"
 #include "physics/collision.h"
+#include "physics/spearcalc.h"
 #include "physics/strongestcalc.h"
 
 /// @file arm_strongest.h
-/// @brief 最強アーム（試合の残り30秒に出る特別な腕）の入力・地砕き突進・異空間の巨大拳と描画
+/// @brief 最強アーム（試合の残り20秒に出る特別な腕）の入力・異空間の巨大拳・飛び込み叩きつけと描画
 
-/// @brief 単押しで両拳を叩き付けながら突進し、長押しで右後ろに開いた輪から巨大な拳を打ち込む腕（耐久なし。試合が終わるまで残る）
+/// @brief 単押しで押した手の側の後ろに開いた輪から巨大な拳を打ち込み、長押しで飛び込んで地面を叩きつける腕（耐久なし。試合が終わるまで残る）
 class StrongestArm : public Arm
 {
 public:
@@ -15,48 +16,62 @@ public:
 	/// @param hand 左 0・右 1
 	/// @param links 腕が使うゲームの部品への参照
 	StrongestArm(int hand, const ARM_LINKS& links);
-	/// @brief 突進・急降下・構え・拳・硬直を進め、当たりを調べて効かせる
-	/// @param input このフレームの腕の入力（単押しで突進、長押しで巨大拳）
+	/// @brief 輪の構え・拳・跳躍・叩きつけ・後隙と衝撃波を進め、当たりを調べて効かせる
+	/// @param input このフレームの腕の入力（単押しで巨大拳、長押しで飛び込み叩きつけ）
 	void Update(const ARM_INPUT& input) override;
-	/// @brief 金色の仮の腕と、構え中の輪・巨大な腕・拳を描画する
+	/// @brief 金色の仮の腕と、輪・巨大な腕・拳、着地予測、広がる衝撃波を描画する
 	void Draw() override;
-	/// @brief 待機へ戻す（構えの途中なら拳を出さない）
+	/// @brief 待機へ戻す（構えの途中なら拳を出さない。広がっている衝撃波も消す）
 	void Reset() override;
 	/// @brief 待機以外なら true を返す
 	bool IsActive() const override;
-	/// @brief 中間ロックの強さを取得する（ソフトロックの相手へカメラを寄せる強さ）
+	/// @brief 中間ロックの強さを取得する（跳躍の間は 0。視点で落ちる先を狙う）
 	float GetCameraAssist() const override;
 	/// @brief 敵をつかまないので、常に false を返す
 	bool IsHolding() const override;
-	/// @brief 構えの間は歩く速さを 30% にする
+	/// @brief 跳躍・後隙の間は反対の手の入力を止めるので true を返す
+	bool LocksOtherHand() const override;
+	/// @brief 長押しが発動すると跳躍を始められるなら true を返す
+	bool WillLockOtherHandOnHoldTrigger() const override;
+	/// @brief 輪の構えと長押しの構えの間は歩く速さを 30%、拳・跳躍・後隙の間は 0 にする
 	float GetMoveScale() const override;
-	/// @brief 巨大拳を撃ってから硬直が終わるまで、ジャンプをできなくする
+	/// @brief 拳・跳躍・後隙の間はジャンプをできなくする
 	bool BlocksJump() const override;
-	/// @brief 巨大拳を撃ってから硬直が終わるまでと突進の間、ダッシュをできなくする
+	/// @brief 拳・跳躍・後隙の間はダッシュをできなくする
 	bool BlocksDash() const override;
-	/// @brief 地上の突進の間のワールド速度を取得する（それ以外はゼロ）
-	VEC3 GetRushVelocity() const override;
-	/// @brief 空中の単押しで急降下している間、体を真下へ速く落とす（体の移動はふつうの計算に任せるので false を返す）
-	/// @param body 体の計算
-	/// @param pressed この腕のボタンを押した瞬間か（使わない）
+	/// @brief 跳躍の間の体を1フレーム動かし、着地・場外を記録する
+	/// @param body 移動を適用する体
+	/// @param pressed ボタンの押下を設定する（使わない）
 	/// @param dt 1フレームの秒数
+	/// @return 跳躍の間は体の移動をこの腕が行うので true
 	bool StepBodyMotion(PlayerBodyCalc& body, bool pressed, float dt) override;
 
 private:
-	enum class State { Idle, Dive, Rush, RushRecover, Charge, Fist, FistRecover };
-	void StartRush();
-	void UpdateRush(float dt);
+	enum class State { Idle, Windup, Fist, FistRecover, Charge, Leap, SlamRecover };
 	void FireFist();
 	void UpdateFist(float dt);
-	void HitTarget(int target, const VEC3& flat, float up, float damage, float power, bool heavy);
-	VEC3 GetRingCenter() const; // 体の右後ろの、輪の中心
+	void StartLeap();
+	void Slam(const VEC3& point);
+	void UpdateWave(float dt);
+	void HitTarget(int target, const VEC3& launch, float damage, float power, bool heavy);
+	VEC3 GetRingCenter() const; // 押した手の側の後ろの、輪の中心
+	VEC3 GetFeet() const;
+	VEC3 GetLeapAim() const;
 	void ShowRing(const VEC3& center, const VEC3& facing, float radius) const; // F8 の表示に輪を水色の十字で出す
-	VEC3 GetMoveWish() const; // 移動の入力のワールドの水平の向き（入力がなければゼロ）
+	void DrawPreview() const;
+	void DrawWave() const;
 	State m_State = State::Idle;
 	float m_Time = 0.0f; // 今の状態に入ってからの秒数
-	VEC3 m_RushBase = { 0.0f, 0.0f, 1.0f }; // 突進を始めたときの水平の向き
-	VEC3 m_RushDirection = { 0.0f, 0.0f, 1.0f }; // 今の突進の水平の向き（入力で左右 20° まで曲がる）
 	STRONGEST_FIST_PATH m_FistPath{}; // 撃った巨大拳の通り道
-	HitRecord m_Hits; // 1回の突進・1回の拳で同じ相手に2回当てない記録
+	HitRecord m_Hits; // 1回の拳・1回の叩きつけで同じ相手に2回当てない記録
+	VEC3 m_LeapDirection{ 0.0f, 0.0f, 1.0f }; // 跳ぶ水平の向き
+	SPEAR_FLIGHT m_Flight{}; // 跳躍の足元と速度（槍の長押しと同じ放物線）
+	SPEAR_FLIGHT_STEP m_FlightStep{}; // 跳躍の最後のフレームの結果
+	SPEAR_PREVIEW m_Preview{}; // 構え中の着地予測
+	bool m_WaveActive = false; // 衝撃波が広がっている間は true
+	VEC3 m_WaveCenter{}; // 衝撃波の中心（叩きつけた地点）
+	float m_WaveRadius = 0.0f; // 衝撃波の今の半径
+	float m_WaveMaxRadius = 0.0f; // 衝撃波がフィールド全体に届く半径
+	HitRecord m_WaveHits; // 1回の衝撃波で同じ相手を2回スタンさせない記録
 	float m_Straighten = 0.0f; // 描画だけのまっすぐ度（0：待機、1：攻撃の向き）
 };
