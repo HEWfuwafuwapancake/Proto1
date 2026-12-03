@@ -46,10 +46,14 @@ static constexpr float SCORE_Y = 56.0f;				// KOの文字の下に置く
 static constexpr float HUD_LABEL_Y = 20.0f;
 static constexpr float SELF_PERCENT_WIDTH = 22.0f;
 static constexpr float SELF_PERCENT_BOTTOM = 92.0f;	// 自分の % は下の真ん中（左右の腕パネルの間。腕パネルは game/visorhud）
-static constexpr float SELF_TAG_RIGHT = 75.0f;
 static constexpr float PLAYER_TAG_WIDTH = 14.0f;
 static constexpr float PLAYER_TAG_GAP = 4.0f;
 static constexpr float PLAYER_TAG_LINE = 34.0f;
+// 1位の王冠（残り CROWN_REMAINING_SECONDS 秒から、KO 数1以上でいちばん多い人。同点は全員。高さは横に並ぶ文字と同じ）
+static constexpr const char* CROWN_IMAGE_FILE = "assets/textures/ui/crown256_white.png";	// 白い王冠（その人の色を掛ける）
+static constexpr int CROWN_REMAINING_SECONDS = 30;	// この残り秒数から出す（最強カプセルが出るのと同じ）
+static constexpr float SELF_CROWN_MARGIN = 28.75f;	// 右上：画面の右端から王冠の右端まで（バイザーの内側の細いかぎ（端から 20、太さ 1.5）から 8px 離す）
+static constexpr float CROWN_TAG_GAP = 10.0f;		// 右上：「1P」と王冠の間（王冠が出ていないときも「1P」の位置は同じ）
 static constexpr float GUARD_TEXT_SECONDS = 0.6f;
 static constexpr float GUARD_TEXT_DOT = 3.0f;
 static constexpr float GUARD_TEXT_HEAD_OFFSET = 0.4f;
@@ -214,16 +218,39 @@ void Hud::DrawCornerWarning(const NetSession& net) const
 }
 
 
+// 人の番号（「1P」など）の横幅。
+static float GetPlayerTagWidth(int slot, float digitWidth)
+{
+	return GlyphCalcNumberWidth(slot + 1, 1, digitWidth) + PLAYER_TAG_GAP + GlyphCalcTextWidth("P", digitWidth * 2.0f / 7.0f);
+}
+
 // 人の番号は7セグの数字とPを組み合わせる（文字の2〜4を新しく作らない）。
 void Hud::DrawPlayerTag(int slot, float centerX, float y, float digitWidth) const
 {
 	const float dot = digitWidth * 2.0f / 7.0f;
 	const float numberWidth = GlyphCalcNumberWidth(slot + 1, 1, digitWidth);
-	const float width = numberWidth + PLAYER_TAG_GAP + GlyphCalcTextWidth("P", dot);
-	const float left = centerX - width * 0.5f;
+	const float left = centerX - GetPlayerTagWidth(slot, digitWidth) * 0.5f;
 	const XMFLOAT4 color = Fighter::GetPlayerColor(slot);
 	Number2DDrawNumber(slot + 1, 1, left, y, digitWidth, GLYPH_ALIGN_LEFT, color);
 	Number2DDrawText("P", left + numberWidth + PLAYER_TAG_GAP, y, dot, GLYPH_ALIGN_LEFT, color);
+}
+
+bool Hud::ShowsCrown(int slot) const
+{
+	// 1位は描くたびに求め直す（KO 数が変わればすぐ王冠が移る）。
+	return m_Match->GetRemainingSeconds() <= CROWN_REMAINING_SECONDS && m_Fighters->IsScoreLeader(slot);
+}
+
+float Hud::GetCrownAspect(void) const
+{
+	// 画像が読めなかったときも、右上の「1P」の位置は正方形の王冠があるものとして決める。
+	const float aspect = Text2DGetAspect(m_CrownImage);
+	return aspect > 0.0f ? aspect : 1.0f;
+}
+
+void Hud::DrawCrown(int slot, float x, float y, float height, GLYPH_ALIGN align) const
+{
+	Text2DDraw(m_CrownImage, x, y, height, align, Fighter::GetPlayerColor(slot));
 }
 
 void Hud::AddScreenFlash(const SCREEN_FLASH& flash)
@@ -281,8 +308,15 @@ void Hud::DrawFighterPercent(int index) const
 
 	const float y = screen.y - PERCENT_DIGIT_WIDTH * 2.0f;
 	DrawPercent(m_Fighters->GetPercent(index), screen.x, y, PERCENT_DIGIT_WIDTH, m_PercentPops[index]);
-	if (m_Fighters->GetFighter(index).IsHuman()) {
+	// 番号が出るのは人と CPU（ダミー以外）。
+	const bool tagged = m_Fighters->GetFighter(index).IsHuman();
+	if (tagged) {
 		DrawPlayerTag(index, screen.x, y - PLAYER_TAG_LINE, PLAYER_TAG_WIDTH);
+	}
+	// 王冠は番号の上。番号のないキャラは % のすぐ上（段の間は % と番号の間と同じ）。
+	if (ShowsCrown(index)) {
+		const float crownTop = y - PLAYER_TAG_LINE * (tagged ? 2.0f : 1.0f);
+		DrawCrown(index, screen.x, crownTop, PLAYER_TAG_WIDTH * 2.0f, GLYPH_ALIGN_CENTER);
 	}
 }
 
@@ -631,7 +665,12 @@ void Hud::Draw(void) const
 		const XMFLOAT4 scoreColor = m_ScorePop > 0.0f ? SCORE_POP_COLOR : TEXT_COLOR;
 		Number2DDrawNumber(score, 1, SCORE_X, SCORE_Y, SCORE_DIGIT_WIDTH * (1.0f + SCORE_POP_SCALE * m_ScorePop), GLYPH_ALIGN_LEFT, scoreColor);
 	}
-	DrawPlayerTag(m_Slot, m_Width - SELF_TAG_RIGHT, HUD_LABEL_Y, SELF_PERCENT_WIDTH);
+	// 右上：右から 余白 → 王冠 → すき間 → 「1P」。王冠の高さは「1P」の文字の高さ、上端もそろえる。
+	const float selfTagHeight = SELF_PERCENT_WIDTH * 2.0f;
+	const float selfCrownRight = m_Width - SELF_CROWN_MARGIN;
+	const float selfTagRight = selfCrownRight - selfTagHeight * GetCrownAspect() - CROWN_TAG_GAP;
+	DrawPlayerTag(m_Slot, selfTagRight - GetPlayerTagWidth(m_Slot, SELF_PERCENT_WIDTH) * 0.5f, HUD_LABEL_Y, SELF_PERCENT_WIDTH);
+	if (ShowsCrown(m_Slot)) DrawCrown(m_Slot, selfCrownRight, HUD_LABEL_Y, selfTagHeight, GLYPH_ALIGN_RIGHT);
 	DrawPercent(m_Fighters->GetPercent(m_Slot), m_Width * 0.5f, m_Height - SELF_PERCENT_BOTTOM,
 		SELF_PERCENT_WIDTH, m_PercentPops[m_Slot]);
 
@@ -653,5 +692,6 @@ void Hud::Initialize(const Camera& camera, const FighterManager& fighters, int s
 	for (int line = 0; line < CONTROL_GUIDE_LINE_COUNT; ++line) {
 		for (int column = 0; column < 3; ++column) m_GuideTexts[line][column] = Text2DCreate(CONTROL_GUIDE_LINES[line][column]);
 	}
+	m_CrownImage = Text2DLoadImage(CROWN_IMAGE_FILE); // 4つの HUD で同じ画像を使う（解放は Text2DFinalize）
 	Reset();
 }
