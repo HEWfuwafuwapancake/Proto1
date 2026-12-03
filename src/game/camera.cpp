@@ -53,7 +53,7 @@ static constexpr float AIM_SHOULDER_OFFSET = 0.75f;					// レーザーを溜め
 static constexpr float AIM_ZOOM_SMOOTH_TIME = 0.12f;					// 溜め始め・やめたときに、寄せる・戻すまでのおよその秒数
 static constexpr float SOFT_KEEP_BONUS = 0.25f;						// ソフトロック：今狙っている相手を優先する量（画面の半分の幅を1とした距離。ちらつき防止）
 // 中間ロック（No.244）：ソフトロックの相手へ、カメラの左右を少しずつ寄せる。寄せる強さ（0〜1）は腕ごとに決める（各腕の CAMERA_ASSIST）
-static constexpr float ASSIST_RATE = 4.0f;							// 強さ 1 のとき、1秒あたりに角度の差を縮める速さ（強さ 0.6 なら約 0.4 秒で差が 4 割に）
+static constexpr float ASSIST_RATE = 6.0f;							// 強さ 1 のとき、1秒あたりに角度の差を縮める速さ（強さ 0.6 なら約 0.25 秒で差が 4 割に。試遊で 4.0 から強めた）
 static constexpr float ASSIST_MANUAL_RATE = 0.3f;					// 自分で視点を回している間（とその直後）は、寄せる強さをこの割合に弱める
 static constexpr float ASSIST_MIN_DISTANCE = 1.5f;					// 相手が水平にこれより近いときは寄せない（向きが急に回らないように）
 static constexpr float SOFT_KEEP_SECONDS = 0.6f;						// 相手が画面の外へ出ても、この秒数は狙いを保ってカメラが追う（寄せる強さが 0 より大きいときだけ）
