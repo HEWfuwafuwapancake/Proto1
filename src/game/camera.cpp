@@ -34,7 +34,7 @@ static constexpr float NEAR_CHECK_RADIUS = 0.5f;						// 見ている点から�
 static constexpr float CLIMB_PITCH_STEP = XMConvertToRadians(2.5f);	// 低い地形を上から越えるとき、見下ろす角度を探す刻み
 static constexpr float CLIMB_SMOOTH_TIME = 0.15f;					// 地形を越えるために見下ろす角度が、目標へ追いつくまでのおよその秒数
 static constexpr float PITCH_MIN = XMConvertToRadians(-35.0f);		// いちばん下を向いたとき（上から見下ろす）
-static constexpr float PITCH_MAX = XMConvertToRadians(50.0f);		// いちばん上を向いたとき（見上げる。高台を狙える）
+static constexpr float PITCH_MAX = XMConvertToRadians(65.0f);		// いちばん上を向いたとき（見上げる。高台を狙える）
 static constexpr float START_PITCH = XMConvertToRadians(-12.0f);	// 最初の上下の向き（少し見下ろす）
 static constexpr float SWITCH_SMOOTH_TIME = 0.06f;					// 切り替え直後の角度のバネ
 static constexpr float SWITCH_TIME = 0.3f;							// 角度のバネを速める秒数
@@ -52,6 +52,11 @@ static constexpr float AIM_DISTANCE = 2.4f;							// レーザーを溜めてい
 static constexpr float AIM_SHOULDER_OFFSET = 0.75f;					// レーザーを溜めている間、カメラを右へ寄せる量（キャラは画面の左へ寄る）
 static constexpr float AIM_ZOOM_SMOOTH_TIME = 0.12f;					// 溜め始め・やめたときに、寄せる・戻すまでのおよその秒数
 static constexpr float SOFT_KEEP_BONUS = 0.25f;						// ソフトロック：今狙っている相手を優先する量（画面の半分の幅を1とした距離。ちらつき防止）
+// 中間ロック（No.244）：ソフトロックの相手へ、カメラの左右を少しずつ寄せる。寄せる強さ（0〜1）は腕ごとに決める（各腕の CAMERA_ASSIST）
+static constexpr float ASSIST_RATE = 4.0f;							// 強さ 1 のとき、1秒あたりに角度の差を縮める速さ（強さ 0.6 なら約 0.4 秒で差が 4 割に）
+static constexpr float ASSIST_MANUAL_RATE = 0.3f;					// 自分で視点を回している間（とその直後）は、寄せる強さをこの割合に弱める
+static constexpr float ASSIST_MIN_DISTANCE = 1.5f;					// 相手が水平にこれより近いときは寄せない（向きが急に回らないように）
+static constexpr float SOFT_KEEP_SECONDS = 0.6f;						// 相手が画面の外へ出ても、この秒数は狙いを保ってカメラが追う（寄せる強さが 0 より大きいときだけ）
 
 static constexpr float FOV = XMConvertToRadians(60.0f);				// 視野角（縦）
 static constexpr float NEAR_Z = 0.1f;								// これより近いものは描かない
@@ -108,7 +113,7 @@ int Camera::PickSoftTarget(const CAMERA_FOCUS_TARGET* targets) const
 }
 
 // いつもはソフトロック。腕が求めている間（レーザーの溜め）だけハードロックにする（F / R3 の切り替えはない）。
-void Camera::UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets)
+void Camera::UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets, float assist, float dt)
 {
 	const bool holding = m_Arms->IsHolding();
 	// カメラは腕より先に動くので、1つ前のフレームの腕の状態を見る。
@@ -126,7 +131,19 @@ void Camera::UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets)
 	if (m_Mode != CAMERA_MODE_HARD) {
 		// ソフトロックは毎フレーム、画面に見えている相手を選び直す（カメラは動かさない）。
 		// 腕がハードロックを求めたまま相手がいなくなったときは、求めるのをやめるまで選び直さない（別の相手を狙わない）。
-		m_LockTarget = (holding || wantsHard) ? -1 : PickSoftTarget(targets);
+		int picked = (holding || wantsHard) ? -1 : PickSoftTarget(targets);
+		if (picked >= 0) {
+			m_SoftKeepSeconds = SOFT_KEEP_SECONDS;
+		}
+		else if (!holding && !wantsHard && assist > 0.0f && m_SoftKeepSeconds > 0.0f && IsTargetAvailable(m_LockTarget, targets)) {
+			// 中間ロック：画面の外へ出た相手も少しの間は狙い続け、カメラが追って画面へ戻す。
+			picked = m_LockTarget;
+			m_SoftKeepSeconds = fmaxf(0.0f, m_SoftKeepSeconds - dt);
+		}
+		else {
+			m_SoftKeepSeconds = 0.0f;
+		}
+		m_LockTarget = picked;
 		m_WasHolding = holding;
 		return;
 	}
@@ -203,8 +220,9 @@ void Camera::PlaceCamera(float dt, float desiredDistance, bool snap)
 	const STAGE& stage = m_Stage->GetStage();
 	const VEC3 pivot = CameraCalcSideShift(m_Target, m_Yaw, m_SideOffset);
 	// 見せる角度（位置と向きの両方に使う）。操作で決める m_Pitch は変えない。
-	const float climbPitch = CameraCalcClearPitch(pivot, m_Yaw, m_Pitch, desiredDistance, PITCH_MIN, CLIMB_PITCH_STEP,
-		stage, STAGE_MARGIN, NEAR_CHECK_RADIUS);
+	// 見上げている間は見下ろす角度へ直さない（直すと上を向けない）。地面に当たる分は、下で距離を縮めて頭へ寄せる。
+	const float climbPitch = m_Pitch > 0.0f ? m_Pitch
+		: CameraCalcClearPitch(pivot, m_Yaw, m_Pitch, desiredDistance, PITCH_MIN, CLIMB_PITCH_STEP, stage, STAGE_MARGIN, NEAR_CHECK_RADIUS);
 	if (snap) {
 		m_ViewPitchOffset = climbPitch - m_Pitch;
 		m_ViewPitchOffsetVelocity = 0.0f;
@@ -245,6 +263,7 @@ void Camera::SnapToPlayer(void)
 	m_SavedTarget = -1;
 	m_WasHolding = false;
 	m_SwitchRemaining = 0.0f;
+	m_SoftKeepSeconds = 0.0f;
 	m_AttackTurnPending = false;
 	m_AttackTurnSeconds = 0.0f;
 	if (m_LockTarget >= 0) {
@@ -332,7 +351,9 @@ void Camera::Update(void)
 	const float dt = GameTimeGetDeltaTime();
 	CAMERA_FOCUS_TARGET targets[FIGHTER_COUNT];
 	CollectTargets(targets);
-	UpdateLockTarget(targets);
+	// 中間ロックの寄せる強さ（腕ごと。視点で動く技の間は 0）。浮島より下へ落ちて戻る間は、どの腕でも寄せない。
+	const float assist = m_Player->GetPosition().y < m_Stage->GetStage().TopY ? 0.0f : m_Arms->GetCameraAssist();
+	UpdateLockTarget(targets, assist, dt);
 	// カメラが相手を向き続けるのはハードロックだけ（ソフトロックは狙うだけで、カメラは自由に回せる）。
 	const bool hardLock = m_Mode == CAMERA_MODE_HARD && m_LockTarget >= 0;
 	const bool attackTurn = UpdateAttackTurn(targets, dt);
@@ -343,6 +364,18 @@ void Camera::Update(void)
 	}
 	else if (!attackTurn) {
 		m_YawGoal += look.X;
+		// 中間ロック：ソフトロックの相手へ左右だけ少しずつ寄せる（上下は寄せず、見上げる操作の邪魔をしない）。
+		if (GetTarget() >= 0 && assist > 0.0f && m_Match->IsPlaying()) {
+			const VEC3 head = PlayerHead();
+			const VEC3 enemy = targets[m_LockTarget].Position;
+			const float dx = enemy.X - head.X;
+			const float dz = enemy.Z - head.Z;
+			if (dx * dx + dz * dz >= ASSIST_MIN_DISTANCE * ASSIST_MIN_DISTANCE) {
+				const bool manual = look.X != 0.0f || look.Y != 0.0f || m_ManualPause > 0.0f;
+				m_YawGoal = CameraCalcAssistYaw(m_YawGoal, CameraCalcYawTo(head, enemy, m_YawGoal),
+					assist * (manual ? ASSIST_MANUAL_RATE : 1.0f), ASSIST_RATE, dt);
+			}
+		}
 	}
 	m_PitchGoal += look.Y;
 	if (m_PitchGoal > PITCH_MAX) m_PitchGoal = PITCH_MAX;

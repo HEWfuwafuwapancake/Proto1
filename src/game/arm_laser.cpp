@@ -11,6 +11,7 @@
 // 調整用の値
 // 耐久の減る量は physics/armcostcalc の表のレーザーの行（弱：単発、強：溜めきった砲）。
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_LASER;
+static constexpr float CAMERA_ASSIST = 0.4f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる）
 // 溜め：押し始めから 3 秒で砲を撃てる。自動発動までの猶予は腕の共通入力で数える。
 static constexpr LASER_PARAMS PARAMS{ 3.0f, 0.4f, 0.6f };
 static constexpr float AIM_RANGE = 60.0f; // フリーカメラの視線で相手を探す距離。
@@ -208,6 +209,11 @@ void LaserArm::Draw()
 		}
 		else ShapeDrawCylinder(start, end, SHOT_BEAM_RADIUS, SHOT_BEAM_COLOR);
 	}
+}
+
+float LaserArm::GetCameraAssist() const
+{
+	return CAMERA_ASSIST;
 }
 
 bool LaserArm::IsActive() const

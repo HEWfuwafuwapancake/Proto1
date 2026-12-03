@@ -12,6 +12,7 @@
 // 耐久：撃つたびに SHOT_COST を「腕の耐久の持ち」の倍率で割った量を減らし、腕を撃つ回は残りを全部使う（6発で使い切る）。
 // 減る量の表（physics/armcostcalc）のミサイルの行は使わない（オプションでは変えられない）。
 static constexpr int SHOT_COST = 16; // 指1本ぶんの減る量（等倍）
+static constexpr float CAMERA_ASSIST = 0.4f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる）
 static constexpr int EMPTY_COST = ARM_COST_MAX * 8; // 腕を撃つ回に渡す量（持ちの倍率 ×0.5〜×2 で割っても残りを全部使う）
 // 時間：撃つ（10フレーム）→ 次に撃てるまで（4フレーム）。長押しは構えて待ち、離した瞬間に撃つ。
 enum MISSILE_PHASE { MISSILE_AIM, MISSILE_FIRE, MISSILE_COOL, MISSILE_PHASE_COUNT };
@@ -300,6 +301,11 @@ void MissileArm::DrawLeftover()
 		color.w *= 1.0f - rate * 0.6f;
 		ShapeDrawSphere(ToFloat3(blast.Position), blast.Radius * (0.4f + 0.6f * rate), color);
 	}
+}
+
+float MissileArm::GetCameraAssist() const
+{
+	return CAMERA_ASSIST;
 }
 
 bool MissileArm::IsActive() const

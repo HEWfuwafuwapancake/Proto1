@@ -3,6 +3,13 @@
 #include "core/mathutil.h"
 
 
+float CameraCalcAssistYaw(float yaw, float targetYaw, float strength, float rate, float dt)
+{
+	if (strength <= 0.0f || rate <= 0.0f || dt <= 0.0f) return WrapYaw(yaw);
+	const float delta = WrapYaw(targetYaw - yaw);
+	return WrapYaw(yaw + delta * (1.0f - expf(-strength * rate * dt)));
+}
+
 float CameraCalcAttackTurnYaw(float start, float goal, float maxAngle, float progress)
 {
 	const float t = fminf(1.0f, fmaxf(0.0f, progress));

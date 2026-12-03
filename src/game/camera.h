@@ -12,7 +12,9 @@ class Match;
 /// @file camera.h
 /// @brief TPS カメラ（いつもはソフトロック。腕が求める間だけハードロック。操作では切り替えない）
 /// @details
-///   - ソフトロック：カメラは自由に回せ、画面に見えていて浮島・高台にさえぎられていない相手を狙う
+///   - ソフトロック：カメラは自由に回せ、画面に見えていて浮島・高台にさえぎられていない相手を狙う。
+///     狙っている相手へ左右だけ少しずつ寄せる（中間ロック。強さは腕ごと。視点で動く技・場外から戻る間は寄せない）。
+///     相手が画面の外へ出ても少しの間は狙い続ける
 ///   - ハードロック：腕が求めている間（レーザーの溜め）だけ。求め始めたときのソフトの相手をロックし、カメラが向き続ける。
 ///     壁にさえぎられてもロックは続き、相手がいなくなったら（場外・やられた・隠れた）ソフトへ戻る。
 ///     ← → で相手を替える操作は、腕が許したときだけ使う（今は許す腕はない）
@@ -103,7 +105,7 @@ private:
 	void CollectTargets(CAMERA_FOCUS_TARGET* targets) const;
 	bool IsTargetAvailable(int target, const CAMERA_FOCUS_TARGET* targets) const;
 	VEC3 LockFocusPoint(const VEC3& player, const CAMERA_FOCUS_TARGET* targets) const;
-	void UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets);
+	void UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets, float assist, float dt); // assist：中間ロックの寄せる強さ（0 より大きければ画面の外へ出た相手も少し保つ）
 	bool UpdateAttackTurn(const CAMERA_FOCUS_TARGET* targets, float dt);
 	void LeaveHardLock(void); // ハードロックをやめてソフトロックへ戻る
 	int PickSoftTarget(const CAMERA_FOCUS_TARGET* targets) const; // ソフトロック：画面に見えている相手を選ぶ
@@ -139,6 +141,7 @@ private:
 	int m_SavedTarget = -1;	// つかむ前のターゲット番号
 	bool m_WasHolding = false;	// 1つ前のフレームで敵をつかんでいたか
 	float m_SwitchRemaining = 0.0f;	// 切り替え用の速い角度のバネを使う残り秒数
+	float m_SoftKeepSeconds = 0.0f;	// 中間ロック：画面の外へ出た相手を、あと何秒狙い続けるか
 	bool m_AttackTurnPending = false;
 	int m_AttackTurnTarget = -1;
 	float m_AttackTurnSeconds = 0.0f; // 振り向きの残り秒数

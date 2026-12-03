@@ -17,6 +17,7 @@
 // 調整用の値
 // 耐久の減る量は physics/armcostcalc の表の触手の行（弱：つかんだ・足場に付いた、強：回転）。
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_TENTACLE;
+static constexpr float CAMERA_ASSIST = 0.5f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる。自分を引っぱる間は 0）
 static constexpr TENTACLE_PARAMS PARAMS{ 8.0f, 24.0f, 30.0f, 3.0f, 0.18f, 0.35f };
 static constexpr float GRAB_DAMAGE = 4.0f; // つかんだときに足す %
 static constexpr float THROW_DAMAGE = 4.0f;
@@ -725,6 +726,11 @@ bool TentacleArm::IsHolding() const
 bool TentacleArm::LocksFacing() const
 {
 	return IsActive() && !IsHolding();
+}
+
+float TentacleArm::GetCameraAssist() const
+{
+	return m_Pulling ? 0.0f : CAMERA_ASSIST;
 }
 
 bool TentacleArm::IsActive() const

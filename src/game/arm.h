@@ -129,6 +129,10 @@ public:
 	virtual bool WantsHardLock() const { return false; }
 	/// @brief ハードロック中に、← → の操作で狙う相手を替えてよいなら true を返す（WantsHardLock の腕だけ見る。基本は false）
 	virtual bool AllowsTargetSwitch() const { return false; }
+	/// @brief 今の中間ロックの強さ（ソフトロックの相手へカメラを寄せる強さ）を取得する
+	/// @details 腕ごとに決める。視点で狙って動く技の間は 0 を返し、ソフトロックのまま自由に回せるようにする
+	/// @return 0（寄せない）〜1（強く寄せる）。基本は arm.cpp の CAMERA_ASSIST（素手と同じ）
+	virtual float GetCameraAssist() const;
 	/// @brief 受け持つ手（左 0・右 1）を取得する
 	int GetHand() const { return m_Hand; }
 
@@ -355,6 +359,9 @@ public:
 	bool WantsHardLock(void) const;
 	/// @brief ハードロックを求めている腕が、← → の操作で相手を替えることを許しているなら true を返す
 	bool AllowsTargetSwitch(void) const;
+	/// @brief 左右の装備している腕の、中間ロックの強さの小さいほうを取得する（片手でも視点で動く技を使っていれば 0）
+	/// @return 0（寄せない）〜1（強く寄せる）
+	float GetCameraAssist(void) const;
 	/// @brief 左右の装備している腕のガードの強いほうを取得する
 	GUARD GetGuard() const;
 	/// @brief 左右の装備している腕の、歩く速さの倍率の小さいほうを取得する

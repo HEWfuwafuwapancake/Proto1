@@ -21,6 +21,19 @@ namespace Proto1Tests
 		EXPECT_NEAR(0.4f, CameraCalcAttackTurnYaw(0.0f, 0.4f, 0.6f, 1.0f), CAMERA_EPSILON);
 	}
 
+	// 中間ロック：強さ 0 なら寄せず、強さがあれば 1/60 秒刻みでも相手の向きへ短い方向（π をまたぐ側）から寄っていく
+	TEST(CameraCalcTest, AssistYawPullsTowardTarget)
+	{
+		const float start = CAMERA_PI - 0.2f;
+		const float target = -CAMERA_PI + 0.2f; // 短い方向へ 0.4 ラジアン先
+		EXPECT_NEAR(start, CameraCalcAssistYaw(start, target, 0.0f, 4.0f, 1.0f / 60.0f), CAMERA_EPSILON);
+		float yaw = start;
+		for (int i = 0; i < 60; ++i) yaw = CameraCalcAssistYaw(yaw, target, 0.5f, 4.0f, 1.0f / 60.0f);
+		// 1 秒で残りの差は exp(-0.5 × 4) ≒ 0.135 倍（0.4 × 0.135 ≒ 0.054）
+		EXPECT_NEAR(0.4f * expf(-2.0f), fabsf(atan2f(sinf(target - yaw), cosf(target - yaw))), 1.0e-3f);
+		EXPECT_LT(yaw, 0.0f); // π をまたいで寄った
+	}
+
 	// ゲームと同じ形の浮島（30 × 30、上の面 y = 0、厚さ 2）
 	static STAGE MakeCameraStage(void)
 	{

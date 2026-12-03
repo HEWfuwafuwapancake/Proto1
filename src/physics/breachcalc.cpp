@@ -57,9 +57,9 @@ namespace
 		return true;
 	}
 
-	// 浮島と高台のうち、線がいちばん手前で当たる面を探す（top には当たった足場の上の面の高さを書く）。
+	// 浮島と高台のうち、線がいちばん手前で当たる面を探す（hit には当たった足場を書く）。
 	bool FirstHit(const STAGE& stage, const VEC3& origin, const VEC3& direction, float range,
-		float& distance, HIT_FACE& face, float& top)
+		float& distance, HIT_FACE& face, STAGE_PLATFORM& hit)
 	{
 		bool found = false;
 		const auto check = [&](const STAGE_PLATFORM& surface) {
@@ -69,7 +69,7 @@ namespace
 			found = true;
 			distance = d;
 			face = f;
-			top = surface.TopY;
+			hit = surface;
 		};
 		check(StageCalcIslandSurface(stage));
 		for (int i = 0; i < stage.PlatformCount; ++i) check(stage.Platforms[i]);
@@ -84,8 +84,8 @@ namespace
 		if (length <= 0.0f) return true;
 		float distance = 0.0f;
 		HIT_FACE face = HIT_TOP;
-		float top = 0.0f;
-		return !FirstHit(stage, from, Vec3Scale(line, 1.0f / length), length, distance, face, top);
+		STAGE_PLATFORM hit{};
+		return !FirstHit(stage, from, Vec3Scale(line, 1.0f / length), length, distance, face, hit);
 	}
 
 	// その点の真下の足場へ下ろし、始まりから見えれば着地点にする。
@@ -97,6 +97,15 @@ namespace
 		if (!IsVisible(stage, origin, { candidate.X, candidate.Y + SIGHT_RAISE, candidate.Z })) return false;
 		landing = candidate;
 		return true;
+	}
+
+	// 足場の上の (x, z) を、ふちから inset だけ内側へ入れた着地点にする（足場が小さければ中心まで）。
+	VEC3 InsetOnSurface(const STAGE_PLATFORM& surface, float x, float z, float inset)
+	{
+		const float limitX = surface.HalfWidth - fminf(inset, surface.HalfWidth);
+		const float limitZ = surface.HalfDepth - fminf(inset, surface.HalfDepth);
+		return { fmaxf(surface.CenterX - limitX, fminf(surface.CenterX + limitX, x)), surface.TopY,
+			fmaxf(surface.CenterZ - limitZ, fminf(surface.CenterZ + limitZ, z)) };
 	}
 
 	// 線の上を distance から手前へ戻りながら、真下に見える足場がある最初の点へ下ろす。
@@ -127,13 +136,9 @@ namespace
 			if (distance > best) return;
 			const VEC3 sight{ x + outX * EDGE_SIGHT_OFFSET, surface.TopY + EDGE_SIGHT_OFFSET, z + outZ * EDGE_SIGHT_OFFSET };
 			if (!IsVisible(stage, origin, sight)) return;
-			// ふちから内側へ入れる（足場が小さければ中心まで）。
-			const float limitX = surface.HalfWidth - fminf(inset, surface.HalfWidth);
-			const float limitZ = surface.HalfDepth - fminf(inset, surface.HalfDepth);
 			found = true;
 			best = distance;
-			landing = { fmaxf(surface.CenterX - limitX, fminf(surface.CenterX + limitX, x)), surface.TopY,
-				fmaxf(surface.CenterZ - limitZ, fminf(surface.CenterZ + limitZ, z)) };
+			landing = InsetOnSurface(surface, x, z, inset);
 		};
 		const auto checkSurface = [&](const STAGE_PLATFORM& surface) {
 			if (surface.TopY < feetY + EDGE_MIN_RISE) return;
@@ -157,15 +162,20 @@ namespace
 }
 
 bool BreachCalcFindLanding(const STAGE& stage, const VEC3& origin, const VEC3& direction, float range,
-	float feetY, float inset, VEC3& landing)
+	float feetY, float inset, float ledge, VEC3& landing)
 {
 	float distance = 0.0f;
 	HIT_FACE face = HIT_TOP;
-	float top = 0.0f;
-	if (FirstHit(stage, origin, direction, range, distance, face, top)) {
+	STAGE_PLATFORM hit{};
+	if (FirstHit(stage, origin, direction, range, distance, face, hit)) {
+		const VEC3 point = Vec3Add(origin, Vec3Scale(direction, distance));
 		if (face == HIT_TOP) {
-			const VEC3 point = Vec3Add(origin, Vec3Scale(direction, distance));
-			landing = { point.X, top, point.Z };
+			landing = { point.X, hit.TopY, point.Z };
+			return true;
+		}
+		// 壁でも、上のふちのすぐ下に当たったなら、その足場の上（ふちから内側）へ着く（高い所へ乗り移れるように）。
+		if (face == HIT_SIDE && hit.TopY - point.Y <= ledge) {
+			landing = InsetOnSurface(hit, point.X, point.Z, inset);
 			return true;
 		}
 		// 天井・壁は通り抜けず、当たった所の手前の下へ下ろす。

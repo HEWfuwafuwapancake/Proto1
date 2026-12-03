@@ -28,6 +28,8 @@ public:
 	void Reset() override;
 	/// @brief 溜めている間と撃ったあとの休みの間なら true を返す
 	bool IsActive() const override;
+	/// @brief 中間ロックの強さを取得する（ソフトロックの相手へカメラを寄せる強さ。溜めの間はハードロック）
+	float GetCameraAssist() const override;
 	/// @brief 敵をつかまないので、常に false を返す
 	bool IsHolding() const override;
 	/// @brief 撃ったあとの休みの間は、次の単押しを覚えておく

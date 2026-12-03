@@ -22,6 +22,8 @@ public:
 	void Reset() override;
 	/// @brief 連撃、長押しの構え、跳躍・急降下のいずれかなら true
 	bool IsActive() const override;
+	/// @brief 中間ロックの強さを取得する（長押しの跳躍・急降下の間は 0。視点で落ちる先を狙う）
+	float GetCameraAssist() const override;
 	/// @brief 敵を保持する技がないので false
 	bool IsHolding() const override { return false; }
 	/// @brief 次の段または最初の単押しを受け付けられるなら true
