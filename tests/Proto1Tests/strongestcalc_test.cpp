@@ -3,7 +3,6 @@
 #include "physics/strongestcalc.h"
 
 static constexpr float EPSILON = 0.0001f;
-static constexpr float PI = 3.14159265f;
 
 // 立っている体（足元 x, z、高さ 1.8m、半径 0.4m）。
 static CAPSULE MakeBody(float x, float y, float z)
@@ -43,46 +42,40 @@ TEST(StrongestCalcTest, FistPathGrowsWithReach)
 	EXPECT_TRUE(StrongestCalcInFistPath(path, 0.7f, MakeBody(0.0f, 0.0f, 10.0f)));
 }
 
-// 入力の向きへ曲がるが、始めの向きから左右 20° までに止まる。
-TEST(StrongestCalcTest, SteerIsLimitedToMaxAngle)
+// 輪は押した手と同じ側の後ろに開く（+Z を向いているとき、右手は +X 側、左手は -X 側）。
+TEST(StrongestCalcTest, RingOpensOnPressedHandSide)
 {
-	const float maxAngle = 20.0f * PI / 180.0f;
-	const VEC3 base{ 0.0f, 0.0f, 1.0f };
-	const VEC3 small = StrongestCalcSteer(base, { sinf(0.1f), 0.0f, cosf(0.1f) }, maxAngle);
-	EXPECT_NEAR(atan2f(small.X, small.Z), 0.1f, EPSILON);
-	const VEC3 right = StrongestCalcSteer(base, { 1.0f, 0.0f, 0.0f }, maxAngle);
-	EXPECT_NEAR(atan2f(right.X, right.Z), maxAngle, EPSILON);
-	const VEC3 none = StrongestCalcSteer(base, { 0.0f, 0.0f, 0.0f }, maxAngle);
-	EXPECT_NEAR(none.Z, 1.0f, EPSILON);
+	const VEC3 feet{ 0.0f, 0.0f, 0.0f };
+	const VEC3 forward{ 0.0f, 0.0f, 1.0f };
+	const VEC3 right = StrongestCalcRingCenter(feet, forward, 1, 1.2f, 1.0f, 2.4f);
+	const VEC3 left = StrongestCalcRingCenter(feet, forward, 0, 1.2f, 1.0f, 2.4f);
+	EXPECT_NEAR(right.X, 1.2f, EPSILON);
+	EXPECT_NEAR(left.X, -1.2f, EPSILON);
+	EXPECT_NEAR(right.Z, -1.0f, EPSILON); // 後ろ
+	EXPECT_NEAR(left.Z, -1.0f, EPSILON);
+	EXPECT_NEAR(right.Y, 2.4f, EPSILON);
 }
 
-// 60fps で進めると 0.18・0.36・0.54 秒に衝撃が出て、1秒進めても3回までで止まる。
-TEST(StrongestCalcTest, ShocksFireThreeTimesAtSixtyFps)
+// 衝撃波は、波の先が通ったフレームに、地面にいる相手にだけ届く（跳んでいればよけられる）。
+TEST(StrongestCalcTest, WaveReachesOnlyGroundedTargetsAtFront)
 {
-	const float dt = 1.0f / 60.0f;
-	float time = 0.0f;
-	int total = 0;
-	int firstFrame = -1;
-	for (int frame = 0; frame < 60; ++frame) {
-		const float before = time;
-		time += dt;
-		const int shocks = StrongestCalcCountShocks(before, time, 0.18f, 3);
-		if (shocks > 0 && firstFrame < 0) firstFrame = frame;
-		total += shocks;
-	}
-	EXPECT_EQ(total, 3);
-	EXPECT_EQ(firstFrame, 10); // 11フレーム目（0.183 秒）に1回目
+	const VEC3 center{ 0.0f, 0.0f, 0.0f };
+	const VEC3 feet{ 10.0f, 0.0f, 0.0f };
+	EXPECT_TRUE(StrongestCalcWaveReaches(center, 9.5f, 10.5f, feet, true));
+	EXPECT_FALSE(StrongestCalcWaveReaches(center, 9.5f, 10.5f, feet, false)); // 跳んでいる
+	EXPECT_FALSE(StrongestCalcWaveReaches(center, 8.0f, 9.0f, feet, true)); // まだ届いていない
+	EXPECT_FALSE(StrongestCalcWaveReaches(center, 11.0f, 12.0f, feet, true)); // もう通り過ぎた
 }
 
-// 残り30秒になった瞬間に、浮島の中央に1回だけ出る。拾ったらもう出ない。
-TEST(StrongestCalcTest, CapsuleSpawnsOnceAtThirtySeconds)
+// 残り20秒になった瞬間に、浮島の中央に1回だけ出る。拾ったらもう出ない。
+TEST(StrongestCalcTest, CapsuleSpawnsOnceAtTwentySeconds)
 {
 	STAGE stage{ 2.0f, -3.0f, 15.0f, 15.0f, 1.0f, 2.0f, -15.0f };
 	StrongestCapsuleCalc calc;
 	calc.Reset();
-	EXPECT_FALSE(calc.Step(stage, 31));
+	EXPECT_FALSE(calc.Step(stage, 21));
 	EXPECT_FALSE(calc.IsActive());
-	EXPECT_TRUE(calc.Step(stage, 30));
+	EXPECT_TRUE(calc.Step(stage, 20));
 	EXPECT_TRUE(calc.IsActive());
 	EXPECT_NEAR(calc.GetPosition().X, 2.0f, EPSILON);
 	EXPECT_NEAR(calc.GetPosition().Y, 1.0f, EPSILON);

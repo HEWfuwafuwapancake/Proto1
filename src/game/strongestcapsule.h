@@ -7,7 +7,7 @@ class FighterManager;
 class Stage;
 
 /// @file strongestcapsule.h
-/// @brief GAME の試合の残り30秒にマップ中央に1つだけ出る、最強アームのカプセル
+/// @brief GAME の試合の残り20秒にマップ中央に1つだけ出る、最強アームのカプセル
 
 /// @brief 最強カプセルの出現・取得（両手を最強アームにする）・描画をまとめる
 class StrongestCapsule
@@ -20,7 +20,7 @@ public:
 	void Reset();
 	/// @brief ステージの参照を外す
 	void Finalize();
-	/// @brief 残り30秒で出し、最初に触れた人（復活待ち・つかまれている人とダミーは除く）の両手を最強アームにする
+	/// @brief 残り20秒で出し、最初に触れた人（復活待ち・つかまれている人とダミーは除く）の両手を最強アームにする
 	/// @param fighters 体の管理（触れたかを調べ、出現・取得の光を出す）
 	/// @param arms スロットごとの腕（FIGHTER_COUNT 個の配列）
 	/// @param remainingSeconds 画面に出す残り秒数
