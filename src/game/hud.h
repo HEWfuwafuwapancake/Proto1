@@ -25,7 +25,7 @@ class Hud
 {
 public:
 
-	/// @brief 全スロット分の腕・自分のカメラと試合への参照を受け取り、腕名の画像を用意する（DX11 の初期化後）
+	/// @brief 全スロット分の腕・自分のカメラと試合への参照を受け取り、操作一覧の文字画像を用意する（DX11 の初期化後）
 	void Initialize(const Camera& camera, const FighterManager& fighters, int slot, const Match& match, const SceneCalc& scene, const ArmManager* arms);
 
 	/// @brief 画面の外にあるときに矢印を出す、最強カプセルへの参照を受け取る
@@ -35,7 +35,7 @@ public:
 	/// @brief 状態を最初に戻す（参照はそのまま）
 	void Reset(void);
 
-	/// @brief 両手の装備の変更を読み、腕名の回転を進める
+	/// @brief % と KO 数の弾み・画面の光を進める（腕の表示は game/visorhud の VisorHud）
 	void Update(void);
 
 	/// @brief 自分の画面の大きさを設定する（HUD は 1280×720 を縦横同じ倍率で縮めて当てはめる）
@@ -65,7 +65,6 @@ private:
 	void DrawPlayerTag(int slot, float centerX, float y, float digitWidth) const;
 	void DrawPercent(float percent, float centerX, float y, float digitWidth, float pop) const;
 	void DrawFighterPercent(int index) const;
-	void DrawArmName(int hand) const;
 	void DrawGuardFeedback(int slot) const;
 	void DrawReticle(void) const; // ハード（黄）・ソフト（緑）ロックで狙う相手を囲むかぎ括弧と距離、狙う相手がいなければ画面の真ん中の十字
 	void DrawChargeGauge(float centerX, float centerY) const; // レーザーを溜めている間、レティクルの周りに溜めの輪を出す
@@ -79,16 +78,7 @@ private:
 	const ArmManager* m_Arms = nullptr;
 	const ArmManager* m_AllArms = nullptr; // 全員の結果を各画面のカメラで描くための参照
 	const StrongestCapsule* m_StrongestCapsule = nullptr; // 画面の外のとき矢印を出す最強カプセル
-	int m_ArmNames[ARM_TYPE_COUNT] = {};
 	int m_GuideTexts[8][3] = {}; // 操作一覧の文字画像（hud.cpp の CONTROL_GUIDE_LINES と同じ並び）
-	struct ARM_FLIP
-	{
-		ARM_TYPE Previous = ARM_TYPE_TENTACLE;
-		ARM_TYPE Current = ARM_TYPE_TENTACLE;
-		float Elapsed = 0.0f;
-		int Direction = 1;
-	};
-	ARM_FLIP m_ArmFlips[2];
 	float m_LastPercents[FIGHTER_COUNT] = {}; // 前のフレームの % （増えたら数字を弾ませる）
 	float m_PercentPops[FIGHTER_COUNT] = {}; // % の数字の弾みの残り（0〜1）
 	int m_LastScore = 0; // 前のフレームの自分の KO 数（増えたら数字を弾ませる）

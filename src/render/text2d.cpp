@@ -1,5 +1,6 @@
 ﻿#include "render/text2d.h"
 #include "core/shader.h"
+#include "render/texture.h"
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -156,6 +157,31 @@ int Text2DCreate(const char* text, TEXT2D_FONT font)
 	if (view == nullptr) return -1;
 
 	g_Images.push_back({ text, font, view, static_cast<float>(width) / static_cast<float>(height) });
+	return static_cast<int>(g_Images.size() - 1);
+}
+
+int Text2DLoadImage(const char* path)
+{
+	if (path == nullptr || *path == '\0') return -1;
+	// 画像ファイルは書体の数を書体の代わりに入れて、同じ文字列の文字画像と分ける。
+	for (size_t i = 0; i < g_Images.size(); ++i) {
+		if (g_Images[i].Font == TEXT2D_FONT_COUNT && g_Images[i].Text == path) return static_cast<int>(i);
+	}
+	if (!PrepareDrawing()) return -1;
+	ID3D11ShaderResourceView* view = TextureLoadFromFile(path);
+	if (view == nullptr) return -1;
+	ID3D11Resource* resource = nullptr;
+	view->GetResource(&resource);
+	float aspect = 1.0f;
+	ID3D11Texture2D* texture = nullptr;
+	if (resource != nullptr && SUCCEEDED(resource->QueryInterface(__uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&texture)))) {
+		D3D11_TEXTURE2D_DESC desc{};
+		texture->GetDesc(&desc);
+		if (desc.Height > 0) aspect = static_cast<float>(desc.Width) / static_cast<float>(desc.Height);
+		SAFE_RELEASE(texture);
+	}
+	SAFE_RELEASE(resource);
+	g_Images.push_back({ path, TEXT2D_FONT_COUNT, view, aspect });
 	return static_cast<int>(g_Images.size() - 1);
 }
 

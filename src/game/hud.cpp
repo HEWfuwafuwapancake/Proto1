@@ -10,7 +10,6 @@
 #include "game/strongestcapsule.h"
 #include "input/action.h"
 #include "physics/scenecalc.h"
-#include "render/cubeflipcalc.h"
 #include "render/number2d.h"
 #include "render/text2d.h"
 #include <cfloat>
@@ -46,25 +45,11 @@ static constexpr float SCORE_X = 30.0f;				// 左上のスコアの左端
 static constexpr float SCORE_Y = 56.0f;				// KOの文字の下に置く
 static constexpr float HUD_LABEL_Y = 20.0f;
 static constexpr float SELF_PERCENT_WIDTH = 22.0f;
-static constexpr float SELF_PERCENT_BOTTOM = 140.0f;
-static constexpr float SELF_PERCENT_X = 110.0f;
+static constexpr float SELF_PERCENT_BOTTOM = 92.0f;	// 自分の % は下の真ん中（左右の腕パネルの間。腕パネルは game/visorhud）
 static constexpr float SELF_TAG_RIGHT = 75.0f;
 static constexpr float PLAYER_TAG_WIDTH = 14.0f;
 static constexpr float PLAYER_TAG_GAP = 4.0f;
 static constexpr float PLAYER_TAG_LINE = 34.0f;
-static constexpr float ARM_LABEL_MARGIN = 30.0f;
-static constexpr float ARM_LABEL_WIDTH = 290.0f;
-static constexpr float ARM_LABEL_HEIGHT = 38.0f;
-static constexpr float ARM_LABEL_PADDING = 12.0f;
-static constexpr float ARM_LABEL_BORDER = 2.0f;
-static constexpr float ARM_HAND_DOT = 4.0f;
-static constexpr float ARM_NAME_OFFSET = 46.0f;
-static constexpr float ARM_USES_DIGIT_WIDTH = 10.0f;
-static constexpr float ARM_DURABILITY_BAR_WIDTH = 40.0f; // 腕名と重ならず、数字の下に収める。
-static constexpr float ARM_DURABILITY_BAR_HEIGHT = 4.0f;
-static constexpr float ARM_DURABILITY_MAX = 100.0f;
-static constexpr float ARM_FLIP_SECONDS = 0.2f;
-static constexpr float ARM_EDGE_BRIGHTNESS = 0.65f;
 static constexpr float GUARD_TEXT_SECONDS = 0.6f;
 static constexpr float GUARD_TEXT_DOT = 3.0f;
 static constexpr float GUARD_TEXT_HEAD_OFFSET = 0.4f;
@@ -304,10 +289,6 @@ void Hud::DrawFighterPercent(int index) const
 
 void Hud::Reset(void)
 {
-	for (int hand = 0; hand < 2; ++hand) {
-		const ARM_TYPE type = m_Arms->GetType(hand);
-		m_ArmFlips[hand] = { type, type, ARM_FLIP_SECONDS, 1 };
-	}
 	m_Flash = {};
 }
 
@@ -326,55 +307,6 @@ void Hud::Update(void)
 	m_LastScore = score;
 	m_Flash.Edge = fmaxf(0.0f, m_Flash.Edge - dt / EDGE_FLASH_SECONDS);
 	m_Flash.Full = fmaxf(0.0f, m_Flash.Full - dt / FULL_FLASH_SECONDS);
-	for (int hand = 0; hand < 2; ++hand) {
-		ARM_FLIP& flip = m_ArmFlips[hand];
-		const ARM_TYPE type = m_Arms->GetType(hand);
-		if (type != flip.Current) {
-			// 途中でも、最後に装備していた腕から次の回転を始める。
-			flip = { flip.Current, type, 0.0f, m_Arms->GetChangeDirection(hand) };
-		}
-		else {
-			flip.Elapsed = fminf(ARM_FLIP_SECONDS, flip.Elapsed + dt);
-		}
-	}
-}
-
-void Hud::DrawArmName(int hand) const
-{
-	const int remaining = m_Arms->GetDurability(hand);
-	const bool selected = m_Arms->IsDebug() && m_Arms->GetSelectedHand() == hand;
-	const float x = hand == 0 ? ARM_LABEL_MARGIN : m_Width - ARM_LABEL_MARGIN - ARM_LABEL_WIDTH;
-	const float y = m_Height - ARM_LABEL_MARGIN - ARM_LABEL_PADDING - ARM_LABEL_HEIGHT;
-	const XMFLOAT4 color = selected ? MENU_SELECTED_COLOR : TEXT_COLOR;
-	if (selected) {
-		const float top = y - ARM_LABEL_PADDING;
-		const float height = ARM_LABEL_HEIGHT + ARM_LABEL_PADDING * 2.0f;
-		Number2DDrawBox({ x, top, ARM_LABEL_WIDTH, ARM_LABEL_BORDER }, MENU_HOVER_COLOR);
-		Number2DDrawBox({ x, top + height - ARM_LABEL_BORDER, ARM_LABEL_WIDTH, ARM_LABEL_BORDER }, MENU_HOVER_COLOR);
-		Number2DDrawBox({ x, top + ARM_LABEL_BORDER, ARM_LABEL_BORDER, height - ARM_LABEL_BORDER * 2.0f }, MENU_HOVER_COLOR);
-		Number2DDrawBox({ x + ARM_LABEL_WIDTH - ARM_LABEL_BORDER, top + ARM_LABEL_BORDER,
-			ARM_LABEL_BORDER, height - ARM_LABEL_BORDER * 2.0f }, MENU_HOVER_COLOR);
-	}
-
-	Number2DDrawText(hand == 0 ? "L" : "R", x + ARM_LABEL_PADDING, y + (ARM_LABEL_HEIGHT - ARM_HAND_DOT * 7.0f) * 0.5f,
-		ARM_HAND_DOT, GLYPH_ALIGN_LEFT, color);
-	const ARM_FLIP& flip = m_ArmFlips[hand];
-	const CUBE_FLIP faces = CubeFlipCalc(flip.Elapsed / ARM_FLIP_SECONDS, ARM_LABEL_HEIGHT, flip.Direction);
-	const auto drawFace = [&](ARM_TYPE type, const CUBE_FLIP_FACE& face) {
-		const float brightness = ARM_EDGE_BRIGHTNESS + (1.0f - ARM_EDGE_BRIGHTNESS) * face.Facing;
-		Text2DDraw(m_ArmNames[type], x + ARM_NAME_OFFSET, y + face.Y, face.Height, GLYPH_ALIGN_LEFT,
-			{ color.x * brightness, color.y * brightness, color.z * brightness, color.w }, ARM_LABEL_HEIGHT);
-	};
-	drawFace(flip.Previous, faces.Previous);
-	drawFace(flip.Current, faces.Next);
-	if (remaining >= 0 && flip.Current != ARM_TYPE_NONE) {
-		const float countX = x + ARM_LABEL_WIDTH - ARM_LABEL_PADDING;
-		const float countY = y + ARM_LABEL_HEIGHT * 0.5f - ARM_USES_DIGIT_WIDTH;
-		Number2DDrawNumber(remaining, 1, countX, countY, ARM_USES_DIGIT_WIDTH, GLYPH_ALIGN_RIGHT, color);
-		const float barY = y + ARM_LABEL_HEIGHT - ARM_DURABILITY_BAR_HEIGHT;
-		Number2DDrawBox({ countX - ARM_DURABILITY_BAR_WIDTH, barY, ARM_DURABILITY_BAR_WIDTH, ARM_DURABILITY_BAR_HEIGHT }, COVER_COLOR);
-		Number2DDrawBox({ countX - ARM_DURABILITY_BAR_WIDTH, barY, ARM_DURABILITY_BAR_WIDTH * remaining / ARM_DURABILITY_MAX, ARM_DURABILITY_BAR_HEIGHT }, color);
-	}
 }
 
 void Hud::DrawGuardFeedback(int slot) const
@@ -700,11 +632,8 @@ void Hud::Draw(void) const
 		Number2DDrawNumber(score, 1, SCORE_X, SCORE_Y, SCORE_DIGIT_WIDTH * (1.0f + SCORE_POP_SCALE * m_ScorePop), GLYPH_ALIGN_LEFT, scoreColor);
 	}
 	DrawPlayerTag(m_Slot, m_Width - SELF_TAG_RIGHT, HUD_LABEL_Y, SELF_PERCENT_WIDTH);
-	DrawPercent(m_Fighters->GetPercent(m_Slot), SELF_PERCENT_X, m_Height - SELF_PERCENT_BOTTOM,
+	DrawPercent(m_Fighters->GetPercent(m_Slot), m_Width * 0.5f, m_Height - SELF_PERCENT_BOTTOM,
 		SELF_PERCENT_WIDTH, m_PercentPops[m_Slot]);
-
-	DrawArmName(0);
-	DrawArmName(1);
 
 	// 残り秒数（時間切れでも 0 のまま、おおいの上に出す）
 	Number2DDrawNumber(m_Match->GetRemainingSeconds(), 1, centerX, SECONDS_Y, SECONDS_DIGIT_WIDTH, GLYPH_ALIGN_CENTER, TEXT_COLOR);
@@ -720,9 +649,6 @@ void Hud::Initialize(const Camera& camera, const FighterManager& fighters, int s
 	m_Scene = &scene;
 	m_Arms = &arms[slot];
 	m_AllArms = arms;
-	for (int type = 0; type < ARM_TYPE_COUNT; ++type) {
-		m_ArmNames[type] = Text2DCreate(ArmGetName(static_cast<ARM_TYPE>(type)));
-	}
 	static_assert(sizeof(m_GuideTexts) / sizeof(m_GuideTexts[0]) == CONTROL_GUIDE_LINE_COUNT, "hud.h の m_GuideTexts の行数をそろえる");
 	for (int line = 0; line < CONTROL_GUIDE_LINE_COUNT; ++line) {
 		for (int column = 0; column < 3; ++column) m_GuideTexts[line][column] = Text2DCreate(CONTROL_GUIDE_LINES[line][column]);

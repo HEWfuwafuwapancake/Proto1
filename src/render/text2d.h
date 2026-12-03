@@ -19,6 +19,12 @@ enum TEXT2D_FONT
 /// @return 画像の番号。作れなければ -1
 int Text2DCreate(const char* text, TEXT2D_FONT font = TEXT2D_FONT_BODY);
 
+/// @brief 画像ファイル（PNG など）を読み、文字画像と同じ番号で描けるようにする（同じパスは同じ画像を使う）
+/// @details 白い絵にアルファを付けた画像なら、Text2DDraw の色で好きな色に塗れる（HUD の腕のアイコン）
+/// @param path 作業フォルダからの相対パス
+/// @return 画像の番号。読めなければ -1
+int Text2DLoadImage(const char* path);
+
 /// @brief 文字画像の横幅÷高さを取得する（傾けて描くときの幅を決めるのに使う）
 /// @param id Text2DCreate で作った画像の番号
 /// @return 横幅÷高さ。画像がなければ 0
