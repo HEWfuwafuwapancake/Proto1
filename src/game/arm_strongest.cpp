@@ -25,8 +25,8 @@ static constexpr float RING_UP = 2.4f; // 輪の中心の、足元からの高�
 static constexpr float RING_RADIUS = 1.3f; // 開き切った輪の半径（見た目だけ）
 static constexpr float RING_OPEN_SECONDS = 0.15f; // 押してから輪が開き切るまでの秒（見た目だけ）
 static constexpr float BIG_ARM_PEEK = 1.2f; // 撃つ前に輪から出てくる巨大な腕の長さ（見た目だけ）
-static constexpr float AIM_DISTANCE = 15.0f; // ロックオンしていないとき、正面のこの距離を狙う
-static constexpr float AIM_HEIGHT = 1.0f; // ロックオンしていないときに狙う点の、足元からの高さ
+static constexpr float AIM_DISTANCE = 4.0f; // 足元から終点までの固定の水平距離
+static constexpr float AIM_HEIGHT = 1.0f; // 終点の足元からの高さ
 static constexpr float FIST_SECONDS = 0.15f; // 拳が輪を出てから終点に着くまでの秒
 static constexpr float FIST_HALF_WIDTH = 2.0f; // 拳の通り道の、進む向きの左右それぞれの幅
 static constexpr float FIST_HALF_HEIGHT = 5.0f; // 拳の通り道の、線から上下それぞれの幅（計 10m）
@@ -42,7 +42,7 @@ static constexpr float SLAM_HEIGHT = 1.0f;
 static constexpr float SLAM_DAMAGE = 30.0f;
 static constexpr float SLAM_POWER = BASE_POWER * 15.0f; // 42。直撃したらほぼ確実に場外
 static constexpr float SLAM_UP = 0.6f; // 外向きに斜め上（約 31°）へ飛ばす
-static constexpr float SLAM_RECOVER_SECONDS = 1.0f; // 叩きつけた直後から動けない秒（後隙）
+static constexpr float SLAM_RECOVER_SECONDS = 0.6f; // 両拳を地面につけたまま動けない秒
 static constexpr float SLAM_SHAKE = 1.0f; // 叩きつけた人の画ぶれ
 static constexpr float WAVE_SPEED = 25.0f; // 衝撃波が地面に沿って広がる速さ（m/秒）
 static constexpr float WAVE_STUN_SECONDS = 1.0f; // 衝撃波が当たった瞬間からのスタンの秒
@@ -61,7 +61,9 @@ static constexpr int RING_BEADS = 24; // 輪を描く球の数
 static constexpr float RING_BEAD_RADIUS = 0.08f;
 static constexpr float RING_HITBOX_RADIUS = 0.08f; // F8 で輪の十字を描く太さ
 static constexpr float LEAP_ARM_PITCH = XMConvertToRadians(70.0f); // 跳躍の間、両拳を振り上げる角度
-static constexpr float SLAM_ARM_PITCH = XMConvertToRadians(-70.0f); // 後隙の間、両拳を地面へ向ける角度
+static constexpr float PAIRED_ARM_RADIUS = 0.12f;
+static constexpr float SLAM_FIST_FORWARD = 0.75f; // 両拳を足元より前の地面にそろえる
+static constexpr float SLAM_POSE_SECONDS = 26.0f / 24.0f; // hammer_slam の振り下ろしが終わる姿勢
 static constexpr int WAVE_SEGMENTS = 64; // 衝撃波の輪を描く円柱の数
 static constexpr float WAVE_LINE_RADIUS = 0.12f;
 static constexpr float WAVE_LIFT = 0.1f; // 衝撃波の輪の、叩きつけた地面からの高さ
@@ -70,6 +72,8 @@ static constexpr float PREVIEW_MARK_RADIUS = SLAM_RADIUS;
 static constexpr float PREVIEW_LINE_RADIUS = 0.05f;
 static constexpr int PREVIEW_RING_SEGMENTS = 24;
 static constexpr XMFLOAT4 PREVIEW_OUT_COLOR{ 1.0f, 0.48f, 0.14f, 1.0f }; // 場外へ出るときの予測の色
+static constexpr XMFLOAT4 DIVE_OUT_COLOR{ 1.0f, 0.13f, 0.13f, 1.0f };
+static constexpr float DIVE_OUT_MARK_HALF = 0.55f;
 static constexpr float STRAIGHTEN_SECONDS = 0.1f;
 static constexpr float HIT_RUMBLE = 1.0f;
 static constexpr float HIT_RUMBLE_SECONDS = 0.35f;
@@ -147,14 +151,11 @@ void StrongestArm::ShowRing(const VEC3& center, const VEC3& facing, float radius
 void StrongestArm::FireFist()
 {
 	const VEC3 start = GetRingCenter();
+	const VEC3 feet = GetFeet();
 	const int target = GetAimTarget();
-	VEC3 end;
-	if (target >= 0) end = GetFighters().GetBodyPoint(target, 0.5f);
-	else {
-		const VEC3 feet = GetFeet();
-		const VEC3 aim = GetAim(false);
-		end = { feet.X + aim.X * AIM_DISTANCE, feet.Y + AIM_HEIGHT, feet.Z + aim.Z * AIM_DISTANCE };
-	}
+	VEC3 aim = GetAim(false);
+	if (target >= 0) aim = AreaCalcRadialDirection(feet, GetFighters().GetTarget(target, GetSlot()).Body, 0.0f, aim);
+	const VEC3 end = StrongestCalcFistEnd(feet, aim, AIM_DISTANCE, AIM_HEIGHT);
 	m_FistPath = { start, end, FIST_HALF_WIDTH, FIST_HALF_HEIGHT };
 	m_Hits.Clear();
 	m_State = State::Fist;
@@ -294,7 +295,7 @@ void StrongestArm::Update(const ARM_INPUT& input)
 		break;
 	case State::Leap:
 		// 着地したら叩きつける。場外へ出たり引っぱられたりしたら、叩きつけずにやめる。
-		if (m_FlightStep.Event == SPEAR_FLIGHT_EVENT::Landed) Slam(m_FlightStep.Impact);
+		if (m_FlightStep.OnGround) Slam(m_FlightStep.Impact);
 		else if (m_FlightStep.Event != SPEAR_FLIGHT_EVENT::Moving || GetPlayer().IsPulled()) {
 			m_State = State::Idle;
 			m_FlightStep = {};
@@ -310,10 +311,14 @@ void StrongestArm::Update(const ARM_INPUT& input)
 	m_Straighten = m_State == State::Idle ? fmaxf(0.0f, m_Straighten - speed) : fminf(1.0f, m_Straighten + speed);
 }
 
-bool StrongestArm::StepBodyMotion(PlayerBodyCalc& body, bool, float dt)
+bool StrongestArm::StepBodyMotion(PlayerBodyCalc& body, bool pressed, float dt)
 {
 	if (m_State != State::Leap) return false;
 	if (m_FlightStep.Event != SPEAR_FLIGHT_EVENT::Moving || dt <= 0.0f) return true;
+	if (pressed && !m_Flight.Diving) {
+		SpearCalcStartDive(m_Flight);
+		PlaySe(SE_SPEAR_THROW);
+	}
 	m_Flight.Feet = { body.GetX(), body.GetY(), body.GetZ() };
 	m_FlightStep = SpearCalcStepFlight(m_Flight, GetStage().GetStage(), dt);
 	body.SetPosition(m_Flight.Feet);
@@ -324,15 +329,31 @@ bool StrongestArm::StepBodyMotion(PlayerBodyCalc& body, bool, float dt)
 
 void StrongestArm::DrawPreview() const
 {
+	if (m_State == State::Leap) {
+		const VEC3 feet = GetFeet();
+		float landingY = 0.0f;
+		if (StrongestCalcFindDiveLanding(GetStage().GetStage(), feet, landingY)) {
+			DrawLandingMark({ feet.X, landingY, feet.Z }, GOLD);
+		}
+		else {
+			// 真下に床がなくても、自分の足元で赤い×を見られるようにする。
+			const float r = DIVE_OUT_MARK_HALF;
+			ShapeDrawCylinder({ feet.X - r, feet.Y, feet.Z - r }, { feet.X + r, feet.Y, feet.Z + r }, PREVIEW_LINE_RADIUS, DIVE_OUT_COLOR);
+			ShapeDrawCylinder({ feet.X - r, feet.Y, feet.Z + r }, { feet.X + r, feet.Y, feet.Z - r }, PREVIEW_LINE_RADIUS, DIVE_OUT_COLOR);
+		}
+		return;
+	}
 	if (m_State != State::Charge || m_Preview.Count < 2) return;
 	const XMFLOAT4 color = m_Preview.Landed ? GOLD : PREVIEW_OUT_COLOR;
 	for (int i = 1; i < m_Preview.Count - 1; ++i) {
 		const VEC3 p = m_Preview.Points[i];
 		ShapeDrawSphere(ToFloat3(p), PREVIEW_DOT_RADIUS, color);
 	}
-	if (!m_Preview.Landed) return;
-	// 着地点に、直撃の範囲の輪を出す。
-	const VEC3 p = m_Preview.Points[m_Preview.Count - 1];
+	if (m_Preview.Landed) DrawLandingMark(m_Preview.Points[m_Preview.Count - 1], color);
+}
+
+void StrongestArm::DrawLandingMark(const VEC3& p, const XMFLOAT4& color) const
+{
 	const float y = p.Y + WAVE_LIFT;
 	XMFLOAT3 previous{ p.X + PREVIEW_MARK_RADIUS, y, p.Z };
 	for (int i = 1; i <= PREVIEW_RING_SEGMENTS; ++i) {
@@ -357,14 +378,47 @@ void StrongestArm::DrawWave() const
 	}
 }
 
-void StrongestArm::Draw()
+void StrongestArm::DrawLeftover()
 {
 	DrawWave();
+}
+
+ARM_BODY_CLIP StrongestArm::GetBodyClip() const
+{
+	if (m_State != State::SlamRecover) return {};
+	return { true, ATTACK_CLIP::HammerSlam, SLAM_POSE_SECONDS, true };
+}
+
+bool StrongestArm::DrawPairedPose(const VEC3& otherShoulder) const
+{
+	if (m_State != State::Leap && m_State != State::SlamRecover) return false;
 	DrawPreview();
-	// 手元の仮の腕：金色の円柱と、白を芯にした拳の箱。跳躍では振り上げ、後隙では地面へ向ける。
-	VEC3 aim = GetAim(false);
-	if (m_State == State::Leap || m_State == State::Charge) aim = ArmCalcPitchDirection(m_LeapDirection, LEAP_ARM_PITCH);
-	if (m_State == State::SlamRecover) aim = ArmCalcPitchDirection(m_LeapDirection, SLAM_ARM_PITCH);
+	const VEC3 shoulders[] = { GetDrawShoulder(), otherShoulder };
+	const VEC3 side{ m_LeapDirection.Z, 0.0f, -m_LeapDirection.X };
+	const VEC3 feet = GetFeet();
+	const VEC3 fistCenter = Vec3Add(feet, Vec3Scale(m_LeapDirection, SLAM_FIST_FORWARD));
+	for (int i = 0; i < 2; ++i) {
+		VEC3 fist;
+		if (m_State == State::SlamRecover || m_Flight.Diving) {
+			const int hand = i == 0 ? GetHand() : 1 - GetHand();
+			const float offset = (hand == 0 ? -0.5f : 0.5f) * FIST_BOX;
+			fist = Vec3Add(fistCenter, Vec3Scale(side, offset));
+			fist.Y = m_State == State::SlamRecover ? m_WaveCenter.Y + FIST_BOX * 0.5f : shoulders[i].Y - ARM_LENGTH;
+		}
+		else {
+			fist = Vec3Add(shoulders[i], Vec3Scale(ArmCalcPitchDirection(m_LeapDirection, LEAP_ARM_PITCH), ARM_LENGTH));
+		}
+		ShapeDrawCylinder(ToFloat3(shoulders[i]), ToFloat3(fist), PAIRED_ARM_RADIUS, GOLD);
+		ShapeDrawBox(ToFloat3(fist), { FIST_BOX, FIST_BOX, FIST_BOX }, GOLD_CORE);
+	}
+	return true;
+}
+
+void StrongestArm::Draw()
+{
+	DrawPreview();
+	// 手元の仮の腕：金色の円柱と、白を芯にした拳の箱。
+	const VEC3 aim = m_State == State::Charge ? ArmCalcPitchDirection(m_LeapDirection, LEAP_ARM_PITCH) : GetAim(false);
 	const VEC3 direction = ArmCalcBlendDirection(GetRestDirection(), aim, m_Straighten);
 	const VEC3 hand = DrawStubArm(direction, ARM_LENGTH, GOLD);
 	ShapeDrawBox(ToFloat3(hand), { FIST_BOX, FIST_BOX, FIST_BOX }, GOLD_CORE);

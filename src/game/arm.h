@@ -87,6 +87,9 @@ public:
 	virtual void UpdateLeftover() {}
 	/// @brief 地面に残る攻撃を描画する（装備しているかに関係なく毎回呼ぶ。基本は何もしない）
 	virtual void DrawLeftover() {}
+	/// @brief 両腕をまとめて描く動作なら、反対側の肩を使って両腕を描き true を返す
+	/// @param otherShoulder 反対側の描画用の肩の位置
+	virtual bool DrawPairedPose(const VEC3&) const { return false; }
 	/// @brief 地面に残る攻撃を全部消す（試合の始めとやり直し。基本は何もしない）
 	virtual void ClearLeftover() {}
 	/// @brief 待機以外なら true を返す

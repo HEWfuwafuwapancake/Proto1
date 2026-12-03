@@ -21,6 +21,13 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief 金色の仮の腕と、輪・巨大な腕・拳、着地予測、広がる衝撃波を描画する
 	void Draw() override;
+	/// @brief 叩きつけから広がっている衝撃波を描く
+	void DrawLeftover() override;
+	/// @brief 跳躍と着地硬直の間、両腕を描いて true を返す
+	/// @param otherShoulder 反対側の描画用の肩の位置
+	bool DrawPairedPose(const VEC3& otherShoulder) const override;
+	/// @brief 着地硬直の間、全身を低くかがめた姿勢にする
+	ARM_BODY_CLIP GetBodyClip() const override;
 	/// @brief 待機へ戻す（構えの途中なら拳を出さない。広がっている衝撃波も消す）
 	void Reset() override;
 	/// @brief 待機以外なら true を返す
@@ -41,7 +48,7 @@ public:
 	bool BlocksDash() const override;
 	/// @brief 跳躍の間の体を1フレーム動かし、着地・場外を記録する
 	/// @param body 移動を適用する体
-	/// @param pressed ボタンの押下を設定する（使わない）
+	/// @param pressed 発動した手の攻撃ボタンをこのフレームで押し直したら true
 	/// @param dt 1フレームの秒数
 	/// @return 跳躍の間は体の移動をこの腕が行うので true
 	bool StepBodyMotion(PlayerBodyCalc& body, bool pressed, float dt) override;
@@ -59,6 +66,7 @@ private:
 	VEC3 GetLeapAim() const;
 	void ShowRing(const VEC3& center, const VEC3& facing, float radius) const; // F8 の表示に輪を水色の十字で出す
 	void DrawPreview() const;
+	void DrawLandingMark(const VEC3& point, const XMFLOAT4& color) const;
 	void DrawWave() const;
 	State m_State = State::Idle;
 	float m_Time = 0.0f; // 今の状態に入ってからの秒数

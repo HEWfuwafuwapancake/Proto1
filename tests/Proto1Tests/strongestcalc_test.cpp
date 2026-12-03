@@ -56,6 +56,34 @@ TEST(StrongestCalcTest, RingOpensOnPressedHandSide)
 	EXPECT_NEAR(right.Y, 2.4f, EPSILON);
 }
 
+// 狙った先の距離や高さが変わっても、足元からの水平リーチと終点の高さは同じになる。
+TEST(StrongestCalcTest, FistEndpointUsesFixedHorizontalRange)
+{
+	const VEC3 feet{ 1.0f, 2.0f, -3.0f };
+	const VEC3 nearby = StrongestCalcFistEnd(feet, { 1.0f, 0.0f, 0.0f }, 4.0f, 1.0f);
+	const VEC3 distant = StrongestCalcFistEnd(feet, { 30.0f, 20.0f, 0.0f }, 4.0f, 1.0f);
+	EXPECT_NEAR(nearby.X, 5.0f, EPSILON);
+	EXPECT_NEAR(nearby.Y, 3.0f, EPSILON);
+	EXPECT_NEAR(nearby.Z, -3.0f, EPSILON);
+	EXPECT_NEAR(distant.X, nearby.X, EPSILON);
+	EXPECT_NEAR(distant.Y, nearby.Y, EPSILON);
+	EXPECT_NEAR(distant.Z, nearby.Z, EPSILON);
+}
+
+// 急降下マーカーは真下の高台を選び、崖の外では着地点を出さない。
+TEST(StrongestCalcTest, DivePreviewFindsPlatformAndRejectsVoid)
+{
+	STAGE stage{ 0.0f, 0.0f, 15.0f, 15.0f, 1.0f, 2.0f, -15.0f };
+	stage.PlatformCount = 1;
+	stage.Platforms[0] = { 0.0f, 0.0f, 2.0f, 2.0f, 5.0f, 1.0f };
+	float landingY = 0.0f;
+	EXPECT_TRUE(StrongestCalcFindDiveLanding(stage, { 0.0f, 8.0f, 0.0f }, landingY));
+	EXPECT_NEAR(landingY, 5.0f, EPSILON);
+	EXPECT_TRUE(StrongestCalcFindDiveLanding(stage, { 0.0f, 4.0f, 0.0f }, landingY));
+	EXPECT_NEAR(landingY, 1.0f, EPSILON);
+	EXPECT_FALSE(StrongestCalcFindDiveLanding(stage, { 16.0f, 8.0f, 0.0f }, landingY));
+}
+
 // 衝撃波は、波の先が通ったフレームに、地面にいる相手にだけ届く（跳んでいればよけられる）。
 TEST(StrongestCalcTest, WaveReachesOnlyGroundedTargetsAtFront)
 {

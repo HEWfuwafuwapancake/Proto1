@@ -37,6 +37,18 @@ bool StrongestCalcInFistPath(const STRONGEST_FIST_PATH& path, float reach, const
 	return false;
 }
 
+VEC3 StrongestCalcFistEnd(const VEC3& feet, const VEC3& aim, float distance, float height)
+{
+	const VEC3 flat = StrongestCalcSteer(aim, {}, 0.0f);
+	return { feet.X + flat.X * distance, feet.Y + height, feet.Z + flat.Z * distance };
+}
+
+bool StrongestCalcFindDiveLanding(const STAGE& stage, const VEC3& feet, float& landingY)
+{
+	return StageCalcFindLanding(stage, feet.X, feet.Z, feet.Y, stage.OutY, landingY)
+		&& !StageCalcIsRingOut(stage, { feet.X, landingY, feet.Z });
+}
+
 VEC3 StrongestCalcSteer(const VEC3& base, const VEC3& wish, float maxAngle)
 {
 	const float baseYaw = atan2f(base.X, base.Z);

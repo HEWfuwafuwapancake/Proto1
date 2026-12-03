@@ -24,6 +24,21 @@ struct STRONGEST_FIST_PATH
 /// @return 入っていれば true（体の太さの分だけ広く見る）
 bool StrongestCalcInFistPath(const STRONGEST_FIST_PATH& path, float reach, const CAPSULE& body);
 
+/// @brief 足元を基準に、狙いの水平の向きへ一定距離離れた拳の終点を求める
+/// @param feet 使用者の足元
+/// @param aim 狙っている方向
+/// @param distance 水平リーチ（m）
+/// @param height 足元から終点までの高さ（m）
+/// @return 巨大拳の終点
+VEC3 StrongestCalcFistEnd(const VEC3& feet, const VEC3& aim, float distance, float height);
+
+/// @brief 真下への急降下で、場外線までに着地できる足場を探す
+/// @param stage 現在のマップ
+/// @param feet 急降下を始める足元
+/// @param landingY 着地する足場の高さ
+/// @return 足場が見つかれば true
+bool StrongestCalcFindDiveLanding(const STAGE& stage, const VEC3& feet, float& landingY);
+
 /// @brief 向きを、入力の向きへ曲げる（始めの向きから左右 maxAngle まで。maxAngle 0 なら水平にならすだけ）
 /// @param base 始めの水平の向き
 /// @param wish 入力の水平の向き（長さ 0 なら base のまま）

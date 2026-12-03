@@ -9,7 +9,7 @@
 
 // 調整用の値（通信の版を変えるときは送受信側をそろえる）
 /// @brief 通信の版の番号
-static constexpr uint16_t LOCKSTEP_VERSION = 40; // 40：最強アームの技を入れ替えた（39：中間ロックを強めた。38：中間ロックのカメラ・刀のふちへの着地）
+static constexpr uint16_t LOCKSTEP_VERSION = 41; // 41：最強アームの急降下入力・固定リーチ・後隙（40：最強アームの技を入れ替えた）
 /// @brief 指定がないときの入力の遅れ（フレーム）
 static constexpr int LOCKSTEP_DEFAULT_DELAY = 3;
 /// @brief 設定できる入力の遅れの上限（フレーム）

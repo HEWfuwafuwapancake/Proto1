@@ -469,7 +469,13 @@ void ArmManager::Draw(void) const
 	if (!m_Links.Fighters->IsActive(m_Links.Slot)) return;
 	// 復活後の無敵中は、体と同じく点滅させる。
 	if (m_Links.Fighters->GetFighter(m_Links.Slot).IsBlinkHidden()) return;
-	for (int hand = 0; hand < 2; ++hand) m_Arms[hand][m_Types[hand]]->Draw();
+	Arm& left = *m_Arms[0][m_Types[0]];
+	Arm& right = *m_Arms[1][m_Types[1]];
+	if (!(left.LocksOtherHand() && left.DrawPairedPose(right.GetDrawShoulder()))
+		&& !(right.LocksOtherHand() && right.DrawPairedPose(left.GetDrawShoulder()))) {
+		left.Draw();
+		right.Draw();
+	}
 	const Fighter& player = m_Links.Fighters->GetFighter(m_Links.Slot);
 	for (int hand = 0; hand < 2; ++hand) {
 		if (!m_Guards[hand].IsGuarding()) continue;
