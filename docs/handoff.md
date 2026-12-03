@@ -3,7 +3,7 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-03（Claude。Shota の PC、`Proto1`。No.244 中間ロックのカメラと刀のふちへの着地を実装した。試遊待ち）
+- 最終更新：2026-12-03（Claude。Shota の PC、`Proto1`。No.245 1位の王冠のプランを書いた（`feature/crown-leader`）。プランの確認待ち）
 
 ## 1. 今の状態
 
@@ -22,6 +22,28 @@
 - No.176〜206 は管理者が遊んで問題なしとした（2026-11-27）。終わったタスクの細かい記録は [archive/handoff_2026-11.md](archive/handoff_2026-11.md)。
 
 ## 2. 次にやること
+
+### No.245 1位の王冠（プランの確認待ち。ブランチ `feature/crown-leader`）
+
+**やること**：残り30秒（`Match::GetRemainingSeconds() <= 30`。最強カプセルと同じ瞬間）から、KO 数が1以上でいちばん多い人（同点なら全員）に、その人の色（`Fighter::GetPlayerColor`）の王冠を出す。オンライン・ローカルの両方で出す。1位は毎フレーム描くたびに求め直す（覚えておく変数は持たない）。通信で送る中身は変わらないので、通信の版は上げない。
+
+1. **画像**：`assets/textures/crown256_white.png`。元の画像（256×256）の 30〜225 行だけを切り出した **256×196**（王冠の上下に透明な行を残さない）。白い画像に色を掛けて、プレイヤーの色にする。
+2. **2D の画像表示**（`src/render/number2d.h/.cpp`、`src/render/texture.h/.cpp`）
+   - `Number2DDrawImage(画像, 四角, 色)` を足す。今の四角の描き方と同じ頂点バッファを使い、画像の座標を (0,0)〜(1,1) にして、マテリアルの「テクスチャを使う」を TRUE にする。
+   - 端をつながない読み方（CLAMP）のサンプラーを `Number2DInitialize` で作る。描く間だけ差し替え、描いたら元のサンプラーに戻す（`PSGetSamplers` で取って戻す）。今のサンプラーは WRAP なので、そのままだと切り詰めた画像の上のふちに、下の帯の色が混ざって線が出る。3D の床などは今まで通り。
+   - 画像の縦横の大きさを読む `TextureGetSize` を足す（王冠の横幅 ＝ 高さ × 横 ÷ 縦。比は数字で書かない）。
+3. **画像を読むところ**（`src/game/game.h/.cpp`、`hud.h`）：`Game::Initialize` で1回だけ読み、`Hud::BindCrown(画像)` で各 HUD に渡す（`BindStrongestCapsule` と同じ形）。`Game::Finalize` で解放する。読めなかったら王冠を描かない（位置は縦横比 1 として計算する）。
+4. **1位か**（`src/game/fightermanager.h`）：`FighterManager::IsScoreLeader(slot)` ＝ `GetRank(slot) == 1 && GetScore(slot) >= 1`。順位の計算は今ある `VersusCalc::GetRank`（同点は同順位。単体テスト済み）を使うので、新しい計算のファイル・テストは足さない。
+5. **描く位置**（`src/game/hud.cpp`。「調整用の値」に `CROWN_REMAINING_SECONDS = 30`・`CROWN_TAG_GAP = 10`・`SELF_CROWN_MARGIN` を足す）
+   - **頭の上**（`DrawFighterPercent`）：王冠の高さ ＝ 文字の高さ 28（`PLAYER_TAG_WIDTH × 2`）。段の間は今の「%」と「1P」と同じ `PLAYER_TAG_LINE`（34。すき間 6）。番号（「1P」など）が出ているキャラ（人と CPU）は番号の上（「%」から2段上）、番号のないキャラ（ダミー）は「%」のすぐ上（1段上）。横は「%」と同じ真ん中。
+   - **自分の画面の右上**：王冠の高さ ＝ 文字の高さ 44（`SELF_PERCENT_WIDTH × 2`）、横 ≒ 57.5。右から、余白 `SELF_CROWN_MARGIN`（今の右の余白 46.3 の半分 ≒ 23.1）→ 王冠 → すき間 10 → 「1P」。「1P」の中心は右から 75 → 約 119.3 に移し、**王冠が出ていないときもこの位置**にする（`SELF_TAG_RIGHT` は数字で書かず、この並びから求める）。王冠の上端は「1P」の上端（`HUD_LABEL_Y`）にそろえる。
+   - 自分の頭の上には「%」を出していないので、自分の王冠は右上だけ。復活待ちなどで「%」が出ていないキャラには出さない。時間切れの TIME UP の間も出たまま（おおいの下）。
+6. **確認**：Debug / Release を警告0でビルドし、`run-tests.ps1` が通ること。AI テストモードで画面を撮り、右上と頭の上の王冠の位置・色、王冠の上のふちに線が出ていないことを見る。
+
+**知っておくこと**
+- コードの「人」（`IsHuman`）はダミー以外のことで、**CPU も含む**（`VersusCalc::IsHuman`・`Fighter::IsHuman`）。CPU も相手を場外にすれば得点し、順位に入り、頭の上に番号も出る。なので CPU が1位なら、人の画面で CPU の番号の上に王冠が出る（人には出ない）。得点しないのはダミーだけなので、番号のないキャラの位置（1段上）は今のルールでは使われない（ルールが変わったときのために入れておく）。
+- DEBUG のルールにも試合時間があるので、DEBUG でも残り30秒から王冠が出る（最強カプセルは GAME だけ）。
+- `origin/feature/hud-visor-arm-panel`（2026-12-03 にできた。まだ変更なし）も HUD を変えるかもしれない。`hud.cpp` の右上の並びがぶつかったら、そちらに合わせる。
 
 ### No.244 中間ロックの試遊
 
