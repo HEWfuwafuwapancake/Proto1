@@ -161,6 +161,7 @@
     <ClCompile Include="src\render\motioncalc.cpp" />
     <ClCompile Include="src\render\skinnedmodel.cpp" />
     <ClCompile Include="src\game\hud.cpp" />
+    <ClCompile Include="src\game\visorhud.cpp" />
     <ClCompile Include="src\core\shader.cpp" />
     <ClCompile Include="src\game\stage.cpp" />
     <ClCompile Include="src\game\ringoutwall.cpp" />
@@ -272,6 +273,7 @@
     <ClInclude Include="src\render\motioncalc.h" />
     <ClInclude Include="src\render\skinnedmodel.h" />
     <ClInclude Include="src\game\hud.h" />
+    <ClInclude Include="src\game\visorhud.h" />
     <ClInclude Include="src\core\shader.h" />
     <ClInclude Include="src\game\stage.h" />
     <ClInclude Include="src\game\ringoutwall.h" />

@@ -1,0 +1,497 @@
+﻿#include "game/visorhud.h"
+#include "core/gametime.h"
+#include "core/shader.h"
+#include "game/fightermanager.h"
+#include "game/match.h"
+#include "physics/scenecalc.h"
+#include "render/cubeflipcalc.h"
+#include "render/number2d.h"
+#include "render/quadcalc.h"
+#include "render/text2d.h"
+#include <cmath>
+
+
+//------------------------------------------------------------------------------
+//	調整用の値（位置・大きさは 1280×720 の座標のピクセル）
+//------------------------------------------------------------------------------
+static constexpr XMFLOAT4 WHITE{ 1.0f, 1.0f, 1.0f, 1.0f };
+static constexpr XMFLOAT4 PLATE_COLOR{ 0.02f, 0.05f, 0.1f, 0.72f };	// 板・輪の中の色（暗い青の半透明）
+static constexpr XMFLOAT4 SELECTED_COLOR{ 1.0f, 0.9f, 0.2f, 1.0f };	// DEBUG で選んでいる手の輪の色（メニューの選択と同じ黄色）
+
+// 腕ごとの色（アイコン・耐久の輪・下の線に使う。並びは ARM_TYPE と同じ）
+static constexpr XMFLOAT4 ARM_THEME_COLORS[ARM_TYPE_COUNT] = {
+	{ 0.85f, 0.45f, 1.0f, 1.0f },	// 触手（紫）
+	{ 1.0f, 0.6f, 0.15f, 1.0f },	// ハンマー（橙）
+	{ 1.0f, 0.32f, 0.3f, 1.0f },	// ナックル（赤）
+	{ 0.3f, 0.92f, 1.0f, 1.0f },	// レーザー（水色）
+	{ 0.85f, 0.92f, 1.0f, 1.0f },	// 刀（白銀）
+	{ 0.6f, 1.0f, 0.3f, 1.0f },		// モーニングスター（黄緑）
+	{ 0.4f, 0.58f, 1.0f, 1.0f },	// 槍（青）
+	{ 1.0f, 0.45f, 0.72f, 1.0f },	// ミサイル（桃）
+	{ 1.0f, 0.82f, 0.22f, 1.0f },	// 最強アーム（金）
+	{ 0.55f, 0.55f, 0.6f, 1.0f },	// 素手（灰）
+};
+// アイコンの画像（並びは ARM_TYPE と同じ。素手は出さない）。形は tools/make_arm_icons.py で作る
+static constexpr const char* ARM_ICON_FILES[ARM_TYPE_COUNT] = {
+	"assets/textures/ui/arm_tentacle.png", "assets/textures/ui/arm_hammer.png", "assets/textures/ui/arm_knuckle.png",
+	"assets/textures/ui/arm_laser.png", "assets/textures/ui/arm_katana.png", "assets/textures/ui/arm_flail.png",
+	"assets/textures/ui/arm_spear.png", "assets/textures/ui/arm_missile.png", "assets/textures/ui/arm_strongest.png", nullptr,
+};
+
+// 腕パネル（左手は左下、右手は右下。左右は鏡写し）
+static constexpr float ARM_PANEL_MARGIN_X = 40.0f;	// 画面の横の端から、輪の外側まで
+static constexpr float ARM_PANEL_MARGIN_Y = 34.0f;	// 画面の下の端から、輪の外側まで
+static constexpr float ARM_RING_OUTER = 50.0f;		// 耐久の輪の外側の半径
+static constexpr float ARM_RING_INNER = 42.0f;		// 耐久の輪の内側の半径
+static constexpr int ARM_RING_SEGMENTS = 40;		// 輪を分ける数
+static constexpr float ARM_ICON_SIZE = 70.0f;		// パネルのアイコンの大きさ
+static constexpr float ARM_PLATE_LENGTH = 300.0f;	// 輪の中心から、名前の板の先までの長さ
+static constexpr float ARM_PLATE_HEIGHT = 54.0f;	// 名前の板の高さ
+static constexpr float ARM_PLATE_LEAN = 18.0f;		// 名前の板の傾き（上の辺が内側へずれる量）
+static constexpr float ARM_PLATE_LINE = 3.0f;		// 名前の板の下の色の線の太さ
+static constexpr float ARM_NAME_HEIGHT = 26.0f;		// 腕の名前の高さ
+static constexpr float ARM_NAME_GAP = 12.0f;		// 輪の外側から名前まで
+static constexpr float ARM_NAME_RISE = 25.0f;		// 輪の中心から名前の上端までの高さ（耐久の数字はその下）
+static constexpr float ARM_NAME_TINT = 0.3f;		// 名前の白に腕の色を混ぜる割合
+static constexpr float ARM_HAND_DOT = 3.0f;			// 「L」「R」のドットの大きさ
+static constexpr float ARM_HAND_BOX = 26.0f;		// 「L」「R」の四角の大きさ
+static constexpr float ARM_USES_DIGIT_WIDTH = 8.0f;	// 耐久の数字の桁の幅（名前の下に出す）
+static constexpr float ARM_USES_GAP = 5.0f;			// 名前の下端から耐久の数字まで
+static constexpr float ARM_DURABILITY_MAX = 100.0f;
+static constexpr float ARM_LOW_DURABILITY = 25.0f;	// これ以下で輪を赤く点滅させる
+static constexpr float ARM_LOW_BLINK = 4.0f;		// 耐久わずかの点滅の回数（1秒あたり）
+static constexpr XMFLOAT4 ARM_LOW_COLOR{ 1.0f, 0.2f, 0.15f, 1.0f };	// 耐久わずか・壊れたときの色
+static constexpr float ARM_STRONGEST_PULSE = 2.0f;	// 最強アームの輪が明るくなる回数（1秒あたり）
+static constexpr float ARM_BARE_ALPHA = 0.45f;		// 素手のときのパネルの濃さ
+static constexpr float ARM_SELECTED_RADIUS = 56.0f;	// DEBUG で選んでいる手の、輪の外の黄色い輪の半径
+static constexpr float ARM_FLIP_SECONDS = 0.2f;		// 名前を替える回転の秒数
+static constexpr float ARM_EDGE_BRIGHTNESS = 0.65f;	// 回転中に横を向いた名前の明るさ
+
+// 腕を拾った瞬間の演出（真ん中に大きく出してからパネルへ飛ばす）
+static constexpr float EQUIP_POP_IN = 0.12f;		// 大きく出るまでの秒数
+static constexpr float EQUIP_POP_HOLD = 0.45f;		// ここまで真ん中に止める（秒）
+static constexpr float EQUIP_POP_SECONDS = 0.75f;	// パネルに着くまでの秒数
+static constexpr float EQUIP_ARRIVE_SECONDS = 0.35f;	// 着いてからパネルが光る秒数
+static constexpr float EQUIP_POP_SIZE = 150.0f;		// 真ん中に出すアイコンの大きさ
+static constexpr float EQUIP_POP_OFFSET_X = 180.0f;	// 画面の真ん中から、手の側へずらす量
+static constexpr float EQUIP_POP_Y = 0.34f;			// 出す高さ（画面の高さに対する割合）
+static constexpr float EQUIP_POP_NAME = 44.0f;		// 真ん中に出す名前の高さ
+
+// 腕が壊れた瞬間の演出
+static constexpr float ARM_BREAK_SECONDS = 0.7f;	// 演出の秒数
+static constexpr float ARM_BREAK_SHAKE = 7.0f;		// アイコンを震わせる幅
+static constexpr int ARM_BREAK_SHARDS = 10;			// 飛ばす破片の数
+static constexpr float ARM_BREAK_SPEED = 260.0f;	// 破片の速さ（ピクセル/秒）
+static constexpr float ARM_BREAK_GRAVITY = 700.0f;	// 破片が落ちる速さの増え方
+static constexpr float ARM_BREAK_SHARD_SIZE = 9.0f;	// 破片の大きさ
+
+// バイザーの枠
+static constexpr XMFLOAT4 VISOR_COLOR{ 0.35f, 0.85f, 1.0f, 0.6f };		// ふだんの枠の色（水色）
+static constexpr XMFLOAT4 VISOR_DANGER_COLOR{ 1.0f, 0.25f, 0.2f, 0.75f };	// ダメージ % が高いときの枠の色（赤）
+static constexpr float VISOR_DANGER_PERCENT = 150.0f;	// この % で枠が赤くなりきる
+static constexpr float VISOR_INSET = 12.0f;			// 画面の端から、かぎまで
+static constexpr float VISOR_CORNER_W = 130.0f;		// 四隅のかぎの横の長さ
+static constexpr float VISOR_CORNER_H = 80.0f;		// 四隅のかぎの縦の長さ
+static constexpr float VISOR_CHAMFER = 18.0f;		// かぎの角を斜めに切る大きさ
+static constexpr float VISOR_LINE = 3.0f;			// かぎの線の太さ
+static constexpr float VISOR_INNER_GAP = 8.0f;		// 内側の細いかぎまでのすき間
+static constexpr float VISOR_INNER_LINE = 1.5f;		// 内側の細いかぎの太さ
+static constexpr float VISOR_CLOCK_TOP_W = 250.0f;	// 時計の台の上の辺の幅
+static constexpr float VISOR_CLOCK_BOTTOM_W = 190.0f;	// 時計の台の下の辺の幅
+static constexpr float VISOR_CLOCK_H = 112.0f;		// 時計の台の高さ（Hud の残り秒数が収まる高さ）
+static constexpr float VISOR_TICK_SPAN = 230.0f;	// 時計の台の横に並べる目盛りの幅（片側）
+static constexpr float VISOR_TICK_STEP = 14.0f;		// 目盛りの間隔
+static constexpr float VISOR_RAIL_HALF = 0.16f;		// 横の目盛りの長さの半分（画面の高さに対する割合）
+static constexpr float VISOR_RAIL_STEP = 22.0f;		// 横の目盛りの間隔
+static constexpr float VISOR_SHADE = 0.14f;			// 上下のふちを暗くする濃さ
+static constexpr float VISOR_SHADE_SIZE = 34.0f;	// 上下のふちを暗くする幅
+static constexpr float VISOR_PERCENT_TOP = 106.0f;	// 画面の下から、自分の % の台の上の辺まで（Hud の % が収まる高さ）
+static constexpr float VISOR_PERCENT_W = 170.0f;	// 自分の % の台の下の辺の幅
+static constexpr float VISOR_PERCENT_TOP_W = 120.0f;	// 自分の % の台の上の辺の幅
+static constexpr float VISOR_HIT_JITTER = 5.0f;		// 当たって % が増えたとき、枠を揺らす幅
+static constexpr float VISOR_HIT_SECONDS = 0.3f;	// 枠の揺れが消えるまでの秒数
+static constexpr float VISOR_HIT_PER_PERCENT = 1.0f / 15.0f;	// 増えた % 1 あたりの揺れ（上限 1）
+
+
+// 2つの色を混ぜる（t = 0 で a、1 で b）。
+static XMFLOAT4 MixColor(const XMFLOAT4& a, const XMFLOAT4& b, float t)
+{
+	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t };
+}
+
+// 色の不透明度だけを掛ける。
+static XMFLOAT4 FadeColor(const XMFLOAT4& color, float alpha)
+{
+	return { color.x, color.y, color.z, color.w * alpha };
+}
+
+// 輪の一部（from〜to は 0〜1。上から時計回り）を、曲げた四角を並べて描く。inner を 0 にすると塗った円になる。
+static void DrawRingArc(float centerX, float centerY, float inner, float outer, float from, float to, int segments, const XMFLOAT4& color)
+{
+	static constexpr int MAX_SEGMENTS = 64;
+	if (to <= from || color.w <= 0.0f || segments <= 0) return;
+	if (segments > MAX_SEGMENTS) segments = MAX_SEGMENTS;
+	QUAD2D quads[MAX_SEGMENTS];
+	int count = 0;
+	const int first = static_cast<int>(floorf(from * segments));
+	const int last = static_cast<int>(ceilf(to * segments));
+	for (int i = first; i < last && count < MAX_SEGMENTS; ++i) {
+		const float a0 = XM_2PI * fmaxf(from, static_cast<float>(i) / segments);
+		const float a1 = XM_2PI * fminf(to, static_cast<float>(i + 1) / segments);
+		const float s0 = sinf(a0), c0 = cosf(a0), s1 = sinf(a1), c1 = cosf(a1);
+		// 外側の2つの角を上の辺、内側を下の辺にすると、どの角度でも表向きになる。
+		quads[count++] = { { centerX + s0 * outer, centerX + s1 * outer, centerX + s0 * inner, centerX + s1 * inner },
+			{ centerY - c0 * outer, centerY - c1 * outer, centerY - c0 * inner, centerY - c1 * inner } };
+	}
+	Number2DDrawQuads(quads, count, color);
+}
+
+// 太さのある線を、表と裏の向きの2つの四角として足す（向きによってどちらかが表になる）。
+static void AddLine(QUAD2D quads[], int& count, int capacity, float x0, float y0, float x1, float y1, float thickness)
+{
+	if (count + 2 > capacity) return;
+	const float dx = x1 - x0, dy = y1 - y0;
+	const float length = sqrtf(dx * dx + dy * dy);
+	if (length <= 0.0f) return;
+	const float nx = -dy / length * thickness * 0.5f, ny = dx / length * thickness * 0.5f;
+	quads[count++] = { { x0 + nx, x1 + nx, x0 - nx, x1 - nx }, { y0 + ny, y1 + ny, y0 - ny, y1 - ny } };
+	quads[count++] = { { x1 + nx, x0 + nx, x1 - nx, x0 - nx }, { y1 + ny, y0 + ny, y1 - ny, y0 - ny } };
+}
+
+
+void VisorHud::Initialize(const FighterManager& fighters, int slot, const ArmManager& arms, const Match& match, const SceneCalc& scene)
+{
+	m_Fighters = &fighters;
+	m_Slot = slot;
+	m_Arms = &arms;
+	m_Match = &match;
+	m_Scene = &scene;
+	for (int type = 0; type < ARM_TYPE_COUNT; ++type) {
+		m_ArmNames[type] = Text2DCreate(ArmGetName(static_cast<ARM_TYPE>(type)), TEXT2D_FONT_POP);
+		m_ArmIcons[type] = ARM_ICON_FILES[type] != nullptr ? Text2DLoadImage(ARM_ICON_FILES[type]) : -1;
+	}
+	Reset();
+}
+
+void VisorHud::Reset(void)
+{
+	for (int hand = 0; hand < 2; ++hand) {
+		const ARM_TYPE type = m_Arms->GetType(hand);
+		m_ArmFlips[hand] = { type, type, ARM_FLIP_SECONDS, 1 };
+		m_EquipPops[hand] = -1.0f;
+		m_ArmBreaks[hand] = -1.0f;
+		m_LastBreakCounts[hand] = m_Arms->GetBreakCount(hand);
+	}
+	m_LastPercent = m_Fighters->GetPercent(m_Slot);
+	m_HitShake = 0.0f;
+}
+
+void VisorHud::Update(void)
+{
+	const float dt = GameTimeGetDeltaTime();
+	const float percent = m_Fighters->GetPercent(m_Slot);
+	if (percent > m_LastPercent + 0.01f) m_HitShake = fminf(1.0f, m_HitShake + (percent - m_LastPercent) * VISOR_HIT_PER_PERCENT + 0.3f);
+	else m_HitShake = fmaxf(0.0f, m_HitShake - dt / VISOR_HIT_SECONDS);
+	m_LastPercent = percent;
+
+	for (int hand = 0; hand < 2; ++hand) {
+		ARM_FLIP& flip = m_ArmFlips[hand];
+		const ARM_TYPE type = m_Arms->GetType(hand);
+		// 耐久切れで壊れた瞬間（復活で素手になったときは出さない）
+		const int breaks = m_Arms->GetBreakCount(hand);
+		if (breaks != m_LastBreakCounts[hand]) {
+			m_BrokenTypes[hand] = flip.Current;
+			m_ArmBreaks[hand] = 0.0f;
+			m_LastBreakCounts[hand] = breaks;
+		}
+		else if (m_ArmBreaks[hand] >= 0.0f) {
+			m_ArmBreaks[hand] += dt;
+			if (m_ArmBreaks[hand] >= ARM_BREAK_SECONDS) m_ArmBreaks[hand] = -1.0f;
+		}
+		if (type != flip.Current) {
+			// 途中でも、最後に装備していた腕から次の回転を始める。腕を拾ったら真ん中から飛ばす。
+			flip = { flip.Current, type, 0.0f, m_Arms->GetChangeDirection(hand) };
+			m_EquipPops[hand] = type != ARM_TYPE_NONE ? 0.0f : -1.0f;
+		}
+		else {
+			flip.Elapsed = fminf(ARM_FLIP_SECONDS, flip.Elapsed + dt);
+			if (m_EquipPops[hand] >= 0.0f) {
+				m_EquipPops[hand] += dt;
+				if (m_EquipPops[hand] >= EQUIP_POP_SECONDS + EQUIP_ARRIVE_SECONDS) m_EquipPops[hand] = -1.0f;
+			}
+		}
+	}
+}
+
+void VisorHud::SetViewSize(float width, float height)
+{
+	m_Scale = fminf(width / (float)SCREEN_WIDTH, height / (float)SCREEN_HEIGHT);
+	m_Width = width / m_Scale;
+	m_Height = height / m_Scale;
+}
+
+bool VisorHud::IsVisible(void) const
+{
+	return m_Scene->GetScene() == SCENE_MATCH || m_Scene->GetScene() == SCENE_PAUSE;
+}
+
+XMFLOAT2 VisorHud::GetArmIconCenter(int hand) const
+{
+	const float x = hand == 0 ? ARM_PANEL_MARGIN_X + ARM_RING_OUTER : m_Width - ARM_PANEL_MARGIN_X - ARM_RING_OUTER;
+	return { x, m_Height - ARM_PANEL_MARGIN_Y - ARM_RING_OUTER };
+}
+
+// バイザー越しに見ているような枠を出す（真ん中は空けて視界を狭くしない）。% が高いほど赤くなり、当たると揺れる。
+void VisorHud::DrawBack(void) const
+{
+	if (!IsVisible()) return;
+	Shader_Set2DSize(m_Width, m_Height);
+	const float danger = fminf(1.0f, m_Fighters->GetPercent(m_Slot) / VISOR_DANGER_PERCENT);
+	const XMFLOAT4 color = MixColor(VISOR_COLOR, VISOR_DANGER_COLOR, danger);
+	const float now = GameTimeGetElapsed();
+	const float jx = sinf(now * 90.0f) * VISOR_HIT_JITTER * m_HitShake;
+	const float jy = cosf(now * 70.0f) * VISOR_HIT_JITTER * m_HitShake * 0.6f;
+	const float w = m_Width, h = m_Height, cx = w * 0.5f;
+	const XMFLOAT4 plateColor{ PLATE_COLOR.x, PLATE_COLOR.y, PLATE_COLOR.z, 0.45f };
+
+	// 上下のふちを少し暗くする（太さの違う帯を重ねて、外ほど濃くする）。
+	for (int layer = 0; layer < 2; ++layer) {
+		const float size = VISOR_SHADE_SIZE * (layer == 0 ? 1.0f : 0.5f);
+		const XMFLOAT4 shade{ 0.0f, 0.0f, 0.0f, VISOR_SHADE * 0.5f };
+		Number2DDrawBox({ 0.0f, 0.0f, w, size }, shade);
+		Number2DDrawBox({ 0.0f, h - size, w, size }, shade);
+	}
+
+	// 四隅のかぎ（角を斜めに切った太い線と、その内側の細い線）
+	static constexpr int LINE_CAPACITY = 64;
+	QUAD2D thick[LINE_CAPACITY], thin[LINE_CAPACITY];
+	int thickCount = 0, thinCount = 0;
+	for (int corner = 0; corner < 4; ++corner) {
+		const float inX = corner % 2 == 0 ? 1.0f : -1.0f; // 画面の内側へ向かう向き
+		const float inY = corner < 2 ? 1.0f : -1.0f;
+		const float ox = (inX > 0.0f ? VISOR_INSET : w - VISOR_INSET) + jx;
+		const float oy = (inY > 0.0f ? VISOR_INSET : h - VISOR_INSET) + jy;
+		AddLine(thick, thickCount, LINE_CAPACITY, ox + inX * VISOR_CHAMFER, oy, ox + inX * VISOR_CORNER_W, oy, VISOR_LINE);
+		AddLine(thick, thickCount, LINE_CAPACITY, ox, oy + inY * VISOR_CHAMFER, ox, oy + inY * VISOR_CORNER_H, VISOR_LINE);
+		AddLine(thick, thickCount, LINE_CAPACITY, ox + inX * VISOR_CHAMFER, oy, ox, oy + inY * VISOR_CHAMFER, VISOR_LINE);
+		const float ix = ox + inX * VISOR_INNER_GAP, iy = oy + inY * VISOR_INNER_GAP;
+		AddLine(thin, thinCount, LINE_CAPACITY, ix + inX * VISOR_CHAMFER, iy, ix + inX * VISOR_CORNER_W * 0.55f, iy, VISOR_INNER_LINE);
+		AddLine(thin, thinCount, LINE_CAPACITY, ix, iy + inY * VISOR_CHAMFER, ix, iy + inY * VISOR_CORNER_H * 0.55f, VISOR_INNER_LINE);
+		AddLine(thin, thinCount, LINE_CAPACITY, ix + inX * VISOR_CHAMFER, iy, ix, iy + inY * VISOR_CHAMFER, VISOR_INNER_LINE);
+	}
+
+	// 上の真ん中の時計の台（下がすぼまった台形）
+	const float clockBottom = VISOR_CLOCK_H + jy;
+	const QUAD2D clock{ { cx - VISOR_CLOCK_TOP_W * 0.5f + jx, cx + VISOR_CLOCK_TOP_W * 0.5f + jx,
+		cx - VISOR_CLOCK_BOTTOM_W * 0.5f + jx, cx + VISOR_CLOCK_BOTTOM_W * 0.5f + jx },
+		{ jy, jy, clockBottom, clockBottom } };
+	Number2DDrawQuad(clock, plateColor);
+	AddLine(thick, thickCount, LINE_CAPACITY, clock.X[2], clockBottom, clock.X[3], clockBottom, VISOR_LINE);
+	AddLine(thin, thinCount, LINE_CAPACITY, clock.X[0], jy, clock.X[2], clockBottom, VISOR_INNER_LINE);
+	AddLine(thin, thinCount, LINE_CAPACITY, clock.X[1], jy, clock.X[3], clockBottom, VISOR_INNER_LINE);
+
+	// 下の真ん中の自分の % の台（上がすぼまった台形。左右の腕パネルの間）
+	const float percentTop = h - VISOR_PERCENT_TOP + jy;
+	const float percentBottom = h - VISOR_INSET + jy;
+	const QUAD2D percent{ { cx - VISOR_PERCENT_TOP_W * 0.5f + jx, cx + VISOR_PERCENT_TOP_W * 0.5f + jx,
+		cx - VISOR_PERCENT_W * 0.5f + jx, cx + VISOR_PERCENT_W * 0.5f + jx },
+		{ percentTop, percentTop, percentBottom, percentBottom } };
+	Number2DDrawQuad(percent, plateColor);
+	AddLine(thick, thickCount, LINE_CAPACITY, percent.X[0], percentTop, percent.X[1], percentTop, VISOR_LINE);
+	AddLine(thin, thinCount, LINE_CAPACITY, percent.X[0], percentTop, percent.X[2], percentBottom, VISOR_INNER_LINE);
+	AddLine(thin, thinCount, LINE_CAPACITY, percent.X[1], percentTop, percent.X[3], percentBottom, VISOR_INNER_LINE);
+	Number2DDrawQuads(thick, thickCount, color);
+	Number2DDrawQuads(thin, thinCount, FadeColor(color, 0.6f));
+
+	// 目盛り（時計の台の左右と、画面の左右の真ん中）
+	static constexpr int TICK_CAPACITY = 128;
+	RECT2D ticks[TICK_CAPACITY];
+	int tickCount = 0;
+	const int topTicks = static_cast<int>(VISOR_TICK_SPAN / VISOR_TICK_STEP);
+	for (int i = 0; i <= topTicks && tickCount + 2 <= TICK_CAPACITY; ++i) {
+		const float offset = VISOR_CLOCK_TOP_W * 0.5f + 10.0f + i * VISOR_TICK_STEP;
+		const float length = i % 4 == 0 ? 12.0f : 6.0f;
+		ticks[tickCount++] = { cx - offset + jx, VISOR_INSET + jy, 2.0f, length };
+		ticks[tickCount++] = { cx + offset - 2.0f + jx, VISOR_INSET + jy, 2.0f, length };
+	}
+	const float railHalf = h * VISOR_RAIL_HALF;
+	ticks[tickCount++] = { VISOR_INSET + jx, h * 0.5f - railHalf + jy, 2.0f, railHalf * 2.0f };
+	ticks[tickCount++] = { w - VISOR_INSET - 2.0f + jx, h * 0.5f - railHalf + jy, 2.0f, railHalf * 2.0f };
+	const int railTicks = static_cast<int>(railHalf * 2.0f / VISOR_RAIL_STEP);
+	for (int i = 0; i <= railTicks && tickCount + 2 <= TICK_CAPACITY; ++i) {
+		const float y = h * 0.5f - railHalf + i * VISOR_RAIL_STEP + jy;
+		const float length = i % 3 == 0 ? 14.0f : 7.0f;
+		ticks[tickCount++] = { VISOR_INSET + jx, y, length, 2.0f };
+		ticks[tickCount++] = { w - VISOR_INSET - length + jx, y, length, 2.0f };
+	}
+	Number2DDrawRects(ticks, tickCount, FadeColor(color, 0.7f));
+	Shader_Set2DSize((float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
+}
+
+void VisorHud::DrawFront(void) const
+{
+	if (!IsVisible()) return;
+	Shader_Set2DSize(m_Width, m_Height);
+	for (int hand = 0; hand < 2; ++hand) {
+		DrawArmPanel(hand);
+		DrawArmBreak(hand);
+	}
+	// 時間切れのおおいの上には、拾った瞬間の大きなアイコンは出さない。
+	if (m_Match->GetState() != MATCH_STATE_FINISHED) {
+		for (int hand = 0; hand < 2; ++hand) DrawEquipPop(hand);
+	}
+	Shader_Set2DSize((float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
+}
+
+// 左手は左下、右手は右下に、腕の色の輪とアイコン、内側へ伸びる名前の板を出す。
+void VisorHud::DrawArmPanel(int hand) const
+{
+	const ARM_FLIP& flip = m_ArmFlips[hand];
+	const ARM_TYPE type = flip.Current;
+	const bool bare = type == ARM_TYPE_NONE;
+	const float side = hand == 0 ? 1.0f : -1.0f; // 名前の板を伸ばす向き（左手は右へ、右手は左へ）
+	const XMFLOAT2 c = GetArmIconCenter(hand);
+	const float alpha = bare ? ARM_BARE_ALPHA : 1.0f;
+	const XMFLOAT4 theme = ARM_THEME_COLORS[type];
+	const float now = GameTimeGetElapsed();
+	const float pop = m_EquipPops[hand];
+	const bool flying = pop >= 0.0f && pop < EQUIP_POP_SECONDS; // 真ん中から飛んでくる間はパネルのアイコンを出さない
+	const float arrive = pop >= EQUIP_POP_SECONDS ? fmaxf(0.0f, 1.0f - (pop - EQUIP_POP_SECONDS) / EQUIP_ARRIVE_SECONDS) : 0.0f;
+
+	// 名前の板（輪の後ろから手の内側へ伸びる平行四辺形）と、下の腕の色の線
+	const float lean = ARM_PLATE_LEAN * side;
+	const float plateLeft = side > 0.0f ? c.x : c.x - ARM_PLATE_LENGTH;
+	const float plateTop = c.y - ARM_PLATE_HEIGHT * 0.5f;
+	Number2DDrawQuad(QuadCalcSkew({ plateLeft, plateTop, ARM_PLATE_LENGTH, ARM_PLATE_HEIGHT }, lean),
+		FadeColor(MixColor(PLATE_COLOR, { theme.x, theme.y, theme.z, PLATE_COLOR.w }, arrive * 0.5f), alpha));
+	// 下の線は、板の下の辺と同じだけずらし、同じ傾きにする。
+	const float lineShift = lean * (ARM_PLATE_LINE / (2.0f * ARM_PLATE_HEIGHT) - 0.5f);
+	Number2DDrawQuad(QuadCalcSkew({ plateLeft + lineShift, plateTop + ARM_PLATE_HEIGHT - ARM_PLATE_LINE, ARM_PLATE_LENGTH, ARM_PLATE_LINE },
+		lean * ARM_PLATE_LINE / ARM_PLATE_HEIGHT), FadeColor(theme, alpha));
+
+	// 輪の中を暗く塗り、耐久の輪を出す（減った所は暗く、残りわずかなら赤く点滅。最強アームは金色で脈打つ）
+	DrawRingArc(c.x, c.y, 0.0f, ARM_RING_INNER, 0.0f, 1.0f, ARM_RING_SEGMENTS, FadeColor(PLATE_COLOR, alpha));
+	DrawRingArc(c.x, c.y, ARM_RING_INNER, ARM_RING_OUTER, 0.0f, 1.0f, ARM_RING_SEGMENTS,
+		{ theme.x * 0.3f, theme.y * 0.3f, theme.z * 0.3f, 0.6f * alpha });
+	const int remaining = m_Arms->GetDurability(hand);
+	if (!bare) {
+		XMFLOAT4 ring = theme;
+		float fill = 1.0f;
+		if (remaining >= 0) {
+			fill = fminf(1.0f, remaining / ARM_DURABILITY_MAX);
+			if (remaining <= ARM_LOW_DURABILITY) ring = MixColor(theme, ARM_LOW_COLOR, 0.5f + 0.5f * sinf(now * XM_2PI * ARM_LOW_BLINK));
+		}
+		else if (type == ARM_TYPE_STRONGEST) {
+			ring = MixColor(theme, WHITE, 0.35f + 0.35f * sinf(now * XM_2PI * ARM_STRONGEST_PULSE));
+		}
+		// 左手は右回り、右手は左回りに残りを描き、欠けが名前の板の側から始まるようにする。
+		if (hand == 0) DrawRingArc(c.x, c.y, ARM_RING_INNER, ARM_RING_OUTER, 0.0f, fill, ARM_RING_SEGMENTS, ring);
+		else DrawRingArc(c.x, c.y, ARM_RING_INNER, ARM_RING_OUTER, 1.0f - fill, 1.0f, ARM_RING_SEGMENTS, ring);
+	}
+	if (m_Arms->IsDebug() && m_Arms->GetSelectedHand() == hand) {
+		DrawRingArc(c.x, c.y, ARM_SELECTED_RADIUS - 3.0f, ARM_SELECTED_RADIUS, 0.0f, 1.0f, ARM_RING_SEGMENTS, SELECTED_COLOR);
+	}
+	if (!bare && !flying) {
+		Text2DDraw(m_ArmIcons[type], c.x, c.y - ARM_ICON_SIZE * 0.5f, ARM_ICON_SIZE, GLYPH_ALIGN_CENTER, MixColor(theme, WHITE, arrive * 0.6f));
+	}
+	if (arrive > 0.0f) {
+		// 着いた瞬間に、輪の外へ光の輪を広げる。
+		const float radius = ARM_RING_OUTER + (1.0f - arrive) * 26.0f;
+		DrawRingArc(c.x, c.y, radius - 3.0f, radius, 0.0f, 1.0f, ARM_RING_SEGMENTS, FadeColor(theme, arrive));
+	}
+
+	// 輪の外側の上に「L」「R」（どちらの手のボタンか）
+	const float boxX = c.x - side * ARM_RING_OUTER * 0.78f - ARM_HAND_BOX * 0.5f;
+	const float boxY = c.y - ARM_RING_OUTER * 0.78f - ARM_HAND_BOX * 0.5f;
+	Number2DDrawBox({ boxX, boxY, ARM_HAND_BOX, ARM_HAND_BOX }, FadeColor(bare ? WHITE : theme, 0.9f * alpha));
+	Number2DDrawText(hand == 0 ? "L" : "R", boxX + ARM_HAND_BOX * 0.5f, boxY + (ARM_HAND_BOX - ARM_HAND_DOT * 7.0f) * 0.5f,
+		ARM_HAND_DOT, GLYPH_ALIGN_CENTER, { PLATE_COLOR.x, PLATE_COLOR.y, PLATE_COLOR.z, alpha });
+
+	// 名前（替わったときは前の名前から立方体を回すように替える）と、その下に耐久の数
+	const float textX = c.x + side * (ARM_RING_OUTER + ARM_NAME_GAP);
+	const GLYPH_ALIGN align = hand == 0 ? GLYPH_ALIGN_LEFT : GLYPH_ALIGN_RIGHT;
+	const float nameY = c.y - ARM_NAME_RISE;
+	const CUBE_FLIP faces = CubeFlipCalc(flip.Elapsed / ARM_FLIP_SECONDS, ARM_NAME_HEIGHT, flip.Direction);
+	const auto drawFace = [&](ARM_TYPE faceType, const CUBE_FLIP_FACE& face) {
+		const float brightness = ARM_EDGE_BRIGHTNESS + (1.0f - ARM_EDGE_BRIGHTNESS) * face.Facing;
+		const XMFLOAT4 name = MixColor(WHITE, ARM_THEME_COLORS[faceType], ARM_NAME_TINT);
+		Text2DDraw(m_ArmNames[faceType], textX, nameY + face.Y, face.Height, align,
+			{ name.x * brightness, name.y * brightness, name.z * brightness, faceType == ARM_TYPE_NONE ? ARM_BARE_ALPHA : 1.0f }, ARM_NAME_HEIGHT);
+	};
+	drawFace(flip.Previous, faces.Previous);
+	drawFace(flip.Current, faces.Next);
+	if (remaining >= 0 && !bare) {
+		Number2DDrawNumber(remaining, 1, textX, nameY + ARM_NAME_HEIGHT + ARM_USES_GAP, ARM_USES_DIGIT_WIDTH, align,
+			remaining <= ARM_LOW_DURABILITY ? ARM_LOW_COLOR : WHITE);
+	}
+}
+
+// 拾った腕のアイコンを、画面の真ん中（手の側へ少しずらす）に大きく出し、名前を見せてからパネルへ飛ばす。
+void VisorHud::DrawEquipPop(int hand) const
+{
+	const float t = m_EquipPops[hand];
+	const ARM_TYPE type = m_ArmFlips[hand].Current;
+	if (t < 0.0f || t >= EQUIP_POP_SECONDS || type == ARM_TYPE_NONE) return;
+	const XMFLOAT4 theme = ARM_THEME_COLORS[type];
+	const float startX = m_Width * 0.5f + (hand == 0 ? -EQUIP_POP_OFFSET_X : EQUIP_POP_OFFSET_X);
+	const float startY = m_Height * EQUIP_POP_Y;
+	const XMFLOAT2 end = GetArmIconCenter(hand);
+	float x = startX, y = startY, size = EQUIP_POP_SIZE, alpha = 1.0f, nameAlpha = 1.0f;
+	if (t < EQUIP_POP_IN) {
+		const float k = t / EQUIP_POP_IN;
+		size *= 1.6f - 0.6f * k;
+		alpha = nameAlpha = k;
+	}
+	else if (t > EQUIP_POP_HOLD) {
+		// だんだん速く、パネルの輪へ吸い込まれるように動かす。
+		float k = (t - EQUIP_POP_HOLD) / (EQUIP_POP_SECONDS - EQUIP_POP_HOLD);
+		k *= k;
+		x = startX + (end.x - startX) * k;
+		y = startY + (end.y - startY) * k;
+		size = EQUIP_POP_SIZE + (ARM_ICON_SIZE - EQUIP_POP_SIZE) * k;
+		nameAlpha = fmaxf(0.0f, 1.0f - k * 4.0f);
+	}
+	if (t < EQUIP_POP_HOLD) {
+		const float k = t / EQUIP_POP_HOLD;
+		const float radius = EQUIP_POP_SIZE * (0.45f + 0.45f * k);
+		DrawRingArc(startX, startY, radius - 4.0f, radius, 0.0f, 1.0f, 48, FadeColor(theme, 0.8f * (1.0f - k)));
+	}
+	DrawRingArc(x, y, 0.0f, size * 0.62f, 0.0f, 1.0f, ARM_RING_SEGMENTS, FadeColor(PLATE_COLOR, alpha));
+	DrawRingArc(x, y, size * 0.62f - 3.0f, size * 0.62f, 0.0f, 1.0f, ARM_RING_SEGMENTS, FadeColor(theme, alpha));
+	Text2DDraw(m_ArmIcons[type], x, y - size * 0.5f, size, GLYPH_ALIGN_CENTER, FadeColor(theme, alpha));
+	if (nameAlpha > 0.0f) {
+		// 明るい床の上でも読めるよう、名前の後ろに暗い斜めの板を敷き、下に腕の色の線を引く。
+		const float nameY = startY + EQUIP_POP_SIZE * 0.62f + 10.0f;
+		const float nameW = Text2DGetAspect(m_ArmNames[type]) * EQUIP_POP_NAME + 40.0f;
+		const RECT2D back{ startX - nameW * 0.5f, nameY - 4.0f, nameW, EQUIP_POP_NAME + 8.0f };
+		Number2DDrawQuad(QuadCalcSkew(back, 14.0f), FadeColor(PLATE_COLOR, nameAlpha));
+		Number2DDrawQuad(QuadCalcSkew({ back.X - 7.0f, back.Y + back.Height - 3.0f, back.Width, 3.0f }, 1.0f), FadeColor(theme, nameAlpha));
+		const XMFLOAT4 name = MixColor(WHITE, theme, ARM_NAME_TINT);
+		Text2DDraw(m_ArmNames[type], startX, nameY, EQUIP_POP_NAME, GLYPH_ALIGN_CENTER, FadeColor(name, nameAlpha));
+	}
+}
+
+// 壊れた腕のアイコンをパネルの上で赤く震わせて消し、破片を飛ばす。
+void VisorHud::DrawArmBreak(int hand) const
+{
+	const float t = m_ArmBreaks[hand];
+	const ARM_TYPE type = m_BrokenTypes[hand];
+	if (t < 0.0f || t >= ARM_BREAK_SECONDS || type == ARM_TYPE_NONE) return;
+	const float k = t / ARM_BREAK_SECONDS;
+	const XMFLOAT2 c = GetArmIconCenter(hand);
+	const float shake = sinf(t * 90.0f) * ARM_BREAK_SHAKE * (1.0f - k);
+	Text2DDraw(m_ArmIcons[type], c.x + shake, c.y - ARM_ICON_SIZE * 0.5f, ARM_ICON_SIZE, GLYPH_ALIGN_CENTER, FadeColor(ARM_LOW_COLOR, 1.0f - k));
+	const float radius = ARM_RING_OUTER + 34.0f * k;
+	DrawRingArc(c.x, c.y, radius - 3.0f, radius, 0.0f, 1.0f, ARM_RING_SEGMENTS, FadeColor(ARM_LOW_COLOR, 1.0f - k));
+	QUAD2D shards[ARM_BREAK_SHARDS];
+	for (int i = 0; i < ARM_BREAK_SHARDS; ++i) {
+		const float angle = XM_2PI * i / ARM_BREAK_SHARDS + 0.4f;
+		const float speed = ARM_BREAK_SPEED * (0.6f + 0.1f * ((i * 7) % 5));
+		const float px = c.x + cosf(angle) * speed * t;
+		const float py = c.y + sinf(angle) * speed * t + 0.5f * ARM_BREAK_GRAVITY * t * t;
+		const float s = ARM_BREAK_SHARD_SIZE;
+		shards[i] = QuadCalcRotate(QuadCalcRect({ px - s * 0.5f, py - s * 0.5f, s, s }), px, py, t * 12.0f + i);
+	}
+	Number2DDrawQuads(shards, ARM_BREAK_SHARDS, FadeColor(ARM_THEME_COLORS[type], 1.0f - k));
+	Number2DDrawText("BREAK", c.x, c.y - ARM_RING_OUTER - 34.0f - 20.0f * k, ARM_HAND_DOT, GLYPH_ALIGN_CENTER, FadeColor(ARM_LOW_COLOR, 1.0f - k));
+}
