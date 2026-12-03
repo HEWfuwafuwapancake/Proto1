@@ -29,7 +29,7 @@ extern "C" {
 //------------------------------------------------------------------------------
 static constexpr float STICK_DEAD_ZONE = 0.12f;	// スティックの遊び（手を離したときのずれを 0 にする大きさ。0〜1）
 static constexpr float XINPUT_POLL_INTERVAL = 1.0f; // 未割り当ての XInput を探す間隔（秒）
-static constexpr bool RUMBLE_ENABLED_AT_START = false;	// 起動したときの振動（true：振動する、false：振動しない）。ゲーム中は SHARE／V で切り替える
+static constexpr bool RUMBLE_ENABLED_AT_START = true;	// 起動したときの振動（true：振動する、false：振動しない）。ゲーム中は SHARE／V で切り替える
 
 static constexpr UINT RAW_INPUT_BUFFER_SIZE = 1024;	// WM_INPUT のデータを受け取る大きさ（DS4 の USB は 64 バイト＋ヘッダー）
 static constexpr int DS4_USB_OUTPUT_DEFAULT_SIZE = 32; // HID から出力の長さを取得できなかったとき
