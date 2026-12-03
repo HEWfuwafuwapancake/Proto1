@@ -204,6 +204,9 @@
     <ClCompile Include="src\game\hud.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
+    <ClCompile Include="src\game\visorhud.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
     <ClCompile Include="src\render\shape.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
@@ -393,6 +396,9 @@
       <Filter>src\render</Filter>
     </ClInclude>
     <ClInclude Include="src\game\hud.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\visorhud.h">
       <Filter>src\game</Filter>
     </ClInclude>
     <ClInclude Include="src\render\shape.h">

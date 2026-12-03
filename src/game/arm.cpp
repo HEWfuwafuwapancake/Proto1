@@ -312,6 +312,7 @@ void ArmManager::BreakExhaustedArm(int hand)
 	const Arm& arm = *m_Arms[hand][m_Types[hand]];
 	if (!arm.IsActive() && !arm.IsBusy()) {
 		SpawnBreakEffects(hand, { 0.0f, 1.0f, 0.0f });
+		++m_BreakCounts[hand];
 		ChangeType(hand, ARM_TYPE_NONE);
 		PlayOwnSe(SE_ARM_BREAK);
 		PlayOwnSe(SE_ARM_BARE);

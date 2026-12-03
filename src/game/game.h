@@ -9,6 +9,7 @@
 #include "game/strongestcapsule.h"
 #include "game/match.h"
 #include "game/hud.h"
+#include "game/visorhud.h"
 #include "game/mapgimmick.h"
 #include "game/codex_menu.h"
 #include "physics/scenecalc.h"
@@ -84,6 +85,7 @@ private:
 	Camera m_Cameras[FIGHTER_COUNT];
 	ArmManager m_Arms[FIGHTER_COUNT];
 	Hud m_Huds[FIGHTER_COUNT];
+	VisorHud m_Visors[FIGHTER_COUNT]; // HUD に重ねるバイザーの枠と腕パネルのレイヤー
 	int m_Humans[FIGHTER_COUNT] = {};	// 画面の順に並べた人のスロット番号
 	int m_HumanCount = 0;
 	int m_Fighting[FIGHTER_COUNT] = {};	// 腕とカメラを動かす体（人と CPU）のスロット番号

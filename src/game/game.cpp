@@ -66,6 +66,7 @@ bool Game::Initialize(const NET_OPTIONS& options)
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		m_Huds[i].Initialize(m_Cameras[i], m_Fighters, i, m_Match, m_Scene, m_Arms);
 		m_Huds[i].BindStrongestCapsule(m_StrongestCapsule);
+		m_Visors[i].Initialize(m_Fighters, i, m_Arms[i], m_Match, m_Scene);
 	}
 	ConfigurePlayers();
 	m_CodexMenu.Initialize();
@@ -133,6 +134,7 @@ void Game::ConfigurePlayers()
 		m_Cameras[slot].SetViewSize(view.Width, view.Height);
 		m_Cameras[slot].Reset();
 		m_Huds[slot].SetViewSize(view.Width, view.Height);
+		m_Visors[slot].SetViewSize(view.Width, view.Height);
 	}
 	if (m_HumanCount == 0) {
 		// 未参加のタイトルは1つのカメラで初期配置を映す。
@@ -783,7 +785,10 @@ void Game::UpdateFrame()
 		hal::dout << "シーン：" << name << std::endl;
 	}
 #endif
-	for (int k = 0; k < m_HumanCount; ++k) m_Huds[m_Humans[k]].Update();
+	for (int k = 0; k < m_HumanCount; ++k) {
+		m_Huds[m_Humans[k]].Update();
+		m_Visors[m_Humans[k]].Update();
+	}
 	if (onlineFrame >= 0 && (onlineFrame + 1) % LOCKSTEP_CHECKSUM_INTERVAL == 0) {
 		LOCKSTEP_STATE states[FIGHTER_COUNT];
 		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
@@ -880,7 +885,10 @@ void Game::Draw() const
 		Shader_SetLight(light);
 
 		if (!m_Net.IsOnline()) m_HitboxView.Draw(m_Fighters); // 当たり判定は、奥行きを比べずに全部の上へ重ねる（F8）
+		// UI は奥から：バイザーの枠 → 今の HUD → 腕パネルと演出
+		m_Visors[slot].DrawBack();
 		m_Huds[slot].Draw();
+		m_Visors[slot].DrawFront();
 	}
 
 	// ---- 画面全体：3人のときの空き → タイトル・結果のおおい ----

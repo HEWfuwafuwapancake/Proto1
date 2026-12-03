@@ -392,6 +392,10 @@ public:
 	int GetSelectedHand() const { return m_SelectedHand; }
 	/// @brief 片手の最後の装備変更の向きを取得する（左 0・右 1、次・直接選択 +1、前 -1）
 	int GetChangeDirection(int hand) const;
+	/// @brief 片手の腕が耐久切れで壊れた回数を取得する（HUD が壊れた瞬間を見つけるための描画専用。通信のハッシュには含めない）
+	/// @param hand 左 0・右 1
+	/// @return 起動してからの回数（範囲外は 0）
+	int GetBreakCount(int hand) const { return hand >= 0 && hand < 2 ? m_BreakCounts[hand] : 0; }
 
 private:
 	void ChangeType(int hand, int next, int direction = 1);
@@ -427,6 +431,7 @@ private:
 	bool m_WearWarned[2] = {}; // 耐久わずかの音を鳴らしたか（耐久が戻るか腕が変わるまで1回だけ）
 	VEC3 m_GuardFeedbackPosition = {}; // 防いだ瞬間の肩の前の座標
 	int m_GuardHand = -1; // 両手なら後から構えた手で受ける
+	int m_BreakCounts[2] = {}; // 耐久切れで壊れた回数（描画だけ。HUD の壊れる演出に使う）
 };
 
 /// @brief 腕の日本語名を取得する（範囲外は「不明」）
