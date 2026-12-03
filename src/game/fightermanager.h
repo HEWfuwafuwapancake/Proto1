@@ -55,6 +55,8 @@ public:
 	float GetPercent(int index) const;
 	/// @brief KO数を取得する（無効な番号は0）
 	int GetScore(int slot) const { return m_Versus.GetScore(slot); }
+	/// @brief KO数が1以上で、いちばん多いか取得する（同点はみな true。ダミー・無効な番号は false）
+	bool IsScoreLeader(int slot) const { return m_Versus.GetScore(slot) >= 1 && m_Versus.GetRank(slot) == 1; }
 	/// @brief 自分以外の生存中の体をつかむ（保持中ならfalse）。成功時に攻撃者も記録する
 	bool Grab(int index, int attacker);
 	/// @brief 指定したスロットが相手を保持しているか取得する

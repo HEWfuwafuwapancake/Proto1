@@ -6,6 +6,7 @@
 #include "game/effect.h"
 #include "physics/scenecalc.h"
 #include "physics/versuscalc.h"
+#include "render/glyphcalc.h"
 #include <array>
 
 class Camera;
@@ -65,6 +66,9 @@ private:
 	void DrawPlayerTag(int slot, float centerX, float y, float digitWidth) const;
 	void DrawPercent(float percent, float centerX, float y, float digitWidth, float pop) const;
 	void DrawFighterPercent(int index) const;
+	bool ShowsCrown(int slot) const; // 残り30秒から、KO 数1以上の1位（同点は全員）なら true
+	float GetCrownAspect(void) const; // 王冠の画像の横幅÷高さ（読めなければ 1）
+	void DrawCrown(int slot, float x, float y, float height, GLYPH_ALIGN align) const; // 王冠をその人の色で描く（y は上端）
 	void DrawGuardFeedback(int slot) const;
 	void DrawReticle(void) const; // ハード（黄）・ソフト（緑）ロックで狙う相手を囲むかぎ括弧と距離、狙う相手がいなければ画面の真ん中の十字
 	void DrawChargeGauge(float centerX, float centerY) const; // レーザーを溜めている間、レティクルの周りに溜めの輪を出す
@@ -79,6 +83,7 @@ private:
 	const ArmManager* m_AllArms = nullptr; // 全員の結果を各画面のカメラで描くための参照
 	const StrongestCapsule* m_StrongestCapsule = nullptr; // 画面の外のとき矢印を出す最強カプセル
 	int m_GuideTexts[8][3] = {}; // 操作一覧の文字画像（hud.cpp の CONTROL_GUIDE_LINES と同じ並び）
+	int m_CrownImage = -1; // 1位の王冠の画像（Text2D の番号。読めなければ -1）
 	float m_LastPercents[FIGHTER_COUNT] = {}; // 前のフレームの % （増えたら数字を弾ませる）
 	float m_PercentPops[FIGHTER_COUNT] = {}; // % の数字の弾みの残り（0〜1）
 	int m_LastScore = 0; // 前のフレームの自分の KO 数（増えたら数字を弾ませる）

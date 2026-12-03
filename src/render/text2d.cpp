@@ -29,6 +29,7 @@ static HFONT g_Fonts[TEXT2D_FONT_COUNT] = {};
 static HGDIOBJ g_PreviousFont = nullptr;
 static bool g_PopFontFileAdded = false;
 static ID3D11Buffer* g_VertexBuffer = nullptr;
+static ID3D11SamplerState* g_ClampSampler = nullptr; // 画像の端の外を、反対側の端でなく端の色で読む（ふちに反対側の色がにじまない）
 static std::vector<TEXT2D_IMAGE> g_Images;
 
 static HFONT CreateFace(const char* face, int height, int weight)
@@ -87,6 +88,16 @@ static bool PrepareDrawing()
 		Text2DFinalize();
 		return false;
 	}
+
+	// 共通のサンプラー（shader.cpp）は床などの模様を繰り返すため WRAP。文字・画像は1回だけ貼るので CLAMP で読む。
+	D3D11_SAMPLER_DESC sampler{};
+	sampler.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+	sampler.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+	sampler.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+	sampler.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+	sampler.ComparisonFunc = D3D11_COMPARISON_ALWAYS;
+	sampler.MaxLOD = D3D11_FLOAT32_MAX;
+	DirectXGetDevice()->CreateSamplerState(&sampler, &g_ClampSampler); // 作れなければ共通のサンプラーのまま描く
 	return true;
 }
 
@@ -190,6 +201,7 @@ void Text2DFinalize(void)
 	for (TEXT2D_IMAGE& image : g_Images) SAFE_RELEASE(image.View);
 	g_Images.clear();
 	SAFE_RELEASE(g_VertexBuffer);
+	SAFE_RELEASE(g_ClampSampler);
 	if (g_PreviousFont != nullptr) SelectObject(g_TextDC, g_PreviousFont);
 	for (HFONT& font : g_Fonts) {
 		if (font != nullptr) DeleteObject(font);
@@ -242,11 +254,21 @@ void Text2DDrawQuad(int id, const QUAD2D& quad, const XMFLOAT4& color)
 	material.TextureEnable = TRUE;
 	Shader_SetMaterial(material);
 	context->PSSetShaderResources(0, 1, &image.View);
+	// 描く間だけ CLAMP のサンプラーにし、描いたら元のサンプラーに戻す。
+	ID3D11SamplerState* previousSampler = nullptr;
+	if (g_ClampSampler != nullptr) {
+		context->PSGetSamplers(0, 1, &previousSampler);
+		context->PSSetSamplers(0, 1, &g_ClampSampler);
+	}
 	const UINT stride = sizeof(VERTEX_3D);
 	const UINT offset = 0;
 	context->IASetVertexBuffers(0, 1, &g_VertexBuffer, &stride, &offset);
 	context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 	context->Draw(4, 0);
+	if (g_ClampSampler != nullptr) {
+		context->PSSetSamplers(0, 1, &previousSampler);
+		SAFE_RELEASE(previousSampler); // PSGetSamplers で増えた参照を返す
+	}
 	ID3D11ShaderResourceView* empty = nullptr;
 	context->PSSetShaderResources(0, 1, &empty);
 }
