@@ -11,8 +11,15 @@ OpenGameArt (https://opengameart.org) の素材。どれも CC0 1.0（http://cre
 
 試合_開始.wav              100 CC0 SFX / rubberduck / gong_01.ogg
 試合_時間切れ.wav          同上 / gong_02.ogg
+ばね.wav                   同上 / spring_05.ogg
   https://opengameart.org/content/100-cc0-sfx
 
-触手_伸ばす (1)〜(3).wav   Swishes Sound Pack / artisticdude / swish-7, 8, 9.wav
-触手_戻す (1)(2).wav       同上 / swish-10, 11.wav
-  https://opengameart.org/content/swishes-sound-pack
+空気_短い.wav              100 CC0 SFX #2 / rubberduck / sfx100v2_air_03.ogg（高い音を弱めた）
+空気_長い.wav              同上 / sfx100v2_air_02.ogg（高い音を弱めた）
+  https://opengameart.org/content/100-cc0-sfx-2
+
+触手_伸ばす (1)〜(3).wav   Swish - bamboo stick weapon swhoshes / qubodup / swosh-42, 43, 37.flac（低い音を消した。下も同じ）
+触手_戻す (1)(2).wav       同上 / swosh-12, 22.flac
+風切り_軽い (1)〜(3).wav   同上 / swosh-11, 15, 17.flac
+風切り_重い (1)〜(3).wav   同上 / swosh-26, 36, 20.flac
+  https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
