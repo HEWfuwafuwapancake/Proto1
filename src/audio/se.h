@@ -67,7 +67,7 @@ enum SE_ID
 	SE_MISSILE_FIRE, ///< 撃った
 	SE_MISSILE_EXPLODE, ///< 爆発した
 
-	// 仮の効果音（Kenney の CC0 素材。チームが「候補の一覧.xlsx」で ○ にしたもの。assets/sounds/se/仮_Kenney/）
+	// 仮の効果音（Kenney と OpenGameArt の CC0 素材。assets/sounds/se/仮_Kenney/・仮_OpenGameArt/）
 	SE_MENU_GAME_START, ///< タイトルで GAME START を押した
 	SE_MENU_JOIN, ///< キャラ選択に参加した
 	SE_MENU_ALL_READY, ///< 全員が準備OKになった
@@ -85,8 +85,7 @@ enum SE_ID
 	SE_ONLINE_JOINED, ///< ほかの人がロビーに入ってきた
 	SE_ONLINE_FAILED, ///< つながらなかった
 	SE_ONLINE_LOST, ///< 通信が切れた
-	SE_MATCH_GO, ///< 試合が始まった（GO! の声）
-	SE_MATCH_GO_BEEP, ///< 試合が始まった（GO! の電子音。声に重ねる）
+	SE_MATCH_GO, ///< 試合が始まった（ゴング）
 	SE_MATCH_TIME_WARN, ///< 残り10秒から1秒ごと
 	SE_MATCH_TIME_UP, ///< 時間切れ
 	SE_MATCH_SCORE, ///< 相手を場外にした（決めた人に聞こえる）

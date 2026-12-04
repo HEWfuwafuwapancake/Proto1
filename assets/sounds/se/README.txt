@@ -5,3 +5,4 @@
 ・ゲームで鳴らすには 16bit PCM の WAV にする（足し方は docs/dev/01_DX11基盤の構成.md の「効果音の足し方」）。
 
 ・仮_Kenney/：サウンド担当の音が届くまでの仮の音（Kenney の CC0 素材。チームが「候補の一覧.xlsx」で ○ にしたもの。LICENSE_Kenney_CC0.txt を参照）。
+・仮_OpenGameArt/：同じく仮の音（OpenGameArt の CC0 素材。作者と元のファイルは LICENSE_OpenGameArt_CC0.txt を参照）。

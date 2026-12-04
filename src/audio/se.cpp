@@ -25,17 +25,19 @@ namespace
 #define SE_MENU SE_DIR "選択画面/選択・カーソル移動/"
 #define SE_ARM SE_DIR "戦闘中/腕/"
 #define SE_K SE_DIR "仮_Kenney/"
+#define SE_O SE_DIR "仮_OpenGameArt/"
 	// 「(1)」「(2)」のないものが2つある音（刀のヒット・刀の移動・レーザーの溜め・ミサイルのロックオン・爆発）は、
 	// サウンド担当と話し合って決めるまで、1つ目（仮）を使う。入れ替えるときはここのファイル名を変える。
 	// 触手を戻したときの音は、サウンド担当の README で「いらない」となっているので鳴らさない。
 	// No.195 の試聴：呼び出しで音を入れ替えたもの（触手の伸ばす＝振り回したとき、振り回し＝振り回したときのヒット音、
 	// ナックルの空振り＝刀空振り、槍の単押しの命中＝刀単押しヒット2）は、各腕の .cpp で選んでいる。
 	// メカガールの声（キャラ選択の案内・決定・攻撃・被弾・落下）は No.207 で消した。
+	// 人の声が入った音は使わない（No.248。decisions.md）。SE_O は OpenGameArt、SE_K は Kenney の CC0 素材。
 	// 使わなくなった音（ミサイルのロックオン、触手の伸ばしたとき）も、
 	// ほかで使うかもしれないので表には残す。
 	const SE_ENTRY SE_TABLE[] = {
 		{ SE_MENU_CURSOR, 0.6f, { SE_MENU "カーソル移動7.wav" } },
-		{ SE_MENU_DECIDE, 0.8f, { SE_MENU "決定.wav" } },
+		{ SE_MENU_DECIDE, 0.80f, { SE_O "メニュー_決定.wav" } },
 		{ SE_MENU_BACK, 0.8f, { SE_MENU "戻る.wav" } },
 
 		{ SE_ARM_BREAK, 1.0f, { SE_ARM "00_共通/腕の破壊音.wav" } },
@@ -76,10 +78,10 @@ namespace
 		{ SE_MISSILE_EXPLODE, 1.0f, { SE_ARM "08_ミサイル/爆発1.wav" } }, // 候補：爆発2.wav（評価は良い。今は1だけ）
 
 		// 仮の効果音（Kenney の CC0 素材。どの音も最大 -3 dBFS にそろえてあるので、ここの音量で合わせる）
-		{ SE_MENU_GAME_START, 0.80f, { SE_K "214_メニューの音/GAMESTARTを押した_候補1.wav" } },
-		{ SE_MENU_JOIN, 0.70f, { SE_K "214_メニューの音/参加した_候補1.wav" } },
-		{ SE_MENU_ALL_READY, 0.80f, { SE_K "214_メニューの音/全員が準備OK_候補1.wav", SE_K "214_メニューの音/全員が準備OK_候補4.wav" } },
-		{ SE_MENU_MAP_DECIDED, 0.80f, { SE_K "214_メニューの音/マップを決めて試合へ_候補1.wav", SE_K "214_メニューの音/マップを決めて試合へ_候補2.wav" } },
+		{ SE_MENU_GAME_START, 0.80f, { SE_O "メニュー_GAMESTART.wav" } },
+		{ SE_MENU_JOIN, 0.70f, { SE_O "メニュー_参加した.wav" } },
+		{ SE_MENU_ALL_READY, 0.80f, { SE_O "メニュー_全員が準備OK.wav" } },
+		{ SE_MENU_MAP_DECIDED, 0.80f, { SE_O "メニュー_決定.wav" } },
 		{ SE_MENU_CHARACTER, 0.60f, { SE_K "221_細かい仕上げの音/メニュー_キャラを切り替えた_候補1.wav", SE_K "221_細かい仕上げの音/メニュー_キャラを切り替えた_候補2.wav", SE_K "221_細かい仕上げの音/メニュー_キャラを切り替えた_候補3.wav" } },
 		{ SE_MENU_MAP, 0.60f, { SE_K "221_細かい仕上げの音/メニュー_マップを切り替えた_候補2.wav", SE_K "221_細かい仕上げの音/メニュー_マップを切り替えた_候補3.wav" } },
 		{ SE_MENU_PAUSE_OPEN, 0.70f, { SE_K "221_細かい仕上げの音/メニュー_ポーズを開いた_候補1.wav" } },
@@ -93,10 +95,9 @@ namespace
 		{ SE_ONLINE_JOINED, 0.70f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_入ってきた_候補1.wav" } },
 		{ SE_ONLINE_FAILED, 0.80f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_つながらない_候補1.wav", SE_K "220_結果画面・ロックオン・オンライン/オンライン_つながらない_候補2.wav" } },
 		{ SE_ONLINE_LOST, 0.80f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_切れた_候補1.wav" } },
-		{ SE_MATCH_GO, 0.90f, { SE_K "208_試合の始まりと終わり・得点/試合開始_GO_候補3.wav" } },
-		{ SE_MATCH_GO_BEEP, 0.60f, { SE_K "208_試合の始まりと終わり・得点/試合開始_GO（声なし）_候補1.wav" } },
+		{ SE_MATCH_GO, 0.90f, { SE_O "試合_開始.wav" } },
 		{ SE_MATCH_TIME_WARN, 0.60f, { SE_K "208_試合の始まりと終わり・得点/残り時間の警告_候補3.wav" } },
-		{ SE_MATCH_TIME_UP, 0.90f, { SE_K "208_試合の始まりと終わり・得点/時間切れ_TIMEUP_候補2.wav", SE_K "208_試合の始まりと終わり・得点/時間切れ_TIMEUP_候補5.wav" } },
+		{ SE_MATCH_TIME_UP, 0.90f, { SE_O "試合_時間切れ.wav" } },
 		{ SE_MATCH_SCORE, 0.80f, { SE_K "208_試合の始まりと終わり・得点/得点_相手を場外にした_候補1.wav", SE_K "208_試合の始まりと終わり・得点/得点_相手を場外にした_候補2.wav" } },
 		{ SE_MATCH_LOSE, 0.80f, { SE_K "208_試合の始まりと終わり・得点/失点_自分が場外になった_候補1.wav" } },
 		{ SE_MOVE_JUMP, 0.50f, { SE_K "209_キャラの基本の動き/ジャンプ_候補2.wav", SE_K "209_キャラの基本の動き/ジャンプ_候補4.wav" } },
@@ -136,11 +137,11 @@ namespace
 		{ SE_ARM_BARE, 0.70f, { SE_K "221_細かい仕上げの音/素手になった_候補1.wav", SE_K "221_細かい仕上げの音/素手になった_候補2.wav" } },
 		{ SE_ARM_GUARD_UP, 0.60f, { SE_K "216_腕の共通/ガードを構えた_候補1.wav", SE_K "216_腕の共通/ガードを構えた_候補2.wav" } },
 		{ SE_ARM_CHARGED, 0.60f, { SE_K "216_腕の共通/ためが満ちた_候補2.wav", SE_K "216_腕の共通/ためが満ちた_候補3.wav" } },
-		{ SE_TENTACLE_REACH, 0.60f, { SE_K "217_腕ごとの残り/触手_伸ばす_候補1.wav", SE_K "217_腕ごとの残り/触手_伸ばす_候補2.wav" } },
+		{ SE_TENTACLE_REACH, 0.70f, { SE_O "触手_伸ばす (1).wav", SE_O "触手_伸ばす (2).wav", SE_O "触手_伸ばす (3).wav" }, 0.8f }, // 少しゆっくりにして、伸びる感じにする
 		{ SE_TENTACLE_GRAB, 0.80f, { SE_K "211_腕の当たりの音/触手_つかんだ_候補1.wav", SE_K "211_腕の当たりの音/触手_つかんだ_候補3.wav" } },
 		{ SE_TENTACLE_THROW, 0.80f, { SE_K "211_腕の当たりの音/触手_投げた_候補2.wav" } },
 		{ SE_TENTACLE_SPIN, 0.70f, { SE_K "217_腕ごとの残り/触手_振り回す_候補3.wav" } },
-		{ SE_TENTACLE_EMPTY, 0.50f, { SE_K "217_腕ごとの残り/触手_何もつかめず戻った_候補1.wav", SE_K "217_腕ごとの残り/触手_何もつかめず戻った_候補3.wav" } },
+		{ SE_TENTACLE_EMPTY, 0.50f, { SE_O "触手_戻す (1).wav", SE_O "触手_戻す (2).wav" } },
 		{ SE_HAMMER_HIT, 0.85f, { SE_K "211_腕の当たりの音/ハンマー_単押しが当たった_候補3.wav" } },
 		{ SE_HAMMER_SWING, 0.60f, { SE_K "217_腕ごとの残り/ハンマー_空振り_候補1.wav" } },
 		{ SE_HAMMER_WAVE_HIT, 0.85f, { SE_K "217_腕ごとの残り/ハンマー_衝撃波が当たった_候補1.wav", SE_K "217_腕ごとの残り/ハンマー_衝撃波が当たった_候補3.wav" } },
@@ -164,6 +165,7 @@ namespace
 		{ SE_GIMMICK_PILLAR_HIT, 0.85f, { SE_K "219_マップのギミックの残り/倒れた柱に当たった_候補1.wav" } },
 	};
 #undef SE_DIR
+#undef SE_O
 #undef SE_MENU
 #undef SE_ARM
 #undef SE_K
