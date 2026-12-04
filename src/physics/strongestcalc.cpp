@@ -7,6 +7,8 @@ static constexpr float PICKUP_CENTER_HEIGHT = 0.9f; // 取れる球の中心の�
 static constexpr float SEARCH_STEP = 0.5f; // 中央に床がないとき、外へ探していく間隔（m）
 static constexpr int SEARCH_ANGLES = 16; // 1周で調べる向きの数
 static constexpr float PI = 3.14159265f;
+static constexpr float DIVE_STEP_SECONDS = 1.0f / 60.0f; // 急降下の着地点を調べる刻み
+static constexpr int DIVE_STEP_MAX = 240; // 急降下の着地点を調べる刻みの上限
 
 bool StrongestCalcInFistPath(const STRONGEST_FIST_PATH& path, float reach, const CAPSULE& body)
 {
@@ -58,13 +60,37 @@ VEC3 StrongestCalcRingCenter(const VEC3& feet, const VEC3& forward, int hand, fl
 	return { feet.X + right.X * side - forward.X * back, feet.Y + up, feet.Z + right.Z * side - forward.Z * back };
 }
 
-bool StrongestCalcWaveReaches(const VEC3& center, float before, float after, const VEC3& feet, bool onGround)
+VEC3 StrongestCalcFistEnd(const VEC3& feet, const VEC3& direction, float reach, float up)
 {
-	if (!onGround) return false;
-	const float dx = feet.X - center.X;
-	const float dz = feet.Z - center.Z;
-	const float distance = sqrtf(dx * dx + dz * dz);
-	return distance > before && distance <= after;
+	const VEC3 flat = StrongestCalcSteer(direction, {}, 0.0f);
+	return { feet.X + flat.X * reach, feet.Y + up, feet.Z + flat.Z * reach };
+}
+
+bool StrongestCalcDiveLanding(const STAGE& stage, const VEC3& feet, VEC3& landing)
+{
+	SPEAR_FLIGHT flight;
+	flight.Feet = feet;
+	SpearCalcStartDive(flight);
+	for (int i = 0; i < DIVE_STEP_MAX; ++i) {
+		const SPEAR_FLIGHT_STEP step = SpearCalcStepFlight(flight, stage, DIVE_STEP_SECONDS);
+		if (step.Event == SPEAR_FLIGHT_EVENT::Moving) continue;
+		landing = step.Impact;
+		return step.Event == SPEAR_FLIGHT_EVENT::Impact;
+	}
+	return false;
+}
+
+static float FlatDistance(const VEC3& a, const VEC3& b)
+{
+	const float dx = a.X - b.X;
+	const float dz = a.Z - b.Z;
+	return sqrtf(dx * dx + dz * dz);
+}
+
+bool StrongestCalcWaveReaches(const VEC3& center, float before, float after, const VEC3& previousFeet, const VEC3& feet, bool onGround)
+{
+	// 前のフレームは波の外、今のフレームは波の内側なら、その間に波の先が通過した。
+	return onGround && FlatDistance(previousFeet, center) > before && FlatDistance(feet, center) <= after;
 }
 
 float StrongestCalcWaveMaxRadius(const STAGE& stage, const VEC3& center)

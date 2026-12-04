@@ -19,7 +19,7 @@ static constexpr CPU_ARM ARM_STYLES[ARM_TYPE_COUNT] = {
 	{ true, 3.0f, 1.0f, 0.20f, true, CPU_RECOVERY_NONE }, // モーニングスター：たまに回してから投げる
 	{ true, 3.0f, 0.0f, 0.0f, true, CPU_RECOVERY_NONE }, // 槍：近づいて単押しで突く
 	{ true, 12.0f, 0.4f, 0.20f, false, CPU_RECOVERY_NONE }, // ミサイル：遠くから撃つ。たまに長押しで残りを全部撃つ
-	{ true, 12.0f, 0.5f, 0.25f, false, CPU_RECOVERY_NONE }, // 最強アーム：巨大拳を撃ち、ときどき飛び込んで叩きつける
+	{ true, 4.0f, 0.0f, 0.0f, false, CPU_RECOVERY_NONE }, // 最強アーム：近づいて巨大拳を撃つ（飛び込みは約22m進んで場外へ出やすいので使わない）
 	{ false, 0.0f, 0.0f, 0.0f, false, CPU_RECOVERY_NONE }, // 素手：攻撃できない
 };
 static constexpr uint32_t SLOT_SEED_STEP = 0x27d4eb2fu; // スロットごとに乱数の並びを変える

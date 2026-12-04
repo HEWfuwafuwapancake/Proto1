@@ -61,10 +61,33 @@ TEST(StrongestCalcTest, WaveReachesOnlyGroundedTargetsAtFront)
 {
 	const VEC3 center{ 0.0f, 0.0f, 0.0f };
 	const VEC3 feet{ 10.0f, 0.0f, 0.0f };
-	EXPECT_TRUE(StrongestCalcWaveReaches(center, 9.5f, 10.5f, feet, true));
-	EXPECT_FALSE(StrongestCalcWaveReaches(center, 9.5f, 10.5f, feet, false)); // 跳んでいる
-	EXPECT_FALSE(StrongestCalcWaveReaches(center, 8.0f, 9.0f, feet, true)); // まだ届いていない
-	EXPECT_FALSE(StrongestCalcWaveReaches(center, 11.0f, 12.0f, feet, true)); // もう通り過ぎた
+	EXPECT_TRUE(StrongestCalcWaveReaches(center, 9.5f, 10.5f, feet, feet, true));
+	EXPECT_FALSE(StrongestCalcWaveReaches(center, 9.5f, 10.5f, feet, feet, false)); // 跳んでいる
+	EXPECT_FALSE(StrongestCalcWaveReaches(center, 8.0f, 9.0f, feet, feet, true)); // まだ届いていない
+	EXPECT_FALSE(StrongestCalcWaveReaches(center, 11.0f, 12.0f, feet, feet, true)); // もう通り過ぎた
+	// 波へ向かって走り、1フレームで波の内側へ入った相手にも当たる。
+	EXPECT_TRUE(StrongestCalcWaveReaches(center, 10.0f, 10.4f, { 10.1f, 0.0f, 0.0f }, { 9.9f, 0.0f, 0.0f }, true));
+}
+
+// 拳の終点は、狙う向きの上下や長さにかかわらず、足元から水平に 4m・上へ 1m。
+TEST(StrongestCalcTest, FistReachIsFixed)
+{
+	const VEC3 end = StrongestCalcFistEnd({ 1.0f, 2.0f, 3.0f }, { 20.0f, 8.0f, 0.0f }, 4.0f, 1.0f);
+	EXPECT_NEAR(end.X, 5.0f, EPSILON);
+	EXPECT_NEAR(end.Y, 3.0f, EPSILON);
+	EXPECT_NEAR(end.Z, 3.0f, EPSILON);
+}
+
+// 急降下の着地点は、真下に足場があればその上面。足場の外なら着地点なし。
+TEST(StrongestCalcTest, DiveLandingIsDirectlyBelow)
+{
+	const STAGE stage{ 0.0f, 0.0f, 15.0f, 15.0f, 1.0f, 2.0f, -15.0f };
+	VEC3 landing{};
+	EXPECT_TRUE(StrongestCalcDiveLanding(stage, { 3.0f, 6.0f, -4.0f }, landing));
+	EXPECT_NEAR(landing.X, 3.0f, EPSILON);
+	EXPECT_NEAR(landing.Y, 1.0f, EPSILON);
+	EXPECT_NEAR(landing.Z, -4.0f, EPSILON);
+	EXPECT_FALSE(StrongestCalcDiveLanding(stage, { 18.0f, 6.0f, 0.0f }, landing));
 }
 
 // 残り20秒になった瞬間に、浮島の中央に1回だけ出る。拾ったらもう出ない。

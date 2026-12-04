@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "physics/collision.h"
+#include "physics/spearcalc.h"
 #include "physics/stagecalc.h"
 #include "physics/vec3.h"
 
@@ -41,14 +42,30 @@ VEC3 StrongestCalcSteer(const VEC3& base, const VEC3& wish, float maxAngle);
 /// @return 輪の中心
 VEC3 StrongestCalcRingCenter(const VEC3& feet, const VEC3& forward, int hand, float side, float back, float up);
 
-/// @brief 叩きつけの衝撃波が、このフレームに相手へ届いたか調べる（地面に沿って広がるので、跳んでいればよけられる）
+/// @brief 巨大拳の終点を求める（相手との距離にかかわらず、足元から水平に reach・上へ up の点）
+/// @param feet 使用者の足元
+/// @param direction 狙う向き（水平の成分だけを使う）
+/// @param reach 水平のリーチ（m）
+/// @param up 足元からの高さ（m）
+/// @return 拳の終点
+VEC3 StrongestCalcFistEnd(const VEC3& feet, const VEC3& direction, float reach, float up);
+
+/// @brief 今の位置から真下へ急降下したときに乗る足場を求める（実際の急降下と同じ計算で調べる）
+/// @param stage ステージ
+/// @param feet 今の足元
+/// @param landing 足場があったときに、乗る点を書き込む先
+/// @return 場外に出る前に乗れる足場があれば true
+bool StrongestCalcDiveLanding(const STAGE& stage, const VEC3& feet, VEC3& landing);
+
+/// @brief 叩きつけの衝撃波が、このフレームに相手を通過したか調べる（水平距離だけを見る。跳んでいればよけられる）
 /// @param center 叩きつけた地点
 /// @param before 前のフレームの波の半径（m）
 /// @param after このフレームの波の半径（m）
-/// @param feet 相手の足元
-/// @param onGround 相手が地面に立っているなら true
-/// @return 波の先が前のフレームから今のフレームの間に相手の所を通り、相手が地面にいれば true
-bool StrongestCalcWaveReaches(const VEC3& center, float before, float after, const VEC3& feet, bool onGround);
+/// @param previousFeet 相手の前のフレームの足元（波へ向かって走る相手も通り抜けないように使う）
+/// @param feet 相手の今の足元
+/// @param onGround 相手が足場に立っているかを設定する（true：立っている、false：空中）
+/// @return 波の先が相手を通過し、相手が足場に立っていれば true
+bool StrongestCalcWaveReaches(const VEC3& center, float before, float after, const VEC3& previousFeet, const VEC3& feet, bool onGround);
 
 /// @brief 衝撃波がフィールド全体に届く半径を求める（叩きつけた地点から、ステージのいちばん遠い角まで）
 /// @param stage ステージ
