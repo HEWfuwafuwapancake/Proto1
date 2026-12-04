@@ -3,7 +3,7 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-04（Claude。Shota の PC、`Proto1`。No.249 新しいキャラ GOTSUROBO を足した（`feature/gotsurobo`）。試遊待ち）
+- 最終更新：2026-12-04（Claude。Shota の PC、`Proto1`。No.249 新しいキャラ GOTSUROBO の体を 1.15 倍にし、腕の付け根を肩の内側へ寄せた（`feature/gotsurobo-size`）。試遊待ち）
 
 ## 1. 今の状態
 
@@ -36,7 +36,7 @@
 ### No.249 GOTSUROBO の試遊
 
 - マントと髪の揺れ方が自然か（強さは `build_gotsurobo_clips.py` の `WIND`）。後ろ姿で相手が見えにくくないか。
-- 腕の大きさと付け根の位置がちょうどよいか（`character.cpp` の GOTSUROBO の行の最後の2つ）。
+- 腕の大きさと付け根の位置がちょうどよいか（`character.cpp` の GOTSUROBO の行の最後の3つ：腕の大きさ・付け根の外への距離・体の大きさ）。
 - オンラインの2台で選べるか（まだ見ていない）。
 
 ### No.248 差しかえた効果音の試聴
