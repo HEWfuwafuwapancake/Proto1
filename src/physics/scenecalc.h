@@ -13,6 +13,7 @@ enum CHARACTER_TYPE
 {
 	CHARACTER_MEKA, ///< メカ
 	CHARACTER_MEKAGIRL, ///< MekaGirl
+	CHARACTER_GOTSUROBO, ///< ゴツロボ
 	CHARACTER_COUNT ///< キャラの数
 };
 

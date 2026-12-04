@@ -3,9 +3,11 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-04（Claude。Shota の PC、`Proto1`。No.248 効果音を差しかえた（`feature/se-opengameart-2`）。試聴待ち）
+- 最終更新：2026-12-04（Claude。Shota の PC、`Proto1`。No.249 新しいキャラ GOTSUROBO を足した（`feature/gotsurobo`）。試遊待ち）
 
 ## 1. 今の状態
+
+- **No.249 新しいキャラ GOTSUROBO を足した（試遊待ち）**。待機・走り・左右の腕は元のシーンの動き、ほかの60個は MekaGirl の動きを移したもの。通信の版は 42。FBX は `tools/maya/build_gotsurobo_clips.py` で作り直せる。ビルド（Debug / Release 警告0）・単体テスト・AI テストの画面確認は済み。
 
 - **No.248 効果音の一部を OpenGameArt の CC0 素材に差しかえた（試聴待ち）**。メニューの決定の仲間（決定・GAME START・参加・全員準備OK・マップ決定）、触手を伸ばす／戻す、試合の始まりと時間切れ（ゴング）に加え、場面に合わない音（刃物でないのにナイフを抜く音、体の動きなのに電子音、ぬるっとした音）も替えた。人の声の3つ（GO・TIME OVER・READY）はファイルごと消した。AI は音を聴けないので、良し悪しは人が聴いて決める。
 
@@ -30,6 +32,12 @@
 - No.176〜206 は管理者が遊んで問題なしとした（2026-11-27）。終わったタスクの細かい記録は [archive/handoff_2026-11.md](archive/handoff_2026-11.md)。
 
 ## 2. 次にやること
+
+### No.249 GOTSUROBO の試遊
+
+- マントと髪の揺れ方が自然か（強さは `build_gotsurobo_clips.py` の `WIND`）。後ろ姿で相手が見えにくくないか。
+- 腕の大きさと付け根の位置がちょうどよいか（`character.cpp` の GOTSUROBO の行の最後の2つ）。
+- オンラインの2台で選べるか（まだ見ていない）。
 
 ### No.248 差しかえた効果音の試聴
 
