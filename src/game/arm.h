@@ -121,6 +121,8 @@ public:
 	virtual GUARD GetGuard() const { return {}; }
 	/// @brief 今の動作で体に見せる攻撃クリップを取得する（基本は使わない）
 	virtual ARM_BODY_CLIP GetBodyClip() const { return {}; }
+	/// @brief GetBodyClip の姿勢を、もう片方の手にも取らせるなら true を返す（両手で出す技。基本は false）
+	virtual bool PosesBothHands() const { return false; }
 	/// @brief 狙って撃つ腕が、狙う向きへ体を向けている間なら true を返す（レーザーの溜めと撃った直後。基本は false）
 	virtual bool IsAiming() const { return false; }
 	/// @brief 溜めの割合を取得する（0：溜め始め、1：溜めきった。溜めていなければ -1。基本は -1）

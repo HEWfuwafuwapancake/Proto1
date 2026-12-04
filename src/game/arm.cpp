@@ -581,6 +581,9 @@ ARM_BODY_CLIP ArmManager::GetBodyClip(int hand) const
 	if (m_Guards[hand].IsGuarding()) {
 		return { true, ATTACK_CLIP::GuardRaise, fminf(m_Guards[hand].GetGuardSeconds(), GUARD_RAISE_CLIP_SECONDS), false };
 	}
+	// 両手で出す技の間は、もう片方の手も同じ姿勢にする。
+	const Arm& other = *m_Arms[1 - hand][m_Types[1 - hand]];
+	if (other.PosesBothHands()) return other.GetBodyClip();
 	return m_Arms[hand][m_Types[hand]]->GetBodyClip();
 }
 
