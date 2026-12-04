@@ -77,7 +77,7 @@ static constexpr CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
 		{ "JNT_spine_01", { "JNT_spine_01", "JNT_spine_02", "JNT_chest" }, { "JNT_upperarm_l", "JNT_upperarm_r" } },
 		112.8f, 0.0f, XM_PI, { 0.27f, 1.45f, 0.0f },
 		{ { { "JNT_upperarm_l", "JNT_lowerarm_l", "JNT_hand_l", "JNT_hand_end_l" }, { "JNT_upperarm_r", "JNT_lowerarm_r", "JNT_hand_r", "JNT_hand_end_r" } } },
-		0.8f, 0.0f, 1.15f }, // 体は一回り大きく、触腕も MekaGirl より太い。付け根は肩の関節（球）の中心
+		0.8f, -0.04f, 1.15f }, // 体は一回り大きく、触腕も MekaGirl より太い。付け根は肩の飾りではなく、胴との間の関節
 };
 
 const CHARACTER_DATA& CHARACTER_DATA::Get(CHARACTER_TYPE character)
