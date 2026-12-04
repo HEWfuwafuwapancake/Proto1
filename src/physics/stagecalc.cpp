@@ -481,9 +481,14 @@ bool StageCalcIsSideOut(const STAGE& stage, float x, float z)
 	return fabsf(dx) > stage.HalfWidth + stage.SideOutDistance || fabsf(dz) > stage.HalfDepth + stage.SideOutDistance;
 }
 
+bool StageCalcIsTopOut(const STAGE& stage, float y)
+{
+	return stage.OutTopY > 0.0f && y > stage.OutTopY;
+}
+
 bool StageCalcIsRingOut(const STAGE& stage, const VEC3& feet)
 {
-	return StageCalcIsOut(stage, feet.Y) || StageCalcIsSideOut(stage, feet.X, feet.Z);
+	return StageCalcIsOut(stage, feet.Y) || StageCalcIsTopOut(stage, feet.Y) || StageCalcIsSideOut(stage, feet.X, feet.Z);
 }
 
 int StageCalcRingOutOutline(const STAGE& stage, float corners[][2], int maxCorners, int roundSegments)

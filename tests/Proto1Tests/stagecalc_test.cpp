@@ -32,6 +32,16 @@ namespace Proto1Tests
 		EXPECT_FALSE(StageCalcIsRingOut(stage, { 100.0f, 0.0f, -1.0f }));
 	}
 
+	// 天井の線より上へ飛んだら場外。線がなければ（0）、どれだけ高くても場外にならない。
+	TEST(StageCalcTest, RingOut_Ceiling)
+	{
+		STAGE stage = MakeStage();
+		EXPECT_FALSE(StageCalcIsRingOut(stage, { 2.0f, 100.0f, -1.0f }));
+		stage.OutTopY = 30.0f;
+		EXPECT_FALSE(StageCalcIsRingOut(stage, { 2.0f, 29.9f, -1.0f }));
+		EXPECT_TRUE(StageCalcIsRingOut(stage, { 2.0f, 30.1f, -1.0f }));
+	}
+
 	// 円い外周では、四角なら中に入る斜めの点も場外になる。
 	TEST(StageCalcTest, RingOut_RoundSideWall)
 	{

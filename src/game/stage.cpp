@@ -15,6 +15,7 @@ static constexpr float STAGE_DEPTH = 30.0f;		// 浮島の奥行き（Z）
 static constexpr float STAGE_THICKNESS = 2.0f;	// 浮島の厚さ（見た目だけ）
 static constexpr float STAGE_TOP_Y = 0.0f;		// 浮島の上の面の高さ
 static constexpr float OUT_Y = -15.0f;			// 場外の下の線（これより下に落ちたら場外）
+static constexpr float OUT_TOP_Y = 30.0f;		// 場外の天井の線（全マップ共通。ネオンのジャンプ台（約21）から跳んで槍で上がっても届かない高さ）
 static constexpr XMFLOAT4 STAGE_COLOR = { 0.45f, 0.65f, 0.4f, 1.0f };	// 浮島の色（仮。くすんだ緑）
 static constexpr STAGE_PLATFORM STAGE_PLATFORMS[] = {
 	{ -8.0f,  8.0f, 3.0f, 3.0f, 4.0f, 0.6f },
@@ -113,9 +114,11 @@ void Stage::SetMap(STAGE_MAP map, float scale, float ringOutDistance)
 	if (!MapCalcBuild(map, scale, m_Stage)) {
 		SetSizeScale(scale);
 		m_Stage.SideOutDistance = ringOutDistance;
+		m_Stage.OutTopY = OUT_TOP_Y;
 		return;
 	}
 	m_Stage.SideOutDistance = ringOutDistance;
+	m_Stage.OutTopY = OUT_TOP_Y;
 	m_Map = map;
 	m_Scale = scale;
 	// 作り直すたびに柱を全部立て直す（試合の始め・もう一度でも元に戻る）。空の色は次の画面を消すときから使う。

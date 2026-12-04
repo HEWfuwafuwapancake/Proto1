@@ -163,9 +163,9 @@ void FighterManager::Update()
 		if (event == DUMMY_EVENT_OUT || event == DUMMY_EVENT_RESPAWN) {
 			hal::dout << "体" << i + 1 << (event == DUMMY_EVENT_OUT ? "：場外" : "：復活（0%）");
 			if (event == DUMMY_EVENT_OUT) {
-				// 下の線と横の壁のどちらで場外になったかと、その場所。
+				// 下の線・天井の線・横の壁のどれで場外になったかと、その場所。
 				const VEC3& out = m_Fighters[i].GetOutPosition();
-				hal::dout << (StageCalcIsOut(m_Stage->GetStage(), out.Y) ? "（下の線）" : "（横の壁）")
+				hal::dout << (StageCalcIsOut(m_Stage->GetStage(), out.Y) ? "（下の線）" : StageCalcIsTopOut(m_Stage->GetStage(), out.Y) ? "（天井の線）" : "（横の壁）")
 					<< " x " << out.X << " y " << out.Y << " z " << out.Z;
 			}
 			hal::dout << std::endl;
