@@ -2,6 +2,7 @@
 
 #include "core/dx11.h"
 #include "game/arm.h"
+#include "render/glyphcalc.h"
 
 class FighterManager;
 class Match;
@@ -40,6 +41,11 @@ public:
 
 	/// @brief 手前のレイヤー（腕パネル・拾った／壊れた瞬間の演出）を描く（自分のビューポートで、Hud::Draw の後に呼ぶ）
 	void DrawFront(void) const;
+
+	/// @brief 上の真ん中の時計の台の四角を取得する（Hud が、頭の上の表示を重ねないために使う）
+	/// @param width 1280×720 の座標での画面の幅
+	/// @return 時計の台を囲む四角（1280×720 の座標）
+	static RECT2D GetClockRect(float width);
 
 private:
 	bool IsVisible(void) const; // 試合中と、試合中のメニューを開いている間だけ描く

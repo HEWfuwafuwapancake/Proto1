@@ -8,9 +8,11 @@
 #include "game/match.h"
 #include "game/netsession.h"
 #include "game/strongestcapsule.h"
+#include "game/visorhud.h"
 #include "input/action.h"
 #include "physics/scenecalc.h"
 #include "render/number2d.h"
+#include "render/quadcalc.h"
 #include "render/text2d.h"
 #include <cfloat>
 #include <cmath>
@@ -41,9 +43,9 @@ static constexpr float EDGE_FLASH_THICKNESS = 36.0f;	// ふちの光の太さ（
 static constexpr float EDGE_FLASH_ALPHA = 0.55f;	// 強さ 1 のときの、ふちの光の濃さ
 static constexpr float FULL_FLASH_ALPHA = 0.45f;	// 強さ 1 のときの、全体の光の濃さ
 static constexpr float SCORE_DIGIT_WIDTH = 28.0f;	// 左上のスコアの桁の幅
-static constexpr float SCORE_X = 30.0f;				// 左上のスコアの左端
-static constexpr float SCORE_Y = 56.0f;				// KOの文字の下に置く
-static constexpr float HUD_LABEL_Y = 20.0f;
+static constexpr float SCORE_X = 36.0f;				// 左上のスコアの左端（バイザーの内側の細いかぎ（端から 20）から離す）
+static constexpr float SCORE_Y = 68.0f;				// KOの文字の下に置く
+static constexpr float HUD_LABEL_Y = 32.0f;			// 左上の「KO」・右上の「1P」の上端（バイザーの内側の細いかぎから離す）
 static constexpr float SELF_PERCENT_WIDTH = 22.0f;
 static constexpr float SELF_PERCENT_BOTTOM = 92.0f;	// 自分の % は下の真ん中（左右の腕パネルの間。腕パネルは game/visorhud）
 static constexpr float PLAYER_TAG_WIDTH = 14.0f;
@@ -52,12 +54,17 @@ static constexpr float PLAYER_TAG_LINE = 34.0f;
 // 1位の王冠（残り CROWN_REMAINING_SECONDS 秒から、KO 数1以上でいちばん多い人。同点は全員。高さは横に並ぶ文字と同じ）
 static constexpr const char* CROWN_IMAGE_FILE = "assets/textures/ui/crown256_white.png";	// 白い王冠（その人の色を掛ける）
 static constexpr int CROWN_REMAINING_SECONDS = 30;	// この残り秒数から出す（No.246 の仕様。最強カプセルは残り20秒）
-static constexpr float SELF_CROWN_MARGIN = 28.75f;	// 右上：画面の右端から王冠の右端まで（バイザーの内側の細いかぎ（端から 20、太さ 1.5）から 8px 離す）
+static constexpr float SELF_CROWN_MARGIN = 36.0f;	// 右上：画面の右端から王冠の右端まで（左上の SCORE_X とそろえる）
 static constexpr float CROWN_TAG_GAP = 10.0f;		// 右上：「1P」と王冠の間（王冠が出ていないときも「1P」の位置は同じ）
 static constexpr float GUARD_TEXT_SECONDS = 0.6f;
 static constexpr float GUARD_TEXT_DOT = 3.0f;
 static constexpr float GUARD_TEXT_HEAD_OFFSET = 0.4f;
 static constexpr float GUARD_TEXT_RISE = 0.8f;
+static constexpr float GUARD_TEXT_GAP = 6.0f;		// 相手の頭の上の表示と、その上に出す「GUARD」「PARRY!」の間
+// 相手の頭の上の表示（%・番号・王冠）は、画面の上の時計・KO 数・「1P」に近づいたら、その下へずらす
+static constexpr float HEAD_LABEL_WIDTH = 106.0f;	// 重なりを調べる幅（いちばん長い「PARRY!」の幅）
+static constexpr float HEAD_LABEL_GAP = 10.0f;		// 時計などの下端とのすき間
+static constexpr float HEAD_LABEL_SLOPE = 2.0f;		// 時計などから横に 1 離れるごとに、ずらす量を減らす量
 static constexpr XMFLOAT4 PARRY_TEXT_COLOR{ 1.0f, 0.9f, 0.2f, 1.0f };
 static constexpr XMFLOAT4 GUARD_TEXT_COLOR{ 0.6f, 0.6f, 0.6f, 1.0f };
 
@@ -105,7 +112,9 @@ static constexpr XMFLOAT4 CHARGE_GAUGE_EMPTY_COLOR{ 1.0f, 1.0f, 1.0f, 0.25f };	/
 static constexpr XMFLOAT4 CHARGE_GAUGE_COLOR{ 0.4f, 0.9f, 1.0f, 1.0f };		// 溜まった所の色（水色）
 static constexpr XMFLOAT4 CHARGE_GAUGE_FULL_COLOR{ 1.0f, 0.95f, 0.4f, 1.0f };	// 溜めきったときの色（黄色。離すと砲を撃つ）
 static constexpr XMFLOAT4 STRONGEST_ARROW_COLOR{ 1.0f, 0.82f, 0.25f, 1.0f };	// 最強カプセルの矢印と距離の色（金色）
-static constexpr float STRONGEST_ARROW_MARGIN = 60.0f;	// 矢印を出す、画面の端からの距離
+static constexpr float STRONGEST_ARROW_MARGIN = 60.0f;	// 矢印を出す、画面の左右の端からの距離
+static constexpr float STRONGEST_ARROW_TOP = 145.0f;	// 矢印を出す、画面の上の端からの距離（時計の台・KO 数の下）
+static constexpr float STRONGEST_ARROW_BOTTOM = 165.0f;	// 矢印を出す、画面の下の端からの距離（腕パネル・自分の % の上）
 static constexpr float STRONGEST_ARROW_LENGTH = 34.0f;	// 矢印の長さ
 static constexpr float STRONGEST_ARROW_WIDTH = 30.0f;	// 矢印の根元の幅
 static constexpr float STRONGEST_ARROW_TEXT_DOT = 3.0f;	// 距離の文字の点の大きさ
@@ -292,32 +301,66 @@ void Hud::DrawPercent(float percent, float centerX, float y, float digitWidth, f
 	Number2DDrawText("%", left + numberWidth + PERCENT_SIGN_GAP, y, dot, GLYPH_ALIGN_LEFT, color);
 }
 
-// 相手の頭の上に%を出す。人には1P〜4Pも表示する。
-void Hud::DrawFighterPercent(int index) const
+float Hud::GetSelfTagRight(void) const
 {
-	if (index == m_Slot || !m_Fighters->IsActive(index) || m_Fighters->IsHidden(index)) return;
+	return m_Width - SELF_CROWN_MARGIN - SELF_PERCENT_WIDTH * 2.0f * GetCrownAspect() - CROWN_TAG_GAP;
+}
 
+float Hud::PushBelowTopHud(float centerX, float top) const
+{
+	const float scoreWidth = fmaxf(GlyphCalcTextWidth("KO", MENU_HELP_DOT), GlyphCalcNumberWidth(m_Fighters->GetScore(m_Slot), 1, SCORE_DIGIT_WIDTH));
+	const float tagLeft = GetSelfTagRight() - GetPlayerTagWidth(m_Slot, SELF_PERCENT_WIDTH);
+	const RECT2D blocks[] = {
+		VisorHud::GetClockRect(m_Width),
+		{ SCORE_X, HUD_LABEL_Y, scoreWidth, SCORE_Y + SCORE_DIGIT_WIDTH * 2.0f - HUD_LABEL_Y },
+		{ tagLeft, HUD_LABEL_Y, m_Width - SELF_CROWN_MARGIN - tagLeft, SELF_PERCENT_WIDTH * 2.0f },
+	};
+	const RECT2D label{ centerX - HEAD_LABEL_WIDTH * 0.5f, top, HEAD_LABEL_WIDTH, 0.0f };
+	float pushed = top;
+	for (const RECT2D& block : blocks) pushed = fmaxf(pushed, QuadCalcPushBelow(label, block, HEAD_LABEL_GAP, HEAD_LABEL_SLOPE));
+	return pushed;
+}
+
+bool Hud::CalcHeadLabel(int index, HEAD_LABEL* label) const
+{
 	// 頭のてっぺん（縦のカプセルの上の端 ＋ 半径）の少し上
 	const CAPSULE body = m_Fighters->GetTarget(index, m_Slot).Body;
 	const float top = (body.Start.Y > body.End.Y ? body.Start.Y : body.End.Y) + body.Radius;
 	const XMFLOAT3 head = { body.Start.X, top + PERCENT_HEAD_OFFSET, body.Start.Z };
 	XMFLOAT2 screen;
-	if (!m_Camera->WorldToScreen(head, &screen)) return;
+	if (!m_Camera->WorldToScreen(head, &screen)) return false;
 	screen.x /= m_Scale;
 	screen.y /= m_Scale;
 
-	const float y = screen.y - PERCENT_DIGIT_WIDTH * 2.0f;
-	DrawPercent(m_Fighters->GetPercent(index), screen.x, y, PERCENT_DIGIT_WIDTH, m_PercentPops[index]);
-	// 番号が出るのは人と CPU（ダミー以外）。
-	const bool tagged = m_Fighters->GetFighter(index).IsHuman();
-	if (tagged) {
-		DrawPlayerTag(index, screen.x, y - PLAYER_TAG_LINE, PLAYER_TAG_WIDTH);
+	// 番号が出るのは人と CPU（ダミー以外）。王冠は番号の上、番号のないキャラは % のすぐ上（段の間は同じ）。
+	const int rows = (m_Fighters->GetFighter(index).IsHuman() ? 1 : 0) + (ShowsCrown(index) ? 1 : 0);
+	label->X = screen.x;
+	label->PercentY = screen.y - PERCENT_DIGIT_WIDTH * 2.0f;
+	label->Top = label->PercentY - PLAYER_TAG_LINE * rows;
+
+	// 体が画面の上へ出ていったら、ずらさずにいっしょに画面の外へ出す。
+	const float bottom = (body.Start.Y < body.End.Y ? body.Start.Y : body.End.Y) - body.Radius;
+	XMFLOAT2 feet;
+	if (!m_Camera->WorldToScreen({ body.Start.X, bottom, body.Start.Z }, &feet) || feet.y <= 0.0f) return true;
+	// 「GUARD」「PARRY!」を出している間は、その1行分も時計などの下に収める。
+	const float extra = ShowsGuardFeedback(index) ? GUARD_TEXT_DOT * 7.0f + GUARD_TEXT_GAP : 0.0f;
+	const float shift = PushBelowTopHud(label->X, label->Top - extra) - (label->Top - extra);
+	label->PercentY += shift;
+	label->Top += shift;
+	return true;
+}
+
+// 相手の頭の上に%を出す。人には1P〜4Pも表示する。
+void Hud::DrawFighterPercent(int index) const
+{
+	if (index == m_Slot || !m_Fighters->IsActive(index) || m_Fighters->IsHidden(index)) return;
+	HEAD_LABEL label;
+	if (!CalcHeadLabel(index, &label)) return;
+	DrawPercent(m_Fighters->GetPercent(index), label.X, label.PercentY, PERCENT_DIGIT_WIDTH, m_PercentPops[index]);
+	if (m_Fighters->GetFighter(index).IsHuman()) {
+		DrawPlayerTag(index, label.X, label.PercentY - PLAYER_TAG_LINE, PLAYER_TAG_WIDTH);
 	}
-	// 王冠は番号の上。番号のないキャラは % のすぐ上（段の間は % と番号の間と同じ）。
-	if (ShowsCrown(index)) {
-		const float crownTop = y - PLAYER_TAG_LINE * (tagged ? 2.0f : 1.0f);
-		DrawCrown(index, screen.x, crownTop, PLAYER_TAG_WIDTH * 2.0f, GLYPH_ALIGN_CENTER);
-	}
+	if (ShowsCrown(index)) DrawCrown(index, label.X, label.Top, PLAYER_TAG_WIDTH * 2.0f, GLYPH_ALIGN_CENTER);
 }
 
 
@@ -343,21 +386,38 @@ void Hud::Update(void)
 	m_Flash.Full = fmaxf(0.0f, m_Flash.Full - dt / FULL_FLASH_SECONDS);
 }
 
+bool Hud::ShowsGuardFeedback(int slot) const
+{
+	const GUARD_FEEDBACK feedback = m_AllArms[slot].GetGuardFeedback();
+	return feedback.Active && feedback.Elapsed < GUARD_TEXT_SECONDS;
+}
+
 void Hud::DrawGuardFeedback(int slot) const
 {
-	if (!m_Fighters->IsActive(slot) || m_Fighters->IsHidden(slot)) return;
+	if (!m_Fighters->IsActive(slot) || m_Fighters->IsHidden(slot) || !ShowsGuardFeedback(slot)) return;
 	const GUARD_FEEDBACK feedback = m_AllArms[slot].GetGuardFeedback();
-	if (!feedback.Active || feedback.Elapsed >= GUARD_TEXT_SECONDS) return;
 	const float progress = feedback.Elapsed / GUARD_TEXT_SECONDS;
 	const Fighter& fighter = m_Fighters->GetFighter(slot);
 	XMFLOAT3 head = fighter.GetPosition();
-	head.y += fighter.GetHeight() + GUARD_TEXT_HEAD_OFFSET + GUARD_TEXT_RISE * progress;
-	XMFLOAT2 screen;
+	head.y += fighter.GetHeight() + GUARD_TEXT_HEAD_OFFSET;
+	XMFLOAT2 start, screen;
+	if (!m_Camera->WorldToScreen(head, &start)) return;
+	head.y += GUARD_TEXT_RISE * progress;
 	if (!m_Camera->WorldToScreen(head, &screen)) return;
+	float x = screen.x / m_Scale;
+	float y = screen.y / m_Scale - GUARD_TEXT_DOT * 7.0f;
+	if (slot != m_Slot) {
+		// 相手には % などが出ているので、その上から浮かせる（時計などに届いたら、そこで止める）。
+		HEAD_LABEL label;
+		if (!CalcHeadLabel(slot, &label)) return;
+		x = label.X;
+		y = label.Top - GUARD_TEXT_GAP - GUARD_TEXT_DOT * 7.0f;
+		const float rise = (start.y - screen.y) / m_Scale;
+		y = fminf(y, PushBelowTopHud(x, y - rise));
+	}
 	XMFLOAT4 color = feedback.Parry ? PARRY_TEXT_COLOR : GUARD_TEXT_COLOR;
 	color.w *= 1.0f - progress;
-	Number2DDrawText(feedback.Parry ? "PARRY!" : "GUARD", screen.x / m_Scale,
-		screen.y / m_Scale - GUARD_TEXT_DOT * 7.0f, GUARD_TEXT_DOT, GLYPH_ALIGN_CENTER, color);
+	Number2DDrawText(feedback.Parry ? "PARRY!" : "GUARD", x, y, GUARD_TEXT_DOT, GLYPH_ALIGN_CENTER, color);
 }
 
 // ハードロック・ソフトロックで狙っている相手の体をかぎ括弧で囲み、下に距離を出す（ハードは黄色、ソフトは緑。状態の名前は出さない）。
@@ -610,8 +670,8 @@ void Hud::DrawStrongestArrow(void) const
 	if (length <= 0.0f) return;
 	dirX /= length;
 	dirY /= length;
-	// 画面の端から STRONGEST_ARROW_MARGIN 内側の四角の上に置く。
-	const float halfW = centerX - STRONGEST_ARROW_MARGIN, halfH = centerY - STRONGEST_ARROW_MARGIN;
+	// 画面の端の表示（時計・自分の % など）より内側の四角の上に置く。
+	const float halfW = centerX - STRONGEST_ARROW_MARGIN, halfH = centerY - (dirY < 0.0f ? STRONGEST_ARROW_TOP : STRONGEST_ARROW_BOTTOM);
 	const float scale = fminf(fabsf(dirX) > 0.0001f ? halfW / fabsf(dirX) : FLT_MAX, fabsf(dirY) > 0.0001f ? halfH / fabsf(dirY) : FLT_MAX);
 	const float x = centerX + dirX * scale, y = centerY + dirY * scale;
 	// 先の尖った三角（4つ目の角は先と同じ）。
@@ -668,8 +728,7 @@ void Hud::Draw(void) const
 	// 右上：右から 余白 → 王冠 → すき間 → 「1P」。王冠の高さは「1P」の文字の高さ、上端もそろえる。
 	const float selfTagHeight = SELF_PERCENT_WIDTH * 2.0f;
 	const float selfCrownRight = m_Width - SELF_CROWN_MARGIN;
-	const float selfTagRight = selfCrownRight - selfTagHeight * GetCrownAspect() - CROWN_TAG_GAP;
-	DrawPlayerTag(m_Slot, selfTagRight - GetPlayerTagWidth(m_Slot, SELF_PERCENT_WIDTH) * 0.5f, HUD_LABEL_Y, SELF_PERCENT_WIDTH);
+	DrawPlayerTag(m_Slot, GetSelfTagRight() - GetPlayerTagWidth(m_Slot, SELF_PERCENT_WIDTH) * 0.5f, HUD_LABEL_Y, SELF_PERCENT_WIDTH);
 	if (ShowsCrown(m_Slot)) DrawCrown(m_Slot, selfCrownRight, HUD_LABEL_Y, selfTagHeight, GLYPH_ALIGN_RIGHT);
 	DrawPercent(m_Fighters->GetPercent(m_Slot), m_Width * 0.5f, m_Height - SELF_PERCENT_BOTTOM,
 		SELF_PERCENT_WIDTH, m_PercentPops[m_Slot]);

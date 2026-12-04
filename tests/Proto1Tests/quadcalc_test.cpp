@@ -24,4 +24,14 @@ namespace Proto1Tests
 		EXPECT_NEAR(turned.X[1], 5.0f, 0.0001f);
 		EXPECT_NEAR(turned.Y[1], 10.0f, 0.0001f);
 	}
+
+	// 画面の上の時計など：真下なら下へずらし、横へ離れるほどずらす量を減らし、十分離れればそのまま
+	TEST(QuadCalcTest, PushBelow_MovesUnderBlockAndFadesWithDistance)
+	{
+		const RECT2D block{ 100.0f, 0.0f, 200.0f, 110.0f };
+		EXPECT_NEAR(QuadCalcPushBelow({ 150.0f, 40.0f, 100.0f, 30.0f }, block, 10.0f, 2.0f), 120.0f, 0.0001f);
+		EXPECT_NEAR(QuadCalcPushBelow({ 310.0f, 40.0f, 100.0f, 30.0f }, block, 10.0f, 2.0f), 100.0f, 0.0001f);
+		EXPECT_NEAR(QuadCalcPushBelow({ 500.0f, 40.0f, 100.0f, 30.0f }, block, 10.0f, 2.0f), 40.0f, 0.0001f);
+		EXPECT_NEAR(QuadCalcPushBelow({ 150.0f, 200.0f, 100.0f, 30.0f }, block, 10.0f, 2.0f), 200.0f, 0.0001f);
+	}
 }

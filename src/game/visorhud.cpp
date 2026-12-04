@@ -235,6 +235,11 @@ bool VisorHud::IsVisible(void) const
 	return m_Scene->GetScene() == SCENE_MATCH || m_Scene->GetScene() == SCENE_PAUSE;
 }
 
+RECT2D VisorHud::GetClockRect(float width)
+{
+	return { (width - VISOR_CLOCK_TOP_W) * 0.5f, 0.0f, VISOR_CLOCK_TOP_W, VISOR_CLOCK_H };
+}
+
 XMFLOAT2 VisorHud::GetArmIconCenter(int hand) const
 {
 	const float x = hand == 0 ? ARM_PANEL_MARGIN_X + ARM_RING_OUTER : m_Width - ARM_PANEL_MARGIN_X - ARM_RING_OUTER;
