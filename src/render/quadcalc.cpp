@@ -33,3 +33,9 @@ QUAD2D QuadCalcRotate(const QUAD2D& quad, float centerX, float centerY, float an
 	}
 	return rotated;
 }
+
+float QuadCalcPushBelow(const RECT2D& rect, const RECT2D& block, float gap, float slope)
+{
+	const float distance = fmaxf(0.0f, fmaxf(block.X - (rect.X + rect.Width), rect.X - (block.X + block.Width)));
+	return fmaxf(rect.Y, block.Y + block.Height + gap - distance * slope);
+}

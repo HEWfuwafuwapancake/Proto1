@@ -65,6 +65,18 @@ public:
 private:
 	void DrawPlayerTag(int slot, float centerX, float y, float digitWidth) const;
 	void DrawPercent(float percent, float centerX, float y, float digitWidth, float pop) const;
+	/// @brief 相手の頭の上に縦に並べる表示（下から %・番号・王冠）の位置（1280×720 の座標）
+	struct HEAD_LABEL
+	{
+		float X;		///< 横の真ん中
+		float PercentY;	///< % の上端
+		float Top;		///< いちばん上の表示の上端
+	};
+
+	bool CalcHeadLabel(int index, HEAD_LABEL* label) const; // 相手の頭の上の表示の位置（カメラの後ろなら false）
+	float PushBelowTopHud(float centerX, float top) const; // 頭の上の表示が、時計・KO 数・「1P」と重ならない上端
+	bool ShowsGuardFeedback(int slot) const; // 「GUARD」「PARRY!」を出している間なら true
+	float GetSelfTagRight(void) const; // 右上の「1P」の右端
 	void DrawFighterPercent(int index) const;
 	bool ShowsCrown(int slot) const; // 残り30秒から、KO 数1以上の1位（同点は全員）なら true
 	float GetCrownAspect(void) const; // 王冠の画像の横幅÷高さ（読めなければ 1）
