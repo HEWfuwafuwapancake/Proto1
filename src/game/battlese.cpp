@@ -44,10 +44,7 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 	if (!m_Started) {
 		// 始めのフレームは、今の状態を覚えるだけにする（得点・ロックオンなどを鳴らさない）。
 		m_Started = true;
-		if (!finished) {
-			SePlay(SE_MATCH_GO);
-			SePlay(SE_MATCH_GO_BEEP);
-		}
+		if (!finished) SePlay(SE_MATCH_GO);
 		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 			const Fighter& fighter = fighters.GetFighter(slot);
 			const XMFLOAT3 p = fighter.GetPosition();
