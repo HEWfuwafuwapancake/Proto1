@@ -5,7 +5,7 @@
 /// @file stagecalc.h
 /// @brief ステージ（浮島と高台）と場外の計算
 /// @details DirectX と Windows を使わないので、単体テスト（tests/Proto1Tests）からそのまま使える。
-///          場外は、下の線より下に落ちたときと、横の壁（外周から SideOutDistance だけ外）を越えたとき。横の壁は上下にどこまでも続く
+///          場外は、下の線より下に落ちたとき、横の壁（外周から SideOutDistance だけ外）を越えたとき、天井の線（OutTopY）より上へ飛んだとき。横の壁は上下にどこまでも続く
 
 /// @brief ステージに置ける高台の最大数
 static constexpr int STAGE_PLATFORM_MAX = 8;
@@ -132,6 +132,7 @@ struct STAGE
 	int BeltCount = 0;	///< ダッシュ板の数
 	bool RoundOutline = false;	///< 外周の形を設定する（true：中心から HalfWidth の円、false：中心から HalfWidth・HalfDepth の四角）
 	float SideOutDistance = -1.0f;	///< 外周から横の壁までの距離（0 より小さければ横の壁はない）
+	float OutTopY = 0.0f;	///< 場外の天井の線の高さ（これより上へ飛んだら場外。0 以下なら天井の線はない）
 };
 
 /// @brief 地形の区画の、その場所の上面の高さを求める（範囲は見ない）
@@ -300,7 +301,13 @@ bool StageCalcIsOut(const STAGE& stage, float y);
 /// @return 壁より外なら true（ちょうど壁の上はまだ場外でない）
 bool StageCalcIsSideOut(const STAGE& stage, float x, float z);
 
-/// @brief 体が場外になったか調べる（下の線か横の壁のどちらかを越えたら場外）
+/// @brief 場外の天井の線より上へ飛んだか調べる
+/// @param stage ステージ
+/// @param y 調べる高さ
+/// @return 天井の線（OutTopY）より上なら true（ちょうどの高さはまだ場外でない。天井の線がなければ常に false）
+bool StageCalcIsTopOut(const STAGE& stage, float y);
+
+/// @brief 体が場外になったか調べる（下の線・横の壁・天井の線のどれかを越えたら場外）
 /// @param stage ステージ
 /// @param feet 体の足元
 /// @return 場外なら true
