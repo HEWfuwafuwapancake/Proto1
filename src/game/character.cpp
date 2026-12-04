@@ -5,7 +5,7 @@ static constexpr CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
 	{ "MEKA", { "assets/models/meka_idle.fbx", "assets/models/meka_run.fbx",
 		"assets/models/meka_armL_forward.fbx", "assets/models/meka_armR_forward.fbx", nullptr, nullptr, nullptr, nullptr },
 		{ "joint2", { "joint2", "joint3", "joint4" } }, // joint1 が腰、joint2〜4 が背骨
-		54.7f, -2.9f, XM_PI, { 0.29f, 1.30f, 0.0f }, {}, 1.0f, 0.0f }, // 腕の骨はないので肩は固定
+		54.7f, -2.9f, XM_PI, { 0.29f, 1.30f, 0.0f }, {}, 1.0f, 0.0f, 1.0f }, // 腕の骨はないので肩は固定
 	{ "MEKAGIRL", { "assets/models/mekagirl_idle.fbx", "assets/models/mekagirl_run.fbx",
 		"assets/models/mekagirl_armL_forward.fbx", "assets/models/mekagirl_armR_forward.fbx",
 		"assets/models/mekagirl_run_back.fbx", "assets/models/mekagirl_jump.fbx",
@@ -41,7 +41,7 @@ static constexpr CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
 		{ "spine_01", { "spine_01", "spine_02", "chest" }, { "upperarm_l", "upperarm_r" } },
 		110.76f, 0.0f, XM_PI, { 0.22f, 1.28f, 0.0f },
 		{ { { "upperarm_l", "lowerarm_l", "hand_l", "hand_end_l" }, { "upperarm_r", "lowerarm_r", "hand_r", "hand_end_r" } } },
-		0.6f, 0.08f }, // 触腕は体に見合った大きさ。付け根は肩の骨より 0.08m 外（肩幅）
+		0.6f, 0.08f, 1.0f }, // 触腕は体に見合った大きさ。付け根は肩の骨より 0.08m 外（肩幅）
 	{ "GOTSUROBO", { "assets/models/gotsurobo_idle.fbx", "assets/models/gotsurobo_run.fbx",
 		"assets/models/gotsurobo_armL_forward.fbx", "assets/models/gotsurobo_armR_forward.fbx",
 		"assets/models/gotsurobo_run_back.fbx", "assets/models/gotsurobo_jump.fbx",
@@ -77,7 +77,7 @@ static constexpr CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
 		{ "JNT_spine_01", { "JNT_spine_01", "JNT_spine_02", "JNT_chest" }, { "JNT_upperarm_l", "JNT_upperarm_r" } },
 		112.8f, 0.0f, XM_PI, { 0.27f, 1.45f, 0.0f },
 		{ { { "JNT_upperarm_l", "JNT_lowerarm_l", "JNT_hand_l", "JNT_hand_end_l" }, { "JNT_upperarm_r", "JNT_lowerarm_r", "JNT_hand_r", "JNT_hand_end_r" } } },
-		0.8f, 0.06f }, // 体が大きいので、触腕は MekaGirl より太い。付け根は肩の装甲の中
+		0.8f, 0.0f, 1.15f }, // 体は一回り大きく、触腕も MekaGirl より太い。付け根は肩の関節（球）の中心
 };
 
 const CHARACTER_DATA& CHARACTER_DATA::Get(CHARACTER_TYPE character)

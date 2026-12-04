@@ -17,6 +17,7 @@ struct CHARACTER_DATA
 	std::array<std::array<const char*, 4>, 2> ArmChains; ///< 左手・右手の腕の骨（肩・肘・手首・手先）。腕の付け根・待機の向き・長さをアニメに合わせる（nullptr なら Shoulder の固定位置）
 	float ArmScale; ///< 腕のモデルを描く大きさの倍率（メカを 1 とする。触腕の太さ・節の大きさ・取付のずらし）
 	float ArmOutward; ///< 腕の骨に付けるとき、付け根を肩の骨より外へ出す距離（m。肩幅。描画だけ）
+	float BodyScale; ///< 試合中に体を描く大きさの倍率（足元が中心。当たり判定は変えない）
 
 	/// @brief キャラの調整値を取得する
 	static const CHARACTER_DATA& Get(CHARACTER_TYPE character);

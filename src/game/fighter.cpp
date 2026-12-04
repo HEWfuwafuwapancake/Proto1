@@ -546,7 +546,7 @@ void Fighter::UpdateGhosts(float dt)
 XMMATRIX Fighter::GetModelWorld() const
 {
 	const CHARACTER_DATA& character = CHARACTER_DATA::Get(m_Character);
-	const float scale = BODY_HEIGHT / character.ModelHeight;
+	const float scale = BODY_HEIGHT / character.ModelHeight * character.BodyScale;
 	const XMFLOAT3 p = GetPosition();
 	const XMFLOAT3 shake = GetStunShake();
 	// 足元を中心に、前後・左右へ傾けてから脚の向きへ回す（上半身は骨のねじれで狙いの向きになる）。
