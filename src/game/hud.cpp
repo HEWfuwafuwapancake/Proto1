@@ -53,7 +53,7 @@ static constexpr float PLAYER_TAG_GAP = 4.0f;
 static constexpr float PLAYER_TAG_LINE = 34.0f;
 // 1位の王冠（残り CROWN_REMAINING_SECONDS 秒から、KO 数1以上でいちばん多い人。同点は全員。高さは横に並ぶ文字と同じ）
 static constexpr const char* CROWN_IMAGE_FILE = "assets/textures/ui/crown256_white.png";	// 白い王冠（その人の色を掛ける）
-static constexpr int CROWN_REMAINING_SECONDS = 30;	// この残り秒数から出す（No.246 の仕様。最強カプセルは残り20秒）
+static constexpr int CROWN_REMAINING_SECONDS = 30;	// この残り秒数から出す（No.246 の仕様。最強カプセルは残り60秒）
 static constexpr float SELF_CROWN_MARGIN = 36.0f;	// 右上：画面の右端から王冠の右端まで（左上の SCORE_X とそろえる）
 static constexpr float CROWN_TAG_GAP = 10.0f;		// 右上：「1P」と王冠の間（王冠が出ていないときも「1P」の位置は同じ）
 // 相手の頭の上の表示（%・番号・王冠）は、画面の上の時計・KO 数・「1P」に近づいたら、その下へずらす

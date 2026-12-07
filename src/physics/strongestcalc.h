@@ -83,19 +83,20 @@ class StrongestCapsuleCalc
 {
 public:
 	/// @brief 残り何秒になったら出すか
-	static constexpr int SPAWN_REMAINING_SECONDS = 20;
+	static constexpr int SPAWN_REMAINING_SECONDS = 60;
 	/// @brief 試合の始めに、まだ出していない状態へ戻す
 	void Reset();
-	/// @brief 残り時間を見て、残り20秒になった瞬間に1回だけ出す
+	/// @brief 残り60秒からは、カプセルが出ておらず、誰も最強アームを持っていなければ出す（いつも1個だけ）
 	/// @param stage ステージ
 	/// @param remainingSeconds 画面に出す残り秒数（切り上げ）
-	/// @return このフレームに出したら true
-	bool Step(const STAGE& stage, int remainingSeconds);
+	/// @param held 誰かが最強アームを持っているかを設定する（true：持っている人がいるので出さない、false：いない）
+	/// @return このフレームに出したら true（持ち主がやられて外れたときも、もう一度 true になる）
+	bool Step(const STAGE& stage, int remainingSeconds, bool held);
 	/// @brief 体が、出ているカプセルに触れているか調べる
 	/// @param body 体
 	/// @return 触れていれば true
 	bool IsTouching(const CAPSULE& body) const;
-	/// @brief 拾われたカプセルを消す（この試合ではもう出ない）
+	/// @brief 拾われたカプセルを消す（持ち主から外れるまで出ない）
 	void Take() { m_Active = false; }
 	/// @brief 拾えるカプセルが出ているなら true を返す
 	bool IsActive() const { return m_Active; }
@@ -105,5 +106,4 @@ public:
 private:
 	VEC3 m_Position{};
 	bool m_Active = false;
-	bool m_Spawned = false;
 };

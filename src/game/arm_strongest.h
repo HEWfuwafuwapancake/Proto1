@@ -7,7 +7,7 @@
 #include "physics/strongestcalc.h"
 
 /// @file arm_strongest.h
-/// @brief 最強アーム（試合の残り20秒に出る特別な腕）の入力・異空間の巨大拳・飛び込み叩きつけと描画
+/// @brief 最強アーム（試合の残り60秒から出る特別な腕）の入力・異空間の巨大拳・飛び込み叩きつけと描画
 
 /// @brief 単押しで押した手の側の後ろに開いた輪から巨大な拳を打ち込み、長押しで飛び込んで地面を叩きつける腕（耐久なし。試合が終わるまで残る）
 class StrongestArm : public Arm

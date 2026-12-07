@@ -17,13 +17,13 @@
 static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる。跳躍の間は 0）
 static constexpr float BASE_POWER = 2.8f; // 吹き飛ばしの強さの基準（ハンマーの長押しの衝撃）
 // ---- 単押し「異空間の巨大拳」 ----
-static constexpr float WINDUP_SECONDS = 0.25f; // 押してから輪が開き、拳を撃つまでの秒
+static constexpr float WINDUP_SECONDS = 0.15f; // 押してから輪が開き、拳を撃つまでの秒
 static constexpr float WINDUP_MOVE_SCALE = 0.3f; // 輪が開く間の歩く速さの倍率
 static constexpr float RING_SIDE = 1.2f; // 輪の中心の、足元から押した手の側へのずれ
 static constexpr float RING_BACK = 1.0f; // 輪の中心の、足元から後ろへのずれ
 static constexpr float RING_UP = 2.4f; // 輪の中心の、足元からの高さ
 static constexpr float RING_RADIUS = 1.3f; // 開き切った輪の半径（見た目だけ）
-static constexpr float RING_OPEN_SECONDS = 0.15f; // 押してから輪が開き切るまでの秒（見た目だけ）
+static constexpr float RING_OPEN_SECONDS = 0.09f; // 押してから輪が開き切るまでの秒（見た目だけ）
 static constexpr float BIG_ARM_PEEK = 1.2f; // 撃つ前に輪から出てくる巨大な腕の長さ（見た目だけ）
 static constexpr float FIST_REACH = 4.0f; // 拳の終点の、足元からの水平の距離（ロックした相手との距離にかかわらず固定）
 static constexpr float FIST_END_UP = 1.0f; // 拳の終点の、足元からの高さ
@@ -33,7 +33,7 @@ static constexpr float FIST_HALF_HEIGHT = 5.0f; // 拳の通り道の、線か�
 static constexpr float FIST_DAMAGE = 45.0f;
 static constexpr float FIST_POWER = BASE_POWER * 5.0f; // 14
 static constexpr float FIST_UP = 0.36397f; // 前斜め上 20°（tan 20°）
-static constexpr float FIST_RECOVER_SECONDS = 0.5f; // 撃ったあと動けない秒
+static constexpr float FIST_RECOVER_SECONDS = 0.6f; // 撃ったあと動けない秒
 static constexpr float FIST_SHAKE = 1.0f; // 当てたときに足す重い画ぶれ（当てた人と当てられた人）
 // ---- 長押し「飛び込み叩きつけ」（跳躍は槍の長押しと同じ放物線。physics/spearcalc） ----
 static constexpr float CHARGE_MOVE_SCALE = 0.3f; // 長押しの構えの間の歩く速さの倍率
@@ -42,7 +42,7 @@ static constexpr float SLAM_HEIGHT = 1.0f;
 static constexpr float SLAM_DAMAGE = 30.0f;
 static constexpr float SLAM_POWER = BASE_POWER * 7.5f; // 21
 static constexpr float SLAM_UP = 0.6f; // 外向きに斜め上（約 31°）へ飛ばす
-static constexpr float SLAM_RECOVER_SECONDS = 0.6f; // 叩きつけた直後から動けない秒（後隙）
+static constexpr float SLAM_RECOVER_SECONDS = 0.7f; // 叩きつけた直後から動けない秒（後隙）
 static constexpr float SLAM_SHAKE = 1.0f; // 叩きつけた人の画ぶれ
 static constexpr float WAVE_SPEED = 25.0f; // 衝撃波が地面に沿って広がる速さ（m/秒）
 static constexpr float WAVE_STUN_SECONDS = 1.0f; // 衝撃波が当たった瞬間からのスタンの秒

@@ -727,6 +727,8 @@ void Game::UpdateFrame()
 				for (int k = 0; k < m_FightingCount; ++k) {
 					const int slot = m_Fighting[k];
 					if (m_Fighters.GetFighter(slot).DidRespawn()) m_Arms[slot].ResetForRespawn();
+					// やられた（場外で復活待ちになった）人の最強アームは、すぐ外す（カプセルがもう一度出る）。
+					if (!m_Fighters.GetFighter(slot).IsActive()) m_Arms[slot].DropStrongest();
 				}
 				m_ArmCapsule.Update(m_Fighters, m_Arms);
 				m_StrongestCapsule.Update(m_Fighters, m_Arms, m_Match.GetRemainingSeconds());

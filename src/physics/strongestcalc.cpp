@@ -121,13 +121,11 @@ void StrongestCapsuleCalc::Reset()
 {
 	m_Position = {};
 	m_Active = false;
-	m_Spawned = false;
 }
 
-bool StrongestCapsuleCalc::Step(const STAGE& stage, int remainingSeconds)
+bool StrongestCapsuleCalc::Step(const STAGE& stage, int remainingSeconds, bool held)
 {
-	if (m_Spawned || remainingSeconds > SPAWN_REMAINING_SECONDS) return false;
-	m_Spawned = true;
+	if (m_Active || held || remainingSeconds > SPAWN_REMAINING_SECONDS) return false;
 	m_Active = true;
 	m_Position = StrongestCalcSpawnPoint(stage);
 	return true;
