@@ -22,13 +22,18 @@ static constexpr TENTACLE_PARAMS PARAMS{ 8.0f, 24.0f, 30.0f, 3.0f, 0.18f, 0.35f 
 static constexpr float GRAB_DAMAGE = 4.0f; // つかんだときに足す %
 static constexpr float THROW_DAMAGE = 4.0f;
 static constexpr float THROW_POWER = 1.5f;
-// 単押しは3段：1段目でつかみ、2段目で足元へたたきつけ、3段目で投げる（押さなければ少し待って投げる）。
+// 単押しは1段：つかむだけ。つかんでいる間は投げもたたきつけもできず、同じ手の単押しの連打で締め付ける。
+// つかむ時間が過ぎたら振り回して投げる。
 static constexpr float COMBO_COOLDOWN = 0.5f; // 投げてから、この腕で攻撃できない秒数。
-static constexpr float GRAB_WINDOW = 1.2f; // つかんでから2段目の単押しを待つ秒数（過ぎたら投げる）。
-static constexpr float SLAM_LIFT_SECONDS = 0.1f; // たたきつける前に持ち上げる秒数。
-static constexpr float SLAM_IMPACT_SECONDS = 0.2f; // 2段目を始めてから地面に当たる秒数。
-static constexpr float SLAM_SECONDS = 0.3f; // たたきつけの動きの秒数（この間の単押しは覚えておき、終わってから投げる）。
-static constexpr float SLAM_WINDOW = 1.0f; // たたきつけ終わってから3段目の単押しを待つ秒数（過ぎたら投げる）。
+static constexpr float GRAB_SECONDS = 1.8f; // つかんでいる秒数（前の3段の1段目の待ち 1.2 秒の 1.5 倍。過ぎたら投げる）。
+static constexpr float SQUEEZE_DAMAGE = 1.5f; // 締め付け1回で足す %。
+static constexpr float SQUEEZE_INTERVAL = 0.12f; // 締め付けの間の最短の秒数（これより速い連打は数えない）。
+static constexpr float SQUEEZE_SHAKE = 0.12f; // 締め付けたときの画面の揺れ（つかまれた人・つかんだ人）。
+static constexpr float SQUEEZE_RUMBLE_SMALL = 0.6f;
+static constexpr float SQUEEZE_RUMBLE_LARGE = 0.3f;
+static constexpr float SQUEEZE_RUMBLE_SECONDS = 0.08f;
+static constexpr float SQUEEZE_PULL = 0.25f; // 締め付けた瞬間に、つかんだ相手を体へ引き寄せる距離（すぐ戻る。見た目だけ）。
+static constexpr float SQUEEZE_PULL_SECONDS = 0.12f; // 引き寄せた相手が持つ位置へ戻る秒数。
 // 投げは、いったん腕の側の後ろへ大きく引いて勢いをつけ、加速しながら前の斜め上へ振り抜いたところで離す。
 static constexpr float WINDUP_SECONDS = 0.2f; // 後ろへ引く秒数。
 static constexpr float WINDUP_ANGLE = XMConvertToRadians(160.0f); // 引ききった所の、正面から腕の側への角度。
@@ -39,19 +44,7 @@ static constexpr float SWING_RADIUS = 1.5f; // 振り回す弧の、体の中心
 static constexpr float SWING_RISE = 1.0f; // 振り抜くまでに肩の高さから上げる量。
 static constexpr float SWING_TIP_SPEED = 80.0f; // 振り回す間に、つかんだ相手が持つ位置へ追いつく速さ（遅れて弧が小さくならないように）。
 static constexpr float THROW_UP = 0.5774f; // 投げる向きの水平の単位方向に足す上向きの量（tan 30° ＝ 高さ 30 度の斜め上へ）。
-static constexpr float SLAM_LIFT = 1.3f; // 持ち上げる、肩からの高さ。
-static constexpr float SLAM_FORWARD = 1.6f; // たたきつける所の、体からの前への距離。
-// 叩きつけのエフェクト（plan/11 の 2-6。ダメージ%だけの当たりなので、ヒットストップと画ぶれもここで足す）
-static constexpr int SLAM_HITSTOP_FRAMES = 6;
-static constexpr float SLAM_SHAKE = 0.4f;
-static constexpr float SLAM_DAMAGE = 8.0f;
-static constexpr float SLAM_HOLD_SECONDS = 10.0f; // 段階攻撃の間は計算の自動の解放を使わない（この秒数は届かない長さ）。
-static constexpr float FINISH_THROW_DAMAGE = 6.0f; // たたきつけたあとの投げ。
-static constexpr float FINISH_THROW_POWER = 2.0f;
-static constexpr float SLAM_CLIP_SECONDS = 8.0f / 24.0f; // tentacle_slam の長さ（持ち上げ 0-3・たたきつけ 3-5・押さえる 5-8）
-static constexpr float SLAM_RUMBLE_SMALL = 1.0f;
-static constexpr float SLAM_RUMBLE_LARGE = 1.0f;
-static constexpr float SLAM_RUMBLE_SECONDS = 0.3f;
+static constexpr float GRAB_HOLD_SECONDS = 10.0f; // つかんでいる間は計算の自動の解放を使わない（この秒数は届かない長さ）。
 static constexpr float GRIP_RANGE = 16.0f; // 足場のふちへ伸ばせる距離（上下も含む）
 static constexpr float GRIP_HALF_ANGLE = XMConvertToRadians(40.0f); // 足場のふちを探す画面の正面の開き（見上げているときは上下も含む）
 static constexpr float LOOK_UP_SINE = 0.09f; // カメラの向きの Y がこれより大きいと「見上げている」（約 5°）
@@ -165,18 +158,18 @@ void TentacleArm::Reset()
 	m_StateClipElapsed = 0.0f;
 	m_ThrowClipElapsed = -1.0f;
 	m_GrabStep = 0;
-	m_SwingFinish = false;
 	m_ComboTime = 0.0f;
+	m_SinceSqueeze = SQUEEZE_PULL_SECONDS;
 	m_Cooldown.Reset();
 	m_Spin.Reset();
 	StopPulling();
 }
 
-// 段階攻撃でつかんでいる間に、敵を置く位置（2段目は持ち上げてから足元へたたきつける）。
-VEC3 TentacleArm::GetComboHoldPosition(const VEC3& hold, const VEC3& origin, int target) const
+// つかんでいる間に、敵を置く位置（締め付けた瞬間は体へ少し引き寄せ、投げるときは振り回す）。
+VEC3 TentacleArm::GetComboHoldPosition(const VEC3& hold, const VEC3& origin) const
 {
 	const float side = GetHand() == 0 ? -1.0f : 1.0f;
-	if (m_GrabStep == 3) {
+	if (m_GrabStep == 2) {
 		// 持っている所から腕の側の後ろへ下げながら引き、そこから加速して前の斜め上へ振り抜く。
 		const float holdAngle = atan2f(HOLD_OFFSET, HOLD_FORWARD);
 		const float holdRadius = sqrtf(HOLD_OFFSET * HOLD_OFFSET + HOLD_FORWARD * HOLD_FORWARD);
@@ -199,11 +192,9 @@ VEC3 TentacleArm::GetComboHoldPosition(const VEC3& hold, const VEC3& origin, int
 		const XMFLOAT3 p = GetPlayer().GetPosition();
 		return { p.x + around.X * radius, height, p.z + around.Z * radius };
 	}
-	if (m_GrabStep != 2) return hold;
-	if (m_ComboTime < SLAM_LIFT_SECONDS) return HoldPosition(side * HOLD_OFFSET * 0.5f, HOLD_FORWARD * 0.5f, origin.Y + SLAM_LIFT);
-	const CAPSULE body = GetFighters().GetTarget(target, GetSlot()).Body;
-	const float halfHeight = Vec3Length(Vec3Sub(body.End, body.Start)) * 0.5f + body.Radius;
-	return HoldPosition(side * HOLD_OFFSET * 0.5f, SLAM_FORWARD, GetPlayer().GetPosition().y + halfHeight);
+	if (m_GrabStep != 1 || m_SinceSqueeze >= SQUEEZE_PULL_SECONDS) return hold;
+	const float pull = SQUEEZE_PULL * (1.0f - m_SinceSqueeze / SQUEEZE_PULL_SECONDS);
+	return HoldPosition(side * HOLD_OFFSET, HOLD_FORWARD - pull, origin.Y);
 }
 
 TentacleArm::~TentacleArm()
@@ -371,43 +362,30 @@ void TentacleArm::Update(const ARM_INPUT& input)
 	m_Cooldown.Step(dt);
 	// 回転の間は単押しで伸ばさない。
 	bool trigger = input.Tap && m_Spin.IsIdle();
-	// つかんでいる間は段階攻撃：2段目の単押しでたたきつけ、3段目の単押しで投げる。押さなければ待ってから投げる。
+	// つかんでいる間は、単押しの連打で締め付ける（投げもたたきつけもしない）。つかむ時間が過ぎたら振り回して投げる。
 	if (arm.GetState() == TENTACLE_HOLDING && m_GrabStep > 0) {
 		m_ComboTime += fmaxf(0.0f, dt);
-		bool swing = false;
+		m_SinceSqueeze += fmaxf(0.0f, dt);
 		bool throwNow = false;
-		if (m_GrabStep == 3) throwNow = m_ComboTime >= WINDUP_SECONDS + SWING_SECONDS; // 振り抜いたら離す。
-		else if (m_GrabStep == 1) {
-			if (trigger) {
-				m_GrabStep = 2;
-				m_ComboTime = 0.0f;
-				m_SlamHit = false;
-			}
-			else swing = m_ComboTime >= GRAB_WINDOW;
-		}
-		else {
-			if (!m_SlamHit && m_ComboTime >= SLAM_IMPACT_SECONDS) {
-				m_SlamHit = true;
-				GetFighters().AddDamage(arm.GetTarget(), GetSlot(), SLAM_DAMAGE);
-				FighterManager& fighters = GetFighters();
-				const int victim = arm.GetTarget();
-				fighters.SpawnEffect(EFFECT_DUST_RING_LARGE, fighters.GetBodyPoint(victim, 0.05f), { 0.0f, 1.0f, 0.0f });
-				fighters.SpawnEffect(EFFECT_HIT_SPARK_MEDIUM, fighters.GetBodyPoint(victim, 0.5f), { 0.0f, 1.0f, 0.0f });
-				fighters.StartHitstop(victim, SLAM_HITSTOP_FRAMES, true);
-				fighters.StartHitstop(GetSlot(), SLAM_HITSTOP_FRAMES, false);
-				fighters.AddShake(victim, SLAM_SHAKE);
-				fighters.AddShake(GetSlot(), SLAM_SHAKE);
-				Rumble(SLAM_RUMBLE_SMALL, SLAM_RUMBLE_LARGE, SLAM_RUMBLE_SECONDS);
-				PlayHitSe(SE_TENTACLE_SLAM, arm.GetTarget());
-			}
-			swing = (trigger && m_ComboTime >= SLAM_SECONDS) || m_ComboTime >= SLAM_SECONDS + SLAM_WINDOW;
-			m_SwingFinish = swing;
-		}
-		// 投げると決めたら、すぐ離さずに振り回す。
-		if (swing) {
-			m_GrabStep = 3;
+		if (m_GrabStep == 2) throwNow = m_ComboTime >= WINDUP_SECONDS + SWING_SECONDS; // 振り抜いたら離す。
+		else if (m_ComboTime >= GRAB_SECONDS) {
+			// 投げると決めたら、すぐ離さずに振り回す。
+			m_GrabStep = 2;
 			m_ComboTime = 0.0f;
 			PlaySe(SE_TENTACLE_SPIN); // つかんだ相手を振り回すのも、回転と同じ音
+		}
+		else if (trigger && m_SinceSqueeze >= SQUEEZE_INTERVAL) {
+			// 締め付け：% だけを足す（吹っ飛ばさない。ヒットストップも入れず、つかまれた人の連打を止めない）。
+			m_SinceSqueeze = 0.0f;
+			FighterManager& fighters = GetFighters();
+			const int victim = arm.GetTarget();
+			fighters.AddDamage(victim, GetSlot(), SQUEEZE_DAMAGE);
+			fighters.SpawnEffect(EFFECT_GRAB_SPARK, fighters.GetBodyPoint(victim, 0.6f), { 0.0f, 1.0f, 0.0f });
+			fighters.SpawnEffect(EFFECT_HIT_SPARK_LIGHT, fighters.GetBodyPoint(victim, 0.5f), { 0.0f, 1.0f, 0.0f });
+			fighters.AddShake(victim, SQUEEZE_SHAKE);
+			fighters.AddShake(GetSlot(), SQUEEZE_SHAKE);
+			Rumble(SQUEEZE_RUMBLE_SMALL, SQUEEZE_RUMBLE_LARGE, SQUEEZE_RUMBLE_SECONDS);
+			PlayHitSe(SE_TENTACLE_SQUEEZE, victim);
 		}
 		// 離す瞬間は、体のクリップの振り抜きを途中から続ける。
 		if (throwNow) m_ThrowClipElapsed = m_ComboTime - WINDUP_SECONDS;
@@ -420,12 +398,12 @@ void TentacleArm::Update(const ARM_INPUT& input)
 		PlaySe(SE_TENTACLE_REACH);
 	}
 	const bool cancel = GetPlayer().DidRespawn() || (arm.GetTarget() >= 0 && !GetFighters().IsHeldBy(arm.GetTarget(), GetSlot()));
-	// 段階攻撃は腕のほうで投げる時を決めるので、計算の自動の投げ・解放は使わない。
+	// 投げる時は腕のほうで決めるので、計算の自動の投げ・解放は使わない。
 	TENTACLE_PARAMS params = PARAMS;
 	params.ThrowSeconds = 0.0f;
-	params.HoldSeconds = SLAM_HOLD_SECONDS;
-	if (m_GrabStep == 3) params.ReturnSpeed = SWING_TIP_SPEED;
-	const VEC3 comboHold = arm.GetTarget() >= 0 ? GetComboHoldPosition(hold, origin, arm.GetTarget()) : hold;
+	params.HoldSeconds = GRAB_HOLD_SECONDS;
+	if (m_GrabStep == 2) params.ReturnSpeed = SWING_TIP_SPEED;
+	const VEC3 comboHold = arm.GetTarget() >= 0 ? GetComboHoldPosition(hold, origin) : hold;
 	const TENTACLE_EVENT event = arm.Step(origin, aim, comboHold, trigger, cancel,
 		dt, params, targets, FIGHTER_COUNT, GetStage().GetStage(), hasGrip ? &grip : nullptr, CanAnchor());
 	if (arm.GetState() == TENTACLE_EXTENDING) GetFighters().ShowHitCapsule({ origin, arm.GetTip(), params.Radius }); // つかむ判定の表示（見た目だけ）
@@ -433,6 +411,7 @@ void TentacleArm::Update(const ARM_INPUT& input)
 		if (GetFighters().Grab(event.Grabbed, GetSlot())) {
 			m_GrabStep = 1;
 			m_ComboTime = 0.0f;
+			m_SinceSqueeze = SQUEEZE_PULL_SECONDS;
 			ConsumeDurability(GetCost(COST_ROW, ARM_COST_TAP_HIT));
 			m_ReachPending = false;
 			GetFighters().AddDamage(event.Grabbed, GetSlot(), GRAB_DAMAGE);
@@ -454,8 +433,7 @@ void TentacleArm::Update(const ARM_INPUT& input)
 		const float throwYaw = GetCamera().IsFreeLook() ? GetPlayer().GetFreeAimYaw(yaw) : yaw;
 		// 斜め上へ投げる（ナックルのアッパーと同じく、水平の向きに上向きを足す）。
 		const VEC3 throwForward = AreaCalcLaunchDirection({ sinf(throwYaw), 0.0f, cosf(throwYaw) }, THROW_UP);
-		GetFighters().Release(event.Released, GetSlot(), event.Throw, throwForward,
-			m_SwingFinish ? FINISH_THROW_DAMAGE : THROW_DAMAGE, m_SwingFinish ? FINISH_THROW_POWER : THROW_POWER);
+		GetFighters().Release(event.Released, GetSlot(), event.Throw, throwForward, THROW_DAMAGE, THROW_POWER);
 		if (event.Throw) {
 			Rumble(THROW_RUMBLE_SMALL, THROW_RUMBLE_LARGE, THROW_RUMBLE_SECONDS);
 			PlaySe(SE_TENTACLE_THROW);
@@ -469,7 +447,6 @@ void TentacleArm::Update(const ARM_INPUT& input)
 	if (state != TENTACLE_HOLDING) m_GrabStep = 0;
 	m_StateClipElapsed = state == m_ClipState ? m_StateClipElapsed + clipDt : 0.0f;
 	m_ClipState = state;
-	if (state != TENTACLE_HOLDING) m_SwingFinish = false;
 	if (cancel) m_ThrowClipElapsed = -1.0f;
 	else if (event.Throw && m_ThrowClipElapsed < 0.0f) m_ThrowClipElapsed = 0.0f;
 	else if (m_ThrowClipElapsed >= 0.0f) {
@@ -677,8 +654,8 @@ void TentacleArm::Draw()
 
 bool TentacleArm::CanTakeTap() const
 {
-	// たたきつけの動きの間の単押しは覚えておき、終わってから投げる。
-	if ((m_GrabStep == 2 && m_ComboTime < SLAM_SECONDS) || m_GrabStep == 3) return false;
+	// 振り回して投げている間は受け付けない（つかんでいる間の単押しは締め付け）。
+	if (m_GrabStep == 2) return false;
 	// 投げたあとの攻撃できない間は、新しく伸ばさない（足場に付いて引っぱっている間の取りやめは受け付ける）。
 	if (m_Cooldown.IsCoolingDown() && m_Arm.GetState() == TENTACLE_IDLE) return false;
 	return m_Spin.IsIdle() && m_Arm.GetState() != TENTACLE_RETURNING;
@@ -699,14 +676,11 @@ ARM_BODY_CLIP TentacleArm::GetBodyClip() const
 		return { true, ATTACK_CLIP::TentacleThrow,
 			ArmCalcClipTime(1, m_ThrowClipElapsed, THROW_PHASE_SECONDS, THROW_CLIP_SECONDS), false };
 	}
-	if (m_Arm.GetState() == TENTACLE_HOLDING && m_GrabStep == 3) {
+	if (m_Arm.GetState() == TENTACLE_HOLDING && m_GrabStep == 2) {
 		// 後ろへ引く間はクリップの引き（0-8）、振り抜く間は振り抜き（8-16）。
 		const bool windup = m_ComboTime < WINDUP_SECONDS;
 		return { true, ATTACK_CLIP::TentacleThrow, ArmCalcClipTime(windup ? 0 : 1, windup ? m_ComboTime : m_ComboTime - WINDUP_SECONDS,
 			THROW_PHASE_SECONDS, THROW_CLIP_SECONDS), false };
-	}
-	if (m_Arm.GetState() == TENTACLE_HOLDING && m_GrabStep == 2) {
-		return { true, ATTACK_CLIP::TentacleSlam, fminf(m_ComboTime / SLAM_SECONDS, 1.0f) * SLAM_CLIP_SECONDS, false };
 	}
 	if (m_Arm.GetState() == TENTACLE_HOLDING) {
 		// つかんでいる間は前へ差し出した形のまま（投げるときに後ろへ引く）。
