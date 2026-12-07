@@ -475,6 +475,20 @@ bool FighterManager::IsHeldBy(int index, int holder) const
 	return m_Versus.IsOpponent(holder, index) && IsActive(index) && m_Fighters[index].IsHeldBy(holder);
 }
 
+float FighterManager::GetEscapeProgress(int index) const
+{
+	if (index < 0 || index >= FIGHTER_COUNT || !IsActive(index) || !m_Fighters[index].IsHeld()) return -1.0f;
+	return m_Escapes[index].GetProgress();
+}
+
+int FighterManager::GetHeldTarget(int holder) const
+{
+	for (int i = 0; i < FIGHTER_COUNT; ++i) {
+		if (i != holder && IsHeldBy(i, holder)) return i;
+	}
+	return -1;
+}
+
 void FighterManager::MoveHeld(int index, int holder, const VEC3& center)
 {
 	if (!IsHeldBy(index, holder)) return;

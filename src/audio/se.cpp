@@ -141,6 +141,7 @@ namespace
 		{ SE_TENTACLE_THROW, 0.80f, { SE_O "風切り_重い (1).wav", SE_O "風切り_重い (2).wav", SE_O "風切り_重い (3).wav" } },
 		{ SE_TENTACLE_SPIN, 0.70f, { SE_O "風切り_重い (1).wav", SE_O "風切り_重い (2).wav", SE_O "風切り_重い (3).wav" }, 0.8f },
 		{ SE_TENTACLE_EMPTY, 0.50f, { SE_O "触手_戻す (1).wav", SE_O "触手_戻す (2).wav" } },
+		{ SE_TENTACLE_SQUEEZE, 0.55f, { SE_K "211_腕の当たりの音/触手_つかんだ_候補3.wav" }, 1.2f }, // 仮：つかんだ音を少し高く
 		{ SE_HAMMER_HIT, 0.85f, { SE_K "211_腕の当たりの音/ハンマー_単押しが当たった_候補3.wav" } },
 		{ SE_HAMMER_SWING, 0.70f, { SE_O "風切り_重い (1).wav", SE_O "風切り_重い (2).wav", SE_O "風切り_重い (3).wav" }, 0.7f },
 		{ SE_HAMMER_WAVE_HIT, 0.85f, { SE_K "217_腕ごとの残り/ハンマー_衝撃波が当たった_候補1.wav", SE_K "217_腕ごとの残り/ハンマー_衝撃波が当たった_候補3.wav" } },

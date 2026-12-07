@@ -80,7 +80,8 @@ namespace Proto1Tests
 	TEST(GlyphCalcTest, LetterRow_Basic)
 	{
 		EXPECT_EQ(0x1F, (int)GlyphCalcLetterRow('T', 0));
-		EXPECT_EQ(0, (int)GlyphCalcLetterRow('Z', 0));
+		EXPECT_EQ(0, (int)GlyphCalcLetterRow('#', 0));
+		EXPECT_EQ(0x1F, (int)GlyphCalcLetterRow('Z', 0)); // Z は No.252 で足した（「SQUEEZE」）
 		EXPECT_EQ(0, (int)GlyphCalcLetterRow(' ', 3));
 		EXPECT_EQ(0, (int)GlyphCalcLetterRow('T', 7));
 	}

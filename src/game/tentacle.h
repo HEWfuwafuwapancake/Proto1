@@ -7,7 +7,7 @@
 #include "physics/tentacleropecalc.h"
 
 /// @file tentacle.h
-/// @brief 触手（単押しの3段で敵をつかむ → たたきつける → 投げる・足場へ飛ぶ。長押しで周囲を1回転）
+/// @brief 触手（単押しで敵をつかむ・足場へ飛ぶ。つかんでいる間は単押しの連打で締め付け、時間が来たら投げる。長押しで周囲を1回転）
 
 /// @brief 片手の触手の状態・モデルと、命中・保持・投げ・足場への引っぱり・回転・描画を管理する
 class TentacleArm : public Arm
@@ -37,7 +37,7 @@ public:
 	bool IsHolding() const override;
 	/// @brief 伸ばしている間・引っぱり・回転の間だけ体の向きを止める（つかんでいる間は歩く向きへ振り向き、つかんだ敵もついて回る）
 	bool LocksFacing() const override;
-	/// @brief 腕を戻している間・回転中・たたきつけと振り回しの動きの間を除いて単押しを受け付ける（つかんでいる間は次の段、引っぱり中は取りやめになる）
+	/// @brief 腕を戻している間・回転中・投げる振り回しの間を除いて単押しを受け付ける（つかんでいる間は締め付け、引っぱり中は取りやめになる）
 	bool CanTakeTap() const override;
 	/// @brief 腕が待機で回転もしていないなら true を返す
 	bool CanTakeHold() const override;
@@ -50,7 +50,7 @@ protected:
 
 private:
 	VEC3 HoldPosition(float side, float forward, float height) const;
-	VEC3 GetComboHoldPosition(const VEC3& hold, const VEC3& origin, int target) const;
+	VEC3 GetComboHoldPosition(const VEC3& hold, const VEC3& origin) const;
 	void StepRope(const VEC3& origin, float idleLength, float modelScale);
 	VEC3 StepBend(const VEC3& anchor, const VEC3& tip, const VEC3& right);
 	bool CanAnchor() const;
@@ -71,11 +71,10 @@ private:
 	TENTACLE_STATE m_ClipState = TENTACLE_IDLE; // 描画用の経過秒を数える状態
 	float m_StateClipElapsed = 0.0f; // 今の状態になってからの秒（描画だけ）
 	float m_ThrowClipElapsed = -1.0f; // 投げてからの秒（負なら投げの描画なし）
-	int m_GrabStep = 0; // 単押しの段階攻撃の段（0：つかんでいない、1：つかんだ、2：たたきつけた、3：投げるために振り回している）
-	bool m_SwingFinish = false; // 今の振り回しが、たたきつけたあとの投げか
+	int m_GrabStep = 0; // つかみの段（0：つかんでいない、1：つかんでいる（連打で締め付け）、2：投げるために振り回している）
 	ComboCalc m_Cooldown; // 投げたあとの、この腕で攻撃できない時間
 	float m_ComboTime = 0.0f; // 今の段になってからの秒
-	bool m_SlamHit = false; // 2段目で地面に当てたか
+	float m_SinceSqueeze = 0.0f; // 最後に締め付けてからの秒（連打の間隔と、引き寄せる見た目に使う）
 	int m_BaseModel = -1;
 	int m_SegmentModel = -1;
 	int m_TipModel = -1;

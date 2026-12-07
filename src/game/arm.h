@@ -347,6 +347,10 @@ public:
 	bool IsAiming(void) const;
 	/// @brief 左右の溜めの割合の大きいほうを取得する（0〜1。どちらも溜めていなければ -1。カメラを肩越しに寄せ、レティクルのゲージに使う）
 	float GetAimCharge(void) const;
+	/// @brief 片手の長押しのため技の、ためた割合を取得する（HUD のためゲージに使う）
+	/// @param hand 左 0・右 1
+	/// @return 0（ため始め）〜1（最大まで溜めた）。ため段階のない腕・構えていない・レーザー（レティクルの輪で見せる）は -1
+	float GetHoldCharge(int hand) const;
 	/// @brief 左右どちらかの装備が、カメラをハードロックにしたいなら true を返す
 	bool WantsHardLock(void) const;
 	/// @brief ハードロックを求めている腕が、← → の操作で相手を替えることを許しているなら true を返す

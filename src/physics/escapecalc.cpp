@@ -23,5 +23,12 @@ bool EscapeCalc::Step(int presses, float moveMagnitude, float percent)
 	m_Count += presses;
 	const float extra = ceilf(fmaxf(0.0f, percent) / ESCAPE_PERCENT_STEP);
 	const int required = static_cast<int>(fminf(static_cast<float>(ESCAPE_MAX), ESCAPE_BASE + extra));
+	m_Required = required;
 	return m_Count >= required;
+}
+
+float EscapeCalc::GetProgress() const
+{
+	if (m_Required <= 0) return 0.0f;
+	return fminf(1.0f, static_cast<float>(m_Count) / static_cast<float>(m_Required));
 }

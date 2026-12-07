@@ -33,3 +33,14 @@ TEST(EscapeCalcTest, StickCountsOnlyAfterReturningToCenter)
 	EXPECT_FALSE(calc.Step(0, 0.3f, 0.0f));
 	EXPECT_TRUE(calc.Step(4, 1.0f, 0.0f));
 }
+
+// レバガチャのゲージ：0% は6回で抜けるので、3回で半分、6回で満タン。
+TEST(EscapeCalcTest, ProgressIsCountOverRequired)
+{
+	EscapeCalc calc;
+	EXPECT_FLOAT_EQ(0.0f, calc.GetProgress());
+	calc.Step(3, 0.0f, 0.0f);
+	EXPECT_FLOAT_EQ(0.5f, calc.GetProgress());
+	calc.Step(3, 0.0f, 0.0f);
+	EXPECT_FLOAT_EQ(1.0f, calc.GetProgress());
+}

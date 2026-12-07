@@ -61,6 +61,13 @@ public:
 	bool Grab(int index, int attacker);
 	/// @brief 指定したスロットが相手を保持しているか取得する
 	bool IsHeldBy(int index, int holder) const;
+	/// @brief つかまれている人の、抜けるまでの連打の進み具合を取得する（HUD のレバガチャのゲージに使う）
+	/// @param index スロット番号（0〜3）
+	/// @return 0（数え始め）〜1（抜ける）。つかまれていない・無効な番号は -1
+	float GetEscapeProgress(int index) const;
+	/// @brief つかんでいる相手のスロット番号を取得する（だれもつかんでいなければ -1）
+	/// @param holder つかんでいる側のスロット番号（0〜3）
+	int GetHeldTarget(int holder) const;
 	/// @brief 自分が保持中の体の中心位置を設定する
 	void MoveHeld(int index, int holder, const VEC3& center);
 	/// @brief 自分の保持を解除する

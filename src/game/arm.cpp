@@ -412,6 +412,12 @@ float ArmManager::GetAimCharge(void) const
 	return charge;
 }
 
+float ArmManager::GetHoldCharge(int hand) const
+{
+	if (hand < 0 || hand > 1 || m_Types[hand] == ARM_TYPE_LASER) return -1.0f;
+	return m_Presses[hand].GetChargeRatio();
+}
+
 bool ArmManager::WantsHardLock(void) const
 {
 	for (int hand = 0; hand < 2; ++hand) {

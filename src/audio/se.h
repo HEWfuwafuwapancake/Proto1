@@ -131,6 +131,7 @@ enum SE_ID
 	SE_TENTACLE_THROW, ///< つかんだ相手を投げた
 	SE_TENTACLE_SPIN, ///< 長押しで振り回した
 	SE_TENTACLE_EMPTY, ///< 何もつかめず戻った
+	SE_TENTACLE_SQUEEZE, ///< つかんだ相手を連打で締め付けた
 	SE_HAMMER_HIT, ///< 単押しが当たった
 	SE_HAMMER_SWING, ///< 単押しの空振り
 	SE_HAMMER_WAVE_HIT, ///< 衝撃波が当たった

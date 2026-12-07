@@ -142,3 +142,28 @@ TEST(ArmPressCalcTest, HoldWaitsUntilArmIsReady)
 	EXPECT_TRUE(press.Step(true, ARM_PRESS_DT, true, true).HoldStarted);
 	EXPECT_FALSE(press.Step(true, ARM_PRESS_DT, true, true).HoldStarted);
 }
+
+// ためゲージ：長押しが始まるまでは -1、始まってから最大ため（ここでは 0.5 秒）まで 0→1 に増え、離すと -1 に戻る。
+TEST(ArmPressCalcTest, ChargeRatioRisesFromHoldStartToFull)
+{
+	ArmPressCalc press;
+	const ARM_HOLD_TIMING timing{ 0.5f, false };
+	press.Step(true, ARM_PRESS_DT, true, true, timing);
+	EXPECT_FLOAT_EQ(-1.0f, press.GetChargeRatio());
+	while (!press.Step(true, ARM_PRESS_DT, true, true, timing).HoldStarted) {}
+	EXPECT_NEAR(0.0f, press.GetChargeRatio(), 0.001f);
+	for (int frame = 0; frame < 15; ++frame) press.Step(true, ARM_PRESS_DT, true, true, timing);
+	EXPECT_NEAR(0.5f, press.GetChargeRatio(), 0.01f);
+	for (int frame = 0; frame < 30; ++frame) press.Step(true, ARM_PRESS_DT, true, true, timing);
+	EXPECT_FLOAT_EQ(1.0f, press.GetChargeRatio());
+	press.Step(false, ARM_PRESS_DT, true, true, timing);
+	EXPECT_FLOAT_EQ(-1.0f, press.GetChargeRatio());
+}
+
+// ため段階のない腕（触手・刀など）はゲージを出さない。
+TEST(ArmPressCalcTest, ChargeRatioIsNegativeWithoutChargeStage)
+{
+	ArmPressCalc press;
+	while (!press.Step(true, ARM_PRESS_DT).HoldStarted) {}
+	EXPECT_FLOAT_EQ(-1.0f, press.GetChargeRatio());
+}

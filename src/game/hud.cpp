@@ -112,6 +112,42 @@ static constexpr float STRONGEST_ARROW_WIDTH = 30.0f;	// 矢印の根元の幅
 static constexpr float STRONGEST_ARROW_TEXT_DOT = 3.0f;	// 距離の文字の点の大きさ
 static constexpr float STRONGEST_ARROW_CENTER_HEIGHT = 0.9f;	// 矢印が指す、カプセルの床からの高さ
 static constexpr float CHARGE_TEXT_DOT = 2.5f;			// 溜めきったときの「READY」のドットの大きさ
+// 長押しのため技のゲージ（ハンマー・ナックル・モーニングスター。レーザーは上の輪）。
+// 長押しでためている間だけ、自分のキャラの横に括弧の形の縦のゲージを出す（左手は左に「[」、右手は右に「]」）。下から上へ溜まる
+static constexpr float HOLD_GAUGE_SIDE = 0.45f;			// キャラの中心から括弧までの横の距離（キャラの画面の高さに対する割合）
+static constexpr float HOLD_GAUGE_SIDE_MIN = 40.0f;		// 括弧までの横の距離の最小（遠くて小さく映るとき）
+static constexpr float HOLD_GAUGE_LENGTH = 0.8f;		// 括弧の縦の長さ（キャラの画面の高さに対する割合）
+static constexpr float HOLD_GAUGE_LENGTH_MIN = 90.0f;	// 括弧の縦の長さの最小
+static constexpr float HOLD_GAUGE_LENGTH_MAX = 260.0f;	// 括弧の縦の長さの最大
+static constexpr float HOLD_GAUGE_HEIGHT = 10.0f;		// 括弧の縦の棒の太さ
+static constexpr float HOLD_GAUGE_CAP = 14.0f;			// 括弧の上下の端から内側へ出す短い線の長さ
+static constexpr float HOLD_GAUGE_CAP_THICKNESS = 3.0f;	// 上下の短い線の太さ
+static constexpr int HOLD_GAUGE_SEGMENTS = 10;			// 縦の棒を分ける目盛りの数
+static constexpr float HOLD_GAUGE_SEGMENT_GAP = 2.0f;	// 目盛りの間のすき間
+static constexpr float HOLD_GAUGE_FRAME = 2.0f;			// 棒のまわりの黒いふちの太さ
+static constexpr XMFLOAT4 HOLD_GAUGE_FRAME_COLOR{ 0.0f, 0.0f, 0.0f, 0.55f };	// ふちの色
+static constexpr XMFLOAT4 HOLD_GAUGE_EMPTY_COLOR{ 1.0f, 1.0f, 1.0f, 0.2f };	// まだ溜まっていない目盛りの色
+static constexpr XMFLOAT4 HOLD_GAUGE_LOW_COLOR{ 0.3f, 0.85f, 1.0f, 1.0f };	// ため始めの色（水色）
+static constexpr XMFLOAT4 HOLD_GAUGE_MID_COLOR{ 1.0f, 0.9f, 0.25f, 1.0f };	// 半分の色（黄色）
+static constexpr XMFLOAT4 HOLD_GAUGE_HIGH_COLOR{ 1.0f, 0.45f, 0.1f, 1.0f };	// もう少しで最大の色（オレンジ）
+static constexpr XMFLOAT4 HOLD_GAUGE_FULL_COLOR{ 1.0f, 0.2f, 0.2f, 1.0f };	// 最大まで溜めたときの色（赤。白と交互に点滅）
+static constexpr XMFLOAT4 HOLD_GAUGE_FLASH_COLOR{ 1.0f, 1.0f, 1.0f, 1.0f };	// 最大のときに点滅する白
+static constexpr float HOLD_GAUGE_BLINK_HZ = 8.0f;		// 最大のときの点滅の速さ（1秒あたり）
+static constexpr float HOLD_GAUGE_TEXT_DOT = 3.0f;		// 最大のときの「MAX」のドットの大きさ
+// つかみの連打の表示。つかまれた人には「MASH!」と抜けるまでのゲージ、つかんだ人には「TAP! SQUEEZE」を出す
+static constexpr float GRAB_PROMPT_Y = 150.0f;			// 画面の真ん中から文字の上端までの下への距離（ためゲージより下、自分の % より上）
+static constexpr float GRAB_PROMPT_DOT = 5.0f;			// 「MASH!」のドットの大きさ
+static constexpr float GRAB_PROMPT_SHAKE = 3.0f;		// 「MASH!」を左右に震わせる幅
+static constexpr float GRAB_PROMPT_SHAKE_HZ = 25.0f;	// 震わせる速さ
+static constexpr float GRAB_GAUGE_WIDTH = 240.0f;		// 抜けるまでのゲージの長さ
+static constexpr float GRAB_GAUGE_HEIGHT = 12.0f;		// 抜けるまでのゲージの太さ
+static constexpr float GRAB_GAUGE_GAP = 10.0f;			// 文字とゲージの間
+static constexpr XMFLOAT4 GRAB_PROMPT_COLOR{ 1.0f, 0.35f, 0.3f, 1.0f };		// 「MASH!」の色（赤）
+static constexpr XMFLOAT4 GRAB_PROMPT_FLASH_COLOR{ 1.0f, 1.0f, 1.0f, 1.0f };	// 「MASH!」と交互に光る白
+static constexpr XMFLOAT4 GRAB_GAUGE_START_COLOR{ 1.0f, 0.3f, 0.25f, 1.0f };	// 抜け始めのゲージの色（赤）
+static constexpr XMFLOAT4 GRAB_GAUGE_END_COLOR{ 0.35f, 1.0f, 0.45f, 1.0f };	// もう少しで抜けるゲージの色（緑）
+static constexpr float SQUEEZE_PROMPT_DOT = 3.0f;		// 「TAP! SQUEEZE」のドットの大きさ
+static constexpr XMFLOAT4 SQUEEZE_PROMPT_COLOR{ 0.85f, 0.5f, 1.0f, 1.0f };	// 「TAP! SQUEEZE」の色（触手の紫）
 static constexpr float FREE_RETICLE_DOT = 4.0f;			// 真ん中の点の大きさ
 
 static constexpr float PERCENT_DIGIT_WIDTH = 14.0f;	// 頭の上の % の桁の幅
@@ -449,6 +485,92 @@ void Hud::DrawChargeGauge(float centerX, float centerY) const
 	if (full) Number2DDrawText("READY", centerX, centerY + CHARGE_GAUGE_RADIUS + CHARGE_GAUGE_SIZE + LOCK_TEXT_GAP, CHARGE_TEXT_DOT, GLYPH_ALIGN_CENTER, CHARGE_GAUGE_FULL_COLOR);
 }
 
+// 2つの色の間を t（0〜1）で混ぜる。
+static XMFLOAT4 MixColor(const XMFLOAT4& a, const XMFLOAT4& b, float t)
+{
+	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t };
+}
+
+// ための割合の色：水色 → 黄色 → オレンジ。最大なら赤と白で点滅する。
+static XMFLOAT4 HoldGaugeColor(float ratio)
+{
+	if (ratio >= 1.0f) {
+		const bool flash = fmodf(GameTimeGetElapsed() * HOLD_GAUGE_BLINK_HZ, 1.0f) < 0.5f;
+		return flash ? HOLD_GAUGE_FLASH_COLOR : HOLD_GAUGE_FULL_COLOR;
+	}
+	if (ratio < 0.5f) return MixColor(HOLD_GAUGE_LOW_COLOR, HOLD_GAUGE_MID_COLOR, ratio * 2.0f);
+	return MixColor(HOLD_GAUGE_MID_COLOR, HOLD_GAUGE_HIGH_COLOR, (ratio - 0.5f) * 2.0f);
+}
+
+// 長押しのため技を構えている手だけ、自分のキャラの横に括弧の形の縦のゲージを出す（左手は左に「[」、右手は右に「]」）。
+void Hud::DrawHoldGauges(void) const
+{
+	if (m_Arms->GetHoldCharge(0) < 0.0f && m_Arms->GetHoldCharge(1) < 0.0f) return;
+	// 自分のキャラの足元と頭のてっぺんを画面へ写し、括弧の位置と長さを決める。
+	const Fighter& self = m_Fighters->GetFighter(m_Slot);
+	const XMFLOAT3 foot = self.GetPosition();
+	XMFLOAT2 bottomScreen, topScreen;
+	if (!m_Camera->WorldToScreen(foot, &bottomScreen)) return;
+	if (!m_Camera->WorldToScreen({ foot.x, foot.y + self.GetHeight(), foot.z }, &topScreen)) return;
+	const float cx = (bottomScreen.x + topScreen.x) * 0.5f / m_Scale;
+	const float cy = (bottomScreen.y + topScreen.y) * 0.5f / m_Scale;
+	const float bodyHeight = fabsf(bottomScreen.y - topScreen.y) / m_Scale;
+	const float side = fmaxf(HOLD_GAUGE_SIDE_MIN, bodyHeight * HOLD_GAUGE_SIDE);
+	const float length = fminf(HOLD_GAUGE_LENGTH_MAX, fmaxf(HOLD_GAUGE_LENGTH_MIN, bodyHeight * HOLD_GAUGE_LENGTH));
+	const float top = cy - length * 0.5f;
+	const float segment = (length - HOLD_GAUGE_SEGMENT_GAP * (HOLD_GAUGE_SEGMENTS - 1)) / HOLD_GAUGE_SEGMENTS;
+	const float w = HOLD_GAUGE_HEIGHT, f = HOLD_GAUGE_FRAME, cap = HOLD_GAUGE_CAP, t = HOLD_GAUGE_CAP_THICKNESS;
+	for (int hand = 0; hand < 2; ++hand) {
+		const float ratio = m_Arms->GetHoldCharge(hand);
+		if (ratio < 0.0f) continue;
+		const XMFLOAT4 color = HoldGaugeColor(ratio);
+		// 縦の棒の左端。左手はキャラの左、右手は右。
+		const float left = hand == 0 ? cx - side - w : cx + side;
+		// 上下の端から、キャラの側（内側）へ短い線を出して括弧の形にする。
+		const float capLeft = hand == 0 ? left : left + w - cap;
+		Number2DDrawBox({ left - f, top - f, w + f * 2.0f, length + f * 2.0f }, HOLD_GAUGE_FRAME_COLOR);
+		Number2DDrawBox({ capLeft - f, top - f, cap + f * 2.0f, t + f * 2.0f }, HOLD_GAUGE_FRAME_COLOR);
+		Number2DDrawBox({ capLeft - f, top + length - t - f, cap + f * 2.0f, t + f * 2.0f }, HOLD_GAUGE_FRAME_COLOR);
+		Number2DDrawBox({ capLeft, top, cap, t }, color);
+		Number2DDrawBox({ capLeft, top + length - t, cap, t }, color);
+		// 目盛りは下から上へ溜まる。最後の目盛りは溜まった分だけ伸ばす。
+		const float filled = ratio * HOLD_GAUGE_SEGMENTS;
+		for (int i = 0; i < HOLD_GAUGE_SEGMENTS; ++i) {
+			const float y = top + length - (i + 1) * segment - i * HOLD_GAUGE_SEGMENT_GAP;
+			Number2DDrawBox({ left, y, w, segment }, HOLD_GAUGE_EMPTY_COLOR);
+			const float part = fminf(1.0f, filled - i);
+			if (part <= 0.0f) continue;
+			const float height = segment * part;
+			Number2DDrawBox({ left, y + segment - height, w, height }, color);
+		}
+		if (ratio >= 1.0f) Number2DDrawText("MAX", left + w * 0.5f, top - f - LOCK_TEXT_GAP - HOLD_GAUGE_TEXT_DOT * 7.0f,
+			HOLD_GAUGE_TEXT_DOT, GLYPH_ALIGN_CENTER, color);
+	}
+}
+
+// つかまれている間は「MASH!」と抜けるまでのゲージ、触手でつかんでいる間は「TAP! SQUEEZE」を出す。
+void Hud::DrawGrabPrompt(void) const
+{
+	const float cx = m_Width * 0.5f, top = m_Height * 0.5f + GRAB_PROMPT_Y;
+	const float now = GameTimeGetElapsed();
+	const float escape = m_Fighters->GetEscapeProgress(m_Slot);
+	if (escape >= 0.0f) {
+		const bool flash = fmodf(now * HOLD_GAUGE_BLINK_HZ, 1.0f) < 0.5f;
+		const float shake = sinf(now * GRAB_PROMPT_SHAKE_HZ * XM_2PI) * GRAB_PROMPT_SHAKE;
+		Number2DDrawText("MASH!", cx + shake, top, GRAB_PROMPT_DOT, GLYPH_ALIGN_CENTER, flash ? GRAB_PROMPT_FLASH_COLOR : GRAB_PROMPT_COLOR);
+		const float gaugeTop = top + GRAB_PROMPT_DOT * 7.0f + GRAB_GAUGE_GAP;
+		const float left = cx - GRAB_GAUGE_WIDTH * 0.5f, f = HOLD_GAUGE_FRAME;
+		Number2DDrawBox({ left - f, gaugeTop - f, GRAB_GAUGE_WIDTH + f * 2.0f, GRAB_GAUGE_HEIGHT + f * 2.0f }, HOLD_GAUGE_FRAME_COLOR);
+		Number2DDrawBox({ left, gaugeTop, GRAB_GAUGE_WIDTH, GRAB_GAUGE_HEIGHT }, HOLD_GAUGE_EMPTY_COLOR);
+		if (escape > 0.0f) Number2DDrawBox({ left, gaugeTop, GRAB_GAUGE_WIDTH * escape, GRAB_GAUGE_HEIGHT },
+			MixColor(GRAB_GAUGE_START_COLOR, GRAB_GAUGE_END_COLOR, escape));
+		return;
+	}
+	if (m_Fighters->GetHeldTarget(m_Slot) >= 0) {
+		Number2DDrawText("TAP! SQUEEZE", cx, top, SQUEEZE_PROMPT_DOT, GLYPH_ALIGN_CENTER, SQUEEZE_PROMPT_COLOR);
+	}
+}
+
 void Hud::DrawMenuItem(const char* text, float y, bool selected) const
 {
 	const float centerX = (float)SCREEN_WIDTH * 0.5f;
@@ -662,6 +784,8 @@ void Hud::Draw(void) const
 
 	if (m_Match->GetState() != MATCH_STATE_FINISHED) {
 		DrawReticle();
+		DrawHoldGauges();
+		DrawGrabPrompt();
 		DrawStrongestArrow();
 	}
 

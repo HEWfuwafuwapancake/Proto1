@@ -82,6 +82,8 @@ private:
 	void DrawCrown(int slot, float x, float y, float height, GLYPH_ALIGN align) const; // 王冠をその人の色で描く（y は上端）
 	void DrawReticle(void) const; // ハード（黄）・ソフト（緑）ロックで狙う相手を囲むかぎ括弧と距離、狙う相手がいなければ画面の真ん中の十字
 	void DrawChargeGauge(float centerX, float centerY) const; // レーザーを溜めている間、レティクルの周りに溜めの輪を出す
+	void DrawHoldGauges(void) const; // 長押しのため技を構えている手だけ、自分のキャラの横に括弧の形のためゲージ（色が水色 → 黄 → オレンジ、最大で赤く点滅）を出す
+	void DrawGrabPrompt(void) const; // つかまれている間は「MASH!」と抜けるまでのゲージ、つかんでいる間は「TAP! SQUEEZE」を出す
 	void DrawStrongestArrow(void) const; // 最強カプセルが画面の外にあるときだけ、画面の端に金色の矢印と距離を出す
 	void DrawMenuItem(const char* text, float y, bool selected) const;
 	void DrawMenuHelp(float selectY, float decideY) const;
