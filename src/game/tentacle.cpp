@@ -391,7 +391,8 @@ void TentacleArm::Update(const ARM_INPUT& input)
 		if (throwNow) m_ThrowClipElapsed = m_ComboTime - WINDUP_SECONDS;
 		trigger = throwNow;
 	}
-	if (trigger && arm.GetState() == TENTACLE_IDLE) {
+	// つかみが外れた直後は、しばらく伸ばせない（Fighter::IsTentacleTapLocked）。
+	if (trigger && arm.GetState() == TENTACLE_IDLE && !GetPlayer().IsTentacleTapLocked()) {
 		m_ReachPending = true;
 		m_ThrowClipElapsed = -1.0f;
 		StartReach(targets, origin, cameraForward, aim, grip, hasGrip);

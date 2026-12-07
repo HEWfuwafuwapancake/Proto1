@@ -128,6 +128,8 @@ public:
 	bool IsHeldBy(int holder) const { return IsActive() && IsHeld() && m_HeldBy == holder; }
 	/// @brief グラップリングで引っぱられているか取得する
 	bool IsPulled() const { return m_Pulled; }
+	/// @brief つかみが外れた直後で、触手の単押し（伸ばす）を使えない間か取得する
+	bool IsTentacleTapLocked() const { return m_TentacleTapLockTime > 0.0f; }
 	/// @brief 腕を操作できる状態か取得する（吹っ飛ばされた直後の一瞬と、ダメージ%に応じた何もできない間は使えず、出していた腕が中断される。そのあとは吹っ飛び中も使える）
 	bool CanUseArms() const { return IsActive() && !IsHeld() && m_FlinchFrames <= 0 && m_HitstunTime <= 0.0f; }
 	/// @brief 体当たりで押し合える状態か取得する（吹っ飛び・腕での跳躍・保持・復活待ちの間は押し合わない）
@@ -214,6 +216,7 @@ public:
 private:
 	void PlaceAtSpawn();
 	void SetLaunchVelocity(const VEC3& velocity, float hitstun);
+	void ClearHeld(); // つかみを外す（つかまれていたなら、触手の単押しを少しの間使えなくする）
 	KNOCKBACK_PARAMS KnockbackParams() const;
 	XMFLOAT3 GetStunShake() const;
 	void DrawStunStars() const;
@@ -239,6 +242,7 @@ private:
 	float m_HitstunTime = 0.0f; // 吹っ飛び中に何もできない残り秒数（ダメージ%が高いほど長い。吹っ飛びが終わったら 0）
 	DashCalc m_Dash;
 	int m_HeldBy = -1;
+	float m_TentacleTapLockTime = 0.0f; // つかみが外れてから、触手の単押しを使えない残り秒数
 	bool m_Pulled = false;
 	bool m_Respawned = false;
 	HitstopCalc m_Hitstop; // ヒットストップの残り（オンラインでも全員同じに数える）

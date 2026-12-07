@@ -71,7 +71,7 @@ static constexpr float SLASH_RUMBLE_LARGE = 1.0f;
 static constexpr float SLASH_RUMBLE_SECONDS = 0.35f;
 // 長押し：構えて、離すと空間を斬って狙った場所へ一直線に飛ぶ（アサルト）
 static constexpr float BREACH_RANGE = 25.0f; // 狙える距離。
-static constexpr float DASH_HIT_RADIUS = 0.9f;
+static constexpr float DASH_HIT_RADIUS = 1.8f; // 飛ぶ通り道の当たりの半径（2026-12-07 に 0.9 から横に2倍へ広げた）
 static constexpr float DASH_DAMAGE = 6.0f * ARM_MELEE_DAMAGE_SCALE;
 static constexpr float DASH_POWER = 1.4f * ARM_MELEE_POWER_SCALE;
 static constexpr float DASH_UP = 0.6f;

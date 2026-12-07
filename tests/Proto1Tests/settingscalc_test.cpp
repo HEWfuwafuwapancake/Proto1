@@ -42,6 +42,17 @@ namespace Proto1Tests
 		EXPECT_EQ(3, settings.VolumeLevels[SOUND_ITEM_MENU]);
 	}
 
+	// 前の既定（look=3）で保存された視点感度は読まずに新しい既定を残し、手で変えた段は読む。
+	TEST(SettingsCalcTest, PreviousDefaultLookLevelMigrates)
+	{
+		OPTION_SETTINGS settings;
+		settings.LookSensitivityLevel = 5;
+		SettingsCalcParse("look=3\n", settings);
+		EXPECT_EQ(5, settings.LookSensitivityLevel);
+		SettingsCalcParse("look=7\n", settings);
+		EXPECT_EQ(7, settings.LookSensitivityLevel);
+	}
+
 	// 2026-12-07 より前の既定値のまま保存された欄は新しい既定値になり、手で変えた欄は残る。
 	TEST(SettingsCalcTest, PreviousDefaultCostsMigrate)
 	{

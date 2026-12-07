@@ -10,6 +10,7 @@ namespace
 	constexpr char SPEAR_THRUST_HIT_KEY[] = "armcost.spear_thrust_hit";
 	constexpr int OLD_SPEAR_THROW_MISS = 25;
 	constexpr int OLD_SPEAR_THRUST_HIT = 34;
+	constexpr int PREVIOUS_DEFAULT_LOOK_LEVEL = 3; // 2026-12-07 に視点感度の既定（× 1.0 の段）を × 1.5 の段へ上げる前の値。保存されたこの値は読まず、新しい既定を使う。
 	// 2026-12-07 に既定値を変える前の表（保存されたファイルには既定値も書かれているので、この値のままの欄は新しい既定値に移す）。
 	constexpr int PREVIOUS_DEFAULT_COSTS[ARM_COST_ROW_COUNT][ARM_COST_ITEM_COUNT] = {
 		{ 34, 15, 50, 25, -1 }, // 触手
@@ -56,7 +57,7 @@ namespace
 	{
 		std::string rest;
 		if (key == "look") {
-			settings.LookSensitivityLevel = value;
+			if (value != PREVIOUS_DEFAULT_LOOK_LEVEL) settings.LookSensitivityLevel = value;
 			return;
 		}
 		if (key == "guide") {

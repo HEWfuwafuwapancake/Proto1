@@ -23,6 +23,7 @@ static constexpr float DASH_COOLDOWN = 0.35f; // ダッシュが終わってか�
 static constexpr float THORN_DASH_SCALE = 0.5f; // 茨の中のダッシュで進み続ける秒数の倍率（距離が半分）
 static constexpr float STRONGEST_HELD_DAMAGE_SCALE = 1.5f; // 最強アームを持っている間、受けるダメージ%の倍率（2026-12-07）
 static constexpr float STRONGEST_HELD_KNOCKBACK_SCALE = 1.3f; // 最強アームを持っている間、吹っ飛ぶ速さの倍率（2026-12-07）
+static constexpr float RELEASE_TENTACLE_TAP_LOCK_SECONDS = 0.7f; // つかみが外れてから（どんな理由でも）、触手の単押しを使えない秒数（2026-12-07）
 static constexpr int FLINCH_FRAMES = 2;// 吹っ飛ばされた直後に腕を使えないフレーム数（出していた腕を中断させるため。次のフレームから動ける）
 static constexpr float BODY_RADIUS = 0.5f;
 static constexpr float BODY_HEIGHT = 1.8f;
@@ -144,6 +145,7 @@ void Fighter::PlaceAt(const VEC3& feet, float yaw)
 	m_HitstunTime = 0.0f;
 	m_Dash.Reset();
 	m_HeldBy = -1;
+	m_TentacleTapLockTime = 0.0f;
 	m_Pulled = false;
 	m_ArmActiveHands = 0;
 	m_Status.Reset();
@@ -216,6 +218,7 @@ DUMMY_EVENT Fighter::Update(const Camera* camera, const ArmManager* arms)
 	m_HitstopShake = false;
 	const float dt = GameTimeGetDeltaTime();
 	if (m_InvincibleTime > 0.0f) m_InvincibleTime = fmaxf(0.0f, m_InvincibleTime - dt);
+	if (m_TentacleTapLockTime > 0.0f) m_TentacleTapLockTime = fmaxf(0.0f, m_TentacleTapLockTime - dt);
 	const STAGE& stage = m_Stage->GetStage();
 	if (m_FlinchFrames > 0) --m_FlinchFrames;
 	if (m_HitstunTime > 0.0f) m_HitstunTime = fmaxf(0.0f, m_HitstunTime - dt);
@@ -334,7 +337,7 @@ DUMMY_EVENT Fighter::Update(const Camera* camera, const ArmManager* arms)
 	const DUMMY_EVENT event = m_Life.Update(StageCalcIsRingOut(stage, feet), RESPAWN_SECONDS, dt);
 	if (event == DUMMY_EVENT_OUT) {
 		m_OutPosition = feet;
-		m_HeldBy = -1;
+		ClearHeld();
 		m_Pulled = false;
 	}
 	else if (event == DUMMY_EVENT_RESPAWN) {
@@ -719,6 +722,12 @@ bool Fighter::Grab(int holder)
 	return true;
 }
 
+void Fighter::ClearHeld()
+{
+	if (IsHeld()) m_TentacleTapLockTime = RELEASE_TENTACLE_TAP_LOCK_SECONDS;
+	m_HeldBy = -1;
+}
+
 void Fighter::MoveHeld(int holder, const VEC3& center)
 {
 	if (IsHeldBy(holder)) m_Body.SetPosition({ center.X, center.Y - BODY_HEIGHT * 0.5f, center.Z });
@@ -727,7 +736,7 @@ void Fighter::MoveHeld(int holder, const VEC3& center)
 bool Fighter::Release(int holder)
 {
 	if (!IsHeldBy(holder)) return false;
-	m_HeldBy = -1;
+	ClearHeld();
 	return true;
 }
 
@@ -756,7 +765,7 @@ void Fighter::SetLaunchVelocity(const VEC3& velocity, float hitstun)
 {
 	m_Body.SetVelocity(velocity);
 	m_Body.SetOnGround(false);
-	m_HeldBy = -1;
+	ClearHeld();
 	m_Pulled = false;
 	m_Launched = true;
 	m_Boosted = false; // 攻撃の吹っ飛びは、着地してもすべる
