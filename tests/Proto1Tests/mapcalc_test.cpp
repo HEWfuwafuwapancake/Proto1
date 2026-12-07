@@ -213,7 +213,8 @@ namespace Proto1Tests
 		const STAGE stage = Build(STAGE_MAP_COLISEUM);
 		ExpectHeight(stage, 20.9f, 0.0f, 0.0f);
 		ExpectNoFloor(stage, 15.0f, 15.0f);	// 四角の角は円の外
-		ExpectHeight(stage, 0.0f, 0.0f, 7.5f);	// 中央の柱
+		ExpectHeight(stage, 0.0f, 0.0f, 0.0f);	// 中央に柱は置かない（最強アームのカプセルが出る所）
+		ExpectHeight(stage, -8.3f, -9.3f, 7.5f);	// 左奥の柱
 		// 石壁（中心 (−4.7, −17.1)、向き −0.25）の長い辺の端は、回した位置にある。
 		const float c = cosf(-0.25f), s = sinf(-0.25f);
 		ExpectHeight(stage, -4.7f + 1.8f * c, -17.1f - 1.8f * s, 1.16f);

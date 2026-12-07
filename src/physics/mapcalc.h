@@ -14,7 +14,7 @@ enum STAGE_MAP : uint8_t
 	STAGE_MAP_POST_OFFICE,	///< ソラツギ中央郵便局（近未来都市）
 	STAGE_MAP_MARKET,		///< 汐跡市場の三本橋（荒廃都市）
 	STAGE_MAP_NEON,			///< ネオンビル群（交差点とビル。ジャンプ台で屋上へ上がれる）
-	STAGE_MAP_COLISEUM,		///< コロシアム（円い闘技場。攻撃で倒れる柱が5本）
+	STAGE_MAP_COLISEUM,		///< コロシアム（円い闘技場。攻撃で倒れる柱が4本。中央には置かない）
 	STAGE_MAP_STATION,		///< 廃駅（2つのホームと線路。倒壊ビルの斜めの足場）
 	STAGE_MAP_ISLAND,		///< 今までの浮島と高台（デバッグ用の標準）
 	STAGE_MAP_COUNT,		///< マップの数

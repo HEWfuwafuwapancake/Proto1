@@ -99,7 +99,8 @@ static constexpr VEC3 NEON_SPAWNS[STAGE_SPAWN_MAX] = { { -21.0f, 0.0f, 0.0f }, {
 static constexpr float COLISEUM_RADIUS = 21.0f;
 static constexpr float COLUMN_WIDTH = 2.04f;		// 柱の当たりの一辺
 static constexpr float COLUMN_HEIGHT = 7.5f;		// 柱の高さ（倒れたあとの長さ）
-static constexpr float COLISEUM_COLUMNS[][2] = { { 0.0f, 0.0f }, { -8.3f, -9.3f }, { 8.3f, -9.3f }, { -8.3f, 9.3f }, { 8.3f, 9.3f } };
+static constexpr float COLISEUM_COLUMNS[][2] = { { 0.0f, 0.0f }, { -8.3f, -9.3f }, { 8.3f, -9.3f }, { -8.3f, 9.3f }, { 8.3f, 9.3f } };	// 先頭が中央の柱
+static constexpr bool COLISEUM_CENTER_COLUMN = false;	// 中央 (0, 0) に柱を置くか（true：置く、false：置かない。最強アームのカプセルが中央の床に出られるように、今は置かない）
 static constexpr float COLISEUM_RUINS[][2] = { { -4.7f, -17.1f }, { 4.7f, 17.1f } };	// 低い石壁の中心
 static constexpr float RUIN_WIDTH = 3.8f, RUIN_DEPTH = 1.2f, RUIN_TOP = 1.16f, RUIN_YAW = -0.25f;
 static constexpr VEC3 COLISEUM_SPAWNS[STAGE_SPAWN_MAX] = { { -16.0f, 0.0f, 0.0f }, { 16.0f, 0.0f, 0.0f }, { -12.0f, 0.0f, 9.0f }, { 12.0f, 0.0f, -9.0f } };
@@ -236,8 +237,8 @@ static void BuildColiseum(STAGE& stage)
 	BeginTerrain(stage, COLISEUM_RADIUS, COLISEUM_RADIUS, 0.0f);
 	stage.RoundOutline = true;	// 横の壁は円い床に沿わせる
 	// 柱は倒れると長い箱になり、石壁や床の上に重なるので先に調べる。
-	for (const auto& column : COLISEUM_COLUMNS) {
-		AddRegion(stage, BoxRegion(column[0], column[1], COLUMN_WIDTH, COLUMN_WIDTH, COLUMN_HEIGHT, STAGE_SURFACE_PILLAR));
+	for (int i = COLISEUM_CENTER_COLUMN ? 0 : 1; i < static_cast<int>(sizeof(COLISEUM_COLUMNS) / sizeof(COLISEUM_COLUMNS[0])); ++i) {
+		AddRegion(stage, BoxRegion(COLISEUM_COLUMNS[i][0], COLISEUM_COLUMNS[i][1], COLUMN_WIDTH, COLUMN_WIDTH, COLUMN_HEIGHT, STAGE_SURFACE_PILLAR));
 	}
 	for (const auto& ruin : COLISEUM_RUINS) {
 		AddRegion(stage, BoxRegion(ruin[0], ruin[1], RUIN_WIDTH, RUIN_DEPTH, RUIN_TOP, STAGE_SURFACE_BLOCK, true, RUIN_YAW));
