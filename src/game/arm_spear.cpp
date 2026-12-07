@@ -18,8 +18,8 @@ static constexpr float AIR_THRUST_PITCH = XMConvertToRadians(-25.0f);
 static constexpr float THRUST_MAX_HITSTUN = 0.18f; // 高い % でも追撃の間に回避できるようにする。
 static constexpr float CHARGE_MOVE_SCALE = 0.3f;
 static constexpr float IMPACT_RADIUS = 3.0f;
-static constexpr float IMPACT_DAMAGE = 14.0f;
-static constexpr float IMPACT_POWER = 2.1f;
+static constexpr float IMPACT_DAMAGE = 14.0f * ARM_MELEE_DAMAGE_SCALE; // ダメージ・強さには近接の倍率（arm.h）を掛ける（突きは spearcalc の値に掛ける）
+static constexpr float IMPACT_POWER = 2.1f * ARM_MELEE_POWER_SCALE;
 static constexpr float IMPACT_UP = 0.6f;
 static constexpr float HIT_RUMBLE = 1.0f;
 static constexpr float HIT_RUMBLE_SECONDS = 0.25f;
@@ -132,14 +132,14 @@ void SpearArm::CheckThrust(bool entered)
 	const VEC3 shoulder = GetShoulder();
 	const CAPSULE strike{ shoulder, Vec3Add(shoulder, Vec3Scale(m_StrikeDirection, SpearThrustCalc::REACH)), SpearThrustCalc::RADIUS };
 	GetFighters().ShowHitCapsule(strike);
-	if (entered) StrikePillarsOnLine(strike, m_Thrust.GetTipDamage(), m_Direction);
+	if (entered) StrikePillarsOnLine(strike, m_Thrust.GetTipDamage() * ARM_MELEE_DAMAGE_SCALE, m_Direction);
 
 	bool firstHit = false;
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());
 		SPEAR_THRUST_HIT hit;
 		if (!target.Available || !m_Thrust.TryContact(i, shoulder, m_StrikeDirection, target.Body, hit)) continue;
-		if (!LaunchMeleeTap(i, strike, target.Body, hit.Up, hit.Damage, hit.Power, THRUST_MAX_HITSTUN)) {
+		if (!LaunchMeleeTap(i, strike, target.Body, hit.Up, hit.Damage * ARM_MELEE_DAMAGE_SCALE, hit.Power * ARM_MELEE_POWER_SCALE, THRUST_MAX_HITSTUN)) {
 			m_Thrust.BreakCombo();
 			continue;
 		}

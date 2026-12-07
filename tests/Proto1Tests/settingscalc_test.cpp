@@ -42,13 +42,23 @@ namespace Proto1Tests
 		EXPECT_EQ(3, settings.VolumeLevels[SOUND_ITEM_MENU]);
 	}
 
+	// 2026-12-07 より前の既定値のまま保存された欄は新しい既定値になり、手で変えた欄は残る。
+	TEST(SettingsCalcTest, PreviousDefaultCostsMigrate)
+	{
+		OPTION_SETTINGS settings;
+		SettingsCalcParse("armcost.1.0=50\narmcost.4.3=40\narmcost.0.1=12\n", settings);
+		EXPECT_EQ(25, settings.ArmCosts.Values[ARM_COST_ROW_HAMMER][ARM_COST_TAP_HIT]);
+		EXPECT_EQ(16, settings.ArmCosts.Values[ARM_COST_ROW_KATANA][ARM_COST_HOLD_MISS]);
+		EXPECT_EQ(12, settings.ArmCosts.Values[ARM_COST_ROW_TENTACLE][ARM_COST_TAP_MISS]);
+	}
+
 	// 槍の旧既定値を新しい既定値へ移し、ほかの設定と手で調整した値を残す。
 	TEST(SettingsCalcTest, OldSpearDefaultMigratesAndCustomCostsSurvive)
 	{
 		OPTION_SETTINGS legacy;
 		SettingsCalcParse("armcost.6.0=34\narmcost.6.3=25\narmcost.6.2=46\n", legacy);
 		EXPECT_EQ(24, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_TAP_HIT]);
-		EXPECT_EQ(30, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_MISS]);
+		EXPECT_EQ(12, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_MISS]);
 		EXPECT_EQ(46, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_HIT]);
 
 		OPTION_SETTINGS customized;

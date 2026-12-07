@@ -203,6 +203,27 @@ int CameraCalcNextTarget(const VEC3& player, const CAMERA_FOCUS_TARGET* targets,
 	return best;
 }
 
+int CameraCalcSideTarget(const VEC3& player, float yaw, const CAMERA_FOCUS_TARGET* targets,
+	int count, int exclude, int direction)
+{
+	if (direction == 0) return -1;
+	int best = -1;
+	float bestAngle = 4.0f;
+	for (int i = 0; i < count; ++i) {
+		if (i == exclude || !targets[i].Available) continue;
+		const VEC3 delta = Vec3Sub(targets[i].Position, player);
+		if (delta.X * delta.X + delta.Z * delta.Z < 1.0e-8f) continue;
+		// 基準の向きからの角度（右回りがプラス）。指定した側にいる敵だけを比べる。
+		const float angle = WrapYaw(CameraCalcYawTo(player, targets[i].Position, yaw) - yaw);
+		const float sideAngle = direction > 0 ? angle : -angle;
+		if (sideAngle > 0.0f && sideAngle < bestAngle) {
+			best = i;
+			bestAngle = sideAngle;
+		}
+	}
+	return best;
+}
+
 VEC3 CameraCalcFocusPoint(const VEC3& player, const VEC3& enemy, float yaw, float pitch,
 	float distance, float fov, float aspect, float margin, float radius, float rate)
 {

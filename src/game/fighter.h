@@ -231,6 +231,8 @@ private:
 	float m_Percent = 0.0f;
 	float m_DamageScale = 1.0f;
 	float m_KnockbackScale = 1.0f;
+	bool m_StrongestHeld = false; // 最強アームを持っているか（受けるダメージと吹っ飛びが増える。Update で腕から読む）
+	float GetKnockbackScale() const; // 吹っ飛ぶ速さの倍率（試合の設定 × 最強アームを持っている分）
 	float m_Yaw = 0.0f;
 	bool m_Launched = false;
 	int m_FlinchFrames = 0; // 吹っ飛ばされた直後に腕を使えないフレーム数（出していた腕を中断させる）

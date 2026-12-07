@@ -126,6 +126,17 @@ int CameraCalcPickFocus(float yaw, const VEC3& player, const CAMERA_FOCUS_TARGET
 int CameraCalcNextTarget(const VEC3& player, const CAMERA_FOCUS_TARGET* targets,
 	int count, int current, int direction);
 
+/// @brief 基準の左右の向きから見て、指定した側で角度がいちばん近い敵を選ぶ（右スティックをはじいてロックを移すときに使う）
+/// @param player プレイヤーの位置（高さは使わない）
+/// @param yaw 基準の左右の向き（ラジアン。今のロックの相手への向き、いなければカメラの向き）
+/// @param targets 候補の配列（countが0ならnullptrでもよい）
+/// @param count 候補の数
+/// @param exclude 選ばない候補の添字（今のロックの相手。いなければ -1）
+/// @param direction 選ぶ側（負：左、正：右）
+/// @return 選んだ候補の添字（その側に選べる敵がいない・direction が 0 なら -1）
+int CameraCalcSideTarget(const VEC3& player, float yaw, const CAMERA_FOCUS_TARGET* targets,
+	int count, int exclude, int direction);
+
 /// @brief player から enemy へ rate の割合だけ視点をずらす。縦横の視野とプレイヤーを囲む半径で上限を決める
 /// @param player プレイヤーの注視点（頭付近）
 /// @param enemy 敵の中心

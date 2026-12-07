@@ -1,18 +1,21 @@
 ﻿#include "gtest/gtest.h"
 #include "physics/armcostcalc.h"
 
-// はじめの表は企画の値（ハンマーの弱当たり50・刀の強外れ40）で、腕にない欄は0。
+// はじめの表：外れは前の4割（刀の強外れ 40 → 16）、ハンマー・ナックルは弱当たりが半分で、強当たりと外れは前のまま。腕にない欄は0。
 TEST(ArmCostCalcTest, DefaultMatchesPlan)
 {
 	const ARM_COST_TABLE table = ArmCostCalcDefault();
-	EXPECT_EQ(50, table.Values[ARM_COST_ROW_HAMMER][ARM_COST_TAP_HIT]);
+	EXPECT_EQ(25, table.Values[ARM_COST_ROW_HAMMER][ARM_COST_TAP_HIT]);
+	EXPECT_EQ(50, table.Values[ARM_COST_ROW_HAMMER][ARM_COST_HOLD_HIT]);
 	EXPECT_EQ(30, table.Values[ARM_COST_ROW_HAMMER][ARM_COST_HOLD_MISS]);
-	EXPECT_EQ(40, table.Values[ARM_COST_ROW_KATANA][ARM_COST_HOLD_MISS]);
+	EXPECT_EQ(17, table.Values[ARM_COST_ROW_KNUCKLE][ARM_COST_TAP_HIT]);
+	EXPECT_EQ(15, table.Values[ARM_COST_ROW_KNUCKLE][ARM_COST_TAP_MISS]);
+	EXPECT_EQ(16, table.Values[ARM_COST_ROW_KATANA][ARM_COST_HOLD_MISS]);
 	EXPECT_EQ(10, table.Values[ARM_COST_ROW_LASER][ARM_COST_TAP_HIT]);
 	EXPECT_EQ(24, table.Values[ARM_COST_ROW_SPEAR][ARM_COST_TAP_HIT]);
-	EXPECT_EQ(15, table.Values[ARM_COST_ROW_SPEAR][ARM_COST_TAP_MISS]);
+	EXPECT_EQ(6, table.Values[ARM_COST_ROW_SPEAR][ARM_COST_TAP_MISS]);
 	EXPECT_EQ(50, table.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_HIT]);
-	EXPECT_EQ(30, table.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_MISS]);
+	EXPECT_EQ(12, table.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_MISS]);
 	EXPECT_FALSE(ArmCostCalcIsUsed(ARM_COST_ROW_TENTACLE, ARM_COST_EXTRA));
 	EXPECT_EQ(0, table.Values[ARM_COST_ROW_TENTACLE][ARM_COST_EXTRA]);
 }

@@ -21,7 +21,9 @@ static constexpr float DASH_SPEED = 24.0f; // ダッシュの速さ
 static constexpr float DASH_SECONDS = 0.2f; // ダッシュで進み続ける秒数（約 4.8 進む）
 static constexpr float DASH_COOLDOWN = 0.35f; // ダッシュが終わってから次を出せるまでの秒数
 static constexpr float THORN_DASH_SCALE = 0.5f; // 茨の中のダッシュで進み続ける秒数の倍率（距離が半分）
-static constexpr int FLINCH_FRAMES = 2; // 吹っ飛ばされた直後に腕を使えないフレーム数（出していた腕を中断させるため。次のフレームから動ける）
+static constexpr float STRONGEST_HELD_DAMAGE_SCALE = 1.5f; // 最強アームを持っている間、受けるダメージ%の倍率（2026-12-07）
+static constexpr float STRONGEST_HELD_KNOCKBACK_SCALE = 1.3f; // 最強アームを持っている間、吹っ飛ぶ速さの倍率（2026-12-07）
+static constexpr int FLINCH_FRAMES = 2;// 吹っ飛ばされた直後に腕を使えないフレーム数（出していた腕を中断させるため。次のフレームから動ける）
 static constexpr float BODY_RADIUS = 0.5f;
 static constexpr float BODY_HEIGHT = 1.8f;
 static constexpr float RESPAWN_SECONDS = 1.5f; // 場外に落ちてから復活するまでの秒数
@@ -206,6 +208,8 @@ DUMMY_EVENT Fighter::Update(const Camera* camera, const ArmManager* arms)
 {
 	m_Respawned = false;
 	m_MoveEvents = 0;
+	// 最強アームを持っている人は、このフレームに受ける攻撃で、ダメージと吹っ飛びが増える。
+	m_StrongestHeld = arms != nullptr && (arms->IsUnbreakable(0) || arms->IsUnbreakable(1));
 	m_Frozen = m_Hitstop.Step();
 	if (m_Frozen) return DUMMY_EVENT_NONE;
 	m_ArmBodyMotion = false;
@@ -729,7 +733,8 @@ bool Fighter::Release(int holder)
 
 void Fighter::AddDamage(float damage)
 {
-	if (IsActive()) m_Percent = KnockbackCalcAddDamage(m_Percent, damage * m_DamageScale);
+	const float held = m_StrongestHeld ? STRONGEST_HELD_DAMAGE_SCALE : 1.0f;
+	if (IsActive()) m_Percent = KnockbackCalcAddDamage(m_Percent, damage * m_DamageScale * held);
 }
 
 void Fighter::Heal(float amount)
@@ -788,7 +793,7 @@ void Fighter::Hit(const VEC3& direction, float damage, float power)
 	if (!IsActive()) return;
 	AddDamage(damage);
 	const KNOCKBACK_PARAMS params = KnockbackParams();
-	const float speed = KnockbackCalcSpeed(m_Percent, power, params) * m_KnockbackScale;
+	const float speed = KnockbackCalcSpeed(m_Percent, power, params) * GetKnockbackScale();
 	SetLaunchVelocity(KnockbackCalcVelocity(direction, speed, params), KnockbackCalcHitstun(m_Percent, params));
 }
 
@@ -799,12 +804,17 @@ void Fighter::StartHitstop(int frames, bool shake)
 	if (shake) m_HitstopShake = true;
 }
 
+float Fighter::GetKnockbackScale() const
+{
+	return m_KnockbackScale * (m_StrongestHeld ? STRONGEST_HELD_KNOCKBACK_SCALE : 1.0f);
+}
+
 float Fighter::Launch(const VEC3& direction, float damage, float power, float maxHitstun)
 {
 	if (!IsActive()) return 0.0f;
 	AddDamage(damage);
 	const KNOCKBACK_PARAMS params = KnockbackParams();
-	const float speed = KnockbackCalcSpeed(m_Percent, power, params) * m_KnockbackScale;
+	const float speed = KnockbackCalcSpeed(m_Percent, power, params) * GetKnockbackScale();
 	SetLaunchVelocity(KnockbackCalcDirectedVelocity(direction, speed), fminf(maxHitstun, KnockbackCalcHitstun(m_Percent, params)));
 	return speed;
 }
