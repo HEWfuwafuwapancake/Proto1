@@ -24,7 +24,7 @@ enum SE_ID
 	// 腕の共通
 	SE_ARM_BREAK, ///< 腕が壊れた（耐久が尽きた）
 	SE_ARM_HOLD, ///< 長押しでためはじめた
-	SE_ARM_GUARD, ///< ガードで攻撃を防いだ
+	SE_ARM_GUARD, ///< 攻撃を防がれた（刀のワープ中の相手に最強アームが当たったときなど）
 
 	// 触手
 	SE_TENTACLE_EXTEND, ///< 伸ばした
@@ -125,7 +125,6 @@ enum SE_ID
 	SE_CAPSULE_PICK, ///< 腕カプセルを拾った
 	SE_ARM_LOW, ///< 耐久が残りわずか
 	SE_ARM_BARE, ///< 腕が壊れて素手になった
-	SE_ARM_GUARD_UP, ///< ガードを構えた
 	SE_ARM_CHARGED, ///< 長押しのためが満ちた
 	SE_TENTACLE_REACH, ///< 触手を伸ばした
 	SE_TENTACLE_GRAB, ///< 触手でつかんだ

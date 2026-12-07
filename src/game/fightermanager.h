@@ -82,7 +82,7 @@ public:
 	/// @brief 状態異常をかけて攻撃者を記録する（隠れるだけは自分にもかけられ、攻撃者を記録しない）
 	/// @return かけられたら true
 	bool ApplyStatus(int index, int attacker, STATUS_TYPE type, float seconds, float value);
-	/// @brief 地面に残る攻撃（トゲの茨）の効き目を、ガードを通さずにかける（毎フレーム呼ぶのでガードの耐久は減らさない）
+	/// @brief 地面に残る攻撃（トゲの茨）の効き目を、刀のワープ中の無敵などを通さずにかける（毎フレーム呼ぶ）
 	/// @param index 相手のスロット番号
 	/// @param attacker 置いた人のスロット番号
 	/// @param type かける状態異常
@@ -91,20 +91,12 @@ public:
 	/// @param damage 足すダメージ%（0 以下なら足さない）
 	/// @return かけられたら true（相手でない・復活待ちなら false）
 	bool ApplyHazard(int index, int attacker, STATUS_TYPE type, float seconds, float value, float damage);
-	/// @brief 相手が攻撃した人の側をガードしているか取得する（攻撃が来た位置は攻撃した人の体の中心とみなす）
+	/// @brief 相手が攻撃した人の側を防いでいる（刀のワープ中など）か取得する（攻撃が来た位置は攻撃した人の体の中心とみなす）
 	bool IsGuarded(int index, int attacker) const;
-	/// @brief 前に読んでからガードで攻撃を防いだかを取得し、記録を消す（刀の居合の返し）
-	/// @param index スロット番号（0〜3）
-	/// @return 防いでいたら true
-	bool ConsumeGuardedHit(int index);
-	/// @brief 最後にガードで防いだ攻撃をした人のスロット番号を取得する（ガードのヒットストップに使う）
-	/// @param index 防いだ人のスロット番号（0〜3）
-	/// @return 攻撃した人のスロット番号（なし・無効な番号は -1）
-	int GetGuardedAttacker(int index) const;
 	/// @brief ヒットストップを始める（無効な番号・復活待ちは無視）
 	/// @param index スロット番号（0〜3）
 	/// @param frames 止めるフレーム数
-	/// @param shake 止まっている間、体を震わせるか（true：当てられた人、false：当てた人・ガード）
+	/// @param shake 止まっている間、体を震わせるか（true：当てられた人、false：当てた人）
 	void StartHitstop(int index, int frames, bool shake);
 	/// @brief その人の画面の揺れ（画ぶれ）を足す（Game が TakeShake でカメラへ渡す。描画だけ）
 	/// @param index スロット番号（0〜3。無効な番号は無視）
@@ -164,9 +156,6 @@ public:
 	{
 		if (m_HitboxView != nullptr) m_HitboxView->AddSector(origin, forward, minRadius, radius, halfAngle, halfHeight);
 	}
-	/// @brief ガードを無視してしびれとダメージ%を与え、攻撃者を記録する（しびれで腕が戻り、ガードが解ける。アックス）
-	/// @return 与えられたら true
-	bool BreakGuard(int index, int attacker, float seconds, float damage);
 	/// @brief ほかの人からロックオンされない（隠れている）か取得する（無効な番号はfalse）
 	bool IsHidden(int index) const;
 	/// @brief 保持されていない体を指定速度で押し出し、攻撃者を記録する（%は変えない）
@@ -174,8 +163,6 @@ public:
 
 private:
 	bool CanAttack(int index, int attacker);
-	bool m_GuardedHit[FIGHTER_COUNT] = {}; // ガードで攻撃を防いだか（ConsumeGuardedHit で読むまで残す）
-	int m_GuardedBy[FIGHTER_COUNT] = { -1, -1, -1, -1 }; // 最後にガードで防いだ攻撃をした人（なしは -1）
 	HitboxView* m_HitboxView = nullptr; // 当たり判定の表示（Game が持つ。見た目だけ）
 	EffectManager* m_Effects = nullptr; // 当たりの火花などを出すエフェクトの管理（Game が持つ）
 	float m_SmokeSeconds[FIGHTER_COUNT] = {}; // % の煙を次に出すまでの秒数（見た目だけ）

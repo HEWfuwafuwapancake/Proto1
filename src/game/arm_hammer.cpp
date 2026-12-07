@@ -185,7 +185,7 @@ void HammerArm::Update(const ARM_INPUT& input)
 		if (m_Wave) PlaySe(SE_ARM_HOLD);
 	}
 	else if (input.HoldTriggered && m_Wave) m_Phase.Release();
-	// ためている間にボタンを受け付けなくなった（ガードなど）ときは、出さずにやめる。
+	// ためている間にボタンを受け付けなくなった（もう片手の技など）ときは、出さずにやめる。
 	else if (!input.Pressed && m_Phase.IsHeld()) m_Phase.Reset();
 	// ためている間は狙いを追い続け、叩く瞬間の向き（ロックオン中は相手の方）に叩く。
 	if (m_Phase.GetPhase() == HAMMER_CHARGE) m_Direction = GetAim(false);

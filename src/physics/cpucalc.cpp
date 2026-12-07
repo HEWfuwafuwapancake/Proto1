@@ -5,10 +5,10 @@
 // 調整用の値
 //------------------------------------------------------------------------------
 static constexpr CPU_PARAMS LEVEL_PARAMS[VERSUS_CPU_LEVEL_COUNT] = {
-	{ 0.35f, 0.70f, 0.25f, 0.85f }, // （ダミーの枠では使わない。範囲外と同じ「ふつう」）
-	{ 0.60f, 1.30f, 0.00f, 0.70f }, // よわい：反応が遅く、攻撃が少なく、守らない
-	{ 0.35f, 0.70f, 0.25f, 0.85f }, // ふつう
-	{ 0.18f, 0.40f, 0.55f, 0.95f }, // つよい：すぐ反応し、よく攻撃し、よく守る
+	{ 0.35f, 0.70f, 0.85f }, // （ダミーの枠では使わない。範囲外と同じ「ふつう」）
+	{ 0.60f, 1.30f, 0.70f }, // よわい：反応が遅く、攻撃が少ない
+	{ 0.35f, 0.70f, 0.85f }, // ふつう
+	{ 0.18f, 0.40f, 0.95f }, // つよい：すぐ反応し、よく攻撃する
 };
 static constexpr float THINK_JITTER = 0.25f; // 考え直す間隔・攻撃の間隔のばらつき（±割合）
 static constexpr float PERCENT_WEIGHT = 0.02f; // 相手を選ぶとき、%が1増えるごとに近いとみなす距離（m）
@@ -22,14 +22,11 @@ static constexpr float RECOVER_JUMP_SECONDS = 0.35f; // 場外で空中ジャン
 static constexpr float RECOVER_DASH_BELOW = 1.5f; // 浮島の上の面よりこの高さ（m）下ならダッシュで戻る
 static constexpr float RECOVER_ARM_BELOW = 2.5f; // 浮島の上の面よりこの高さ（m）下なら腕の復帰技を使う
 static constexpr float RECOVER_HOLD_SECONDS = 0.5f; // 腕の復帰技を長押しする秒数
-static constexpr float GUARD_RANGE = 3.0f; // この距離（m）以内に相手がいるとガードを考える
-static constexpr float GUARD_SECONDS = 0.5f; // ガードを続ける秒数
 static constexpr float TARGET_SWITCH_SECONDS = 0.2f; // ハードロック中に相手を切り替えるボタンを押す間隔（秒）
 static constexpr float LOOK_TURN_SPEED = 6.0f; // ソフトロックのとき、狙う相手の方へカメラを回すいちばん速い速さ（ラジアン／秒。約 340°）
 
 static uint16_t Bit(ACTION action) { return static_cast<uint16_t>(1u << action); }
 static ACTION ArmAction(int hand) { return hand == 0 ? ACTION_ARM_LEFT : ACTION_ARM_RIGHT; }
-static ACTION GuardAction(int hand) { return hand == 0 ? ACTION_GUARD_LEFT : ACTION_GUARD_RIGHT; }
 
 CPU_PARAMS CpuCalcParams(int level)
 {
@@ -85,19 +82,6 @@ void CpuCalc::Think(const CPU_VIEW& view)
 		if (slot == previous) score -= TARGET_KEEP_BONUS;
 		if (m_Target < 0 || score < bestScore) { m_Target = slot; bestScore = score; }
 	}
-	// 相手が近ければ、ある割合でガードする。
-	if (m_Target >= 0 && m_GuardTimer <= 0.0f && m_HoldHand < 0) {
-		const VEC3& p = view.Opponents[m_Target].Position;
-		const float dx = p.X - view.Position.X, dz = p.Z - view.Position.Z;
-		if (dx * dx + dz * dz <= GUARD_RANGE * GUARD_RANGE && m_Random.NextFloat(0.0f, 1.0f) < m_Params.GuardChance) {
-			for (int hand = 0; hand < 2; ++hand) {
-				if (!view.Arms[hand].CanGuard) continue;
-				m_GuardHand = hand;
-				m_GuardTimer = GUARD_SECONDS;
-				break;
-			}
-		}
-	}
 }
 
 PLAYER_INPUT CpuCalc::Step(const CPU_VIEW& view)
@@ -123,7 +107,6 @@ PLAYER_INPUT CpuCalc::Step(const CPU_VIEW& view)
 	const float below = stage.TopY - self.Y; // 浮島の上の面より何 m 下にいるか
 	if (!overStage || below > FALL_MARGIN) {
 		// 場外：浮島の中心へ向かい、空中ジャンプ・ダッシュ・腕の復帰技で戻る。攻撃はしない。
-		m_GuardTimer = 0.0f;
 		worldX = stage.CenterX - self.X;
 		worldZ = stage.CenterZ - self.Z;
 		if (!view.OnGround && m_JumpTimer <= 0.0f) {
@@ -186,8 +169,8 @@ PLAYER_INPUT CpuCalc::Step(const CPU_VIEW& view)
 			// 自分から場外へ歩き出さないよう、少し先に足場がなければ止まる。
 			if (!StageCalcIsOnPlatform(stage, self.X + worldX * EDGE_LOOKAHEAD, self.Z + worldZ * EDGE_LOOKAHEAD)) worldX = worldZ = 0.0f;
 		}
-		// 攻撃：ガード中・長押し中でなく、攻撃の間隔があいていて、腕が届けば押す。
-		if (m_GuardTimer <= 0.0f && m_HoldHand < 0 && view.CanAct && hand >= 0 && m_AttackTimer <= 0.0f
+		// 攻撃：長押し中でなく、攻撃の間隔があいていて、腕が届けば押す。
+		if (m_HoldHand < 0 && view.CanAct && hand >= 0 && m_AttackTimer <= 0.0f
 			&& distance <= view.Arms[hand].Range * m_Params.RangeScale) {
 			const CPU_ARM& arm = view.Arms[hand];
 			if (arm.HoldSeconds > 0.0f && m_Random.NextFloat(0.0f, 1.0f) < arm.HoldChance) {
@@ -203,11 +186,6 @@ PLAYER_INPUT CpuCalc::Step(const CPU_VIEW& view)
 		if (m_HoldTimer > 0.0f && view.CanAct) buttons |= Bit(ArmAction(m_HoldHand));
 		else m_HoldHand = -1;
 		m_HoldTimer -= dt;
-	}
-	// ガード：決めた秒数だけ押し続ける。
-	if (m_GuardTimer > 0.0f && m_GuardHand >= 0) {
-		buttons |= Bit(GuardAction(m_GuardHand));
-		m_GuardTimer -= dt;
 	}
 	// ソフトロック：狙う相手の方へカメラを回す（画面に入った相手をカメラが狙い、攻撃がその相手へ向く）。
 	ACTION_AXIS look{};

@@ -569,9 +569,6 @@
     <ClCompile Include="src\render\damagecolorcalc.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
-    <ClCompile Include="src\physics\parrycalc.cpp">
-      <Filter>src\physics</Filter>
-    </ClCompile>
     <ClInclude Include="src\game\tentacle.h">
       <Filter>src\game</Filter>
     </ClInclude>
@@ -706,9 +703,6 @@
     </ClInclude>
     <ClInclude Include="src\render\damagecolorcalc.h">
       <Filter>src\render</Filter>
-    </ClInclude>
-    <ClInclude Include="src\physics\parrycalc.h">
-      <Filter>src\physics</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

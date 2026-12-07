@@ -44,39 +44,14 @@ static constexpr int METEOR_EXTRA_HITSTOP = 2; // 当てられた側だけに足
 static constexpr int RANGE_RING_POINTS = 32; // 当たる範囲の円に並べる球の数。
 static constexpr float RANGE_RING_RADIUS = 0.08f; // 当たる範囲の円に並べる球の半径。
 static constexpr ACTION ARM_ACTIONS[] = { ACTION_ARM_LEFT, ACTION_ARM_RIGHT };
-static constexpr ACTION GUARD_ACTIONS[] = { ACTION_GUARD_LEFT, ACTION_GUARD_RIGHT };
-static constexpr float GUARD_HALF_ANGLE = XMConvertToRadians(80.0f); // 前の左右それぞれの角度
-static constexpr float GUARD_MOVE_SCALE = 0.5f; // 構えている間の歩く速さ
-static constexpr float GUARD_MARKER_FORWARD = 0.5f; // 肩の前に球を出す距離
-static constexpr float GUARD_MARKER_RADIUS = 0.2f;
-static constexpr XMFLOAT4 GUARD_COLOR{ 0.3f, 0.6f, 0.9f, 0.8f };
-static constexpr XMFLOAT4 PARRY_COLOR{ 1.0f, 1.0f, 0.6f, 1.0f };
-static constexpr float PARRY_RUMBLE = 1.0f;
-static constexpr float PARRY_RUMBLE_SECONDS = 0.25f;
-static constexpr float BREAK_RUMBLE = 1.0f;
-static constexpr float BREAK_RUMBLE_SECONDS = 0.5f;
-static constexpr float GUARD_FEEDBACK_SECONDS = 0.6f;
 static constexpr PARTICLE_COLOR PICKUP_RING_COLOR{ 0.5f, 1.0f, 0.7f, 1.0f }; // 腕カプセルを拾ったときの足元の輪の色
 static constexpr int WEAR_DURABILITY = 25; // 耐久がこれ以下になったら、腕から煙と火花を出す
 static constexpr float CAMERA_ASSIST = 0.5f; // 中間ロックの強さの基本（素手。ほかの腕は各ファイルの CAMERA_ASSIST）
 static constexpr float WEAR_SMOKE_SECONDS = 0.25f; // その煙を出す間隔
 static constexpr int WEAR_SPARK_EVERY = 3; // 煙の何回に1回、小さな火花も出すか
-static constexpr int GUARD_HITSTOP_FRAMES = 4; // ガードで防いだとき、防いだ人と攻撃した人を止めるフレーム数
-static constexpr int PARRY_HITSTOP_FRAMES = 6; // パリィしたとき、パリィした人を止めるフレーム数
-static constexpr int PARRIED_HITSTOP_FRAMES = 12; // パリィされたとき、攻撃した人を止めるフレーム数（返されたことを見せる）
-static constexpr float GUARD_SHAKE = 0.2f; // ガードで防いだときの画面の揺れ（防いだ人と攻撃した人）
-static constexpr float PARRY_SHAKE = 0.4f; // パリィしたときの画面の揺れ（パリィした人とされた人）
-static constexpr float PARRY_SCREEN_FLASH = 0.8f; // パリィした人の画面を一瞬明るくする強さ（0〜1）
-static constexpr float GUARD_EFFECT_HEIGHT = 0.6f; // 攻撃した人の火花・輪を出す高さ（背の高さに対する割合）
-static constexpr float GUARD_EFFECT_FORWARD = 0.45f; // 攻撃した人の胸から、防いだ人の側へずらす距離
-static constexpr PARTICLE_COLOR PARRIED_RING_COLOR{ 1.0f, 0.9f, 0.2f, 1.0f }; // パリィされた人の体に出す輪の色
-static constexpr float GUARD_RAISE_CLIP_SECONDS = 4.0f / 24.0f;
-static constexpr float GUARD_HIT_CLIP_SECONDS = 8.0f / 24.0f;
-static constexpr float PARRY_CLIP_SECONDS = 12.0f / 24.0f;
-// 防いだ瞬間の光（広がって消える球）の色・大きさ・秒は effect.cpp の EFFECT_GUARD_FLASH・EFFECT_PARRY_FLASH（No.226 で移した）。
 // 装備時の耐久は全腕共通。素手は0。
 static constexpr int ARM_MAX_DURABILITY = 100;
-// 攻撃・ガードで減る量は physics/armcostcalc の表（デバッグ用ウィンドウで変えられる）。
+// 攻撃で減る量は physics/armcostcalc の表（デバッグ用ウィンドウで変えられる）。
 static_assert(ARM_COST_ROW_TENTACLE == ARM_TYPE_TENTACLE && ARM_COST_ROW_MISSILE == ARM_TYPE_MISSILE, "減る量の表の行は ARM_TYPE と同じ順にする");
 
 static_assert(ARM_TYPE_COUNT <= ACTION_EQUIP_NUMBER_COUNT, "腕の番号は通信で送れる数までにする");
@@ -110,7 +85,6 @@ void ArmManager::ChangeType(int hand, int next, int direction)
 {
 	if (next < 0 || next >= ARM_TYPE_COUNT || ARM_FACTORIES[next] == nullptr || next == m_Types[hand]) return;
 	m_Arms[hand][m_Types[hand]]->Unequip();
-	m_Guards[hand].Step(false, 0.0f);
 	const Fighter& player = m_Links.Fighters->GetFighter(m_Links.Slot);
 	const ACTION action = ARM_ACTIONS[hand];
 	// 前の装備で押し始めた入力は持ち越さない。
@@ -158,13 +132,9 @@ void ArmManager::Reset(void)
 		}
 		BreakExhaustedArm(hand);
 		m_Presses[hand].Reset(player.IsPress(ARM_ACTIONS[hand]));
-		m_Guards[hand].Reset();
 	}
 	m_LastActiveHand = -1;
 	m_LastBodyHand = -1;
-	m_GuardFeedbackHand = -1;
-	m_GuardHand = -1;
-	m_GuardFeedbackSeconds = 0.0f;
 }
 
 void ArmManager::ResetForMatch(GAME_RULE rule, const MATCH_TUNING& tuning)
@@ -287,25 +257,6 @@ void ArmManager::UpdateWearEffects(float dt)
 	}
 }
 
-// 防いだ所に火花（ガードは攻撃が来た向きへ小さく、パリィは黄色く大きく放射）、攻撃した人の体に火花（弾かれた）。
-// パリィでは、攻撃した人の体に黄色い輪を出し、パリィした人の画面を一瞬明るくする（plan/11 の 2-5）。
-void ArmManager::SpawnGuardEffects(int attacker, bool parried)
-{
-	FighterManager& fighters = *m_Links.Fighters;
-	if (parried) fighters.AddScreenFlash(m_Links.Slot, { 0.0f, PARRY_SCREEN_FLASH });
-	if (attacker < 0 || attacker >= FIGHTER_COUNT) {
-		fighters.SpawnEffect(parried ? EFFECT_PARRY_SPARK : EFFECT_HIT_SPARK_LIGHT, m_GuardFeedbackPosition, { 0.0f, 1.0f, 0.0f });
-		return;
-	}
-	const VEC3 chest = fighters.GetBodyPoint(attacker, GUARD_EFFECT_HEIGHT);
-	const VEC3 toward = Vec3Sub(chest, m_GuardFeedbackPosition);
-	fighters.SpawnEffect(parried ? EFFECT_PARRY_SPARK : EFFECT_HIT_SPARK_LIGHT, m_GuardFeedbackPosition, toward);
-	const float length = Vec3Length(toward);
-	const VEC3 back = length > 1.0e-4f ? Vec3Scale(toward, -1.0f / length) : VEC3{ 0.0f, 1.0f, 0.0f };
-	fighters.SpawnEffect(EFFECT_HIT_SPARK_LIGHT, Vec3Add(chest, Vec3Scale(back, GUARD_EFFECT_FORWARD)), Vec3Scale(back, -1.0f));
-	if (parried) fighters.SpawnEffect(EFFECT_FEET_RING, chest, { 0.0f, 1.0f, 0.0f }, &PARRIED_RING_COLOR);
-}
-
 void ArmManager::BreakExhaustedArm(int hand)
 {
 	if (!CanBreak() || m_Types[hand] == ARM_TYPE_NONE || !m_Uses[hand].IsExhausted()) return;
@@ -319,64 +270,6 @@ void ArmManager::BreakExhaustedArm(int hand)
 	}
 }
 
-// 前の更新から防いだ攻撃を処理してから、このフレームの構えを決める。
-void ArmManager::UpdateGuards(const Fighter& player, float dt, bool interrupted, int lockingHand)
-{
-	m_GuardFeedbackSeconds = fmaxf(0.0f, m_GuardFeedbackSeconds - dt);
-	const bool hadGuard = m_GuardHand >= 0 && m_Guards[m_GuardHand].IsGuarding();
-	if (hadGuard && m_Links.Fighters->ConsumeGuardedHit(m_Links.Slot)) {
-		const int hand = m_GuardHand;
-		const PARRY_RESULT result = m_Guards[hand].OnHit(true);
-		const bool parried = result == PARRY_SUCCESS;
-		m_Links.Fighters->StartHitstop(m_Links.Slot, parried ? PARRY_HITSTOP_FRAMES : GUARD_HITSTOP_FRAMES, false);
-		const int attacker = m_Links.Fighters->GetGuardedAttacker(m_Links.Slot);
-		m_Links.Fighters->StartHitstop(attacker, parried ? PARRIED_HITSTOP_FRAMES : GUARD_HITSTOP_FRAMES, false);
-		m_Links.Fighters->AddShake(m_Links.Slot, parried ? PARRY_SHAKE : GUARD_SHAKE);
-		m_Links.Fighters->AddShake(attacker, parried ? PARRY_SHAKE : GUARD_SHAKE);
-		Arm& arm = *m_Arms[hand][m_Types[hand]];
-		PlayOwnSe(SE_ARM_GUARD);
-		if (result == PARRY_SUCCESS || result == PARRY_BREAK_ARM) {
-			m_GuardFeedbackSeconds = GUARD_FEEDBACK_SECONDS;
-			m_GuardFeedbackParry = result == PARRY_SUCCESS;
-			m_GuardFeedbackHand = hand;
-			m_GuardFeedbackPosition = Vec3Add(arm.GetDrawShoulder(),
-				{ sinf(player.GetYaw()) * GUARD_MARKER_FORWARD, 0.0f, cosf(player.GetYaw()) * GUARD_MARKER_FORWARD });
-			m_Links.Fighters->SpawnEffect(m_GuardFeedbackParry ? EFFECT_PARRY_FLASH : EFFECT_GUARD_FLASH, m_GuardFeedbackPosition, { 0.0f, 1.0f, 0.0f });
-			SpawnGuardEffects(attacker, m_GuardFeedbackParry);
-		}
-		if (result == PARRY_SUCCESS) arm.Rumble(PARRY_RUMBLE, PARRY_RUMBLE, PARRY_RUMBLE_SECONDS);
-		else if (result == PARRY_BREAK_ARM && !IsDurabilityLocked() && !IsUnbreakable(hand)) {
-			m_Uses[hand].Consume(TuningCalcDurabilityCost(m_Costs.Values[ARM_COST_ROW_GUARD][ARM_COST_EXTRA], m_Tuning));
-			if (CanBreak() && m_Uses[hand].IsExhausted()) {
-				arm.Rumble(BREAK_RUMBLE, BREAK_RUMBLE, BREAK_RUMBLE_SECONDS);
-				// ガードした向き（体の前）へ破片を飛ばす。
-				SpawnBreakEffects(hand, { sinf(player.GetYaw()), 0.6f, cosf(player.GetYaw()) });
-				ChangeType(hand, ARM_TYPE_NONE);
-				PlayOwnSe(SE_ARM_BREAK);
-				PlayOwnSe(SE_ARM_BARE);
-			}
-		}
-	}
-	bool any = false;
-	for (int hand = 0; hand < 2; ++hand) {
-		const Arm& arm = *m_Arms[hand][m_Types[hand]];
-		const bool wasGuarding = m_Guards[hand].IsGuarding();
-		const bool guarding = !interrupted && (lockingHand < 0 || lockingHand == hand) && player.IsPress(GUARD_ACTIONS[hand])
-			&& m_Types[hand] != ARM_TYPE_NONE && (m_Presses[hand].IsHolding() || (!arm.IsActive() && !arm.IsBusy()));
-		m_Guards[hand].Step(guarding, dt);
-		if (guarding && !wasGuarding) {
-			PlayOwnSe(SE_ARM_GUARD_UP);
-			m_LastBodyHand = hand;
-			// 刀の無敵など、構える前に防いだ記録を今回のガードへ持ち越さない。
-			if (!hadGuard && !any) m_Links.Fighters->ConsumeGuardedHit(m_Links.Slot);
-			m_GuardHand = hand;
-		}
-		any = any || guarding;
-	}
-	if (!any) m_GuardHand = -1;
-	else if (m_GuardHand < 0 || !m_Guards[m_GuardHand].IsGuarding()) m_GuardHand = m_Guards[1].IsGuarding() ? 1 : 0;
-}
-
 int ArmManager::GetOtherHandLock(const Fighter& player, float dt) const
 {
 	// すでに跳躍中の手を優先する。両手で同時に発動するときは、更新順に左手を優先する。
@@ -385,7 +278,7 @@ int ArmManager::GetOtherHandLock(const Fighter& player, float dt) const
 	}
 	for (int hand = 0; hand < 2; ++hand) {
 		const Arm& arm = *m_Arms[hand][m_Types[hand]];
-		if (CanUseArm(hand) && !player.IsPress(GUARD_ACTIONS[hand]) && arm.WillLockOtherHandOnHoldTrigger()
+		if (CanUseArm(hand) && arm.WillLockOtherHandOnHoldTrigger()
 			&& m_Presses[hand].WillTriggerHold(player.IsPress(ARM_ACTIONS[hand]), dt)) return hand;
 	}
 	return -1;
@@ -404,7 +297,7 @@ void ArmManager::Update(bool playing)
 	const Fighter& player = m_Links.Fighters->GetFighter(m_Links.Slot);
 	if (m_Rule == GAME_RULE_DEBUG) UpdateEquip(player);
 	if (!playing) return;
-	// ヒットストップで止まっている間は、腕も止める（出している攻撃・ため・ガードをそのまま待たせる）。
+	// ヒットストップで止まっている間は、腕も止める（出している攻撃・ためをそのまま待たせる）。
 	if (player.IsInHitstop()) return;
 	// GAME の復活時の装備リセットは、カプセルの取得前に Game が済ませる。
 	if (m_Rule == GAME_RULE_GAME && player.DidRespawn()) return;
@@ -416,7 +309,6 @@ void ArmManager::Update(bool playing)
 	}
 	const float dt = GameTimeGetDeltaTime();
 	const int lockingHand = interrupted ? -1 : GetOtherHandLock(player, dt);
-	UpdateGuards(player, dt, interrupted, lockingHand);
 	UpdateWearEffects(dt);
 	for (int hand = 0; hand < 2; ++hand) {
 		Arm& arm = *m_Arms[hand][m_Types[hand]];
@@ -434,7 +326,7 @@ void ArmManager::Update(bool playing)
 			ARM_INPUT input{};
 			// もう片手の現在の動作を見て、禁止中の入力は離して押し直すまで受け付けない。
 			const Arm& otherArm = *m_Arms[1 - hand][m_Types[1 - hand]];
-			if (m_Guards[hand].IsGuarding() || wasLocking || otherArm.LocksOtherHand() || (lockingHand >= 0 && lockingHand != hand)) {
+			if (wasLocking || otherArm.LocksOtherHand() || (lockingHand >= 0 && lockingHand != hand)) {
 				m_Presses[hand].Reset(pressed);
 			}
 			else if (canUse || arm.IsHolding() || finishingHold) { // 最後の1回でつかんだ相手も投げられるようにする。
@@ -470,14 +362,6 @@ void ArmManager::Draw(void) const
 	// 復活後の無敵中は、体と同じく点滅させる。
 	if (m_Links.Fighters->GetFighter(m_Links.Slot).IsBlinkHidden()) return;
 	for (int hand = 0; hand < 2; ++hand) m_Arms[hand][m_Types[hand]]->Draw();
-	const Fighter& player = m_Links.Fighters->GetFighter(m_Links.Slot);
-	for (int hand = 0; hand < 2; ++hand) {
-		if (!m_Guards[hand].IsGuarding()) continue;
-		const VEC3 shoulder = m_Arms[hand][m_Types[hand]]->GetDrawShoulder();
-		ShapeDrawSphere({ shoulder.X + sinf(player.GetYaw()) * GUARD_MARKER_FORWARD, shoulder.Y,
-			shoulder.Z + cosf(player.GetYaw()) * GUARD_MARKER_FORWARD }, GUARD_MARKER_RADIUS,
-			m_Guards[hand].IsParryWindow() ? PARRY_COLOR : GUARD_COLOR);
-	}
 }
 
 bool ArmManager::IsActive(void) const
@@ -562,7 +446,7 @@ int ArmManager::GetActiveHand() const
 	const auto active = [this](int hand) {
 		return m_Arms[hand][m_Types[hand]]->IsActive() || GetBodyClip(hand).Active;
 	};
-	// ガードと攻撃が同じフレームに始まれば、後で処理する攻撃を優先する。
+	// 両手の攻撃が同じフレームに始まれば、後で処理した手を優先する。
 	if (m_LastBodyHand >= 0 && active(m_LastBodyHand)) return m_LastBodyHand;
 	for (int hand = 0; hand < 2; ++hand) {
 		if (active(hand)) return hand;
@@ -573,14 +457,6 @@ int ArmManager::GetActiveHand() const
 ARM_BODY_CLIP ArmManager::GetBodyClip(int hand) const
 {
 	if (hand != 0 && hand != 1) return {};
-	const GUARD_FEEDBACK feedback = GetGuardFeedback();
-	const float feedbackSeconds = feedback.Parry ? PARRY_CLIP_SECONDS : GUARD_HIT_CLIP_SECONDS;
-	if (feedback.Active && feedback.Hand == hand && feedback.Elapsed < feedbackSeconds) {
-		return { true, feedback.Parry ? ATTACK_CLIP::Parry : ATTACK_CLIP::GuardHit, feedback.Elapsed, false };
-	}
-	if (m_Guards[hand].IsGuarding()) {
-		return { true, ATTACK_CLIP::GuardRaise, fminf(m_Guards[hand].GetGuardSeconds(), GUARD_RAISE_CLIP_SECONDS), false };
-	}
 	// 両手で出す技の間は、もう片方の手も同じ姿勢にする。
 	const Arm& other = *m_Arms[1 - hand][m_Types[1 - hand]];
 	if (other.PosesBothHands()) return other.GetBodyClip();
@@ -610,12 +486,6 @@ bool ArmManager::CanUseArm(int hand) const
 	return hand >= 0 && hand < 2 && (!CanBreak() || !m_Uses[hand].IsExhausted());
 }
 
-GUARD_FEEDBACK ArmManager::GetGuardFeedback() const
-{
-	return { m_GuardFeedbackSeconds > 0.0f, m_GuardFeedbackParry,
-		GUARD_FEEDBACK_SECONDS - m_GuardFeedbackSeconds, m_GuardFeedbackHand };
-}
-
 int ArmManager::GetChangeDirection(int hand) const
 {
 	return hand == 0 || hand == 1 ? m_ChangeDirections[hand] : 1;
@@ -623,8 +493,7 @@ int ArmManager::GetChangeDirection(int hand) const
 
 float ArmManager::GetMoveScale() const
 {
-	const float scale = fminf(m_Arms[0][m_Types[0]]->GetMoveScale(), m_Arms[1][m_Types[1]]->GetMoveScale());
-	return m_GuardHand >= 0 ? fminf(scale, GUARD_MOVE_SCALE) : scale;
+	return fminf(m_Arms[0][m_Types[0]]->GetMoveScale(), m_Arms[1][m_Types[1]]->GetMoveScale());
 }
 
 bool ArmManager::BlocksJump() const
@@ -639,14 +508,7 @@ bool ArmManager::BlocksDash() const
 
 GUARD ArmManager::GetGuard() const
 {
-	const GUARD native = GuardCalcStronger(m_Arms[0][m_Types[0]]->GetGuard(), m_Arms[1][m_Types[1]]->GetGuard());
-	const Fighter& player = m_Links.Fighters->GetFighter(m_Links.Slot);
-	if (m_GuardHand < 0 || !player.CanUseArms() || player.IsStatus(STATUS_STUN)) return native;
-	GUARD guard;
-	guard.Kind = GUARD_FRONT;
-	guard.Forward = { sinf(player.GetYaw()), 0.0f, cosf(player.GetYaw()) };
-	guard.HalfAngle = GUARD_HALF_ANGLE;
-	return GuardCalcStronger(native, guard);
+	return GuardCalcStronger(m_Arms[0][m_Types[0]]->GetGuard(), m_Arms[1][m_Types[1]]->GetGuard());
 }
 
 VEC3 ArmManager::GetRushVelocity() const

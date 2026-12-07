@@ -29,7 +29,7 @@ static constexpr const char* OPTION_SETTINGS_FILE = "settings.ini";	// オプシ
 static constexpr float DEBUG_DUMMY_PERCENTS[] = { 100.0f, 150.0f, 50.0f, 0.0f };	// F5 を押すたびにこの順で入れる
 static constexpr float DEBUG_DUMMY_FORWARD = 2.5f;	// 呼んだダミーを置く、1P の足元から前への距離
 static constexpr float DEBUG_DUMMY_SPACING = 1.5f;	// 呼んだダミーどうしの横の間隔
-// Ｇで動いている間も残す入力（メニュー・カメラの操作）。ほかの移動・攻撃・ガードなどは使わない。
+// Ｇで動いている間も残す入力（メニュー・カメラの操作）。ほかの移動・攻撃などは使わない。
 static constexpr uint32_t LIFT_KEPT_BUTTONS = (1u << ACTION_RESTART) | (1u << ACTION_RUMBLE_TOGGLE) | (1u << ACTION_DECIDE)
 	| (1u << ACTION_TARGET_LEFT) | (1u << ACTION_TARGET_RIGHT);
 

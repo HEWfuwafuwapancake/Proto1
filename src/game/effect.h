@@ -12,8 +12,6 @@ enum EFFECT_ID
 	EFFECT_HIT_RING, ///< 当たった所から広がる白い輪
 	EFFECT_HIT_RING_LARGE, ///< 強い当たりの大きな輪
 	EFFECT_FINISH_STREAK, ///< 決め手で、吹っ飛ぶ向きへ伸びる光の筋
-	EFFECT_GUARD_FLASH, ///< ガードで防いだときに広がって消える灰色の光
-	EFFECT_PARRY_FLASH, ///< パリィしたときに広がって消える黄色い光
 	EFFECT_ARM_DEBRIS, ///< 腕が壊れたときに飛び散って落ちる破片（箱）
 	EFFECT_FLASH_WHITE, ///< 一瞬の白い光（腕が壊れたときなど）
 	EFFECT_ARM_SMOKE, ///< 耐久が残りわずかな腕から出る細い煙
@@ -25,7 +23,6 @@ enum EFFECT_ID
 	EFFECT_SPARKLE, ///< 体から散る小さな光の粒（無敵が切れた）
 	EFFECT_SMOKE_GRAY, ///< 体から上がる灰色の煙（% が高い）
 	EFFECT_SMOKE_BLACK, ///< 体から上がる黒い煙（% がとても高い）
-	EFFECT_PARRY_SPARK, ///< パリィした所から大きく放射する黄色い火花
 	EFFECT_DUST_RING, ///< 足元から横へ広がる土ぼこりの輪（地上のジャンプ・軽い着地）
 	EFFECT_DUST_RING_LARGE, ///< 大きな土ぼこりの輪（重い着地・叩きつけ・衝撃）
 	EFFECT_AIR_RING, ///< 空気を蹴った白い輪（空中ジャンプ・空中ダッシュ。向きは輪の面の向き）
@@ -52,7 +49,7 @@ enum EFFECT_ID
 struct SCREEN_FLASH
 {
 	float Edge = 0.0f; ///< 画面のふちを一瞬白く光らせる強さ（0〜1。強い当たり）
-	float Full = 0.0f; ///< 画面全体を一瞬明るくする強さ（0〜1。パリィ）
+	float Full = 0.0f; ///< 画面全体を一瞬明るくする強さ（0〜1。今は使う技がない）
 };
 
 /// @brief 火花・輪・光などのパーティクルを出して動かし、描く（見た目だけ。試合の乱数・通信の確かめには関わらない）

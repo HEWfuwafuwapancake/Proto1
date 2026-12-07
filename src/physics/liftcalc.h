@@ -24,7 +24,7 @@ struct LIFT_FIGHTER
 	VEC3 Feet;		///< 足元の位置
 	bool Present;	///< 場にいるかを設定する（true：体が場所をふさぐ、false：場外の復活待ち）
 	bool Request;	///< このフレームで△ / G を押した瞬間かを設定する（true：押した、false：押していない）
-	bool Eligible;	///< 起動できる状態かを設定する（true：接地して待機か通常の歩き、false：攻撃・硬直・つかまれ・ガード・ダッシュ・吹っ飛び中）
+	bool Eligible;	///< 起動できる状態かを設定する（true：接地して待機か通常の歩き、false：攻撃・硬直・つかまれ・ダッシュ・吹っ飛び中）
 };
 
 /// @brief 4人分のＧの動きを管理する

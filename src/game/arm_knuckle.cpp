@@ -173,7 +173,7 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 		if (m_Rush) PlaySe(SE_ARM_HOLD);
 	}
 	else if (input.HoldTriggered && m_Rush) m_Phase.Release();
-	// ためている間にボタンを受け付けなくなった（ガードなど）ときは、出さずにやめる。
+	// ためている間にボタンを受け付けなくなった（もう片手の技など）ときは、出さずにやめる。
 	else if (!input.Pressed && m_Phase.IsHeld()) m_Phase.Reset();
 	const ARM_PHASE_STEP step = m_Phase.Step(input.HoldStarted ? 0.0f : dt, GetSeconds(), KNUCKLE_PHASE_COUNT);
 	if (step.Filled) PlaySe(SE_ARM_CHARGED);

@@ -18,8 +18,6 @@ enum ACTION
 	ACTION_EQUIP_NEXT, ///< 選んだ手を次の腕に切り替える
 	ACTION_EQUIP_PREV, ///< 選んだ手を前の腕に切り替える
 	ACTION_DASH, ///< ダッシュ
-	ACTION_GUARD_LEFT, ///< 左の腕でガードする
-	ACTION_GUARD_RIGHT, ///< 右の腕でガードする
 	ACTION_COUNT ///< 行動の数
 };
 

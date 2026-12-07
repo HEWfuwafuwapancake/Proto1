@@ -38,7 +38,7 @@ static constexpr float SCORE_POP_SCALE = 0.8f;		// 弾み 1 で KO 数を大き�
 static constexpr XMFLOAT4 SCORE_POP_COLOR{ 1.0f, 0.9f, 0.25f, 1.0f };	// 弾んでいる間の KO 数の色
 // 画面に重ねる白い光（plan/11 の 2-1・2-5。描画だけ）
 static constexpr float EDGE_FLASH_SECONDS = 0.2f;	// 強い当たりの、ふちの光が消えるまでの秒数
-static constexpr float FULL_FLASH_SECONDS = 0.15f;	// パリィの、全体の光が消えるまでの秒数
+static constexpr float FULL_FLASH_SECONDS = 0.15f;	// 全体の光が消えるまでの秒数（今は全体を光らせる技がない）
 static constexpr float EDGE_FLASH_THICKNESS = 36.0f;	// ふちの光の太さ（外側の帯。内側にその半分の帯を重ねて、外ほど濃くする）
 static constexpr float EDGE_FLASH_ALPHA = 0.55f;	// 強さ 1 のときの、ふちの光の濃さ
 static constexpr float FULL_FLASH_ALPHA = 0.45f;	// 強さ 1 のときの、全体の光の濃さ
@@ -56,28 +56,20 @@ static constexpr const char* CROWN_IMAGE_FILE = "assets/textures/ui/crown256_whi
 static constexpr int CROWN_REMAINING_SECONDS = 30;	// この残り秒数から出す（No.246 の仕様。最強カプセルは残り20秒）
 static constexpr float SELF_CROWN_MARGIN = 36.0f;	// 右上：画面の右端から王冠の右端まで（左上の SCORE_X とそろえる）
 static constexpr float CROWN_TAG_GAP = 10.0f;		// 右上：「1P」と王冠の間（王冠が出ていないときも「1P」の位置は同じ）
-static constexpr float GUARD_TEXT_SECONDS = 0.6f;
-static constexpr float GUARD_TEXT_DOT = 3.0f;
-static constexpr float GUARD_TEXT_HEAD_OFFSET = 0.4f;
-static constexpr float GUARD_TEXT_RISE = 0.8f;
-static constexpr float GUARD_TEXT_GAP = 6.0f;		// 相手の頭の上の表示と、その上に出す「GUARD」「PARRY!」の間
 // 相手の頭の上の表示（%・番号・王冠）は、画面の上の時計・KO 数・「1P」に近づいたら、その下へずらす
-static constexpr float HEAD_LABEL_WIDTH = 106.0f;	// 重なりを調べる幅（いちばん長い「PARRY!」の幅）
+static constexpr float HEAD_LABEL_WIDTH = 106.0f;	// 重なりを調べる幅（% と番号・王冠が収まる幅）
 static constexpr float HEAD_LABEL_GAP = 10.0f;		// 時計などの下端とのすき間
 static constexpr float HEAD_LABEL_SLOPE = 2.0f;		// 時計などから横に 1 離れるごとに、ずらす量を減らす量
-static constexpr XMFLOAT4 PARRY_TEXT_COLOR{ 1.0f, 0.9f, 0.2f, 1.0f };
-static constexpr XMFLOAT4 GUARD_TEXT_COLOR{ 0.6f, 0.6f, 0.6f, 1.0f };
 
 // 試合中の操作一覧（オプションの「操作の表示」。画面全体の右端の真ん中に1回だけ出す）
 // キーを変えたら input/action.cpp の ACTION_KEYS・ACTION_PAD_BUTTONS と docs/team/05_操作一覧.md も手で合わせる。
-static constexpr int CONTROL_GUIDE_LINE_COUNT = 8;
+static constexpr int CONTROL_GUIDE_LINE_COUNT = 7;
 static constexpr const char* CONTROL_GUIDE_LINES[CONTROL_GUIDE_LINE_COUNT][3] = {	// { 行動, キーボード, パッド }
 	{ "移動",			"W A S D",							"左スティック" },
 	{ "カメラ",			"マウス・↑ ↓ ← →",					"右スティック" },
 	{ "ジャンプ",		"Space",							"×" },
 	{ "ダッシュ",		"C",								"○" },
 	{ "左腕 / 右腕",	"J / K・クリック（長押しでため）",	"L1 / R1（長押しでため）" },
-	{ "ガード",			"Z / X",							"L2 / R2" },
 	{ "腕を替える",		"Q / E ＋ 数字（DEBUG）",			"十字キー（DEBUG）" },
 	{ "メニュー",		"R",								"OPTIONS" },
 };
@@ -342,9 +334,7 @@ bool Hud::CalcHeadLabel(int index, HEAD_LABEL* label) const
 	const float bottom = (body.Start.Y < body.End.Y ? body.Start.Y : body.End.Y) - body.Radius;
 	XMFLOAT2 feet;
 	if (!m_Camera->WorldToScreen({ body.Start.X, bottom, body.Start.Z }, &feet) || feet.y <= 0.0f) return true;
-	// 「GUARD」「PARRY!」を出している間は、その1行分も時計などの下に収める。
-	const float extra = ShowsGuardFeedback(index) ? GUARD_TEXT_DOT * 7.0f + GUARD_TEXT_GAP : 0.0f;
-	const float shift = PushBelowTopHud(label->X, label->Top - extra) - (label->Top - extra);
+	const float shift = PushBelowTopHud(label->X, label->Top) - label->Top;
 	label->PercentY += shift;
 	label->Top += shift;
 	return true;
@@ -384,40 +374,6 @@ void Hud::Update(void)
 	m_LastScore = score;
 	m_Flash.Edge = fmaxf(0.0f, m_Flash.Edge - dt / EDGE_FLASH_SECONDS);
 	m_Flash.Full = fmaxf(0.0f, m_Flash.Full - dt / FULL_FLASH_SECONDS);
-}
-
-bool Hud::ShowsGuardFeedback(int slot) const
-{
-	const GUARD_FEEDBACK feedback = m_AllArms[slot].GetGuardFeedback();
-	return feedback.Active && feedback.Elapsed < GUARD_TEXT_SECONDS;
-}
-
-void Hud::DrawGuardFeedback(int slot) const
-{
-	if (!m_Fighters->IsActive(slot) || m_Fighters->IsHidden(slot) || !ShowsGuardFeedback(slot)) return;
-	const GUARD_FEEDBACK feedback = m_AllArms[slot].GetGuardFeedback();
-	const float progress = feedback.Elapsed / GUARD_TEXT_SECONDS;
-	const Fighter& fighter = m_Fighters->GetFighter(slot);
-	XMFLOAT3 head = fighter.GetPosition();
-	head.y += fighter.GetHeight() + GUARD_TEXT_HEAD_OFFSET;
-	XMFLOAT2 start, screen;
-	if (!m_Camera->WorldToScreen(head, &start)) return;
-	head.y += GUARD_TEXT_RISE * progress;
-	if (!m_Camera->WorldToScreen(head, &screen)) return;
-	float x = screen.x / m_Scale;
-	float y = screen.y / m_Scale - GUARD_TEXT_DOT * 7.0f;
-	if (slot != m_Slot) {
-		// 相手には % などが出ているので、その上から浮かせる（時計などに届いたら、そこで止める）。
-		HEAD_LABEL label;
-		if (!CalcHeadLabel(slot, &label)) return;
-		x = label.X;
-		y = label.Top - GUARD_TEXT_GAP - GUARD_TEXT_DOT * 7.0f;
-		const float rise = (start.y - screen.y) / m_Scale;
-		y = fminf(y, PushBelowTopHud(x, y - rise));
-	}
-	XMFLOAT4 color = feedback.Parry ? PARRY_TEXT_COLOR : GUARD_TEXT_COLOR;
-	color.w *= 1.0f - progress;
-	Number2DDrawText(feedback.Parry ? "PARRY!" : "GUARD", x, y, GUARD_TEXT_DOT, GLYPH_ALIGN_CENTER, color);
 }
 
 // ハードロック・ソフトロックで狙っている相手の体をかぎ括弧で囲み、下に距離を出す（ハードは黄色、ソフトは緑。状態の名前は出さない）。
@@ -702,10 +658,7 @@ void Hud::Draw(void) const
 	const float centerX = m_Width * 0.5f;
 	const int score = m_Fighters->GetScore(m_Slot);
 
-	for (int i = 0; i < FIGHTER_COUNT; i++) {
-		DrawFighterPercent(i);
-		DrawGuardFeedback(i);
-	}
+	for (int i = 0; i < FIGHTER_COUNT; i++) DrawFighterPercent(i);
 
 	if (m_Match->GetState() != MATCH_STATE_FINISHED) {
 		DrawReticle();
@@ -746,7 +699,6 @@ void Hud::Initialize(const Camera& camera, const FighterManager& fighters, int s
 	m_Match = &match;
 	m_Scene = &scene;
 	m_Arms = &arms[slot];
-	m_AllArms = arms;
 	static_assert(sizeof(m_GuideTexts) / sizeof(m_GuideTexts[0]) == CONTROL_GUIDE_LINE_COUNT, "hud.h の m_GuideTexts の行数をそろえる");
 	for (int line = 0; line < CONTROL_GUIDE_LINE_COUNT; ++line) {
 		for (int column = 0; column < 3; ++column) m_GuideTexts[line][column] = Text2DCreate(CONTROL_GUIDE_LINES[line][column]);
