@@ -90,15 +90,16 @@ TEST(StrongestCalcTest, DiveLandingIsDirectlyBelow)
 	EXPECT_FALSE(StrongestCalcDiveLanding(stage, { 18.0f, 6.0f, 0.0f }, landing));
 }
 
-// 残り20秒になった瞬間に、浮島の中央に1回だけ出る。拾ったらもう出ない。
-TEST(StrongestCalcTest, CapsuleSpawnsOnceAtTwentySeconds)
+// 残り60秒になった瞬間に、浮島の中央に1個だけ出る。持ち主がいる間は出ず、外れたらもう一度出る。
+TEST(StrongestCalcTest, CapsuleSpawnsAtSixtySecondsAndAfterDrop)
 {
 	STAGE stage{ 2.0f, -3.0f, 15.0f, 15.0f, 1.0f, 2.0f, -15.0f };
 	StrongestCapsuleCalc calc;
 	calc.Reset();
-	EXPECT_FALSE(calc.Step(stage, 21));
+	EXPECT_FALSE(calc.Step(stage, 61, false));
 	EXPECT_FALSE(calc.IsActive());
-	EXPECT_TRUE(calc.Step(stage, 20));
+	EXPECT_TRUE(calc.Step(stage, 60, false));
+	EXPECT_FALSE(calc.Step(stage, 59, false));
 	EXPECT_TRUE(calc.IsActive());
 	EXPECT_NEAR(calc.GetPosition().X, 2.0f, EPSILON);
 	EXPECT_NEAR(calc.GetPosition().Y, 1.0f, EPSILON);
@@ -107,6 +108,8 @@ TEST(StrongestCalcTest, CapsuleSpawnsOnceAtTwentySeconds)
 	EXPECT_FALSE(calc.IsTouching(MakeBody(6.0f, 1.0f, -3.0f)));
 	calc.Take();
 	EXPECT_FALSE(calc.IsActive());
-	EXPECT_FALSE(calc.Step(stage, 10));
+	EXPECT_FALSE(calc.Step(stage, 10, true));
 	EXPECT_FALSE(calc.IsActive());
+	EXPECT_TRUE(calc.Step(stage, 9, false));
+	EXPECT_TRUE(calc.IsActive());
 }

@@ -42,7 +42,10 @@ void StrongestCapsule::Finalize()
 
 void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int remainingSeconds)
 {
-	if (m_Calc.Step(m_Stage->GetStage(), remainingSeconds)) {
+	// 最強アームは1本だけ：誰かが持っている間は出さず、持ち主がやられて外れたら、もう一度出す。
+	bool held = false;
+	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) held = held || arms[slot].IsUnbreakable(0) || arms[slot].IsUnbreakable(1);
+	if (m_Calc.Step(m_Stage->GetStage(), remainingSeconds, held)) {
 		// 出現：全員に見える白金色の光の柱と音。
 		const VEC3 p = m_Calc.GetPosition();
 		fighters.SpawnEffect(EFFECT_PILLAR_FALL, p, { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);

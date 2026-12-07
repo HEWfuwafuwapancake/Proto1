@@ -150,12 +150,14 @@ void ArmManager::ResetForMatch(GAME_RULE rule, const MATCH_TUNING& tuning)
 
 void ArmManager::ResetForRespawn()
 {
-	// 最強アームは試合が終わるまで残す（両手とも最強アームのときだけ。腕を待機へ戻すのは同じ）。
-	if (m_Rule == GAME_RULE_GAME && m_Types[0] == ARM_TYPE_STRONGEST && m_Types[1] == ARM_TYPE_STRONGEST) {
-		Reset();
-		return;
-	}
 	ResetForMatch(m_Rule, m_Tuning);
+}
+
+bool ArmManager::DropStrongest()
+{
+	if (m_Rule != GAME_RULE_GAME || (m_Types[0] != ARM_TYPE_STRONGEST && m_Types[1] != ARM_TYPE_STRONGEST)) return false;
+	for (int hand = 0; hand < 2; ++hand) ChangeType(hand, ARM_TYPE_NONE);
+	return true;
 }
 
 bool ArmManager::TryEquipStrongest()
