@@ -15,7 +15,7 @@
 
 /// @brief 近接の腕（ハンマー・ナックル・刀・モーニングスター・槍）のダメージ%の倍率（各腕のダメージの値に掛ける。2026-12-07）
 static constexpr float ARM_MELEE_DAMAGE_SCALE = 1.5f;
-/// @brief 近接の腕（ハンマー・ナックル・刀・モーニングスター・槍）の吹っ飛ばしの強さの倍率（各腕の強さの値に掛ける。2026-12-07）
+/// @brief 近接の腕（ナックル・刀・槍）の吹っ飛ばしの強さの倍率（各腕の強さの値に掛ける。ハンマー・モーニングスターには掛けない。2026-12-07）
 static constexpr float ARM_MELEE_POWER_SCALE = 2.0f;
 
 class Fighter;

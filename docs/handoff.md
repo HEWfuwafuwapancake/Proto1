@@ -3,9 +3,11 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-07（Claude。SHOTA の PC、`Proto1`。No.255 7つの調整）
+- 最終更新：2026-12-07（Claude。SHOTA の PC、`Proto1`。No.256 ハンマー・モーニングスターの吹っ飛ばしを戻す）
 
 ## 1. 今の状態
+
+- **No.256 ハンマー・モーニングスターの吹っ飛ばしの強さを近接の倍率（×2）の前に戻した（ブランチ `feature/melee-power-hammer-flail`。試遊待ち）**。ダメージ ×1.5 は残す。ナックル・刀・槍は ×2 のまま。通信の版は 50。ビルド（Debug / Release 警告0）・単体テストは済み。
 
 - **No.255 7つの調整（ブランチ `feature/tuning-grab-release`。試遊待ち）**。中間ロック `ASSIST_RATE` 5 → 2・槍の跳躍は同じ軌道で1.5倍速（`arm_spear.cpp` の `FLIGHT_SPEED_SCALE`）・刀の長押しの通り道の当たり半径 0.9 → 1.8・最強アームは跳んで0.5秒は急降下しない・視点感度の既定 ×1.5（段5）・つかまれている人は吹っ飛ばす力（power > 0）のある攻撃でつかみが外れて飛ぶ・外れた人は0.7秒触手の単押し不可・ミサイルの速さ 20・曲がる速さ 360°/秒・腕と指と弾を長さ方向に2倍（弾の当たりは `PROJECTILE_PARAMS::HalfLength` で前後へ伸ばす）。通信の版は 49。ビルド（Debug / Release 警告0）・単体テストは済み。画面はミサイルの見た目だけ AI テストで確認した（ほかの操作の確認はまだ）。
 
@@ -58,7 +60,7 @@
 
 ### No.254 の試遊
 
-- 近接の吹っ飛ばし ×2 で、ハンマーの衝撃波・モーニングスターの投げなどが強すぎないか（`arm.h` の `ARM_MELEE_DAMAGE_SCALE`・`ARM_MELEE_POWER_SCALE`。腕ごとに分けるなら各腕の値を直す）。
+- 近接の吹っ飛ばし ×2（ナックル・刀・槍。ハンマー・モーニングスターは No.256 で戻した）が強すぎないか（`arm.h` の `ARM_MELEE_DAMAGE_SCALE`・`ARM_MELEE_POWER_SCALE`。腕ごとに分けるなら各腕の値を直す）。
 - 最強アームの持ち主が倒しやすくなりすぎていないか（`fighter.cpp` の `STRONGEST_HELD_DAMAGE_SCALE` 1.5・`STRONGEST_HELD_KNOCKBACK_SCALE` 1.3）。叩きつけの硬直 1.2 秒（`SLAM_RECOVER_SECONDS`）。
 - 右スティックのはじき：倒してから 0.25 秒以内に離すとロックが移る（`action.cpp` の `TARGET_PAD_FLICK_SECONDS`）。普通に視点を回したときに移ってしまわないか。マウスの素早い横振り（40px / 0.15 秒）でもソフトロックが移るので、マウスで狙うときに邪魔なら `TARGET_MOUSE_DISTANCE` を上げる。
 - レーザーの溜め中、相手が高台の陰に 0.15 秒隠れると見えている相手へ移る（`camera.cpp` の `HARD_HIDDEN_SECONDS`）。ほかに見えている相手がいなければロックが外れ、溜めは続く（見えたらまたロック）。
