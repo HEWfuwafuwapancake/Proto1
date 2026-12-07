@@ -211,6 +211,18 @@ namespace Proto1Tests
 		EXPECT_EQ(0, CameraCalcNextTarget({}, targets, 1, 0, 1));
 	}
 
+	// はじいた側で、基準の向き（カメラの正面）からの角度がいちばん近い敵を選ぶ。今の相手・選べない敵は飛ばし、その側にいなければ -1。
+	TEST(CameraCalcTest, SideTarget_ChoosesNearestOnFlickSide)
+	{
+		CAMERA_FOCUS_TARGET targets[]{
+			{{0, 0, 10}, true}, {{3, 0, 10}, true}, {{8, 0, 2}, true}, {{-5, 0, 10}, true}, {{1, 0, 10}, false}
+		};
+		EXPECT_EQ(1, CameraCalcSideTarget({}, 0.0f, targets, 5, 0, 1));
+		EXPECT_EQ(3, CameraCalcSideTarget({}, 0.0f, targets, 5, 0, -1));
+		EXPECT_EQ(1, CameraCalcSideTarget({}, 0.0f, targets, 5, -1, 1));
+		EXPECT_EQ(-1, CameraCalcSideTarget({}, 0.0f, targets, 5, 3, -1));
+	}
+
 	TEST(CameraCalcTest, NextTarget_SkipsUnavailableSameBearingAndVerticalEnemy)
 	{
 		CAMERA_FOCUS_TARGET targets[]{

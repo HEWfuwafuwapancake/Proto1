@@ -10,6 +10,24 @@ namespace
 	constexpr char SPEAR_THRUST_HIT_KEY[] = "armcost.spear_thrust_hit";
 	constexpr int OLD_SPEAR_THROW_MISS = 25;
 	constexpr int OLD_SPEAR_THRUST_HIT = 34;
+	// 2026-12-07 に既定値を変える前の表（保存されたファイルには既定値も書かれているので、この値のままの欄は新しい既定値に移す）。
+	constexpr int PREVIOUS_DEFAULT_COSTS[ARM_COST_ROW_COUNT][ARM_COST_ITEM_COUNT] = {
+		{ 34, 15, 50, 25, -1 }, // 触手
+		{ 50, 25, 50, 30, 50 }, // ハンマー
+		{ 34, 15, 50, 25, -1 }, // ナックル
+		{ 10, 10, 50, 40, -1 }, // レーザー
+		{ 34, 15, 50, 40, -1 }, // 刀
+		{ 34, 15, 50, 25, -1 }, // モーニングスター
+		{ 24, 15, 50, 30, -1 }, // 槍
+		{ -1, -1, -1, -1, -1 }, // ミサイル
+	};
+
+	// 保存された減る量を表へ書く。前の既定値のままなら書かず、新しい既定値を使う。
+	void ApplyCost(OPTION_SETTINGS& settings, int row, int item, int value)
+	{
+		if (value == PREVIOUS_DEFAULT_COSTS[row][item]) return;
+		ArmCostCalcSet(settings.ArmCosts, row, item, value);
+	}
 	// 「名前=値」の値を整数として読む（数でなければ false）。
 	bool ReadInt(const std::string& value, int& out)
 	{
@@ -56,11 +74,11 @@ namespace
 			return;
 		}
 		if (key == SPEAR_DIVE_MISS_KEY) {
-			ArmCostCalcSet(settings.ArmCosts, ARM_COST_ROW_SPEAR, ARM_COST_HOLD_MISS, value);
+			ApplyCost(settings, ARM_COST_ROW_SPEAR, ARM_COST_HOLD_MISS, value);
 			return;
 		}
 		if (key == SPEAR_THRUST_HIT_KEY) {
-			ArmCostCalcSet(settings.ArmCosts, ARM_COST_ROW_SPEAR, ARM_COST_TAP_HIT, value);
+			ApplyCost(settings, ARM_COST_ROW_SPEAR, ARM_COST_TAP_HIT, value);
 			return;
 		}
 		const int row = ReadIndex(key, "armcost.", ARM_COST_ROW_COUNT, rest);
@@ -69,7 +87,7 @@ namespace
 		// 旧ファイルは既定値も保存する。旧版の槍の既定値だけ、新しい既定値に移す。
 		if (row == ARM_COST_ROW_SPEAR && item == ARM_COST_HOLD_MISS && value == OLD_SPEAR_THROW_MISS) return;
 		if (row == ARM_COST_ROW_SPEAR && item == ARM_COST_TAP_HIT && value == OLD_SPEAR_THRUST_HIT) return;
-		ArmCostCalcSet(settings.ArmCosts, row, item, value);
+		ApplyCost(settings, row, item, value);
 	}
 }
 

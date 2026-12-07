@@ -48,6 +48,8 @@ public:
 	float GetAimCharge() const override;
 	/// @brief 溜め中に狙う相手がいれば、カメラにハードロックを求める
 	bool WantsHardLock() const override;
+	/// @brief 溜め中のロックは、右スティックのはじきで相手を替えてよいので true を返す
+	bool AllowsTargetSwitch() const override { return true; }
 
 private:
 	VEC3 GetAimPoint(int* target) const;

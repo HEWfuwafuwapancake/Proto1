@@ -151,10 +151,9 @@ void LaserArm::Update(const ARM_INPUT& input)
 	const float dt = fmaxf(0.0f, GameTimeGetDeltaTime());
 	if (GetPlayer().DidRespawn()) Reset();
 	const int lockedTarget = GetAimTarget();
-	// ロックした相手がいなくなったら、発動と同じフレームでも溜めを打ち切る。
-	if (m_Calc.IsCharging() && m_ChargeTarget >= 0 && lockedTarget != m_ChargeTarget) m_Calc.CancelCharge();
-	// 相手がいない間も構えられる。対象が見つかったらその相手をロックする。
-	if (input.HoldStarted || (m_Calc.IsCharging() && m_ChargeTarget < 0)) m_ChargeTarget = lockedTarget;
+	// カメラのロックが移ったら（はじいた・陰に隠れた）、溜めたままロックの相手を替える。
+	// ロックが外れたら相手なしで溜め続け、また見つかったらその相手をロックする。
+	if (input.HoldStarted || m_Calc.IsCharging()) m_ChargeTarget = lockedTarget;
 	const LASER_FIRE fire = m_Calc.Step(input, dt, PARAMS);
 	if (!m_Calc.IsCharging()) m_ChargeTarget = -1;
 	if (fire != LASER_FIRE_NONE) Fire(fire);

@@ -13,7 +13,8 @@
 
 // 調整用の値
 // 耐久はない（ArmManager::IsUnbreakable）。何回使っても壊れない。
-// 吹き飛ばしの強さは、ハンマーの長押し（衝撃の 2.8）を基準に、巨大拳は 5 倍・叩きつけは 7.5 倍（最初の 10 倍・15 倍から半分にした。管理者が決めた。2026-12-04）。
+// 吹き飛ばしの強さは、ハンマーの長押し（衝撃の 2.8）を基準に、巨大拳は 2.5 倍・叩きつけは 3.75 倍（最初の 10 倍・15 倍から2回半分にした。管理者が決めた。2026-12-04・2026-12-07）。
+// 持っている人は、受けるダメージと吹っ飛びが増える（fighter.cpp の STRONGEST_HELD_〇〇）。
 static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる。跳躍の間は 0）
 static constexpr float BASE_POWER = 2.8f; // 吹き飛ばしの強さの基準（ハンマーの長押しの衝撃）
 // ---- 単押し「異空間の巨大拳」 ----
@@ -31,7 +32,7 @@ static constexpr float FIST_SECONDS = 0.15f; // 拳が輪を出てから終点�
 static constexpr float FIST_HALF_WIDTH = 2.0f; // 拳の通り道の、進む向きの左右それぞれの幅
 static constexpr float FIST_HALF_HEIGHT = 5.0f; // 拳の通り道の、線から上下それぞれの幅（計 10m）
 static constexpr float FIST_DAMAGE = 45.0f;
-static constexpr float FIST_POWER = BASE_POWER * 5.0f; // 14
+static constexpr float FIST_POWER = BASE_POWER * 2.5f; // 7
 static constexpr float FIST_UP = 0.36397f; // 前斜め上 20°（tan 20°）
 static constexpr float FIST_RECOVER_SECONDS = 0.6f; // 撃ったあと動けない秒
 static constexpr float FIST_SHAKE = 1.0f; // 当てたときに足す重い画ぶれ（当てた人と当てられた人）
@@ -40,9 +41,9 @@ static constexpr float CHARGE_MOVE_SCALE = 0.3f; // 長押しの構えの間の�
 static constexpr float SLAM_RADIUS = 3.0f; // 叩きつけの直撃の範囲（着地点の上 1m を中心にした球）
 static constexpr float SLAM_HEIGHT = 1.0f;
 static constexpr float SLAM_DAMAGE = 30.0f;
-static constexpr float SLAM_POWER = BASE_POWER * 7.5f; // 21
+static constexpr float SLAM_POWER = BASE_POWER * 3.75f; // 10.5
 static constexpr float SLAM_UP = 0.6f; // 外向きに斜め上（約 31°）へ飛ばす
-static constexpr float SLAM_RECOVER_SECONDS = 0.7f; // 叩きつけた直後から動けない秒（後隙）
+static constexpr float SLAM_RECOVER_SECONDS = 1.2f; // 叩きつけた直後から動けない秒（後隙。2026-12-07 に 0.7 から長くした）
 static constexpr float SLAM_SHAKE = 1.0f; // 叩きつけた人の画ぶれ
 static constexpr float WAVE_SPEED = 25.0f; // 衝撃波が地面に沿って広がる速さ（m/秒）
 static constexpr float WAVE_STUN_SECONDS = 1.0f; // 衝撃波が当たった瞬間からのスタンの秒
