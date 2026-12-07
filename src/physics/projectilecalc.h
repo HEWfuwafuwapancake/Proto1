@@ -18,6 +18,7 @@ struct PROJECTILE_PARAMS
 	float LifeSeconds; ///< 弾が消えるまでの秒数
 	float TurnRate; ///< 追いかけるときに1秒に曲がれる角度（ラジアン。0 なら追いかけない）
 	bool Pierce; ///< 貫通するか（true：当たっても進み、同じ相手には1回だけ、false：最初の相手で消える）
+	float HalfLength = 0.0f; ///< 相手との当たりを、弾の中心から進む向きの前後へ伸ばす長さ（0 なら球）
 };
 
 /// @brief 1発の弾
@@ -45,7 +46,7 @@ struct PROJECTILE_EVENT
 	PROJECTILE_EVENT_TYPE Type; ///< 起きたことの種類
 	int Index; ///< 弾の番号
 	int Target; ///< 当たった相手の番号（相手に当たったとき以外は -1）
-	VEC3 Position; ///< 起きた位置（足場なら上の面の高さ）
+	VEC3 Position; ///< 起きた位置（足場なら上の面の高さ。貫通しない弾が相手に当たったら、弾の道のうち相手にいちばん近い所）
 	VEC3 Direction; ///< そのときの進む単位方向
 };
 
@@ -65,7 +66,7 @@ public:
 	/// @return 弾の番号。いっぱいなら -1
 	int Fire(const VEC3& origin, const VEC3& velocity, int target, const PROJECTILE_PARAMS& params);
 	/// @brief すべての弾を1フレーム進め、起きたことを返す
-	/// @details 相手との当たりは「前の位置 → 今の位置」のカプセルで調べる（速い弾がすり抜けない）。相手が先、足場があと
+	/// @details 相手との当たりは「前の位置 → 今の位置」のカプセルを、進む向きの前後へ HalfLength だけ伸ばして調べる（速い弾がすり抜けない）。相手が先、足場があと
 	/// @param dt 進める秒数（0 以下なら何もしない）
 	/// @param targets 相手の並び（Available が false の相手には当たらず、追いかけもしない）
 	/// @param count 相手の数
@@ -76,6 +77,10 @@ public:
 	/// @return 書いた数
 	int Step(float dt, const TENTACLE_TARGET* targets, int count, const STAGE& stage, const PROJECTILE_PARAMS& params,
 		PROJECTILE_EVENT* events, int maxEvents);
+	/// @brief 弾の今の相手との当たり（中心から進む向きの前後へ HalfLength 伸ばしたカプセル）を取得する（当たり判定の表示用）
+	/// @param index 弾の番号
+	/// @param params 調整値
+	CAPSULE GetHitCapsule(int index, const PROJECTILE_PARAMS& params) const;
 	/// @brief 飛んでいる弾の数を取得する
 	int GetCount() const;
 	/// @brief 弾を取得する（描画用。index は 0〜PROJECTILE_MAX-1）
