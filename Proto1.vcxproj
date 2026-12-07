@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -76,6 +76,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(IntDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -90,6 +91,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(IntDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -98,72 +100,304 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
+      <WarningLevel>Level4</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(IntDir);$(ProjectDir)third_party\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)third_party\assimp\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>assimp-vc143-mt.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
+      <WarningLevel>Level4</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(IntDir);$(ProjectDir)third_party\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)third_party\assimp\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>assimp-vc143-mt.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="camera.cpp" />
-    <ClCompile Include="cube.cpp" />
-    <ClCompile Include="debug_ostream.cpp" />
-    <ClCompile Include="dx11.cpp" />
-    <ClCompile Include="field.cpp" />
-    <ClCompile Include="keyboard.cpp" />
-    <ClCompile Include="main.cpp" />
-    <ClCompile Include="mouse.cpp" />
-    <ClCompile Include="polygon2D.cpp" />
-    <ClCompile Include="shader.cpp" />
+    <ClCompile Include="src\game\game.cpp" />
+    <ClCompile Include="src\game\codex_menu.cpp" />
+    <ClCompile Include="src\game\camera.cpp" />
+    <ClCompile Include="src\core\debug_ostream.cpp" />
+    <ClCompile Include="src\core\debugwindow.cpp" />
+    <ClCompile Include="src\core\dx11.cpp" />
+    <ClCompile Include="src\core\errorbox.cpp" />
+    <ClCompile Include="src\core\gametime.cpp" />
+    <ClCompile Include="src\core\framestats.cpp" />
+    <ClCompile Include="src\core\letterboxcalc.cpp" />
+    <ClCompile Include="src\input\action.cpp" />
+    <ClCompile Include="src\input\actioncalc.cpp" />
+    <ClCompile Include="src\input\aitestcalc.cpp" />
+    <ClCompile Include="src\net\lockstepcalc.cpp" />
+    <ClCompile Include="src\input\keyboard.cpp" />
+    <ClCompile Include="src\core\main.cpp" />
+    <ClCompile Include="src\input\mouse.cpp" />
+    <ClCompile Include="src\input\pad.cpp" />
+    <ClCompile Include="src\input\padcalc.cpp" />
+    <ClCompile Include="src\render\glyphcalc.cpp" />
+    <ClCompile Include="src\render\number2d.cpp" />
+    <ClCompile Include="src\render\text2d.cpp" />
+    <ClCompile Include="src\render\cubeflipcalc.cpp" />
+    <ClCompile Include="src\render\backdrop.cpp" />
+    <ClCompile Include="src\render\menucalc.cpp" />
+    <ClCompile Include="src\render\quadcalc.cpp" />
+    <ClCompile Include="src\render\animcalc.cpp" />
+    <ClCompile Include="src\render\motioncalc.cpp" />
+    <ClCompile Include="src\render\skinnedmodel.cpp" />
+    <ClCompile Include="src\game\hud.cpp" />
+    <ClCompile Include="src\game\visorhud.cpp" />
+    <ClCompile Include="src\core\shader.cpp" />
+    <ClCompile Include="src\game\stage.cpp" />
+    <ClCompile Include="src\game\ringoutwall.cpp" />
+    <ClCompile Include="src\physics\stagecalc.cpp" />
+    <ClCompile Include="src\physics\mapcalc.cpp" />
+    <ClCompile Include="src\physics\pillarcalc.cpp" />
+    <ClCompile Include="src\physics\liftcalc.cpp" />
+    <ClCompile Include="src\game\mapgimmick.cpp" />
+    <ClCompile Include="src\game\menuse.cpp" />
+    <ClCompile Include="src\game\battlese.cpp" />
+    <ClCompile Include="src\audio\sound.cpp" />
+    <ClCompile Include="src\audio\se.cpp" />
+    <ClCompile Include="src\audio\wavcalc.cpp" />
+    <ClCompile Include="src\audio\sespatialcalc.cpp" />
+    <ClCompile Include="src\physics\playercalc.cpp" />
+    <ClCompile Include="src\physics\tentacleropecalc.cpp" />
+    <ClCompile Include="src\physics\cameracalc.cpp" />
+    <ClCompile Include="src\physics\collision.cpp" />
+    <ClCompile Include="src\physics\capsulecalc.cpp" />
+    <ClCompile Include="src\physics\tuningcalc.cpp" />
+    <ClCompile Include="src\physics\dummycalc.cpp" />
+    <ClCompile Include="src\physics\knockbackcalc.cpp" />
+    <ClCompile Include="src\game\fightermanager.cpp" />
+    <ClCompile Include="src\game\cpu.cpp" />
+    <ClCompile Include="src\game\tentacle.cpp" />
+    <ClCompile Include="src\game\arm.cpp" />
+    <ClCompile Include="src\game\armcapsule.cpp" />
+    <ClCompile Include="src\physics\guardcalc.cpp" />
+    <ClCompile Include="src\physics\statuscalc.cpp" />
+    <ClCompile Include="src\physics\projectilecalc.cpp" />
+    <ClCompile Include="src\game\arm_hammer.cpp" />
+    <ClCompile Include="src\game\arm_katana.cpp" />
+    <ClCompile Include="src\game\arm_flail.cpp" />
+    <ClCompile Include="src\game\arm_knuckle.cpp" />
+    <ClCompile Include="src\game\arm_laser.cpp" />
+    <ClCompile Include="src\game\arm_spear.cpp" />
+    <ClCompile Include="src\game\arm_strongest.cpp" />
+    <ClCompile Include="src\game\strongestcapsule.cpp" />
+    <ClCompile Include="src\game\arm_missile.cpp" />
+    <ClCompile Include="src\physics\areacalc.cpp" />
+    <ClCompile Include="src\physics\armphasecalc.cpp" />
+    <ClCompile Include="src\physics\combocalc.cpp" />
+    <ClCompile Include="src\physics\flailcalc.cpp" />
+    <ClCompile Include="src\physics\grapplecalc.cpp" />
+    <ClCompile Include="src\physics\armcalc.cpp" />
+    <ClCompile Include="src\physics\delayedhitcalc.cpp" />
+    <ClCompile Include="src\physics\armpresscalc.cpp" />
+    <ClCompile Include="src\physics\armcostcalc.cpp" />
+    <ClCompile Include="src\physics\lasercalc.cpp" />
+    <ClCompile Include="src\physics\spearcalc.cpp" />
+    <ClCompile Include="src\physics\strongestcalc.cpp" />
+    <ClCompile Include="src\physics\missilecalc.cpp" />
+    <ClCompile Include="src\physics\armusecalc.cpp" />
+    <ClCompile Include="src\physics\breachcalc.cpp" />
+    <ClCompile Include="src\physics\tentaclecalc.cpp" />
+    <ClCompile Include="src\game\match.cpp" />
+    <ClCompile Include="src\physics\matchcalc.cpp" />
+    <ClCompile Include="src\physics\scenecalc.cpp" />
+    <ClCompile Include="src\physics\settingscalc.cpp" />
+    <ClCompile Include="src\physics\randomcalc.cpp" />
+    <ClCompile Include="src\physics\spawncalc.cpp" />
+    <ClCompile Include="src\physics\dashcalc.cpp" />
+    <ClCompile Include="src\physics\risecalc.cpp" />
+    <ClCompile Include="src\physics\escapecalc.cpp" />
+    <ClCompile Include="src\physics\hitstopcalc.cpp" />
+    <ClCompile Include="src\physics\particlecalc.cpp" />
+    <ClCompile Include="src\game\effect.cpp" />
+    <ClCompile Include="src\game\hitboxview.cpp" />
+    <ClCompile Include="src\render\damagecolorcalc.cpp" />
+    <ClCompile Include="src\game\character.cpp" />
+    <ClCompile Include="src\game\fighter.cpp" />
+    <ClCompile Include="src\render\shape.cpp" />
+    <ClCompile Include="src\render\model.cpp" />
+    <ClCompile Include="src\render\texture.cpp" />
+    <ClCompile Include="src\render\objcalc.cpp" />
+    <ClCompile Include="src\core\timer.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="camera.h" />
-    <ClInclude Include="cube.h" />
-    <ClInclude Include="debug_ostream.h" />
-    <ClInclude Include="dx11.h" />
-    <ClInclude Include="field.h" />
-    <ClInclude Include="keyboard.h" />
-    <ClInclude Include="main.h" />
-    <ClInclude Include="mouse.h" />
-    <ClInclude Include="polygon2D.h" />
-    <ClInclude Include="shader.h" />
+    <ClInclude Include="src\game\game.h" />
+    <ClInclude Include="src\game\codex_menu.h" />
+    <ClInclude Include="src\game\camera.h" />
+    <ClInclude Include="src\core\debug_ostream.h" />
+    <ClInclude Include="src\core\debugwindow.h" />
+    <ClInclude Include="src\core\dx11.h" />
+    <ClInclude Include="src\core\errorbox.h" />
+    <ClInclude Include="src\core\gametime.h" />
+    <ClInclude Include="src\core\framestats.h" />
+    <ClInclude Include="src\core\letterboxcalc.h" />
+    <ClInclude Include="src\input\action.h" />
+    <ClInclude Include="src\input\actioncalc.h" />
+    <ClInclude Include="src\input\aitestcalc.h" />
+    <ClInclude Include="src\net\lockstepcalc.h" />
+    <ClInclude Include="src\input\keyboard.h" />
+    <ClInclude Include="src\input\keyboardcalc.h" />
+    <ClInclude Include="src\core\main.h" />
+    <ClInclude Include="src\core\mathutil.h" />
+    <ClInclude Include="src\input\mouse.h" />
+    <ClInclude Include="src\input\pad.h" />
+    <ClInclude Include="src\input\padcalc.h" />
+    <ClInclude Include="src\render\glyphcalc.h" />
+    <ClInclude Include="src\render\number2d.h" />
+    <ClInclude Include="src\render\text2d.h" />
+    <ClInclude Include="src\render\cubeflipcalc.h" />
+    <ClInclude Include="src\render\backdrop.h" />
+    <ClInclude Include="src\render\menucalc.h" />
+    <ClInclude Include="src\render\quadcalc.h" />
+    <ClInclude Include="src\render\animcalc.h" />
+    <ClInclude Include="src\render\motioncalc.h" />
+    <ClInclude Include="src\render\skinnedmodel.h" />
+    <ClInclude Include="src\game\hud.h" />
+    <ClInclude Include="src\game\visorhud.h" />
+    <ClInclude Include="src\core\shader.h" />
+    <ClInclude Include="src\game\stage.h" />
+    <ClInclude Include="src\game\ringoutwall.h" />
+    <ClInclude Include="src\physics\stagecalc.h" />
+    <ClInclude Include="src\physics\mapcalc.h" />
+    <ClInclude Include="src\physics\pillarcalc.h" />
+    <ClInclude Include="src\physics\liftcalc.h" />
+    <ClInclude Include="src\game\mapgimmick.h" />
+    <ClInclude Include="src\game\menuse.h" />
+    <ClInclude Include="src\game\battlese.h" />
+    <ClInclude Include="src\audio\sound.h" />
+    <ClInclude Include="src\audio\se.h" />
+    <ClInclude Include="src\audio\wavcalc.h" />
+    <ClInclude Include="src\audio\sespatialcalc.h" />
+    <ClInclude Include="src\physics\playercalc.h" />
+    <ClInclude Include="src\physics\tentacleropecalc.h" />
+    <ClInclude Include="src\physics\cameracalc.h" />
+    <ClInclude Include="src\physics\collision.h" />
+    <ClInclude Include="src\physics\capsulecalc.h" />
+    <ClInclude Include="src\physics\tuningcalc.h" />
+    <ClInclude Include="src\physics\dummycalc.h" />
+    <ClInclude Include="src\physics\knockbackcalc.h" />
+    <ClInclude Include="src\game\fightermanager.h" />
+    <ClInclude Include="src\game\cpu.h" />
+    <ClInclude Include="src\game\tentacle.h" />
+    <ClInclude Include="src\game\arm.h" />
+    <ClInclude Include="src\game\armcapsule.h" />
+    <ClInclude Include="src\physics\guardcalc.h" />
+    <ClInclude Include="src\physics\statuscalc.h" />
+    <ClInclude Include="src\physics\projectilecalc.h" />
+    <ClInclude Include="src\game\arm_hammer.h" />
+    <ClInclude Include="src\game\arm_katana.h" />
+    <ClInclude Include="src\game\arm_bare.h" />
+    <ClInclude Include="src\game\arm_flail.h" />
+    <ClInclude Include="src\game\arm_knuckle.h" />
+    <ClInclude Include="src\game\arm_laser.h" />
+    <ClInclude Include="src\game\arm_spear.h" />
+    <ClInclude Include="src\game\arm_strongest.h" />
+    <ClInclude Include="src\game\strongestcapsule.h" />
+    <ClInclude Include="src\game\arm_missile.h" />
+    <ClInclude Include="src\physics\areacalc.h" />
+    <ClInclude Include="src\physics\armphasecalc.h" />
+    <ClInclude Include="src\physics\combocalc.h" />
+    <ClInclude Include="src\physics\flailcalc.h" />
+    <ClInclude Include="src\physics\grapplecalc.h" />
+    <ClInclude Include="src\physics\armcalc.h" />
+    <ClInclude Include="src\physics\delayedhitcalc.h" />
+    <ClInclude Include="src\physics\armpresscalc.h" />
+    <ClInclude Include="src\physics\armcostcalc.h" />
+    <ClInclude Include="src\physics\lasercalc.h" />
+    <ClInclude Include="src\physics\spearcalc.h" />
+    <ClInclude Include="src\physics\strongestcalc.h" />
+    <ClInclude Include="src\physics\missilecalc.h" />
+    <ClInclude Include="src\physics\armusecalc.h" />
+    <ClInclude Include="src\physics\breachcalc.h" />
+    <ClInclude Include="src\physics\tentaclecalc.h" />
+    <ClInclude Include="src\game\match.h" />
+    <ClInclude Include="src\physics\matchcalc.h" />
+    <ClInclude Include="src\physics\scenecalc.h" />
+    <ClInclude Include="src\physics\settingscalc.h" />
+    <ClInclude Include="src\physics\randomcalc.h" />
+    <ClInclude Include="src\physics\spawncalc.h" />
+    <ClInclude Include="src\physics\dashcalc.h" />
+    <ClInclude Include="src\physics\risecalc.h" />
+    <ClInclude Include="src\physics\escapecalc.h" />
+    <ClInclude Include="src\physics\hitstopcalc.h" />
+    <ClInclude Include="src\physics\particlecalc.h" />
+    <ClInclude Include="src\game\effect.h" />
+    <ClInclude Include="src\game\hitboxview.h" />
+    <ClInclude Include="src\render\damagecolorcalc.h" />
+    <ClInclude Include="src\physics\vec3.h" />
+    <ClInclude Include="src\game\character.h" />
+    <ClInclude Include="src\game\fighter.h" />
+    <ClInclude Include="src\render\shape.h" />
+    <ClInclude Include="src\render\model.h" />
+    <ClInclude Include="src\render\texture.h" />
+    <ClInclude Include="src\render\objcalc.h" />
+    <ClInclude Include="src\core\timer.h" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="shaderCommon.hlsli" />
+    <None Include="shaders\shaderCommon.hlsli" />
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="shaderVertex3D.hlsl">
+    <FxCompile Include="shaders\shaderVertex3D.hlsl">
       <ShaderType>Vertex</ShaderType>
       <ShaderModel>5.0</ShaderModel>
       <EntryPointName>main</EntryPointName>
       <ObjectFileOutput>$(ProjectDir)%(Filename).cso</ObjectFileOutput>
     </FxCompile>
-    <FxCompile Include="shaderPixel3D.hlsl">
+    <FxCompile Include="shaders\shaderVertex3DSkinned.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>main</EntryPointName>
+      <ObjectFileOutput>$(ProjectDir)%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shaders\shaderPixel3D.hlsl">
       <ShaderType>Pixel</ShaderType>
       <ShaderModel>5.0</ShaderModel>
       <EntryPointName>main</EntryPointName>
       <ObjectFileOutput>$(ProjectDir)%(Filename).cso</ObjectFileOutput>
     </FxCompile>
   </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\net\sessioncalc.cpp" />
+    <ClInclude Include="src\net\sessioncalc.h" />
+    <ClCompile Include="src\net\netsocket.cpp" />
+    <ClInclude Include="src\net\netsocket.h" />
+    <ClCompile Include="src\game\netsession.cpp" />
+    <ClInclude Include="src\game\netsession.h" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
-</Project>
+  <ItemGroup>
+    <ClCompile Include="src\physics\versuscalc.cpp" />
+    <ClCompile Include="src\physics\cpucalc.cpp" />
+    <ClInclude Include="src\physics\cpucalc.h" />
+    <ClInclude Include="src\physics\versuscalc.h" />
+  </ItemGroup>
+  <!-- src のソースの中身から、オンラインで比べる識別番号（SOURCE_ID）を作る。tools/make-sourceid.ps1 -->
+  <Target Name="MakeSourceId" BeforeTargets="ClCompile">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)tools\make-sourceid.ps1&quot; -Root &quot;$(ProjectDir).&quot; -OutFile &quot;$(ProjectDir)$(IntDir)generated\sourceid.h&quot;" />
+  </Target>
+  <!-- FBX などを読む Assimp の DLL を exe の隣に置く（third_party/assimp。x64 だけ） -->
+  <Target Name="CopyAssimpDll" AfterTargets="Build" Condition="'$(Platform)'=='x64'">
+    <Copy SourceFiles="$(ProjectDir)third_party\assimp\bin\assimp-vc143-mt.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

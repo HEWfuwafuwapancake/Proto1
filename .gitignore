@@ -29,3 +29,21 @@ x86/
 *.log
 Thumbs.db
 Desktop.ini
+
+# 単体テストの出力と結果
+tests/**/bin/
+tests/**/obj/
+TestResults/
+
+# Claude Code の PC ごとの設定（許可の決まりなど。GitHub には送らない）
+.claude/settings.local.json
+
+# Python のキャッシュ（Maya のスクリプトを実行すると作られる）
+__pycache__/
+*.pyc
+
+# オプションの保存（PC ごとの設定。ゲームが作業フォルダに書く）
+settings.ini
+
+# Office が開いている間に作る一時ファイル
+~$*

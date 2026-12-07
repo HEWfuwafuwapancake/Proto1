@@ -1,0 +1,9 @@
+{
+  "env": {
+    "PROTO1_NO_INPUT": "1"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  }
+}

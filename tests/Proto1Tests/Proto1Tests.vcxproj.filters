@@ -1,0 +1,257 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="src">
+      <UniqueIdentifier>{6AB8FF66-9564-5941-8032-89F93F5B1616}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\physics">
+      <UniqueIdentifier>{3F6C2B8E-7D41-5A9C-B2E5-8C1D4F7A6E30}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\core">
+      <UniqueIdentifier>{1BAC275A-DF2C-5754-BF8A-C37F87AA3AE4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\render">
+      <UniqueIdentifier>{DB287C37-CB4C-4F18-884C-0A747D1A1C24}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\audio">
+      <UniqueIdentifier>{14B9B514-1401-4573-8C43-550C829BEF55}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\net">
+      <UniqueIdentifier>{92FE875A-7C6C-42F1-A966-5F118976C7B2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party">
+      <UniqueIdentifier>{5C2E8A41-9B7D-4F63-A1E0-7D3B6C9F2A18}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\third_party\googletest\src\gtest-all.cc">
+      <Filter>third_party</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\third_party\googletest\src\gtest_main.cc">
+      <Filter>third_party</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="cubeflipcalc_test.cpp" />
+    <ClCompile Include="animcalc_test.cpp" />
+    <ClCompile Include="tentacleropecalc_test.cpp" />
+    <ClCompile Include="..\..\src\physics\tentacleropecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="motioncalc_test.cpp" />
+    <ClCompile Include="..\..\src\render\motioncalc.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\render\animcalc.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClInclude Include="..\..\src\render\animcalc.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\render\motioncalc.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClCompile Include="..\..\src\render\cubeflipcalc.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClInclude Include="..\..\src\render\cubeflipcalc.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClCompile Include="menucalc_test.cpp" />
+    <ClCompile Include="quadcalc_test.cpp" />
+    <ClCompile Include="..\..\src\render\menucalc.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClInclude Include="..\..\src\render\menucalc.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClCompile Include="..\..\src\render\quadcalc.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClInclude Include="..\..\src\render\quadcalc.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClCompile Include="guardcalc_test.cpp" />
+    <ClCompile Include="statuscalc_test.cpp" />
+    <ClCompile Include="projectilecalc_test.cpp" />
+    <ClCompile Include="areacalc_test.cpp" />
+    <ClCompile Include="armphasecalc_test.cpp" />
+    <ClCompile Include="combocalc_test.cpp" />
+    <ClCompile Include="delayedhitcalc_test.cpp" />
+    <ClCompile Include="flailcalc_test.cpp" />
+    <ClCompile Include="armpresscalc_test.cpp" />
+    <ClCompile Include="armcostcalc_test.cpp" />
+    <ClCompile Include="lasercalc_test.cpp" />
+    <ClCompile Include="spearcalc_test.cpp" />
+    <ClCompile Include="strongestcalc_test.cpp" />
+    <ClCompile Include="missilecalc_test.cpp" />
+    <ClCompile Include="armusecalc_test.cpp" />
+    <ClCompile Include="capsulecalc_test.cpp" />
+    <ClCompile Include="tuningcalc_test.cpp" />
+    <ClInclude Include="..\..\src\physics\tuningcalc.h">
+      <Filter>src\physics</Filter>
+    </ClInclude>
+    <ClCompile Include="breachcalc_test.cpp" />
+    <ClCompile Include="..\..\src\physics\breachcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\armpresscalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\armcostcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\lasercalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\spearcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\strongestcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\missilecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\armusecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\capsulecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\tuningcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="framestats_test.cpp" />
+    <ClCompile Include="letterboxcalc_test.cpp" />
+    <ClCompile Include="aitestcalc_test.cpp" />
+    <ClCompile Include="..\..\src\input\aitestcalc.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\core\letterboxcalc.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\core\framestats.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClInclude Include="..\..\src\core\framestats.h">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClCompile Include="lockstepcalc_test.cpp" />
+    <ClCompile Include="..\..\src\net\lockstepcalc.cpp">
+      <Filter>src\net</Filter>
+    </ClCompile>
+    <ClInclude Include="..\..\src\net\lockstepcalc.h">
+      <Filter>src\net</Filter>
+    </ClInclude>
+    <ClCompile Include="scenecalc_test.cpp" />
+    <ClCompile Include="settingscalc_test.cpp" />
+    <ClCompile Include="randomcalc_test.cpp" />
+    <ClCompile Include="spawncalc_test.cpp" />
+    <ClCompile Include="mapcalc_test.cpp" />
+    <ClCompile Include="pillarcalc_test.cpp" />
+    <ClCompile Include="wavcalc_test.cpp" />
+    <ClCompile Include="sespatialcalc_test.cpp" />
+    <ClCompile Include="liftcalc_test.cpp" />
+    <ClCompile Include="..\..\src\audio\wavcalc.cpp">
+      <Filter>src\audio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\audio\sespatialcalc.cpp">
+      <Filter>src\audio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\mapcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\pillarcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\liftcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\randomcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\spawncalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="dashcalc_test.cpp" />
+    <ClCompile Include="risecalc_test.cpp" />
+    <ClCompile Include="escapecalc_test.cpp" />
+    <ClCompile Include="hitstopcalc_test.cpp" />
+    <ClCompile Include="particlecalc_test.cpp" />
+    <ClCompile Include="damagecolorcalc_test.cpp" />
+    <ClCompile Include="..\..\src\physics\dashcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\risecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\escapecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\hitstopcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\particlecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\render\damagecolorcalc.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\settingscalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\scenecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\guardcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\statuscalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\projectilecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\areacalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\armphasecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\combocalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\delayedhitcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\flailcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="versuscalc_test.cpp" />
+    <ClCompile Include="..\..\src\physics\versuscalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClInclude Include="..\..\src\physics\versuscalc.h">
+      <Filter>src\physics</Filter>
+    </ClInclude>
+    <ClCompile Include="cpucalc_test.cpp" />
+    <ClCompile Include="..\..\src\physics\cpucalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClInclude Include="..\..\src\physics\cpucalc.h">
+      <Filter>src\physics</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="sessioncalc_test.cpp" />
+    <ClCompile Include="..\..\src\net\sessioncalc.cpp">
+      <Filter>src\net</Filter>
+    </ClCompile>
+    <ClInclude Include="..\..\src\net\sessioncalc.h">
+      <Filter>src\net</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

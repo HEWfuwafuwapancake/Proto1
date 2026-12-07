@@ -1,0 +1,25 @@
+OpenGameArt (https://opengameart.org) の素材。どれも CC0 1.0（http://creativecommons.org/publicdomain/zero/1.0/）。
+16bit PCM の WAV に変換し、前後の無音を切って大きさをそろえた。2026-12-04 に取得（No.248）。
+
+メニュー_決定.wav          7 Assorted Sound Effects (Menu, Level Up) / Joth / Menu Confirm.mp3
+メニュー_全員が準備OK.wav  同上 / Item Pickup.mp3
+  https://opengameart.org/content/7-assorted-sound-effects-menu-level-up
+
+メニュー_GAMESTART.wav     GUI Sound Effects / Lokif / positive.wav
+メニュー_参加した.wav      同上 / misc_menu_4.wav
+  https://opengameart.org/content/gui-sound-effects
+
+試合_開始.wav              100 CC0 SFX / rubberduck / gong_01.ogg
+試合_時間切れ.wav          同上 / gong_02.ogg
+ばね.wav                   同上 / spring_05.ogg
+  https://opengameart.org/content/100-cc0-sfx
+
+空気_短い.wav              100 CC0 SFX #2 / rubberduck / sfx100v2_air_03.ogg（高い音を弱めた）
+空気_長い.wav              同上 / sfx100v2_air_02.ogg（高い音を弱めた）
+  https://opengameart.org/content/100-cc0-sfx-2
+
+触手_伸ばす (1)〜(3).wav   Swish - bamboo stick weapon swhoshes / qubodup / swosh-42, 43, 37.flac（低い音を消した。下も同じ）
+触手_戻す (1)(2).wav       同上 / swosh-12, 22.flac
+風切り_軽い (1)〜(3).wav   同上 / swosh-11, 15, 17.flac
+風切り_重い (1)〜(3).wav   同上 / swosh-26, 36, 20.flac
+  https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes

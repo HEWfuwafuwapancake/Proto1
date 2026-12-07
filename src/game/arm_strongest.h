@@ -1,0 +1,94 @@
+﻿#pragma once
+
+#include "game/arm.h"
+#include "game/fightermanager.h"
+#include "physics/collision.h"
+#include "physics/spearcalc.h"
+#include "physics/strongestcalc.h"
+
+/// @file arm_strongest.h
+/// @brief 最強アーム（試合の残り20秒に出る特別な腕）の入力・異空間の巨大拳・飛び込み叩きつけと描画
+
+/// @brief 単押しで押した手の側の後ろに開いた輪から巨大な拳を打ち込み、長押しで飛び込んで地面を叩きつける腕（耐久なし。試合が終わるまで残る）
+class StrongestArm : public Arm
+{
+public:
+	/// @brief 待機状態にする（モデルはないので読み込まない）
+	/// @param hand 左 0・右 1
+	/// @param links 腕が使うゲームの部品への参照
+	StrongestArm(int hand, const ARM_LINKS& links);
+	/// @brief 輪の構え・拳・跳躍・叩きつけ・後隙と衝撃波を進め、当たりを調べて効かせる
+	/// @param input このフレームの腕の入力（単押しで巨大拳、長押しで飛び込み叩きつけ）
+	void Update(const ARM_INPUT& input) override;
+	/// @brief 金色の仮の腕と、輪・巨大な腕・拳、着地予測、広がる衝撃波を描画する
+	void Draw() override;
+	/// @brief 広がっている衝撃波を描画する（持ち主が復活待ち・点滅中でも描く）
+	void DrawLeftover() override;
+	/// @brief 待機へ戻す（構えの途中なら拳を出さない。広がっている衝撃波も消す）
+	void Reset() override;
+	/// @brief 攻撃を受けたときなどに動作を中断する（もう広がっている衝撃波は残して進める）
+	void Interrupt() override;
+	/// @brief 待機以外なら true を返す
+	bool IsActive() const override;
+	/// @brief 中間ロックの強さを取得する（跳躍の間は 0。視点で落ちる先を狙う）
+	float GetCameraAssist() const override;
+	/// @brief 敵をつかまないので、常に false を返す
+	bool IsHolding() const override;
+	/// @brief 跳躍・後隙の間は反対の手の入力を止めるので true を返す
+	bool LocksOtherHand() const override;
+	/// @brief 長押しが発動すると跳躍を始められるなら true を返す
+	bool WillLockOtherHandOnHoldTrigger() const override;
+	/// @brief 輪の構えと長押しの構えの間は歩く速さを 30%、拳・跳躍・後隙の間は 0 にする
+	float GetMoveScale() const override;
+	/// @brief 拳・跳躍・後隙の間はジャンプをできなくする
+	bool BlocksJump() const override;
+	/// @brief 拳・跳躍・後隙の間はダッシュをできなくする
+	bool BlocksDash() const override;
+	/// @brief 跳躍の間の体を1フレーム動かし、着地・場外を記録する
+	/// @param body 移動を適用する体
+	/// @param pressed ボタンの押下を設定する（true：このフレームに押したので急降下する、false：新しい押下なし）
+	/// @param dt 1フレームの秒数
+	/// @return 跳躍の間は体の移動をこの腕が行うので true
+	bool StepBodyMotion(PlayerBodyCalc& body, bool pressed, float dt) override;
+	/// @brief 飛び込み中の万歳と、着地後に低くかがんだ姿勢を取得する
+	ARM_BODY_CLIP GetBodyClip() const override;
+	/// @brief 飛び込み中と着地後は両手で同じ姿勢を取るので true を返す
+	bool PosesBothHands() const override;
+
+private:
+	enum class State { Idle, Windup, Fist, FistRecover, Charge, Leap, SlamRecover };
+	void StopMotion(); // 動作だけを待機へ戻す（衝撃波は残す）
+	void FireFist();
+	void UpdateFist(float dt);
+	void StartLeap();
+	void Slam(const VEC3& point);
+	void UpdateWave(float dt);
+	void HitTarget(int target, const VEC3& launch, float damage, float power, bool heavy);
+	VEC3 GetRingCenter() const; // 押した手の側の後ろの、輪の中心
+	VEC3 GetFeet() const;
+	VEC3 GetLeapAim() const;
+	void ShowRing(const VEC3& center, const VEC3& facing, const VEC3& up, float radius) const; // F8 の表示に輪を水色の十字で出す
+	void DrawPreview() const;
+	void DrawDiveMarker() const;
+	VEC3 GetSlamRing(int side) const; // 長押しの左右の輪の中心（左 0・右 1）
+	void DrawRing(const VEC3& center, const VEC3& side, const VEC3& up, float radius) const; // 異空間の輪（side と up を含む面に描く）
+	void DrawBigFist(const VEC3& ring, const VEC3& tip) const; // 輪から伸びる巨大な腕と拳
+	void DrawSlamFists() const; // 飛び込み中に輪から出て、着地で地面を叩きつける2つの巨大拳
+	State m_State = State::Idle;
+	float m_Time = 0.0f; // 今の状態に入ってからの秒数
+	STRONGEST_FIST_PATH m_FistPath{}; // 撃った巨大拳の通り道
+	HitRecord m_Hits; // 1回の拳・1回の叩きつけで同じ相手に2回当てない記録
+	VEC3 m_LeapDirection{ 0.0f, 0.0f, 1.0f }; // 跳ぶ水平の向き
+	SPEAR_FLIGHT m_Flight{}; // 跳躍の足元と速度（槍の長押しと同じ放物線）
+	SPEAR_FLIGHT_STEP m_FlightStep{}; // 跳躍の最後のフレームの結果
+	SPEAR_PREVIEW m_Preview{}; // 構え中の着地予測
+	VEC3 m_DivePoint{}; // 今すぐ急降下したときに乗る点
+	bool m_CanDiveLand = false; // 真下に乗れる足場があれば true
+	bool m_WaveActive = false; // 衝撃波が広がっている間は true
+	VEC3 m_WaveCenter{}; // 衝撃波の中心（叩きつけた地点）
+	float m_WaveRadius = 0.0f; // 衝撃波の今の半径
+	float m_WaveMaxRadius = 0.0f; // 衝撃波がフィールド全体に届く半径
+	HitRecord m_WaveHits; // 1回の衝撃波で同じ相手を2回スタンさせない記録
+	VEC3 m_WaveFeet[FIGHTER_COUNT]{}; // 全員の前のフレームの足元（波の通過を調べる）
+	float m_Straighten = 0.0f; // 描画だけのまっすぐ度（0：待機、1：攻撃の向き）
+};
