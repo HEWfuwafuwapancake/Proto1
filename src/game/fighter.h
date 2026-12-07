@@ -146,7 +146,7 @@ public:
 	int GetHitstopFrames() const { return m_Hitstop.GetFrames(); }
 	/// @brief ヒットストップを始める（止まっている間に押したボタンは、動き出したフレームで押した瞬間として扱う）
 	/// @param frames 止めるフレーム数（すでに止まっていれば長い方）
-	/// @param shake 止まっている間、体を震わせるか（true：当てられた人、false：当てた人・ガード）
+	/// @param shake 止まっている間、体を震わせるか（true：当てられた人、false：当てた人）
 	void StartHitstop(int frames, bool shake);
 	/// @brief 吹っ飛ばされている途中か取得する
 	bool IsLaunched() const { return m_Launched; }

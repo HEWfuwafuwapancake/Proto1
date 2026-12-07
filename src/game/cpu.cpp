@@ -10,17 +10,17 @@
 // 調整用の値（腕ごとの CPU の使い方。届く距離は m、長押しは秒）
 //------------------------------------------------------------------------------
 static constexpr CPU_ARM ARM_STYLES[ARM_TYPE_COUNT] = {
-	//  使う  届く距離 長押し  長押しの割合 ガード 復帰
-	{ true, 4.0f, 0.0f, 0.0f, false, CPU_RECOVERY_NONE }, // 触手：近づいてつかむ（段階攻撃でたたきつけ・投げ）
-	{ true, 2.2f, 0.8f, 0.25f, true, CPU_RECOVERY_TAP }, // ハンマー：空中の単押しの跳ねで戻る
-	{ true, 1.8f, 0.6f, 0.20f, true, CPU_RECOVERY_HOLD }, // ナックル：空中の長押しの突進で戻る
-	{ true, 14.0f, 3.2f, 0.30f, false, CPU_RECOVERY_NONE }, // レーザー：遠くから撃つ。たまに溜めきった砲
-	{ true, 2.2f, 0.0f, 0.0f, true, CPU_RECOVERY_NONE }, // 刀：長押しのワープは使わない
-	{ true, 3.0f, 1.0f, 0.20f, true, CPU_RECOVERY_NONE }, // モーニングスター：たまに回してから投げる
-	{ true, 3.0f, 0.0f, 0.0f, true, CPU_RECOVERY_NONE }, // 槍：近づいて単押しで突く
-	{ true, 12.0f, 0.4f, 0.20f, false, CPU_RECOVERY_NONE }, // ミサイル：遠くから撃つ。たまに長押しで残りを全部撃つ
-	{ true, 4.0f, 0.0f, 0.0f, false, CPU_RECOVERY_NONE }, // 最強アーム：近づいて巨大拳を撃つ（飛び込みは約22m進んで場外へ出やすいので使わない）
-	{ false, 0.0f, 0.0f, 0.0f, false, CPU_RECOVERY_NONE }, // 素手：攻撃できない
+	//  使う  届く距離 長押し  長押しの割合 復帰
+	{ true, 4.0f, 0.0f, 0.0f, CPU_RECOVERY_NONE }, // 触手：近づいてつかむ（段階攻撃でたたきつけ・投げ）
+	{ true, 2.2f, 0.8f, 0.25f, CPU_RECOVERY_TAP }, // ハンマー：空中の単押しの跳ねで戻る
+	{ true, 1.8f, 0.6f, 0.20f, CPU_RECOVERY_HOLD }, // ナックル：空中の長押しの突進で戻る
+	{ true, 14.0f, 3.2f, 0.30f, CPU_RECOVERY_NONE }, // レーザー：遠くから撃つ。たまに溜めきった砲
+	{ true, 2.2f, 0.0f, 0.0f, CPU_RECOVERY_NONE }, // 刀：長押しのワープは使わない
+	{ true, 3.0f, 1.0f, 0.20f, CPU_RECOVERY_NONE }, // モーニングスター：たまに回してから投げる
+	{ true, 3.0f, 0.0f, 0.0f, CPU_RECOVERY_NONE }, // 槍：近づいて単押しで突く
+	{ true, 12.0f, 0.4f, 0.20f, CPU_RECOVERY_NONE }, // ミサイル：遠くから撃つ。たまに長押しで残りを全部撃つ
+	{ true, 4.0f, 0.0f, 0.0f, CPU_RECOVERY_NONE }, // 最強アーム：近づいて巨大拳を撃つ（飛び込みは約22m進んで場外へ出やすいので使わない）
+	{ false, 0.0f, 0.0f, 0.0f, CPU_RECOVERY_NONE }, // 素手：攻撃できない
 };
 static constexpr uint32_t SLOT_SEED_STEP = 0x27d4eb2fu; // スロットごとに乱数の並びを変える
 
@@ -37,7 +37,7 @@ PLAYER_INPUT Cpu::Update(const Stage& stage, const FighterManager& fighters, con
 {
 	const Fighter& self = fighters.GetFighter(m_Slot);
 	if (!self.IsActive()) {
-		// 復活を待つ間は何もしない。押しっぱなしの長押し・ガードを残さないよう考えを最初に戻す。
+		// 復活を待つ間は何もしない。押しっぱなしの長押しを残さないよう考えを最初に戻す。
 		m_Seed += SLOT_SEED_STEP;
 		m_Calc.Reset(m_Seed, m_Slot, m_Level);
 		return {};

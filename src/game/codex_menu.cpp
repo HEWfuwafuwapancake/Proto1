@@ -95,14 +95,13 @@ static constexpr const char* OPTION_HELP[][3] = {
 static_assert(sizeof(OPTION_NAMES) / sizeof(OPTION_NAMES[0]) == TUNING_ITEM_COUNT, "OPTION_NAMES must match TUNING_ITEM");
 static_assert(sizeof(OPTION_HELP) / sizeof(OPTION_HELP[0]) == TUNING_ITEM_COUNT, "OPTION_HELP must match TUNING_ITEM");
 static constexpr const char* COST_COLUMNS[ARM_COST_ITEM_COUNT] = { "弱・当たり", "弱・外れ", "強・当たり", "強・外れ", "そのほか" };
-static constexpr const char* COST_ROWS[ARM_COST_ROW_COUNT] = { "触手", "ハンマー", "ナックル", "レーザー", "刀", "モーニングスター", "槍", "ミサイル", "ガード" };
+static constexpr const char* COST_ROWS[ARM_COST_ROW_COUNT] = { "触手", "ハンマー", "ナックル", "レーザー", "刀", "モーニングスター", "槍", "ミサイル" };
 static constexpr const char* COST_NOTES[ARM_COST_ROW_COUNT][2] = {
 	{ "弱：つかんだ・足場に付いた", "強：回転" }, { "強：衝撃波", "そのほか：空中の跳ね" }, { "強：突進（空中も同じ）", "" },
 	{ "弱：単発のレーザー銃", "強：溜めきった砲（貫通）" },
 	{ "強・外れ：飛んだ瞬間に減る", "当たれば強・当たりとの差を足す" }, { "弱：扇　強：投げた鉄球", "回している間は減らない" },
 	{ "弱：連撃の1段ごと", "強：急降下の範囲攻撃" },
-	{ "1発ごとに16（持ちで割る）", "表では変えられない" },
-	{ "パリィできずに防いだとき", "" }
+	{ "1発ごとに16（持ちで割る）", "表では変えられない" }
 };
 static constexpr float MAP_CARD_LEFT = 40.0f; // マップ選択のカード
 static constexpr float MAP_CARD_TOP = 118.0f;

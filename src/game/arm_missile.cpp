@@ -240,7 +240,7 @@ void MissileArm::Update(const ARM_INPUT& input)
 		}
 	}
 	else if (input.HoldTriggered && m_Hold) m_Phase.Release();
-	// 構えている間にボタンを受け付けなくなった（ガードなど）ときは、撃たずにやめる。
+	// 構えている間にボタンを受け付けなくなった（もう片手の技など）ときは、撃たずにやめる。
 	else if (!input.Pressed && m_Phase.IsHeld()) StopAction();
 	const ARM_PHASE_STEP step = m_Phase.Step(dt, PHASE_SECONDS, MISSILE_PHASE_COUNT);
 	if (step.Entered == MISSILE_FIRE && m_Hold) FireVolley(true);

@@ -118,8 +118,6 @@ void FighterManager::Reset()
 	m_Versus.ResetMatch();
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		m_Fighters[i].Reset();
-		m_GuardedHit[i] = false;
-		m_GuardedBy[i] = -1;
 		m_PendingShake[i] = 0.0f;
 		m_PendingFlash[i] = {};
 		m_Escapes[i].Reset();
@@ -311,18 +309,8 @@ bool FighterManager::CanAttack(int index, int attacker)
 	if (!m_Versus.IsOpponent(attacker, index) || !IsActive(attacker) || !IsActive(index)) return false;
 	// 復活したあとの無敵時間中は攻撃を受けない。
 	if (m_Fighters[index].IsInvincible()) return false;
-	// ガードされた攻撃は効かない（No.80）。燃える % と投げ（Release）はここを通らない。
-	if (IsGuarded(index, attacker)) {
-		m_GuardedHit[index] = true;
-		m_GuardedBy[index] = attacker;
-		return false;
-	}
-	return true;
-}
-
-int FighterManager::GetGuardedAttacker(int index) const
-{
-	return index >= 0 && index < FIGHTER_COUNT ? m_GuardedBy[index] : -1;
+	// 防がれた攻撃（刀のワープ中など）は効かない（No.80）。燃える % と投げ（Release）はここを通らない。
+	return !IsGuarded(index, attacker);
 }
 
 void FighterManager::StartHitstop(int index, int frames, bool shake)
@@ -465,14 +453,6 @@ float FighterManager::TakeShake(int index)
 	return shake;
 }
 
-bool FighterManager::ConsumeGuardedHit(int index)
-{
-	if (index < 0 || index >= FIGHTER_COUNT) return false;
-	const bool guarded = m_GuardedHit[index];
-	m_GuardedHit[index] = false;
-	return guarded;
-}
-
 bool FighterManager::IsGuarded(int index, int attacker) const
 {
 	if (index < 0 || index >= FIGHTER_COUNT || attacker < 0 || attacker >= FIGHTER_COUNT || m_Arms[index] == nullptr) return false;
@@ -480,15 +460,6 @@ bool FighterManager::IsGuarded(int index, int attacker) const
 	const CAPSULE from = m_Fighters[attacker].GetBody();
 	return GuardCalcBlocks(m_Arms[index]->GetGuard(), Vec3Scale(Vec3Add(body.Start, body.End), 0.5f),
 		Vec3Scale(Vec3Add(from.Start, from.End), 0.5f));
-}
-
-bool FighterManager::BreakGuard(int index, int attacker, float seconds, float damage)
-{
-	if (!m_Versus.IsOpponent(attacker, index) || !IsActive(attacker) || !IsActive(index)) return false;
-	m_Fighters[index].ApplyStatus(STATUS_STUN, seconds, 0.0f, attacker);
-	m_Fighters[index].AddDamage(damage);
-	m_Versus.RecordAttack(attacker, index);
-	return true;
 }
 
 bool FighterManager::Grab(int index, int attacker)

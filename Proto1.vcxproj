@@ -231,7 +231,6 @@
     <ClCompile Include="src\game\effect.cpp" />
     <ClCompile Include="src\game\hitboxview.cpp" />
     <ClCompile Include="src\render\damagecolorcalc.cpp" />
-    <ClCompile Include="src\physics\parrycalc.cpp" />
     <ClCompile Include="src\game\character.cpp" />
     <ClCompile Include="src\game\fighter.cpp" />
     <ClCompile Include="src\render\shape.cpp" />
@@ -344,7 +343,6 @@
     <ClInclude Include="src\game\effect.h" />
     <ClInclude Include="src\game\hitboxview.h" />
     <ClInclude Include="src\render\damagecolorcalc.h" />
-    <ClInclude Include="src\physics\parrycalc.h" />
     <ClInclude Include="src\physics\vec3.h" />
     <ClInclude Include="src\game\character.h" />
     <ClInclude Include="src\game\fighter.h" />

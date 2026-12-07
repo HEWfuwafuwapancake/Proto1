@@ -5,7 +5,6 @@
 #include "physics/armcostcalc.h"
 #include "physics/armpresscalc.h"
 #include "physics/armusecalc.h"
-#include "physics/parrycalc.h"
 #include "physics/guardcalc.h"
 #include "physics/scenecalc.h"
 #include "physics/tuningcalc.h"
@@ -53,15 +52,6 @@ struct ARM_BODY_CLIP
 	ATTACK_CLIP Kind = ATTACK_CLIP::KatanaIai; ///< 攻撃の種類
 	float Time = 0.0f; ///< クリップの再生位置の秒
 	bool FullBody = false; ///< 重ねる範囲を設定する（true：全身、false：上半身だけ）
-};
-
-/// @brief ガード結果の文字表示に使う描画専用の情報
-struct GUARD_FEEDBACK
-{
-	bool Active = false; ///< 結果を表示中ならtrue
-	bool Parry = false; ///< 結果を設定する（true：パリィ、false：通常のガード）
-	float Elapsed = 0.0f; ///< 防いだ瞬間からの経過秒数
-	int Hand = -1; ///< 防いだ手（左0・右1・記録なし-1。描画専用）
 };
 
 /// @brief 片手の腕の基本クラス。左 0・右 1 を1インスタンスずつ受け持つ
@@ -117,7 +107,7 @@ public:
 	virtual bool BlocksDash() const { return false; }
 	/// @brief 突進のワールド速度を取得する（水平のみ。突進していなければゼロ）
 	virtual VEC3 GetRushVelocity() const { return {}; }
-	/// @brief 今のガードを取得する（基本はガードなし）
+	/// @brief 今のガード（刀のワープ中の無敵など）を取得する（基本はガードなし）
 	virtual GUARD GetGuard() const { return {}; }
 	/// @brief 今の動作で体に見せる攻撃クリップを取得する（基本は使わない）
 	virtual ARM_BODY_CLIP GetBodyClip() const { return {}; }
@@ -164,7 +154,7 @@ protected:
 	const Camera& GetCamera() const { return *m_Links.CameraObject; }
 	/// @brief 通り抜けの終了方向と命中相手をカメラへ渡す
 	void RequestCameraTurn(const VEC3& direction, int target) const;
-	/// @brief 自分がガードを構えているなら true
+	/// @brief 自分のどちらかの腕が攻撃を防いでいる（刀のワープ中など）なら true
 	bool IsGuarding() const;
 	/// @brief ステージへの参照を取得する
 	const Stage& GetStage() const { return *m_Links.StageObject; }
@@ -343,9 +333,9 @@ public:
 	bool IsActive(void) const;
 	/// @brief 効いている手をビットで取得する（左 1・右 2。どちらも待機なら 0）
 	int GetActiveHands(void) const;
-	/// @brief 描画に使う手を取得する（左0・右1・なし-1。攻撃開始とガード開始のうち後の手を優先）
+	/// @brief 描画に使う手を取得する（左0・右1・なし-1。後から攻撃を始めた手を優先）
 	int GetActiveHand() const;
-	/// @brief 片手のガード結果・構え・装備の攻撃の順で、体に重ねる描画クリップを取得する
+	/// @brief 片手の装備の攻撃で、体に重ねる描画クリップを取得する
 	/// @param hand 左 0・右 1
 	/// @return 攻撃クリップの指定（手が範囲外なら使わない指定）
 	ARM_BODY_CLIP GetBodyClip(int hand) const;
@@ -387,9 +377,6 @@ public:
 	/// @brief DEBUGのルールならtrueを返す（耐久は減るが壊れない）
 	bool IsDebug() const { return m_Rule == GAME_RULE_DEBUG; }
 
-	/// @brief 最後に防いだ結果と経過時間を取得する（描画専用、通信のハッシュには含めない）
-	GUARD_FEEDBACK GetGuardFeedback() const;
-
 	/// @brief 十字キーで選んでいる手を取得する（左 0・右 1）
 	int GetSelectedHand() const { return m_SelectedHand; }
 	/// @brief 片手の最後の装備変更の向きを取得する（左 0・右 1、次・直接選択 +1、前 -1）
@@ -406,33 +393,25 @@ private:
 	void UpdateEquip(const Fighter& player);
 	void BreakExhaustedArm(int hand);
 	void SpawnBreakEffects(int hand, const VEC3& direction); // 腕が壊れた所に破片と白い光を出す（見た目だけ）
-	void SpawnGuardEffects(int attacker, bool parried); // 防いだ・パリィしたときの火花・輪・画面の光（見た目だけ）
 	void UpdateWearEffects(float dt); // 耐久が残りわずかな腕から、ときどき煙と火花を出す（見た目だけ）
-	void PlayOwnSe(SE_ID id) const; // 腕の破壊・ガードの音を、自分の体の位置で鳴らす
+	void PlayOwnSe(SE_ID id) const; // 腕の破壊の音を、自分の体の位置で鳴らす
 	int GetOtherHandLock(const Fighter& player, float dt) const;
-	void UpdateGuards(const Fighter& player, float dt, bool interrupted, int lockingHand);
 	ARM_LINKS m_Links = {};
 	GAME_RULE m_Rule = GAME_RULE_DEBUG;
 	MATCH_TUNING m_Tuning = TuningCalcDefault();
 	ARM_COST_TABLE m_Costs = ArmCostCalcDefault();
 	int m_SelectedHand = 0;
 	int m_LastActiveHand = -1;
-	int m_LastBodyHand = -1; // 攻撃・ガードのうち後から始めた手（描画だけ。突進速度の選択とは分ける）
+	int m_LastBodyHand = -1; // 後から攻撃を始めた手（描画だけ。突進速度の選択とは分ける）
 	int m_ChangeDirections[2] = { 1, 1 };
 	ARM_TYPE m_Types[2] = { ARM_TYPE_TENTACLE, ARM_TYPE_TENTACLE };
 	// 左右それぞれ全種類を起動時に作る。装備切り替えでは作り直さない。
 	std::unique_ptr<Arm> m_Arms[2][ARM_TYPE_COUNT];
 	ArmPressCalc m_Presses[2];
 	ArmUseCalc m_Uses[2];
-	ParryCalc m_Guards[2];
-	float m_GuardFeedbackSeconds = 0.0f; // 描画だけの残り秒数
-	bool m_GuardFeedbackParry = false;
-	int m_GuardFeedbackHand = -1; // 最後に防いだ手（構えを解いたあとも描画する）
 	float m_WearSeconds[2] = {}; // 耐久わずかの煙を次に出すまでの秒数（見た目だけ）
 	int m_WearCount[2] = {}; // 耐久わずかの煙を出した回数（何回かに1回火花も出す）
 	bool m_WearWarned[2] = {}; // 耐久わずかの音を鳴らしたか（耐久が戻るか腕が変わるまで1回だけ）
-	VEC3 m_GuardFeedbackPosition = {}; // 防いだ瞬間の肩の前の座標
-	int m_GuardHand = -1; // 両手なら後から構えた手で受ける
 	int m_BreakCounts[2] = {}; // 耐久切れで壊れた回数（描画だけ。HUD の壊れる演出に使う）
 };
 

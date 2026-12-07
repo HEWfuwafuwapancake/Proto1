@@ -18,7 +18,7 @@ namespace Proto1Tests
 		view.Stage.HalfDepth = 20.0f;
 		view.Stage.Thickness = 2.0f;
 		view.Stage.OutY = -30.0f;
-		view.Arms[0] = { true, 2.0f, 0.0f, 0.0f, false, CPU_RECOVERY_NONE };
+		view.Arms[0] = { true, 2.0f, 0.0f, 0.0f, CPU_RECOVERY_NONE };
 		return view;
 	}
 
@@ -94,7 +94,7 @@ namespace Proto1Tests
 		CPU_VIEW view = MakeView();
 		view.Opponents[1] = { true, { 1.5f, 0.0f, 1.0f }, 40.0f };
 		view.Opponents[3] = { true, { -6.0f, 0.0f, 2.0f }, 0.0f };
-		view.Arms[1] = { true, 3.0f, 0.8f, 0.5f, true, CPU_RECOVERY_NONE };
+		view.Arms[1] = { true, 3.0f, 0.8f, 0.5f, CPU_RECOVERY_NONE };
 		CpuCalc a, b;
 		a.Reset(99, 0, VERSUS_CPU_HARD);
 		b.Reset(99, 0, VERSUS_CPU_HARD);
@@ -131,7 +131,7 @@ namespace Proto1Tests
 	TEST(CpuCalcTest, Chase_StaysStoppedWhenOpponentWobblesAtRange)
 	{
 		CPU_VIEW view = MakeView();
-		view.Arms[0] = { false, 0.0f, 0.0f, 0.0f, false, CPU_RECOVERY_NONE }; // 腕なし：2 m で止まる
+		view.Arms[0] = { false, 0.0f, 0.0f, 0.0f, CPU_RECOVERY_NONE }; // 腕なし：2 m で止まる
 		view.Opponents[1] = { true, { 0.0f, 0.0f, 6.0f }, 0.0f };
 		CpuCalc cpu;
 		cpu.Reset(6, 0, VERSUS_CPU_NORMAL);

@@ -41,15 +41,14 @@ namespace Proto1Tests
 		EXPECT_FALSE(ActionCalcPlayerPress(PLAYER_INPUT{}, ACTION_ARM_RIGHT));
 	}
 
-	// ダッシュとガード（左・右）のビットも、押下と押した瞬間を読める。
-	TEST(ActionCalcTest, PlayerInput_ReadsDashAndGuardButtons)
+	// ダッシュのビットも、押下と押した瞬間を読める。
+	TEST(ActionCalcTest, PlayerInput_ReadsDashButton)
 	{
 		PLAYER_INPUT released;
 		PLAYER_INPUT held;
-		held.Buttons = (1u << ACTION_DASH) | (1u << ACTION_GUARD_RIGHT);
+		held.Buttons = 1u << ACTION_DASH;
 		EXPECT_TRUE(ActionCalcPlayerTrigger(held, released, ACTION_DASH));
-		EXPECT_TRUE(ActionCalcPlayerPress(held, ACTION_GUARD_RIGHT));
-		EXPECT_FALSE(ActionCalcPlayerPress(held, ACTION_GUARD_LEFT));
+		EXPECT_TRUE(ActionCalcPlayerPress(held, ACTION_DASH));
 		EXPECT_FALSE(ActionCalcPlayerTrigger(held, held, ACTION_DASH));
 	}
 

@@ -30,8 +30,6 @@ static constexpr int ACTION_KEYS[ACTION_COUNT][ACTION_KEY_SLOTS] = {
 	{ 0,          0 },	// ACTION_EQUIP_NEXT（同上）
 	{ 0,          0 },	// ACTION_EQUIP_PREV（同上）
 	{ 'C',        0 },	// ACTION_DASH
-	{ 'Z',        0 },	// ACTION_GUARD_LEFT
-	{ 'X',        0 },	// ACTION_GUARD_RIGHT
 };
 
 // 行動ごとのパッドのボタン（ACTION の並びと同じ順番。企画書の「5. 操作方法」のとおり）
@@ -49,8 +47,6 @@ static constexpr PAD_BUTTON ACTION_PAD_BUTTONS[ACTION_COUNT] = {
 	PAD_BUTTON_DPAD_DOWN,	// ACTION_EQUIP_NEXT（↓）
 	PAD_BUTTON_DPAD_UP,		// ACTION_EQUIP_PREV（↑）
 	PAD_BUTTON_CIRCLE,		// ACTION_DASH（○。Xbox の B。決定と同じボタンだが、決定はメニューと TIME UP だけで使う）
-	PAD_BUTTON_L2,			// ACTION_GUARD_LEFT（L2。Switch の ZL）
-	PAD_BUTTON_R2,			// ACTION_GUARD_RIGHT（R2。Switch の ZR）
 };
 
 // 移動のキー

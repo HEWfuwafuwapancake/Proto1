@@ -27,7 +27,6 @@ struct CPU_ARM
 	float Range = 0.0f; ///< 相手がこの距離（m）以内なら攻撃する
 	float HoldSeconds = 0.0f; ///< 長押しで使うときの押す秒数（0 なら長押しは使わない）
 	float HoldChance = 0.0f; ///< 攻撃のうち長押しにする割合（0〜1）
-	bool CanGuard = false; ///< ガードに使うか
 	CPU_RECOVERY Recovery = CPU_RECOVERY_NONE; ///< 場外からの復帰に使うときの押し方
 };
 
@@ -61,9 +60,8 @@ struct CPU_VIEW
 /// @brief CPU の強さごとの値
 struct CPU_PARAMS
 {
-	float ThinkSeconds; ///< 相手・攻める手・ガードを考え直す間隔（秒。反応の遅れ）
+	float ThinkSeconds; ///< 相手・攻める手を考え直す間隔（秒。反応の遅れ）
 	float AttackSeconds; ///< 攻撃の間隔（秒）
-	float GuardChance; ///< 相手が近いとき、考え直すたびにガードする割合（0〜1）
 	float RangeScale; ///< 腕の届く距離に掛ける倍率（1 より小さいと近づいてから振る）
 };
 
@@ -74,7 +72,7 @@ CPU_PARAMS CpuCalcParams(int level);
 /// @details Fighter の「入力 → 世界の向き」の逆の変換
 ACTION_AXIS CpuCalcWorldToMove(float worldX, float worldZ, float cameraYaw);
 
-/// @brief CPU 1体の考え（相手を選ぶ・近づく・攻撃する・守る・場外から戻る）を持ち、毎フレームの入力を作る
+/// @brief CPU 1体の考え（相手を選ぶ・近づく・攻撃する・場外から戻る）を持ち、毎フレームの入力を作る
 class CpuCalc
 {
 public:
@@ -99,8 +97,6 @@ private:
 	float m_AttackTimer = 0.0f; // 次に攻撃できるまでの秒数
 	float m_JumpTimer = 0.0f; // 次に空中ジャンプできるまでの秒数
 	float m_TargetTimer = 0.0f; // 次にロックオンを切り替えられるまでの秒数
-	float m_GuardTimer = 0.0f; // ガードを続ける残り秒数
-	int m_GuardHand = -1; // ガードしている手（なしは -1）
 	float m_HoldTimer = 0.0f; // 長押しを続ける残り秒数
 	int m_HoldHand = -1; // 長押ししている手（なしは -1）
 	bool m_Chasing = false; // 目的地へ歩いているか（止まる距離の前後で歩く・止まるを繰り返さないため）

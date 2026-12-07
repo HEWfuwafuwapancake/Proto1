@@ -62,11 +62,11 @@ int MapGimmick::GetTentacleHand(int slot) const
 
 bool MapGimmick::CanStartLift(int slot) const
 {
-	// 接地して、待機か通常の歩きのときだけ（攻撃・硬直・つかまれ・ガード・ダッシュ・吹っ飛び中は使えない）。
+	// 接地して、待機か通常の歩きのときだけ（攻撃・硬直・つかまれ・ダッシュ・吹っ飛び中は使えない）。
 	const Fighter& fighter = m_Fighters->GetFighter(slot);
 	return fighter.IsHuman() && fighter.IsActive() && fighter.IsOnGround() && !fighter.IsLaunched() && !fighter.IsHeld()
 		&& !fighter.IsPulled() && fighter.CanUseArms() && !fighter.IsDashing() && !m_Arms[slot].IsActive()
-		&& !fighter.IsPress(ACTION_GUARD_LEFT) && !fighter.IsPress(ACTION_GUARD_RIGHT) && GetTentacleHand(slot) >= 0;
+		&& GetTentacleHand(slot) >= 0;
 }
 
 int MapGimmick::PreUpdate()
@@ -205,7 +205,7 @@ void MapGimmick::UpdatePillars()
 	for (int i = 0; i < count; ++i) {
 		const PILLAR_IMPACT& impact = impacts[i];
 		const VEC3 launch = AreaCalcLaunchDirection(impact.Direction, PILLAR_UP);
-		// 柱を倒した人がほかの人に当てたら、その人の攻撃として数える（撃墜の記録・ガード）。本人と、倒した人がいないときは地形の攻撃。
+		// 柱を倒した人がほかの人に当てたら、その人の攻撃として数える（撃墜の記録・刀のワープ中の無敵）。本人と、倒した人がいないときは地形の攻撃。
 		const bool byAttacker = impact.Attacker >= 0 && impact.Attacker != impact.Victim && m_Fighters->IsActive(impact.Attacker);
 		if (byAttacker) m_Fighters->Launch(impact.Victim, impact.Attacker, launch, PILLAR_DAMAGE, PILLAR_POWER);
 		else m_Fighters->GetFighter(impact.Victim).Launch(launch, PILLAR_DAMAGE, PILLAR_POWER);

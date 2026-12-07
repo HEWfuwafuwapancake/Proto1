@@ -305,7 +305,7 @@ void TentacleArm::StepSpin(const ARM_INPUT& input, float dt)
 		m_ThrowClipElapsed = -1.0f;
 	}
 	else if (input.HoldTriggered) m_Spin.Release();
-	// ためている間にボタンを受け付けなくなった（ガードなど）ときは、出さずにやめる。
+	// ためている間にボタンを受け付けなくなった（もう片手の技など）ときは、出さずにやめる。
 	else if (!input.Pressed && m_Spin.IsHeld()) m_Spin.Reset();
 	// ためている間は狙いを追い、離した瞬間の向きから回す。
 	if (m_Spin.GetPhase() == SPIN_CHARGE) m_SpinForward = GetAim(false);

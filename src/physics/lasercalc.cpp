@@ -38,7 +38,7 @@ LASER_FIRE LaserCalc::Step(const ARM_INPUT& input, float dt, const LASER_PARAMS&
 			m_Charging = true;
 			m_Seconds = input.PressSeconds;
 		}
-		else CancelCharge(); // ガードなどで入力を取り上げられたら撃たない。
+		else CancelCharge(); // もう片手の技などで入力を取り上げられたら撃たない。
 	}
 	else if (input.Tap) return Fire(LASER_FIRE_SHOT, params);
 	return LASER_FIRE_NONE;
