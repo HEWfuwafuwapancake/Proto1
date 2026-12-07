@@ -38,6 +38,7 @@ static constexpr float FIST_RECOVER_SECONDS = 0.6f; // 撃ったあと動けな�
 static constexpr float FIST_SHAKE = 1.0f; // 当てたときに足す重い画ぶれ（当てた人と当てられた人）
 // ---- 長押し「飛び込み叩きつけ」（跳躍は槍の長押しと同じ放物線。physics/spearcalc） ----
 static constexpr float CHARGE_MOVE_SCALE = 0.3f; // 長押しの構えの間の歩く速さの倍率
+static constexpr float DIVE_LOCK_SECONDS = 0.5f; // 跳んでからこの秒数は、押しても急降下しない（2026-12-07）
 static constexpr float SLAM_RADIUS = 3.0f; // 叩きつけの直撃の範囲（着地点の上 1m を中心にした球）
 static constexpr float SLAM_HEIGHT = 1.0f;
 static constexpr float SLAM_DAMAGE = 30.0f;
@@ -356,8 +357,8 @@ bool StrongestArm::StepBodyMotion(PlayerBodyCalc& body, bool pressed, float dt)
 {
 	if (m_State != State::Leap) return false;
 	if (m_FlightStep.Event != SPEAR_FLIGHT_EVENT::Moving || dt <= 0.0f) return true;
-	// 飛び込み中にもう一度押したら、横移動を止めて真下へ急降下する（1回だけ）。
-	if (pressed && !m_Flight.Diving) {
+	// 飛び込み中にもう一度押したら、横移動を止めて真下へ急降下する（1回だけ。跳んでから DIVE_LOCK_SECONDS の間は押しても無視）。
+	if (pressed && !m_Flight.Diving && m_Time >= DIVE_LOCK_SECONDS) {
 		SpearCalcStartDive(m_Flight);
 		PlaySe(SE_SPEAR_THROW);
 	}

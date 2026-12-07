@@ -93,6 +93,7 @@ struct SPEAR_FLIGHT
 	VEC3 Feet{}; ///< 足元の位置
 	VEC3 Velocity{}; ///< 1秒あたりの速度
 	bool Diving = false; ///< 急降下中なら true
+	float Speed = 1.0f; ///< 跳躍の速さの倍率（軌道は変えずに、この倍の速さで進む。急降下には効かない）
 };
 
 /// @brief 跳躍を1フレーム進めた結果
@@ -113,7 +114,10 @@ struct SPEAR_PREVIEW
 };
 
 /// @brief 足元を始点に、水平の照準方向へ跳ぶ状態を作る
-SPEAR_FLIGHT SpearCalcStartFlight(const VEC3& feet, const VEC3& direction);
+/// @param feet 足元の位置
+/// @param direction 跳ぶ向き（水平の成分だけを使う）
+/// @param speed 速さの倍率（初速を speed 倍・重力を speed² 倍にして、同じ軌道を速く進む）
+SPEAR_FLIGHT SpearCalcStartFlight(const VEC3& feet, const VEC3& direction, float speed = 1.0f);
 
 /// @brief 跳躍をその場からの急降下に切り替える
 void SpearCalcStartDive(SPEAR_FLIGHT& flight);
@@ -129,4 +133,5 @@ SPEAR_FLIGHT_STEP SpearCalcStepFlight(SPEAR_FLIGHT& flight, const STAGE& stage, 
 	const CAPSULE& body = {}, const TENTACLE_TARGET* targets = nullptr, int count = 0);
 
 /// @brief 実移動と同じ計算で急降下しないときの軌道と着地を予測する
-SPEAR_PREVIEW SpearCalcPredictFlight(const STAGE& stage, const VEC3& feet, const VEC3& direction, float dt);
+/// @param speed 跳躍の速さの倍率（SpearCalcStartFlight と同じ値を渡す）
+SPEAR_PREVIEW SpearCalcPredictFlight(const STAGE& stage, const VEC3& feet, const VEC3& direction, float dt, float speed = 1.0f);

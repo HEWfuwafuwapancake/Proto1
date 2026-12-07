@@ -104,11 +104,11 @@ bool SpearCalcShouldStopLunge(const VEC3& origin, const VEC3& direction, const T
 	return false;
 }
 
-SPEAR_FLIGHT SpearCalcStartFlight(const VEC3& feet, const VEC3& direction)
+SPEAR_FLIGHT SpearCalcStartFlight(const VEC3& feet, const VEC3& direction, float speed)
 {
 	const float length = sqrtf(direction.X * direction.X + direction.Z * direction.Z);
 	const VEC3 flat = length > 0.0f ? VEC3{ direction.X / length, 0.0f, direction.Z / length } : VEC3{ 0.0f, 0.0f, 1.0f };
-	return { feet, { flat.X * FLIGHT_SPEED, FLIGHT_RISE_SPEED, flat.Z * FLIGHT_SPEED }, false };
+	return { feet, Vec3Scale({ flat.X * FLIGHT_SPEED, FLIGHT_RISE_SPEED, flat.Z * FLIGHT_SPEED }, speed), false, speed };
 }
 
 void SpearCalcStartDive(SPEAR_FLIGHT& flight)
@@ -160,7 +160,8 @@ SPEAR_FLIGHT_STEP SpearCalcStepFlight(SPEAR_FLIGHT& flight, const STAGE& stage, 
 	const VEC3 from = flight.Feet;
 	VEC3 next = from;
 	if (!flight.Diving) {
-		flight.Velocity.Y = PlayerCalcFall(flight.Velocity.Y, FLIGHT_GRAVITY, 0.0f, dt);
+		// 初速が speed 倍なら、重力を speed² 倍にすると同じ放物線を speed 倍の速さで進む。
+		flight.Velocity.Y = PlayerCalcFall(flight.Velocity.Y, FLIGHT_GRAVITY * flight.Speed * flight.Speed, 0.0f, dt);
 		StageCalcMoveBody(stage, from.X, from.Y, from.Z, flight.Velocity.X * dt, flight.Velocity.Z * dt, false, next.X, next.Z);
 	}
 	next.Y += flight.Velocity.Y * dt;
@@ -186,11 +187,11 @@ SPEAR_FLIGHT_STEP SpearCalcStepFlight(SPEAR_FLIGHT& flight, const STAGE& stage, 
 	return { flight.Diving ? SPEAR_FLIGHT_EVENT::Impact : SPEAR_FLIGHT_EVENT::Landed, true, next };
 }
 
-SPEAR_PREVIEW SpearCalcPredictFlight(const STAGE& stage, const VEC3& feet, const VEC3& direction, float dt)
+SPEAR_PREVIEW SpearCalcPredictFlight(const STAGE& stage, const VEC3& feet, const VEC3& direction, float dt, float speed)
 {
 	SPEAR_PREVIEW preview;
 	if (dt <= 0.0f) return preview;
-	SPEAR_FLIGHT flight = SpearCalcStartFlight(feet, direction);
+	SPEAR_FLIGHT flight = SpearCalcStartFlight(feet, direction, speed);
 	preview.Points[preview.Count++] = feet;
 	for (int frame = 1; preview.Count < SPEAR_PREVIEW::POINT_MAX; ++frame) {
 		const SPEAR_FLIGHT_STEP step = SpearCalcStepFlight(flight, stage, dt);

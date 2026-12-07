@@ -34,6 +34,20 @@ int ProjectileCalc::GetCount() const
 	return count;
 }
 
+// 速度の向きに halfLength を掛けたもの（止まっている弾は伸ばさない）。
+static VEC3 LengthOffset(const VEC3& velocity, float halfLength)
+{
+	const float speed = Vec3Length(velocity);
+	return speed < MIN_LENGTH || halfLength <= 0.0f ? VEC3{} : Vec3Scale(velocity, halfLength / speed);
+}
+
+CAPSULE ProjectileCalc::GetHitCapsule(int index, const PROJECTILE_PARAMS& params) const
+{
+	const PROJECTILE& shot = m_Shots[index];
+	const VEC3 offset = LengthOffset(shot.Velocity, params.HalfLength);
+	return { Vec3Sub(shot.Position, offset), Vec3Add(shot.Position, offset), params.Radius };
+}
+
 // 速度の向きを target の方へ maxAngle まで回す（速さは変えない）。
 static VEC3 TurnToward(const VEC3& velocity, const VEC3& toTarget, float maxAngle)
 {
@@ -75,10 +89,13 @@ int ProjectileCalc::Step(float dt, const TENTACLE_TARGET* targets, int count, co
 		shot.Velocity.Y -= params.Gravity * dt;
 		shot.Position = Vec3Add(shot.Position, Vec3Scale(shot.Velocity, dt));
 		shot.Life -= dt;
-		const CAPSULE path{ previous, shot.Position, params.Radius };
+		// 掃いた道を、今の進む向きの前後へ HalfLength だけ伸ばす（長い弾の頭と尾も当たる）。
+		const VEC3 offset = LengthOffset(shot.Velocity, params.HalfLength);
+		const CAPSULE path{ Vec3Sub(previous, offset), Vec3Add(shot.Position, offset), params.Radius };
 		// 相手：貫通しない弾は前の位置にいちばん近い相手だけ。
 		int nearest = -1;
 		float nearestDistance = 0.0f;
+		VEC3 nearestPoint = shot.Position;
 		for (int t = 0; t < count; ++t) {
 			if (!targets[t].Available || shot.Hits.Contains(t) || !CollisionCapsuleCapsule(path, targets[t].Body).Hit) continue;
 			if (params.Pierce) {
@@ -87,15 +104,17 @@ int ProjectileCalc::Step(float dt, const TENTACLE_TARGET* targets, int count, co
 				continue;
 			}
 			VEC3 onPath, onBody;
-			CollisionClosestPointsOfSegments(previous, shot.Position, targets[t].Body.Start, targets[t].Body.End, onPath, onBody);
-			const float d = Vec3Length(Vec3Sub(onPath, previous));
+			CollisionClosestPointsOfSegments(path.Start, path.End, targets[t].Body.Start, targets[t].Body.End, onPath, onBody);
+			const float d = Vec3Length(Vec3Sub(onPath, path.Start));
 			if (nearest < 0 || d < nearestDistance) {
 				nearest = t;
 				nearestDistance = d;
+				nearestPoint = onPath;
 			}
 		}
 		if (nearest >= 0) {
-			add(PROJECTILE_HIT_FIGHTER, i, nearest, shot.Position);
+			// 起きた位置は、弾の道のうち相手にいちばん近い所（先や尾でかすめても、爆発が相手に届く）。
+			add(PROJECTILE_HIT_FIGHTER, i, nearest, nearestPoint);
 			shot.Active = false;
 			continue;
 		}

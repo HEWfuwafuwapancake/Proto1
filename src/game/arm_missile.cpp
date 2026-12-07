@@ -18,9 +18,10 @@ static constexpr int EMPTY_COST = ARM_COST_MAX * 8; // 腕を撃つ回に渡す�
 enum MISSILE_PHASE { MISSILE_AIM, MISSILE_FIRE, MISSILE_COOL, MISSILE_PHASE_COUNT };
 static constexpr float PHASE_SECONDS[MISSILE_PHASE_COUNT] = { 0.0f, 10.0f / 60.0f, 4.0f / 60.0f };
 static constexpr float TAP_MOVE_SCALE = 0.8f; // 単押しで撃つ間の歩く速さの倍率
-// 弾：1秒にキャラの横幅10体分（10m）、1秒に180°曲がる。敵か浮島・高台に当たるか、2秒で爆発する。
-static constexpr PROJECTILE_PARAMS SHOT_PARAMS{ 0.3f, 0.0f, 2.0f, XM_PI, false };
-static constexpr float SHOT_SPEED = 10.0f;
+// 弾：1秒に20m、1秒に360°曲がる（2026-12-07 に速さ・曲がる速さを2倍）。敵か浮島・高台に当たるか、2秒で爆発する。
+// 当たりは半径0.3を進む向きの前後へ0.3ずつ伸ばす（球の長さ0.6を、見た目と合わせて2倍の1.2に）。
+static constexpr PROJECTILE_PARAMS SHOT_PARAMS{ 0.3f, 0.0f, 2.0f, XM_2PI, false, 0.3f };
+static constexpr float SHOT_SPEED = 20.0f; // 弾の速さ（2026-12-07 に 10 から2倍）
 static constexpr float FIRE_UP_ANGLE = XMConvertToRadians(45.0f); // 撃つ向きの上向きの角度
 static constexpr float FIRE_OUT_ANGLE = XMConvertToRadians(30.0f); // 撃つ向きを腕の側へ開く角度
 static constexpr float FIRE_SPREAD_ANGLE = XMConvertToRadians(8.0f); // 何発かまとめて撃つときの、1発ごとの左右のずらし
@@ -39,18 +40,18 @@ static constexpr float TAP_RUMBLE_SECONDS = 0.1f;
 static constexpr float HOLD_RUMBLE = 0.7f;
 static constexpr float HOLD_RUMBLE_SECONDS = 0.2f;
 // 見た目（仮の形。長さはメカの大きさで、キャラの大きさの倍率を掛ける）
-static constexpr float UPPER_LENGTH = 0.32f; // 肩からひじ
-static constexpr float FORE_LENGTH = 0.3f; // ひじから手首
+static constexpr float UPPER_LENGTH = 0.64f; // 肩からひじ（腕・指・弾の長さは、見やすいよう 2026-12-07 に長さ方向だけ2倍にした）
+static constexpr float FORE_LENGTH = 0.6f; // ひじから手首
 static constexpr float ARM_WIDTH = 0.11f;
 static constexpr float JOINT_RADIUS = 0.075f; // 肩・ひじ・手首の球
-static constexpr float FINGER_LENGTH = 0.14f;
+static constexpr float FINGER_LENGTH = 0.28f;
 static constexpr float FINGER_WIDTH = 0.035f;
 static constexpr float FINGER_GAP = 0.04f; // 指の並びの間隔
 static constexpr float AIM_PITCH = XMConvertToRadians(30.0f); // 構えて撃つ間の腕の上向きの角度
 static constexpr float STRAIGHTEN_SECONDS = 0.1f;
-static constexpr float FINGER_SHOT_LENGTH = 0.35f; // 飛んでいる指の弾の長さ
+static constexpr float FINGER_SHOT_LENGTH = 0.7f; // 飛んでいる指の弾の長さ
 static constexpr float FINGER_SHOT_WIDTH = 0.1f;
-static constexpr float ARM_SHOT_LENGTH = 0.6f; // 飛んでいる腕の弾の長さ
+static constexpr float ARM_SHOT_LENGTH = 1.2f; // 飛んでいる腕の弾の長さ
 static constexpr float ARM_SHOT_WIDTH = 0.18f;
 static constexpr float FLAME_RADIUS = 0.07f; // 弾の後ろの炎
 static constexpr float BLAST_SECONDS = 0.25f; // 爆発を見せる秒数
@@ -205,7 +206,7 @@ void MissileArm::StepEffects(float dt)
 	}
 	// 当たり判定の表示（見た目だけ）
 	for (int i = 0; i < PROJECTILE_MAX; ++i) {
-		if (m_Shots.Get(i).Active) GetFighters().ShowHitSphere({ m_Shots.Get(i).Position, SHOT_PARAMS.Radius });
+		if (m_Shots.Get(i).Active) GetFighters().ShowHitCapsule(m_Shots.GetHitCapsule(i, SHOT_PARAMS));
 	}
 	TENTACLE_TARGET targets[FIGHTER_COUNT];
 	for (int i = 0; i < FIGHTER_COUNT; ++i) targets[i] = GetFighters().GetTarget(i, GetSlot());

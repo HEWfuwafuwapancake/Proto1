@@ -14,6 +14,7 @@
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_SPEAR;
 static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる。跳躍・急降下の間は 0）
 static constexpr float LUNGE_SPEED = 15.0f;
+static constexpr float FLIGHT_SPEED_SCALE = 1.5f; // 長押しの跳躍の速さの倍率（軌道は最強アームと同じまま速く進む。2026-12-07）
 static constexpr float AIR_THRUST_PITCH = XMConvertToRadians(-25.0f);
 static constexpr float THRUST_MAX_HITSTUN = 0.18f; // 高い % でも追撃の間に回避できるようにする。
 static constexpr float CHARGE_MOVE_SCALE = 0.3f;
@@ -168,7 +169,7 @@ VEC3 SpearArm::GetFlightAim() const
 void SpearArm::StartFlight()
 {
 	m_Direction = GetFlightAim();
-	m_Flight = SpearCalcStartFlight(GetFeet(), m_Direction);
+	m_Flight = SpearCalcStartFlight(GetFeet(), m_Direction, FLIGHT_SPEED_SCALE);
 	m_FlightStep = {};
 	m_Flying = true;
 	m_UseConsumed = false;
@@ -229,7 +230,7 @@ void SpearArm::Update(const ARM_INPUT& input)
 		}
 		else {
 			m_Direction = GetFlightAim();
-			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_Direction, dt);
+			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_Direction, dt, FLIGHT_SPEED_SCALE);
 		}
 	}
 	else {
@@ -238,7 +239,7 @@ void SpearArm::Update(const ARM_INPUT& input)
 			m_Thrust.Reset();
 			m_Charging = true;
 			m_Direction = GetFlightAim();
-			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_Direction, dt);
+			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_Direction, dt, FLIGHT_SPEED_SCALE);
 			PlaySe(SE_ARM_HOLD);
 		}
 		if (!GetPlayer().IsOnGround() || IsGuarding()) m_Thrust.BreakCombo();

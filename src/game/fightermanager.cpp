@@ -556,8 +556,9 @@ bool FighterManager::Launch(int index, int attacker, const VEC3& direction, floa
 	float maxHitstun, int extraVictimHitstop)
 {
 	if (!CanAttack(index, attacker)) return false;
-	// つかまれている相手は飛ばさず、ダメージだけ足す（つかんでいる側が殴り続けて投げられる）。
-	const bool held = m_Fighters[index].IsHeld();
+	// つかまれている相手は、吹っ飛ばす力のある攻撃ならつかみを外して飛ばし（つかんでいる本人の攻撃でも。2026-12-07）、
+	// 力のない攻撃ならダメージだけ足す。
+	const bool held = m_Fighters[index].IsHeld() && power <= 0.0f;
 	float speed = 0.0f;
 	if (held) m_Fighters[index].AddDamage(damage);
 	else speed = m_Fighters[index].Launch(direction, damage, power, maxHitstun);

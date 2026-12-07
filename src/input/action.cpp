@@ -69,7 +69,7 @@ static constexpr float PAD_LOOK_SPEED = 180.0f * 3.14159265f / 180.0f;	// 右ス
 
 // 視点感度：オプションで選ぶ段ごとの倍率（マウス・矢印キー・右スティックの回る速さに掛ける）
 static constexpr float LOOK_SENSITIVITY_SCALES[] = { 0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f, 3.0f };
-static constexpr int LOOK_SENSITIVITY_DEFAULT_LEVEL = 3;	// はじめの段（× 1.0）
+static constexpr int LOOK_SENSITIVITY_DEFAULT_LEVEL = 5;	// はじめの段（× 1.5。2026-12-07 に × 1.0 から上げた。保存した look=3 は physics/settingscalc で新しい既定に移す）
 static constexpr int LOOK_SENSITIVITY_LEVEL_COUNT = sizeof(LOOK_SENSITIVITY_SCALES) / sizeof(LOOK_SENSITIVITY_SCALES[0]);
 
 static constexpr float TARGET_PAD_DEADZONE = 0.3f;	// 右スティックXをこれ以下へ戻したら「戻した」とする遊び
