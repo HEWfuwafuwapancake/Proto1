@@ -38,6 +38,38 @@ VEC3 TentacleCalcWigglePoint(const VEC3& origin, const VEC3& tip, float s,
 			Vec3Scale(vertical, envelope * WIGGLE_VERTICAL_SCALE * cosf(wave))));
 }
 
+void TentacleBendCalc::Reset()
+{
+	for (VEC3& offset : m_Offsets) offset = {};
+}
+
+void TentacleBendCalc::Step(const VEC3 (&targets)[POINT_COUNT], const float (&rates)[POINT_COUNT], float dt)
+{
+	if (dt <= 0.0f) return;
+	for (int i = 0; i < POINT_COUNT; ++i) {
+		m_Offsets[i] = Vec3Add(m_Offsets[i], Vec3Scale(Vec3Sub(targets[i], m_Offsets[i]), std::min(1.0f, rates[i] * dt)));
+	}
+}
+
+VEC3 TentacleBendCalc::GetOffset(int index) const
+{
+	return index >= 0 && index < POINT_COUNT ? m_Offsets[index] : VEC3{};
+}
+
+VEC3 TentacleBendCalc::GetOffsetAt(float s) const
+{
+	// 付け根（0）・途中の点・先端（0）を等間隔に並べ、その区間の前後4点で曲線を求める。
+	constexpr int KNOTS = POINT_COUNT + 2;
+	const float position = std::max(0.0f, std::min(1.0f, s)) * (KNOTS - 1);
+	const int segment = std::min(KNOTS - 2, (int)position);
+	const float t = position - segment;
+	const auto knot = [this](int index) { return GetOffset(index - 1); }; // 0 と KNOTS - 1 は範囲外なので 0
+	const bool hasBefore = segment > 0;
+	const bool hasAfter = segment + 2 < KNOTS;
+	return Vec3CatmullRom(knot(segment - 1), knot(segment), knot(segment + 1), knot(segment + 2),
+		hasBefore ? 1.0f : 0.0f, 1.0f, hasAfter ? 1.0f : 0.0f, t);
+}
+
 TENTACLE_PIECE_AXES TentacleCalcPieceAxes(const VEC3& start, const VEC3& end, const VEC3& down)
 {
 	VEC3 direction = Vec3Sub(end, start);

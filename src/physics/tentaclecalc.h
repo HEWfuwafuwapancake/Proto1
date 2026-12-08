@@ -98,6 +98,37 @@ VEC3 TentacleCalcClip(const VEC3& from, const VEC3& to, const STAGE& stage, floa
 /// @return 付いてよいなら true
 bool TentacleCalcCanAnchor(bool freeLook, bool onGround, const STAGE& stage, float x, float z);
 
+/// @brief 触腕のしなり（描画だけ）
+/// @details 付け根と先端の間に等間隔に置いた点の、まっすぐな線からのずれを、点ごとの速さで目標へ近づける。
+///          ずれは付け根・先端（どちらも 0）と途中の点を全部なめらかに通る曲線（Catmull-Rom）でつなぐ。
+///          先端に近い点ほど遅く追いつかせると、振ったときに曲がりが先へ流れる（鞭のようなしなり）
+class TentacleBendCalc
+{
+public:
+	/// @brief 付け根と先端の間に置く点の数
+	static constexpr int POINT_COUNT = 3;
+
+	/// @brief ずれを全部 0 に戻す
+	void Reset();
+	/// @brief 各点のずれを目標へ近づける
+	/// @param targets 付け根に近い方から順の、各点の目標のずれ
+	/// @param rates 各点が1秒あたりに目標へ近づく割合（大きいほど速く追いつく。1フレームで目標を越えない）
+	/// @param dt 秒数（0 以下なら動かさない）
+	void Step(const VEC3 (&targets)[POINT_COUNT], const float (&rates)[POINT_COUNT], float dt);
+	/// @brief 点のずれを取得する
+	/// @param index 付け根に近い方からの番号（範囲外は 0）
+	VEC3 GetOffset(int index) const;
+	/// @brief 付け根から先端までの割合の位置のずれを、曲線の上で求める
+	/// @param s 付け根から先端までの割合（0〜1 に制限する。0 と 1 ではずれは 0）
+	VEC3 GetOffsetAt(float s) const;
+	/// @brief 点の、付け根から先端までの割合を求める
+	/// @param index 付け根に近い方からの番号
+	static float GetPointRatio(int index) { return (index + 1.0f) / (POINT_COUNT + 1.0f); }
+
+private:
+	VEC3 m_Offsets[POINT_COUNT] = {}; // 付け根に近い方から順の、各点のずれ
+};
+
 /// @brief 片腕の計算状態
 class TentacleCalc
 {

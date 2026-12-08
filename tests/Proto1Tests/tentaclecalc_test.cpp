@@ -325,4 +325,32 @@ namespace Proto1Tests
 		EXPECT_NEAR(10.0f, KnockbackCalcDirectedVelocity({ 0, 2, 0 }, 10).Y, 0.0001f);
 		EXPECT_NEAR(10.0f, KnockbackCalcDirectedVelocity({}, 10).Y, 0.0001f);
 	}
+
+	// しなりのずれは、付け根と先端では 0、途中の点ではその点のずれを通り、点の間もなめらかにつながる。
+	TEST(TentacleBendCalcTest, OffsetCurvePassesThroughPointsAndEnds)
+	{
+		TentacleBendCalc bend;
+		const VEC3 targets[TentacleBendCalc::POINT_COUNT] = { { 0, 1, 0 }, { 0, 2, 0 }, { 0, 1, 0 } };
+		const float rates[TentacleBendCalc::POINT_COUNT] = { 10, 10, 10 };
+		bend.Step(targets, rates, 1.0f); // 1回で目標まで追いつく
+		EXPECT_NEAR(0.0f, Vec3Length(bend.GetOffsetAt(0.0f)), 0.0001f);
+		EXPECT_NEAR(0.0f, Vec3Length(bend.GetOffsetAt(1.0f)), 0.0001f);
+		EXPECT_NEAR(1.0f, bend.GetOffsetAt(TentacleBendCalc::GetPointRatio(0)).Y, 0.0001f);
+		EXPECT_NEAR(2.0f, bend.GetOffsetAt(TentacleBendCalc::GetPointRatio(1)).Y, 0.0001f);
+		const float between = bend.GetOffsetAt(0.375f).Y; // 1つ目と2つ目の点の真ん中
+		EXPECT_GT(between, 1.5f); // 折れ線（1.5）より山の側へふくらむ
+		EXPECT_LT(between, 2.0f);
+	}
+
+	// 先端に近い点ほど遅く追いつかせると、同じ目標へ動き出したとき、付け根の側から順に先へ流れる。
+	TEST(TentacleBendCalcTest, TipSidePointsLagBehind)
+	{
+		TentacleBendCalc bend;
+		const VEC3 targets[TentacleBendCalc::POINT_COUNT] = { { 1, 0, 0 }, { 1, 0, 0 }, { 1, 0, 0 } };
+		const float rates[TentacleBendCalc::POINT_COUNT] = { 20, 10, 5 };
+		bend.Step(targets, rates, 1.0f / 60.0f);
+		EXPECT_GT(bend.GetOffset(0).X, bend.GetOffset(1).X);
+		EXPECT_GT(bend.GetOffset(1).X, bend.GetOffset(2).X);
+		EXPECT_GT(bend.GetOffset(2).X, 0.0f);
+	}
 }
