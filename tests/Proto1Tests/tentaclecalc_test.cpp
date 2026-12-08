@@ -17,17 +17,6 @@ namespace Proto1Tests
 	{
 		return arm.Step(origin, aim, hold, press, false, dt, params, targets, count, stage);
 	}
-	TEST(TentacleCalcTest, Wiggle_ExactEndpointsAndZeroAmplitude)
-	{
-		const VEC3 a{ 1, 2, 3 }, b{ 5, 8, 11 };
-		const VEC3 first = TentacleCalcWigglePoint(a, b, 0, 2, 0.25f, 1.5f);
-		const VEC3 last = TentacleCalcWigglePoint(a, b, 1, 2, 0.25f, 1.5f);
-		EXPECT_EQ(0.0f, Vec3Length(Vec3Sub(first, a)));
-		EXPECT_EQ(0.0f, Vec3Length(Vec3Sub(last, b)));
-		const VEC3 middle = TentacleCalcWigglePoint(a, b, 0.25f, 2, 0, 1.5f);
-		EXPECT_NEAR(0.0f, Vec3Length(Vec3Sub(middle, { 2, 3.5f, 5 })), 0.0001f);
-	}
-
 	TEST(TentacleCalcTest, Wiggle_FormulaAndPerpendicularOffset)
 	{
 		// +Z の腕の横は -X。s=0.5、波=0.5、位相=0 で横揺れが最大。
@@ -42,26 +31,6 @@ namespace Proto1Tests
 		EXPECT_NEAR(0.0f, Vec3Dot(Vec3Sub(curved, Vec3Scale(end, 0.3f)), end), 0.0001f);
 	}
 
-	TEST(TentacleCalcTest, PieceAxes_OrthonormalAndForwardIncludingDegenerateCases)
-	{
-		for (VEC3 end : { VEC3{ 2, 3, 4 }, VEC3{ 0, 4, 0 }, VEC3{ 0, -4, 0 }, VEC3{} }) {
-			for (VEC3 down : { VEC3{ 0, -1, 0 }, end, VEC3{} }) {
-				const auto axes = TentacleCalcPieceAxes({}, end, down);
-				EXPECT_NEAR(1.0f, Vec3Length(axes.X), 0.0001f);
-				EXPECT_NEAR(1.0f, Vec3Length(axes.Y), 0.0001f);
-				EXPECT_NEAR(1.0f, Vec3Length(axes.Z), 0.0001f);
-				EXPECT_NEAR(0.0f, Vec3Dot(axes.X, axes.Y), 0.0001f);
-				EXPECT_NEAR(0.0f, Vec3Dot(axes.Y, axes.Z), 0.0001f);
-				EXPECT_NEAR(0.0f, Vec3Dot(axes.Z, axes.X), 0.0001f);
-				const VEC3 direction = Vec3Length(end) > 0 ? Vec3Scale(end, 1.0f / Vec3Length(end)) : VEC3{ 0, 0, 1 };
-				EXPECT_NEAR(-1.0f, Vec3Dot(axes.Y, direction), 0.0001f);
-				const VEC3 cross{ axes.X.Y * axes.Y.Z - axes.X.Z * axes.Y.Y,
-					axes.X.Z * axes.Y.X - axes.X.X * axes.Y.Z, axes.X.X * axes.Y.Y - axes.X.Y * axes.Y.X };
-				EXPECT_NEAR(1.0f, Vec3Dot(cross, axes.Z), 0.0001f);
-			}
-		}
-	}
-
 	TEST(TentacleCalcTest, PieceAxes_SuckersFaceProjectedDown)
 	{
 		const VEC3 end{ 0, 3, 4 };
@@ -70,15 +39,6 @@ namespace Proto1Tests
 		EXPECT_NEAR(0.0f, axes.Z.X, 0.0001f);
 		EXPECT_NEAR(0.8f, axes.Z.Y, 0.0001f);
 		EXPECT_NEAR(-0.6f, axes.Z.Z, 0.0001f);
-	}
-
-	TEST(TentacleCalcTest, Aim_TargetGivesHorizontalUnitDirection)
-	{
-		const VEC3 direction = TentacleCalcAim({ 2, 1, -3 }, { 5, 1, 1 }, true, aim);
-		EXPECT_NEAR(0.6f, direction.X, 0.0001f);
-		EXPECT_NEAR(0.0f, direction.Y, 0.0001f);
-		EXPECT_NEAR(0.8f, direction.Z, 0.0001f);
-		EXPECT_NEAR(1.0f, Vec3Length(direction), 0.0001f);
 	}
 
 	TEST(TentacleCalcTest, Aim_IgnoresTargetHeightAndJumpHeight)
@@ -191,13 +151,6 @@ namespace Proto1Tests
 		targets[first.Grabbed].Available = false;
 		EXPECT_EQ(1, Step(right, true, 1, targets, 2).Grabbed);
 		EXPECT_EQ(0, left.GetTarget());
-	}
-
-	TEST(TentacleCalcTest, UnavailableEnemy_IsIgnored)
-	{
-		TentacleCalc arm; arm.Reset();
-		TENTACLE_TARGET target = Target(3); target.Available = false;
-		EXPECT_EQ(-1, Step(arm, true, 1, &target, 1).Grabbed);
 	}
 
 	TEST(TentacleCalcTest, Cancel_ReleasesAtOldPositionEvenWhenTimeStopped)

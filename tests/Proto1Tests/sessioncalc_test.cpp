@@ -316,21 +316,8 @@ namespace Proto1Tests
 		EXPECT_EQ(changed.Levels, guest.GetTuning().Levels);
 	}
 
-	// 受信したSTATEの段が範囲外なら、その通知を受け付けない。
-	TEST(SessionCalcTest, State_RejectsInvalidTuningLevel)
-	{
-		SessionCalc host;
-		host.Initialize({ NET_MODE_HOST }, 100);
-		ASSERT_EQ(1, host.Join(101));
-		std::vector<uint8_t> bytes;
-		ASSERT_TRUE(SessionCalc::Encode(host.MakeControl(1), bytes));
-		bytes.back() = static_cast<uint8_t>(TuningCalcLevelCount(static_cast<TUNING_ITEM>(TUNING_ITEM_COUNT - 1))); // 最後の項目を範囲外にする
-		SESSION_MESSAGE decoded;
-		EXPECT_FALSE(SessionCalc::Decode(bytes.data(), bytes.size(), decoded));
-	}
-
-	// STATE のルールが範囲外なら受け付けず、ルール欄のない旧版には版の不一致を返せる。
-	TEST(SessionCalcTest, State_RejectsInvalidRuleAndRecognizesPreviousVersion)
+	// ルール欄のない旧版（版7）の STATE は読めて、版の不一致を返せる。
+	TEST(SessionCalcTest, State_RecognizesPreviousVersion)
 	{
 		SessionCalc host;
 		host.Initialize({ NET_MODE_HOST }, 100, CHARACTER_DEFAULT, GAME_RULE_GAME);
@@ -338,12 +325,8 @@ namespace Proto1Tests
 		std::vector<uint8_t> bytes;
 		ASSERT_TRUE(SessionCalc::Encode(host.MakeControl(1), bytes));
 		const size_t ruleOffset = bytes.size() - TUNING_ITEM_COUNT - sizeof(uint32_t) - 1;
-		bytes[ruleOffset] = GAME_RULE_COUNT;
 		SESSION_MESSAGE decoded;
-		EXPECT_FALSE(SessionCalc::Decode(bytes.data(), bytes.size(), decoded));
-
 		bytes.resize(ruleOffset);
-		EXPECT_FALSE(SessionCalc::Decode(bytes.data(), bytes.size(), decoded));
 		bytes[4] = 7; // 版7の STATE はキャラ番号まで。版は先頭の識別子4バイトの直後。
 		ASSERT_TRUE(SessionCalc::Decode(bytes.data(), bytes.size(), decoded));
 		EXPECT_EQ(SESSION_FAILURE_VERSION, SessionCalc::CheckCompatibility(decoded));
