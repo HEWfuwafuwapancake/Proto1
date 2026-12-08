@@ -166,7 +166,11 @@ VEC3 TentacleRopeCalc::GetPointAt(float ratio) const
 	for (int i = 1; i <= m_Count; ++i) {
 		if (remaining <= m_Lengths[i] || i == m_Count) {
 			const float t = m_Lengths[i] > 0.0f ? std::min(1.0f, remaining / m_Lengths[i]) : 1.0f;
-			return Vec3Add(m_Points[i - 1], Vec3Scale(Vec3Sub(m_Points[i], m_Points[i - 1]), t));
+			// 節の折れ線ではなく、鎖の点を全部なめらかに通る曲線（Catmull-Rom）の上をたどる。
+			const bool hasBefore = i >= 2;
+			const bool hasAfter = i < m_Count;
+			return Vec3CatmullRom(m_Points[hasBefore ? i - 2 : i - 1], m_Points[i - 1], m_Points[i], m_Points[hasAfter ? i + 1 : i],
+				hasBefore ? m_Lengths[i - 1] : 0.0f, m_Lengths[i], hasAfter ? m_Lengths[i + 1] : 0.0f, t);
 		}
 		remaining -= m_Lengths[i];
 	}

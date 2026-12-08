@@ -171,3 +171,19 @@ TEST(TentacleRopeCalcTest, StaysOutsideBodyAndSamplesAlongLength)
 	EXPECT_NEAR(1.8f, straight.GetPointAt(0.4f).Y, 0.0001f);
 	EXPECT_NEAR(1.65f, straight.GetPointAt(0.7f).Y, 0.0001f);
 }
+
+// 曲がった鎖の長さの割合の位置は、鎖の点はそのまま通り、点の間は折れ線の弦より曲がりの外へふくらむ（Catmull-Rom）。
+TEST(TentacleRopeCalcTest, SamplesSmoothCurveThroughBentPoints)
+{
+	TentacleRopeCalc rope;
+	rope.Reset({ 0, 2, 0 }, { 1, 0, 0 }, LENGTHS, 3);
+	for (int i = 0; i < 10; ++i) rope.Step({ 0, 2, 0 }, FreeChain(), DT);
+	const VEC3 p0 = rope.GetPoint(0), p1 = rope.GetPoint(1), p2 = rope.GetPoint(2), p3 = rope.GetPoint(3);
+	const VEC3 atPoint = rope.GetPointAt(0.4f); // 根元から 0.2（全長 0.5 の 0.4）＝ 1番目の点
+	EXPECT_NEAR(0.0f, Vec3Length(Vec3Sub(atPoint, p1)), 0.0001f);
+	const VEC3 chordMiddle = Vec3Scale(Vec3Add(p1, p2), 0.5f);
+	const VEC3 bulge = Vec3Sub(rope.GetPointAt(0.6f), chordMiddle); // 1番目と2番目の点の真ん中
+	const VEC3 inside = Vec3Sub(Vec3Scale(Vec3Add(p0, p3), 0.5f), chordMiddle); // 前後の点は曲がりの内側にある
+	EXPECT_GT(Vec3Length(bulge), 0.001f);
+	EXPECT_LT(Vec3Dot(bulge, inside), 0.0f);
+}

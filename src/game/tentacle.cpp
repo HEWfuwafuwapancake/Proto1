@@ -118,7 +118,7 @@ static constexpr float BEND_LAG_SECONDS = 0.07f; // 先端の速さにこの秒�
 static constexpr float BEND_SAG = 0.12f; // 長さに対する、真ん中の下へのたるみの割合。
 static constexpr float BEND_OUTWARD = 0.1f; // 長さに対する、真ん中を腕の側へふくらませる割合。
 static constexpr float BEND_MAX = 0.45f; // 長さに対する、真ん中をずらせる最大の割合。
-static constexpr float BEND_RATE = 14.0f; // しなりが目標へ近づく速さ（1秒あたりの割合）。
+static constexpr float BEND_RATES[TentacleBendCalc::POINT_COUNT] = { 22.0f, 14.0f, 8.0f }; // しなりの途中の点（付け根の側から順）が目標へ近づく速さ（1秒あたりの割合）。先端の側ほど遅いと、曲がりが先へ流れる。
 
 enum SPIN_PHASE { SPIN_CHARGE, SPIN_SWING, SPIN_RECOVER, SPIN_PHASE_COUNT };
 
@@ -474,11 +474,12 @@ static VEC3 PieceDown(const VEC3& start, const VEC3& end, const VEC3& right)
 	return Vec3Length(down) < PIECE_DOWN_MIN ? VEC3{ 0.0f, -1.0f, 0.0f } : down;
 }
 
-// 触手の真ん中のずれ（しなり）を1フレームに1回だけ進めて返す。先端の動きと逆へ遅れ、少したるんで腕の側へふくらむ。
-VEC3 TentacleArm::StepBend(const VEC3& anchor, const VEC3& tip, const VEC3& right)
+// 触手のしなりを1フレームに1回だけ進める。先端の動きと逆へ遅れ、少したるんで腕の側へふくらむ。
+// 途中の点は先端に近いほど遅く追いつくので、振ると曲がりが先へ流れる（鞭のようなしなり）。
+void TentacleArm::StepBend(const VEC3& anchor, const VEC3& tip, const VEC3& right)
 {
 	const float now = GameTimeGetElapsed();
-	if (now == m_BendTime) return m_Bend;
+	if (now == m_BendTime) return;
 	const float dt = m_BendTime < 0.0f ? 0.0f : now - m_BendTime;
 	m_BendTime = now;
 	const VEC3 tipFromAnchor = Vec3Sub(tip, anchor);
@@ -491,11 +492,16 @@ VEC3 TentacleArm::StepBend(const VEC3& anchor, const VEC3& tip, const VEC3& righ
 		const float most = BEND_MAX * length;
 		const float size = Vec3Length(target);
 		if (size > most && size > MODEL_MIN_LENGTH) target = Vec3Scale(target, most / size);
-		m_Bend = Vec3Add(m_Bend, Vec3Scale(Vec3Sub(target, m_Bend), fminf(1.0f, BEND_RATE * dt)));
+		// 落ち着いた形は前と同じ山なり（真ん中が 1、付け根・先端が 0 の 4s(1-s)）。
+		VEC3 targets[TentacleBendCalc::POINT_COUNT];
+		for (int i = 0; i < TentacleBendCalc::POINT_COUNT; ++i) {
+			const float s = TentacleBendCalc::GetPointRatio(i);
+			targets[i] = Vec3Scale(target, 4.0f * s * (1.0f - s));
+		}
+		m_Bend.Step(targets, BEND_RATES, dt);
 	}
 	m_BendTip = tipFromAnchor;
 	m_HasBendTip = true;
-	return m_Bend;
 }
 
 void TentacleArm::StepRope(const VEC3& origin, float idleLength, float modelScale)
@@ -615,7 +621,7 @@ void TentacleArm::Draw()
 		const VEC3 chainDirection = chainLength < MODEL_MIN_LENGTH ? direction : Vec3Scale(chainDelta, 1.0f / chainLength);
 		const VEC3 drawTip = Vec3Add(anchor, Vec3Scale(chainDirection, fmaxf(chainLength, drawLength - baseLength)));
 		const float phase = GameTimeGetElapsed() * WIGGLE_SPEED + hand * WIGGLE_ARM_PHASE;
-		const VEC3 bend = idle ? VEC3{} : StepBend(anchor, drawTip, right);
+		if (!idle) StepBend(anchor, drawTip, right);
 		// 待機中は揺らさない（揺れは鎖の物理に任せる）。伸ばしている間とつかんでいる間だけ揺らす。
 		const float amplitude = idle ? 0.0f
 			: WIGGLE_AMPLITUDE * fminf(1.0f, length / WIGGLE_FULL_LENGTH)
@@ -631,10 +637,11 @@ void TentacleArm::Draw()
 			const float s = last ? 1.0f : (distance - BASE_LENGTH) / (total - BASE_LENGTH);
 			VEC3 end = anchor;
 			if (!base) {
-				// 弓なりの曲線（2次ベジェ）に、まっすぐな線からの揺れの分を足す。
+				// しなりの点を通る曲線（Catmull-Rom）に、まっすぐな線からの揺れの分を足す。待機中はしならせない。
 				const VEC3 straight = Vec3Add(anchor, Vec3Scale(Vec3Sub(drawTip, anchor), s));
 				const VEC3 wiggle = Vec3Sub(TentacleCalcWigglePoint(anchor, drawTip, s, phase, amplitude, WIGGLE_WAVES), straight);
-				end = Vec3Add(Vec3Add(straight, Vec3Scale(bend, 4.0f * s * (1.0f - s))), wiggle);
+				const VEC3 bend = idle ? VEC3{} : m_Bend.GetOffsetAt(s);
+				end = Vec3Add(Vec3Add(straight, bend), wiggle);
 				if (hanging > 0.0f) {
 					// s は箱の下端からの割合なので、鎖の根元（肩）からの割合に直す。
 					const VEC3 hangPoint = m_Rope.GetPointAt((baseLength * 0.5f + s * (idleLength - baseLength)) / ropeTotal);
