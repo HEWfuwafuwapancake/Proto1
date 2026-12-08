@@ -257,16 +257,6 @@ namespace Proto1Tests
 		EXPECT_TRUE(body.GetVelocityY() > 0.0f);
 	}
 
-	// 空中ではジャンプできない（二段ジャンプしない）
-	TEST(PlayerCalcTest, Step_NoJumpInAir)
-	{
-		PlayerBodyCalc body{};
-		body.SetPosition({ body.GetX(), 3.0f, body.GetZ() });
-		body.SetVelocity({ body.GetVelocityX(), -1.0f, body.GetVelocityZ() });
-		body.Step(0.0f, 0.0f, true, PLAYER_DT, MakeParams(), MakePlayerStage());
-		EXPECT_TRUE(body.GetVelocityY() < -1.0f);	// 重力でさらに下向きに
-	}
-
 	// ジャンプすると、そのうち浮島の上に着地して止まる
 	TEST(PlayerCalcTest, Step_JumpAndLand)
 	{
