@@ -22,7 +22,7 @@ static ID3D11DeviceContext1* g_DeviceContext1 = NULL; // 黒い帯の内側だ�
 // バックバッファはウィンドウと同じ大きさにし、ゲームの 1280×720 は比率を保って真ん中に描く（No.84）。
 static UINT g_BufferWidth = SCREEN_WIDTH;
 static UINT g_BufferHeight = SCREEN_HEIGHT;
-static LETTERBOX g_Letterbox = { 0.0f, 0.0f, 1.0f };
+static LETTERBOX g_Letterbox = { 0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT };
 static HWND g_PendingWindow = NULL; // 次のフレームで大きさを合わせるウィンドウ
 static UINT g_PendingWidth = 0; // 次のフレームで合わせる大きさ（0 なら変更なし）
 static UINT g_PendingHeight = 0;
@@ -289,13 +289,14 @@ void SetRenderTarget()
 void SetViewport(float x, float y, float width, float height)
 {
 	D3D11_VIEWPORT vp;
-	// ゲームの 1280×720 の座標を、黒い帯の内側のバックバッファの座標に直す。
-	vp.Width = width * g_Letterbox.Scale;
-	vp.Height = height * g_Letterbox.Scale;
+	// ゲームの 1280×720 の座標を、黒い帯の内側のバックバッファの座標（整数のピクセル。Clear の範囲と同じ）に直す。
+	const LETTERBOX_RECT rect = LetterboxCalcRect(g_Letterbox, x, y, width, height);
+	vp.Width = rect.Right - rect.Left;
+	vp.Height = rect.Bottom - rect.Top;
 	vp.MinDepth = 0.0f;
 	vp.MaxDepth = 1.0f;
-	vp.TopLeftX = g_Letterbox.OffsetX + x * g_Letterbox.Scale;
-	vp.TopLeftY = g_Letterbox.OffsetY + y * g_Letterbox.Scale;
+	vp.TopLeftX = rect.Left;
+	vp.TopLeftY = rect.Top;
 	g_DeviceContext->RSSetViewports(1, &vp);
 }
 
@@ -328,8 +329,9 @@ void Clear(void)
 	// 全体を黒（帯）で消してから、ゲームの範囲だけを空の色で消す。
 	const float black[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	if (g_DeviceContext1 != NULL) {
-		const D3D11_RECT game = { (LONG)g_Letterbox.OffsetX, (LONG)g_Letterbox.OffsetY,
-			(LONG)(g_Letterbox.OffsetX + SCREEN_WIDTH * g_Letterbox.Scale + 0.5f), (LONG)(g_Letterbox.OffsetY + SCREEN_HEIGHT * g_Letterbox.Scale + 0.5f) };
+		// SetViewport（画面全体）と同じ計算で範囲を出し、空の色が描く範囲の外へはみ出さないようにする。
+		const LETTERBOX_RECT rect = LetterboxCalcRect(g_Letterbox, 0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
+		const D3D11_RECT game = { (LONG)rect.Left, (LONG)rect.Top, (LONG)rect.Right, (LONG)rect.Bottom };
 		g_DeviceContext->ClearRenderTargetView(g_RenderTargetView, black);
 		g_DeviceContext1->ClearView(g_RenderTargetView, g_ClearColor, &game, 1);
 	}
