@@ -682,6 +682,13 @@ void Fighter::Teleport(const VEC3& position)
 	m_Body.SetVelocity({ 0.0f, m_Body.GetVelocityY(), 0.0f });
 }
 
+void Fighter::TeleportFacing(const VEC3& position, float yaw)
+{
+	Teleport(position);
+	m_Yaw = yaw;
+	m_Motion.Reset(m_Yaw);
+}
+
 void Fighter::SetPulled(bool pulled)
 {
 	m_Pulled = pulled;

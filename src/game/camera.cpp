@@ -408,6 +408,9 @@ void Camera::Update(void)
 {
 	m_Shake.Step(GameTimeGetDeltaTime(), SHAKE_DECAY);
 	if (m_Player->DidRespawn()) {
+		// 落ちる前の向きは使わず、試合開始と同じく体の向きの後ろから始める（揺れは消さない）。
+		m_YawGoal = m_Player->GetYaw();
+		m_PitchGoal = START_PITCH;
 		SnapToPlayer();
 		return;
 	}
