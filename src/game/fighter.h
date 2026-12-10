@@ -89,6 +89,10 @@ public:
 	void SetPosition(const XMFLOAT3& position);
 	/// @brief 足元の位置を置きかえ、水平の速さを 0 にする（ワープ。接地と上下の速さはそのまま）
 	void Teleport(const VEC3& position);
+	/// @brief 足元を指定の位置へ移し、体の向きも変える（GAME の復活先へ置くとき。無敵などはそのまま）
+	/// @param position 足元の位置
+	/// @param yaw 左右の向き（ラジアン）
+	void TeleportFacing(const VEC3& position, float yaw);
 	/// @brief 引っぱられ中を設定する（true：通常物理を止めて速度0・空中にする、false：通常物理に戻す）
 	void SetPulled(bool pulled);
 	/// @brief 足元を指定の位置に置き、速さ 0 で立っている状態にする（Ｇで着地したとき）

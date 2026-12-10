@@ -3,9 +3,11 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-10（Claude。`Proto1`。No.259 画面の右端の青い1列を直す）
+- 最終更新：2026-12-10（Claude。`Proto1`。No.261 復活したときの向き）
 
 ## 1. 今の状態
+
+- **No.261 場外から復活したとき、試合開始と同じく内側を向いて立つようにした（ブランチ `feature/respawn-facing`。PR 前）**。GAME の復活先を選んだあと、対戦マップは原点・浮島は中心を向かせ（`Fighter::TeleportFacing`）、カメラは落ちる前の向きを捨てて体の向きの後ろから始める（`Camera::Update` の復活の分岐）。ビルド（Debug / Release 警告0）・単体テスト（502件）・AI テストで復活直後に内側を向くのは確認済み。
 
 - **No.259 画面の右端に空の色（青）の1列が見える不具合を直した（ブランチ `feature/fix-letterbox-edge`）**。ビューポートと `Clear` の範囲を同じ整数のピクセルの四角（`core/letterboxcalc` の `LetterboxCalcRect`）で出す。ビルド（Debug / Release 警告0）・単体テスト（502件）は済み。最大化して青い列が消えたことをユーザーが確かめた（2026-12-10）。
 
