@@ -40,6 +40,7 @@ static constexpr float LOGO_STEP_SECONDS = 0.35f; // タイトルのロゴがカ
 static constexpr float LOGO_ANGLES[] = { -3.0f, -1.5f, -4.0f, -2.0f }; // ロゴの揺れの角度（度）
 static constexpr float SHOWCASE_SECONDS = 4.0f; // タイトルのキャラを入れ替える間隔
 static constexpr float PREVIEW_TURN_SECONDS = 12.0f; // キャラ選択で全身を見せる1回転の秒数
+static constexpr float PREVIEW_START_YAW = 45.0f * PI / 180.0f; // キャラ選択に入ったときの、正面から回る向きと逆へ傾ける角度（画面の右斜め前を向く）
 static constexpr float PREVIEW_BODY_HEIGHT = 2.0f; // キャラ共通の表示上の高さ
 static constexpr float PREVIEW_VIEW_HEIGHT = 2.8f; // 上下と回転中の張り出しの余白を含む
 static constexpr float FOOTER_Y = 670.0f; // 下の操作説明の帯
@@ -267,6 +268,7 @@ void CodexMenu::Initialize()
 	}
 	m_PreviewStart = std::chrono::steady_clock::now();
 	m_ChangeTime = m_PreviewStart;
+	m_LobbyStart = m_PreviewStart;
 	BackdropInitialize();
 	// くり返し表示する説明は、最初に画像へ変えておく。Text2D が画像の寿命を管理する。
 	for (const auto& lines : OPTION_HELP) for (const auto* text : lines) Text2DCreate(text, TEXT2D_FONT_BOLD);
@@ -286,6 +288,7 @@ void CodexMenu::Finalize()
 void CodexMenu::Update(const SceneCalc& scene)
 {
 	if (scene.GetScene() == m_LastScene && scene.GetCursor() == m_LastCursor && scene.GetMap() == m_LastMap) return;
+	if (scene.GetScene() == SCENE_TITLE && m_LastScene != SCENE_TITLE) m_LobbyStart = std::chrono::steady_clock::now();
 	m_LastScene = scene.GetScene();
 	m_LastCursor = scene.GetCursor();
 	m_LastMap = scene.GetMap();
@@ -665,8 +668,11 @@ void CodexMenu::DrawLobby(const SceneCalc& scene, const VersusCalc& participants
 	Bar({ 700 + ruleJut, 36, 530, 42 }, SLANT, ruleFocused ? LIME : WHITE, 4, ruleFocused ? 8.0f : 5.0f);
 	Word(rule == GAME_RULE_GAME ? "ルール   <  通常の対戦（GAME）  >" : "ルール   <  腕を自由に試す（DEBUG）  >",
 		730 + ruleJut, 44, 17, INK, TEXT2D_FONT_POP);
-	const float seconds = GetSeconds();
-	const float yaw = std::fmod(seconds, PREVIEW_TURN_SECONDS) * (2.0f * PI / PREVIEW_TURN_SECONDS);
+	// 入るたびに、正面から回る向きと逆へ PREVIEW_START_YAW だけ傾けた向きから回し始める。
+	// 入った最初のフレームは Update がまだ画面の変化を知らないので、0 秒として描く。
+	const float lobbySeconds = m_LastScene != SCENE_TITLE ? 0.0f
+		: std::chrono::duration<float>(std::chrono::steady_clock::now() - m_LobbyStart).count();
+	const float yaw = std::fmod(lobbySeconds, PREVIEW_TURN_SECONDS) * (2.0f * PI / PREVIEW_TURN_SECONDS) - PREVIEW_START_YAW;
 	int joinedCount = 0;
 	int readyCount = 0;
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
