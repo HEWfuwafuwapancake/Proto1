@@ -71,6 +71,7 @@ private:
 	std::array<SKINNED_POSE, CHARACTER_COUNT> m_PreviewPoses;
 	std::chrono::steady_clock::time_point m_PreviewStart{};
 	std::chrono::steady_clock::time_point m_ChangeTime{}; // 画面か選んでいる項目が最後に変わった時刻
+	std::chrono::steady_clock::time_point m_LobbyStart{}; // キャラ選択の画面に入った時刻（キャラの回転をここから数える）
 	SCENE m_LastScene = SCENE_GAME_START; // 前のフレームの画面
 	int m_LastCursor = -1; // 前のフレームのカーソル
 	STAGE_MAP m_LastMap = STAGE_MAP_DEFAULT; // 前のフレームのマップ選択の選択
