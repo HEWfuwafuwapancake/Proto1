@@ -26,9 +26,9 @@ void ArmCapsuleCalc::Start(const STAGE& stage, uint32_t seed)
 	for (int i = 0; i < m_InitialCount; ++i) Spawn(stage);
 }
 
-void ArmCapsuleCalc::Step(const STAGE& stage, float dt)
+void ArmCapsuleCalc::Step(const STAGE& stage, float dt, float rate)
 {
-	m_SpawnElapsed += dt;
+	m_SpawnElapsed += static_cast<double>(dt) * rate;
 	while (m_SpawnElapsed >= m_SpawnSeconds) {
 		m_SpawnElapsed -= m_SpawnSeconds;
 		Spawn(stage);

@@ -730,7 +730,7 @@ void Game::UpdateFrame()
 					// やられた（場外で復活待ちになった）人の最強アームは、すぐ外す（カプセルがもう一度出る）。
 					if (!m_Fighters.GetFighter(slot).IsActive()) m_Arms[slot].DropStrongest();
 				}
-				m_ArmCapsule.Update(m_Fighters, m_Arms);
+				m_ArmCapsule.Update(m_Fighters, m_Arms, m_Match.GetRemainingSeconds());
 				m_StrongestCapsule.Update(m_Fighters, m_Arms, m_Match.GetRemainingSeconds());
 			}
 		}

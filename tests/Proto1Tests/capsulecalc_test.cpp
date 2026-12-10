@@ -54,6 +54,19 @@ TEST(ArmCapsuleCalcTest, SpawnsAtIntervalsUntilFull)
 	EXPECT_EQ(CountActive(calc), 16);
 }
 
+// 出現の速さを2倍にすると、半分の45フレームごとに増える。
+TEST(ArmCapsuleCalcTest, DoubleRateSpawnsAtHalfInterval)
+{
+	const STAGE stage = MakeCapsuleStage();
+	ArmCapsuleCalc calc;
+	calc.Start(stage, 42u);
+	constexpr float dt = 1.0f / 60.0f;
+	for (int i = 0; i < 44; ++i) calc.Step(stage, dt, 2.0f);
+	EXPECT_EQ(CountActive(calc), 8);
+	calc.Step(stage, dt, 2.0f);
+	EXPECT_EQ(CountActive(calc), 9);
+}
+
 // 出現する点はすべて浮島か高台の上面にある。
 TEST(ArmCapsuleCalcTest, PlacesCapsulesOnIslandAndPlatforms)
 {

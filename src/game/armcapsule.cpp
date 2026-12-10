@@ -3,7 +3,11 @@
 #include "game/arm.h"
 #include "game/fightermanager.h"
 #include "game/stage.h"
+#include "physics/strongestcalc.h"
 #include "render/shape.h"
+
+// 調整用の値
+static constexpr float STRONGEST_PHASE_SPAWN_RATE = 2.0f; // 最強カプセルが出る残り時間（残り60秒）からの、出る速さの倍率（2026-12-10）
 
 // 調整用の値（描画だけ）
 static constexpr float CAPSULE_RADIUS = 0.38f;
@@ -38,9 +42,11 @@ void ArmCapsule::Finalize()
 	m_Stage = nullptr;
 }
 
-void ArmCapsule::Update(const FighterManager& fighters, ArmManager* arms)
+void ArmCapsule::Update(const FighterManager& fighters, ArmManager* arms, int remainingSeconds)
 {
-	m_Calc.Step(m_Stage->GetStage(), GameTimeGetDeltaTime());
+	// 最強カプセルが出る残り時間からは、最強アームにすぐやられても腕を拾い直せるよう、出る速さを上げる。
+	const bool strongestPhase = remainingSeconds <= StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS;
+	m_Calc.Step(m_Stage->GetStage(), GameTimeGetDeltaTime(), strongestPhase ? STRONGEST_PHASE_SPAWN_RATE : 1.0f);
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 		const Fighter& fighter = fighters.GetFighter(slot);
 		if (!fighter.IsHuman() || !fighter.CanUseArms()) continue;
