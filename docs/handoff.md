@@ -7,7 +7,7 @@
 
 ## 1. 今の状態
 
-- **No.260 キャラ選択に入るたびに、表示キャラが同じ向き（正面から回る向きと逆へ45度）から回り始めるようにした（ブランチ `feature/lobby-preview-yaw`。ユーザーの確認待ち）**。起動からの秒数でなく、入った時刻（`CodexMenu::m_LobbyStart`）から数える。角度は `codex_menu.cpp` の `PREVIEW_START_YAW`。ビルド（Debug / Release 警告0）・AI テストで入り直しても同じ向きなのは確認済み。
+- **No.260 キャラ選択に入るたびに、表示キャラが同じ向き（正面から回る向きと逆へ45度）から回り始めるようにした（ブランチ `feature/lobby-preview-yaw`。PR を出して管理者のマージ待ち）**。起動からの秒数でなく、入った時刻（`CodexMenu::m_LobbyStart`）から数える。角度は `codex_menu.cpp` の `PREVIEW_START_YAW`（入った直後は顔が画面の右斜め前を向く）。ビルド（Debug / Release 警告0）・AI テストで入り直しても同じ向きなのは確認済み。意図通りの向きなのをユーザーが確かめた（2026-12-10）。
 
 - **No.258 触腕を Catmull-Rom でなめらかに描いた（試遊待ち）**。ぶら下げの鎖の読み取りを折れ線から Catmull-Rom にし、しなりを先端の側ほど遅れる3点を通る曲線にした（振ると曲がりが先へ流れる）。曲線の式は `physics/vec3.h` の `Vec3CatmullRom`。描画だけで通信の版は変えない。ビルド（Debug / Release 警告0）・単体テスト（500件）・AI テストの画面確認は済み。
 
