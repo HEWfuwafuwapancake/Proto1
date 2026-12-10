@@ -235,7 +235,10 @@ void FighterManager::RespawnAtSafePoint(int slot)
 	}
 
 	const int point = m_Spawn.ChoosePoint(points, pointCount, opponents, opponentCount, SPAWN_SAFE_DISTANCE);
-	if (point >= 0) m_Fighters[slot].Teleport(points[point]);
+	if (point < 0) return;
+	// 試合開始と同じく内側を向いて立つ（対戦マップは原点、浮島は中心。真上で決まらなければ開始の向きのまま）。
+	const VEC3 look = stage.SpawnCount > 0 ? VEC3{ 0.0f, 0.0f, 0.0f } : center;
+	m_Fighters[slot].TeleportFacing(points[point], CameraCalcYawTo(points[point], look, m_Fighters[slot].GetYaw()));
 }
 
 void FighterManager::PushBodies()
