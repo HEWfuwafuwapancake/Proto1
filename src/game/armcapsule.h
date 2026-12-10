@@ -19,7 +19,10 @@ public:
 	/// @brief 配置を消し、ステージの参照を外す
 	void Finalize();
 	/// @brief カプセルを出現させ、触れた人の空いている手に腕を装備する
-	void Update(const FighterManager& fighters, ArmManager* arms);
+	/// @param fighters 全員の体
+	/// @param arms 全員の腕
+	/// @param remainingSeconds 試合の残り秒数（最強カプセルが出る残り時間からは、出る速さを上げる）
+	void Update(const FighterManager& fighters, ArmManager* arms, int remainingSeconds);
 	/// @brief 配置の一覧を取得する（Active の枠だけが拾える。CPU が拾いに行く先を探すのに使う）
 	const std::array<ARM_CAPSULE_ITEM, ArmCapsuleCalc::CAPACITY>& GetItems() const { return m_Calc.GetItems(); }
 	/// @brief 有効なカプセルを種類ごとの色で描く

@@ -3,11 +3,13 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-10（Claude。`Proto1`。No.261 復活したときの向き）
+- 最終更新：2026-12-10（Claude。SHOTA の PC、`Proto1`。PR #327（No.261）と #328（No.262）をマージ）
 
 ## 1. 今の状態
 
-- **No.261 場外から復活したとき、試合開始と同じく内側を向いて立つようにした（ブランチ `feature/respawn-facing`。PR #327。管理者のマージ待ち）**。GAME の復活先を選んだあと、対戦マップは原点・浮島は中心を向かせ（`Fighter::TeleportFacing`）、カメラは落ちる前の向きを捨てて体の向きの後ろから始める（`Camera::Update` の復活の分岐）。ビルド（Debug / Release 警告0）・単体テスト（502件）・AI テストで復活直後に内側を向くのは確認済み。
+- **No.262 最強カプセルが出る残り60秒から、通常の腕カプセルの出る速さを2倍にした（develop に入って試遊待ち。PR #328）**。倍率は `armcapsule.cpp` の `STRONGEST_PHASE_SPAWN_RATE`、切り替わる残り秒は最強カプセルと同じ `StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS`。通信の版は 51。単体テストは503件。画面・試遊はまだ。
+
+- **No.261 場外から復活したとき、試合開始と同じく内側を向いて立つようにした（完了。PR #327）**。GAME の復活先を選んだあと、対戦マップは原点・浮島は中心を向かせ（`Fighter::TeleportFacing`）、カメラは落ちる前の向きを捨てて体の向きの後ろから始める（`Camera::Update` の復活の分岐）。
 
 - **No.260 キャラ選択に入るたびに、表示キャラが同じ向き（正面から回る向きと逆へ45度）から回り始めるようにした（完了。PR #326）**。起動からの秒数でなく、入った時刻（`CodexMenu::m_LobbyStart`）から数える。角度は `codex_menu.cpp` の `PREVIEW_START_YAW`（入った直後は顔が画面の右斜め前を向く）。
 
@@ -60,6 +62,10 @@
 - No.176〜206 は管理者が遊んで問題なしとした（2026-11-27）。終わったタスクの細かい記録は [archive/handoff_2026-11.md](archive/handoff_2026-11.md)。
 
 ## 2. 次にやること
+
+### No.262 の試遊
+
+- 残り60秒からカプセルが増えすぎて、最強アームの持ち主を囲んで倒しやすくなりすぎないか（倍率は `armcapsule.cpp` の `STRONGEST_PHASE_SPAWN_RATE`。同時に置けるのは16個まで）。
 
 ### No.258 の試遊
 
