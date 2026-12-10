@@ -3,11 +3,13 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-10（Claude。`Proto1`。No.259 画面の右端の青い1列を直す）
+- 最終更新：2026-12-10（Claude。SHOTA の PC、`Proto1`。PR #325（No.259）と #326（No.260）をマージ）
 
 ## 1. 今の状態
 
-- **No.259 画面の右端に空の色（青）の1列が見える不具合を直した（ブランチ `feature/fix-letterbox-edge`）**。ビューポートと `Clear` の範囲を同じ整数のピクセルの四角（`core/letterboxcalc` の `LetterboxCalcRect`）で出す。ビルド（Debug / Release 警告0）・単体テスト（502件）は済み。最大化して青い列が消えたことをユーザーが確かめた（2026-12-10）。
+- **No.260 キャラ選択に入るたびに、表示キャラが同じ向き（正面から回る向きと逆へ45度）から回り始めるようにした（完了。PR #326）**。起動からの秒数でなく、入った時刻（`CodexMenu::m_LobbyStart`）から数える。角度は `codex_menu.cpp` の `PREVIEW_START_YAW`（入った直後は顔が画面の右斜め前を向く）。
+
+- **No.259 画面の右端に空の色（青）の1列が見える不具合を直した（完了。PR #325）**。ビューポートと `Clear` の範囲を同じ整数のピクセルの四角（`core/letterboxcalc` の `LetterboxCalcRect`）で出す。単体テストは502件。
 
 - **No.258 触腕を Catmull-Rom でなめらかに描いた（試遊待ち）**。ぶら下げの鎖の読み取りを折れ線から Catmull-Rom にし、しなりを先端の側ほど遅れる3点を通る曲線にした（振ると曲がりが先へ流れる）。曲線の式は `physics/vec3.h` の `Vec3CatmullRom`。描画だけで通信の版は変えない。ビルド（Debug / Release 警告0）・単体テスト（500件）・AI テストの画面確認は済み。
 
