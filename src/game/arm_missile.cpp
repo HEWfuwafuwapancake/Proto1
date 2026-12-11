@@ -35,7 +35,7 @@ static constexpr float FINGER_MAX_HITSTUN = 0.1f; // 指の弾で何もできな
 static constexpr float ARM_BLAST_RADIUS = 1.5f;
 static constexpr float ARM_DAMAGE = 10.0f;
 static constexpr float ARM_POWER = 2.1f;
-static constexpr float ARM_BASE_SCALE = 0.5f; // 腕の弾の、0% でも飛ぶ速さの倍率（2026-12-11）
+static constexpr float ARM_BASE_SCALE = 1.0f; // 腕の弾の、0% でも飛ぶ速さの倍率（腕の弾は強めのまま。2026-12-11）
 static constexpr float BLAST_UP = 0.5f; // 爆心から外への水平の向きに足す上向きの量
 // 振動（撃った瞬間）
 static constexpr float TAP_RUMBLE = 0.4f;

@@ -7,7 +7,7 @@
 
 ## 1. 今の状態
 
-- **No.263 ミサイルの吹っ飛ばしを % 頼みにした（ブランチ `feature/missile-knockback-percent`。PR 前・試遊待ち）**。速さ =（4 × 倍率 ＋ % × 0.06）× 強さ の「倍率」を指の弾 0.2・腕の弾 0.5 にした（指の弾は 0% 1.3／100% 10.9／150% 15.7。前は 6.4／16.0／20.8）。指の弾で何もできない時間は最大0.1秒。値は `arm_missile.cpp`、計算は `KnockbackCalcSpeed` の `baseScale`（ほかの攻撃は 1 のまま）。通信の版は 52。ビルド（Debug / Release 警告0）・単体テスト（504件）は済み。画面・試遊はまだ。
+- **No.263 ミサイルの吹っ飛ばしを % 頼みにした（ブランチ `feature/missile-knockback-percent`。PR 前・試遊待ち）**。速さ =（4 × 倍率 ＋ % × 0.06）× 強さ の「倍率」を指の弾だけ 0.2 にした（腕の弾は強めのまま 1.0）（指の弾は 0% 1.3／100% 10.9／150% 15.7。前は 6.4／16.0／20.8）。指の弾で何もできない時間は最大0.1秒。値は `arm_missile.cpp`、計算は `KnockbackCalcSpeed` の `baseScale`（ほかの攻撃は 1 のまま）。通信の版は 52。ビルド（Debug / Release 警告0）・単体テスト（504件）は済み。画面・試遊はまだ。
 
 - **No.262 最強カプセルが出る残り60秒から、通常の腕カプセルの出る速さを2倍にした（develop に入って試遊待ち。PR #328）**。倍率は `armcapsule.cpp` の `STRONGEST_PHASE_SPAWN_RATE`、切り替わる残り秒は最強カプセルと同じ `StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS`。通信の版は 51。単体テストは503件。画面・試遊はまだ。
 
