@@ -134,7 +134,7 @@ static constexpr XMFLOAT4 HOLD_GAUGE_FULL_COLOR{ 1.0f, 0.2f, 0.2f, 1.0f };	// �
 static constexpr XMFLOAT4 HOLD_GAUGE_FLASH_COLOR{ 1.0f, 1.0f, 1.0f, 1.0f };	// 最大のときに点滅する白
 static constexpr float HOLD_GAUGE_BLINK_HZ = 8.0f;		// 最大のときの点滅の速さ（1秒あたり）
 static constexpr float HOLD_GAUGE_TEXT_DOT = 3.0f;		// 最大のときの「MAX」のドットの大きさ
-// つかみの連打の表示。つかまれた人には「MASH!」と抜けるまでのゲージ、つかんだ人には「TAP! SQUEEZE」を出す
+// つかみの連打の表示。つかまれた人には「MASH!」と抜けるまでのゲージを出す
 static constexpr float GRAB_PROMPT_Y = 150.0f;			// 画面の真ん中から文字の上端までの下への距離（ためゲージより下、自分の % より上）
 static constexpr float GRAB_PROMPT_DOT = 5.0f;			// 「MASH!」のドットの大きさ
 static constexpr float GRAB_PROMPT_SHAKE = 3.0f;		// 「MASH!」を左右に震わせる幅
@@ -146,8 +146,6 @@ static constexpr XMFLOAT4 GRAB_PROMPT_COLOR{ 1.0f, 0.35f, 0.3f, 1.0f };		// 「M
 static constexpr XMFLOAT4 GRAB_PROMPT_FLASH_COLOR{ 1.0f, 1.0f, 1.0f, 1.0f };	// 「MASH!」と交互に光る白
 static constexpr XMFLOAT4 GRAB_GAUGE_START_COLOR{ 1.0f, 0.3f, 0.25f, 1.0f };	// 抜け始めのゲージの色（赤）
 static constexpr XMFLOAT4 GRAB_GAUGE_END_COLOR{ 0.35f, 1.0f, 0.45f, 1.0f };	// もう少しで抜けるゲージの色（緑）
-static constexpr float SQUEEZE_PROMPT_DOT = 3.0f;		// 「TAP! SQUEEZE」のドットの大きさ
-static constexpr XMFLOAT4 SQUEEZE_PROMPT_COLOR{ 0.85f, 0.5f, 1.0f, 1.0f };	// 「TAP! SQUEEZE」の色（触手の紫）
 static constexpr float FREE_RETICLE_DOT = 4.0f;			// 真ん中の点の大きさ
 
 static constexpr float PERCENT_DIGIT_WIDTH = 14.0f;	// 頭の上の % の桁の幅
@@ -548,7 +546,7 @@ void Hud::DrawHoldGauges(void) const
 	}
 }
 
-// つかまれている間は「MASH!」と抜けるまでのゲージ、触手でつかんでいる間は「TAP! SQUEEZE」を出す。
+// つかまれている間は「MASH!」と抜けるまでのゲージを出す（触手の締め付けは自動なので、つかんだ人には何も出さない）。
 void Hud::DrawGrabPrompt(void) const
 {
 	const float cx = m_Width * 0.5f, top = m_Height * 0.5f + GRAB_PROMPT_Y;
@@ -564,10 +562,6 @@ void Hud::DrawGrabPrompt(void) const
 		Number2DDrawBox({ left, gaugeTop, GRAB_GAUGE_WIDTH, GRAB_GAUGE_HEIGHT }, HOLD_GAUGE_EMPTY_COLOR);
 		if (escape > 0.0f) Number2DDrawBox({ left, gaugeTop, GRAB_GAUGE_WIDTH * escape, GRAB_GAUGE_HEIGHT },
 			MixColor(GRAB_GAUGE_START_COLOR, GRAB_GAUGE_END_COLOR, escape));
-		return;
-	}
-	if (m_Fighters->GetHeldTarget(m_Slot) >= 0) {
-		Number2DDrawText("TAP! SQUEEZE", cx, top, SQUEEZE_PROMPT_DOT, GLYPH_ALIGN_CENTER, SQUEEZE_PROMPT_COLOR);
 	}
 }
 
