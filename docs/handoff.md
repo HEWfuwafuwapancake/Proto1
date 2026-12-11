@@ -3,9 +3,11 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-10（Claude。SHOTA の PC、`Proto1`。PR #327（No.261）と #328（No.262）をマージ）
+- 最終更新：2026-12-11（Claude。SHOTA の PC、`Proto1`。No.263 を実装、PR 前）
 
 ## 1. 今の状態
+
+- **No.263 ミサイルの吹っ飛ばしを % 頼みにした（ブランチ `feature/missile-knockback-percent`。PR 前・試遊待ち）**。速さ =（4 × 倍率 ＋ % × 0.06）× 強さ の「倍率」を指の弾 0.2・腕の弾 0.5 にした（指の弾は 0% 1.3／100% 10.9／150% 15.7。前は 6.4／16.0／20.8）。指の弾で何もできない時間は最大0.1秒。値は `arm_missile.cpp`、計算は `KnockbackCalcSpeed` の `baseScale`（ほかの攻撃は 1 のまま）。通信の版は 52。ビルド（Debug / Release 警告0）・単体テスト（504件）は済み。画面・試遊はまだ。
 
 - **No.262 最強カプセルが出る残り60秒から、通常の腕カプセルの出る速さを2倍にした（develop に入って試遊待ち。PR #328）**。倍率は `armcapsule.cpp` の `STRONGEST_PHASE_SPAWN_RATE`、切り替わる残り秒は最強カプセルと同じ `StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS`。通信の版は 51。単体テストは503件。画面・試遊はまだ。
 
@@ -62,6 +64,11 @@
 - No.176〜206 は管理者が遊んで問題なしとした（2026-11-27）。終わったタスクの細かい記録は [archive/handoff_2026-11.md](archive/handoff_2026-11.md)。
 
 ## 2. 次にやること
+
+### No.263 の試遊
+
+- 指の弾を1発ずつ当て続けても、低い % では中央から運べなくなったか。場外にできるのが 150% 前後からで遅すぎないか（`arm_missile.cpp` の `FINGER_BASE_SCALE`・`FINGER_POWER`）。
+- 吹っ飛ぶ速さが下がったぶん、ヒットストップ・画面の揺れも小さくなる（速さで決まるため）。200% 前後でも指の弾では「決め」の長い止まりが出ない。
 
 ### No.262 の試遊
 

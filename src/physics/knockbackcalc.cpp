@@ -29,9 +29,9 @@ float KnockbackCalcHeal(float percent, float amount)
 	return healed > 0.0f ? healed : 0.0f;
 }
 
-float KnockbackCalcSpeed(float percent, float power, const KNOCKBACK_PARAMS& params)
+float KnockbackCalcSpeed(float percent, float power, const KNOCKBACK_PARAMS& params, float baseScale)
 {
-	return (params.BaseSpeed + percent * params.Growth) * power;
+	return (params.BaseSpeed * baseScale + percent * params.Growth) * power;
 }
 
 float KnockbackCalcHitstun(float percent, const KNOCKBACK_PARAMS& params)
