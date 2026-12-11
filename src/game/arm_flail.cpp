@@ -17,7 +17,7 @@ static constexpr float FAN_RADIUS = 3.0f; // 扇の半径（肩から）
 static constexpr float FAN_HALF_ANGLE = XMConvertToRadians(45.0f); // 扇の左右それぞれの開き
 static constexpr float FAN_HALF_HEIGHT = 1.2f;
 static constexpr float HEAVY_SHAKE = 0.5f; // 鉄球が重く当たったときの画面の揺れ（当てた人・当てられた人）
-static constexpr float FAN_DAMAGE = 5.0f * ARM_MELEE_DAMAGE_SCALE; // ダメージには近接の倍率（arm.h）を掛ける（吹っ飛ばしの強さには掛けない）
+static constexpr float FAN_DAMAGE = 7.0f * ARM_MELEE_DAMAGE_SCALE; // 10.5%（2026-12-11 に 5 から上げた）。 // ダメージには近接の倍率（arm.h）を掛ける（吹っ飛ばしの強さには掛けない）
 static constexpr float FAN_POWER = 2.6f;
 static constexpr float FAN_UP = 0.5f;
 static constexpr float SPIN_FULL_SECONDS = 1.5f; // 最大までためる秒数
@@ -28,16 +28,13 @@ static constexpr float SPIN_MOVE_SCALE = 0.5f; // 回している間の歩く速
 static constexpr float SPIN_DAMAGE = 2.0f * ARM_MELEE_DAMAGE_SCALE;
 static constexpr float SPIN_HIT_COOLDOWN = 0.5f; // 同じ相手にまた当たるまでの秒数
 static constexpr int SPIN_DRAIN_COST = 5; // 回している間、1秒ごとに減る耐久（持ちの倍率で割る）
-static constexpr float THROW_RANGE_MIN = 6.0f; // ためなしの飛距離
-static constexpr float THROW_RANGE_MAX = 14.0f; // 最大までためた飛距離
+static constexpr float THROW_RANGE_MIN = 12.0f; // ためなしの飛距離（2026-12-11 に 6・14 から2倍）
+static constexpr float THROW_RANGE_MAX = 28.0f; // 最大までためた飛距離
 static constexpr float OUT_POWER_MIN = 2.6f; // 行きの強さ（ためなし）
 static constexpr float OUT_POWER_MAX = 3.6f; // 行きの強さ（最大）
-static constexpr float OUT_DAMAGE = 5.0f * ARM_MELEE_DAMAGE_SCALE;
+static constexpr float OUT_DAMAGE = 14.0f * ARM_MELEE_DAMAGE_SCALE; // 21%（帰りの当たりをなくして行きだけにした。2026-12-11）
 static constexpr float OUT_UP = 0.45f;
-static constexpr float BACK_DAMAGE = 3.0f * ARM_MELEE_DAMAGE_SCALE; // 帰りは自分の方へ引き寄せる
-static constexpr float BACK_POWER = 1.6f; // 引き寄せる強さ
-static constexpr float BACK_UP = 0.3f;
-static constexpr FLAIL_THROW_PARAMS THROW_PARAMS{ 28.0f, 24.0f, 0.4f }; // 行き・帰りの速さ・受け止める距離
+static constexpr FLAIL_THROW_PARAMS THROW_PARAMS{ 28.0f, 72.0f, 0.4f }; // 行き・帰りの速さ・受け止める距離（帰りは 2026-12-11 に 24 から3倍）
 static constexpr float THROW_PITCH_MAX = XMConvertToRadians(50.0f); // フリーカメラで上へ投げる角度の上限
 static constexpr float BALL_RADIUS = 0.4f; // 当たり判定の半径
 static constexpr float THROW_CLIP_SECONDS = 0.25f; // 投げた瞬間に見せる殴りのクリップの秒数（描画だけ）
@@ -195,7 +192,6 @@ void FlailArm::ThrowBall()
 	m_ThrowPower = FlailCalcMix(OUT_POWER_MIN, OUT_POWER_MAX, charge);
 	m_Ball.Throw(GetShoulder(), m_ThrowDirection, FlailCalcMix(THROW_RANGE_MIN, THROW_RANGE_MAX, charge));
 	m_OutHits.Clear();
-	m_BackHits.Clear();
 	m_ThrowHit = false;
 	m_ThrowClipSeconds = 0.0f;
 	m_Spinning = false;
@@ -204,7 +200,7 @@ void FlailArm::ThrowBall()
 	PlaySe(SE_FLAIL_CHAIN);
 }
 
-// 投げた鉄球を進め、行きは投げた向きへ、帰りは自分の方へ飛ばす（行きと帰りで同じ相手に1回ずつ当たる）。
+// 投げた鉄球を進め、行きで当たった相手を投げた向きへ飛ばす（同じ相手に1回。帰りは当たらずに戻るだけ）。
 void FlailArm::StepBall(float dt)
 {
 	if (!m_Ball.IsFlying()) return;
@@ -213,22 +209,28 @@ void FlailArm::StepBall(float dt)
 	m_Ball.Step(dt, GetShoulder(), THROW_PARAMS);
 	// 行きから帰りに変わったら、鎖を巻き戻す音。
 	if (moving == FLAIL_OUT && m_Ball.GetState() == FLAIL_BACK) PlaySe(SE_FLAIL_REWIND);
+	if (moving == FLAIL_OUT) StrikeOut();
+	if (!m_Ball.IsFlying() && !m_ThrowHit) {
+		ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_MISS));
+		m_ThrowHit = true;
+	}
+}
+
+// 行きの鉄球が、このフレームに通った所の相手と柱に当てる。
+void FlailArm::StrikeOut()
+{
 	const CAPSULE sweep{ m_Ball.GetPrevious(), m_Ball.GetPosition(), BALL_RADIUS };
 	GetFighters().ShowHitCapsule(sweep); // 当たり判定の表示（見た目だけ）
-	StrikePillarsOnLine(sweep, moving == FLAIL_OUT ? OUT_DAMAGE : BACK_DAMAGE, m_Ball.GetMoveDirection());
-	HitRecord& hits = moving == FLAIL_OUT ? m_OutHits : m_BackHits;
+	StrikePillarsOnLine(sweep, OUT_DAMAGE, m_Ball.GetMoveDirection());
 	bool hit = false;
 	int hitTarget = -1;
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetTarget(i, GetSlot());
-		if (!target.Available || hits.Contains(i) || !CollisionCapsuleCapsule(sweep, target.Body).Hit) continue;
-		hits.TryAdd(i);
-		const bool applied = moving == FLAIL_OUT
-			? GetFighters().Launch(i, GetSlot(), AreaCalcLaunchDirection(m_ThrowDirection, OUT_UP), OUT_DAMAGE, m_ThrowPower)
-			: GetFighters().Launch(i, GetSlot(), AreaCalcLaunchDirection(m_Ball.GetMoveDirection(), BACK_UP), BACK_DAMAGE, BACK_POWER);
-		if (!applied) continue;
+		if (!target.Available || m_OutHits.Contains(i) || !CollisionCapsuleCapsule(sweep, target.Body).Hit) continue;
+		m_OutHits.TryAdd(i);
+		if (!GetFighters().Launch(i, GetSlot(), AreaCalcLaunchDirection(m_ThrowDirection, OUT_UP), OUT_DAMAGE, m_ThrowPower)) continue;
 		hit = true;
-		if (moving == FLAIL_OUT) SpawnHeavyEffects(i);
+		SpawnHeavyEffects(i);
 		hitTarget = i;
 		if (!m_ThrowHit) ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_HIT));
 		m_ThrowHit = true;
@@ -236,11 +238,7 @@ void FlailArm::StepBall(float dt)
 	if (hit) {
 		Rumble(HIT_RUMBLE_SMALL, HIT_RUMBLE_LARGE, HIT_RUMBLE_SECONDS);
 		PlayHitSe(SE_FLAIL_HIT, hitTarget);
-		if (moving == FLAIL_OUT) PlayHitSe(SE_FLAIL_HEAVY, hitTarget); // 行きの強い当たりは重い衝撃を重ねる
-	}
-	if (!m_Ball.IsFlying() && !m_ThrowHit) {
-		ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_MISS));
-		m_ThrowHit = true;
+		PlayHitSe(SE_FLAIL_HEAVY, hitTarget); // 行きの強い当たりは重い衝撃を重ねる
 	}
 }
 
