@@ -30,9 +30,12 @@ static constexpr float FINGER_BLAST_RADIUS = 0.5f;
 static constexpr float BLAST_SHAKE = 0.4f; // 爆発で、撃った人の画面を揺らす強さ（当たった人は当たりの揺れ）
 static constexpr float FINGER_DAMAGE = 6.0f;
 static constexpr float FINGER_POWER = 1.6f;
+static constexpr float FINGER_BASE_SCALE = 0.2f; // 0% でも飛ぶ速さの倍率（1発ずつ当て続けて運べないよう、場外にできるかを % 頼みにする。2026-12-11）
+static constexpr float FINGER_MAX_HITSTUN = 0.1f; // 指の弾で何もできない秒数の上限（次の弾までに動ける）
 static constexpr float ARM_BLAST_RADIUS = 1.5f;
 static constexpr float ARM_DAMAGE = 10.0f;
 static constexpr float ARM_POWER = 2.1f;
+static constexpr float ARM_BASE_SCALE = 1.0f; // 腕の弾の、0% でも飛ぶ速さの倍率（腕の弾は強めのまま。2026-12-11）
 static constexpr float BLAST_UP = 0.5f; // 爆心から外への水平の向きに足す上向きの量
 // 振動（撃った瞬間）
 static constexpr float TAP_RUMBLE = 0.4f;
@@ -217,7 +220,8 @@ void MissileArm::StepEffects(float dt)
 		// 同じフレームにいくつ爆発しても、音は1回だけ、最初の爆心で鳴らす（重なって大きくなりすぎないように）。
 		if (e == 0) PlaySeAt(SE_MISSILE_EXPLODE, events[e].Position, events[e].Target);
 		const float radius = isArm ? ARM_BLAST_RADIUS : FINGER_BLAST_RADIUS;
-		Explode(events[e].Position, radius, isArm ? ARM_DAMAGE : FINGER_DAMAGE, isArm ? ARM_POWER : FINGER_POWER, BLAST_UP);
+		Explode(events[e].Position, radius, isArm ? ARM_DAMAGE : FINGER_DAMAGE, isArm ? ARM_POWER : FINGER_POWER, BLAST_UP,
+			nullptr, isArm ? FLT_MAX : FINGER_MAX_HITSTUN, isArm ? ARM_BASE_SCALE : FINGER_BASE_SCALE);
 		AddBlast(events[e].Position, radius);
 		m_ShotIsArm[events[e].Index] = false;
 	}

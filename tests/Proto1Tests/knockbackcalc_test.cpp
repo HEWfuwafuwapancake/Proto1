@@ -92,6 +92,15 @@ namespace Proto1Tests
 		EXPECT_TRUE(KnockbackCalcSpeed(51.0f, 1.0f, params) > KnockbackCalcSpeed(50.0f, 1.0f, params));
 	}
 
+	// 0% でも飛ぶ速さの倍率：0% の速さだけが小さくなり、% で増える分は変わらない（ミサイルを % 頼みにする）
+	TEST(KnockbackCalcTest, Speed_BaseScaleOnlyShrinksBase)
+	{
+		const KNOCKBACK_PARAMS params = MakeKnockbackParams();
+		EXPECT_NEAR(0.8f, KnockbackCalcSpeed(0.0f, 1.0f, params, 0.2f), KB_EPSILON);
+		EXPECT_NEAR(12.8f, KnockbackCalcSpeed(100.0f, 1.0f, params, 0.2f), KB_EPSILON);
+		EXPECT_NEAR(25.6f, KnockbackCalcSpeed(100.0f, 2.0f, params, 0.2f), KB_EPSILON);
+	}
+
 	// 速度：攻撃の向き（横）に 30° 上向き。長さは速さと同じ。攻撃の向きの上下と長さは使わない
 	TEST(KnockbackCalcTest, Velocity_AngleUpFromAttackDirection)
 	{

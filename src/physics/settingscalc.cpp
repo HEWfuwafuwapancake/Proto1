@@ -10,6 +10,7 @@ namespace
 	constexpr char SPEAR_THRUST_HIT_KEY[] = "armcost.spear_thrust_hit";
 	constexpr int OLD_SPEAR_THROW_MISS = 25;
 	constexpr int OLD_SPEAR_THRUST_HIT = 34;
+	constexpr int PREVIOUS_LASER_TAP_MISS = 4; // 2026-12-11 にレーザーの弱外れを 17 へ上げる前の既定値。保存されたこの値は新しい既定値に移す。
 	constexpr int PREVIOUS_DEFAULT_LOOK_LEVEL = 3; // 2026-12-07 に視点感度の既定（× 1.0 の段）を × 1.5 の段へ上げる前の値。保存されたこの値は読まず、新しい既定を使う。
 	// 2026-12-07 に既定値を変える前の表（保存されたファイルには既定値も書かれているので、この値のままの欄は新しい既定値に移す）。
 	constexpr int PREVIOUS_DEFAULT_COSTS[ARM_COST_ROW_COUNT][ARM_COST_ITEM_COUNT] = {
@@ -27,6 +28,7 @@ namespace
 	void ApplyCost(OPTION_SETTINGS& settings, int row, int item, int value)
 	{
 		if (value == PREVIOUS_DEFAULT_COSTS[row][item]) return;
+		if (row == ARM_COST_ROW_LASER && item == ARM_COST_TAP_MISS && value == PREVIOUS_LASER_TAP_MISS) return;
 		ArmCostCalcSet(settings.ArmCosts, row, item, value);
 	}
 	// 「名前=値」の値を整数として読む（数でなければ false）。

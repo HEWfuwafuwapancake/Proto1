@@ -223,8 +223,11 @@ protected:
 	/// @param power 吹っ飛ばす強さ
 	/// @param up 外への水平の単位方向に足す上向きの量
 	/// @param affected 効果が入った相手の数を書く先（不要なら nullptr）
+	/// @param maxHitstun 当たった相手の何もできない時間の上限（秒）
+	/// @param baseScale 0% でも飛ぶ速さにかける倍率（1 でふつう。小さいほど % 頼みになる）
 	/// @return 範囲に入った相手の数
-	int Explode(const VEC3& center, float radius, float damage, float power, float up, int* affected = nullptr) const;
+	int Explode(const VEC3& center, float radius, float damage, float power, float up, int* affected = nullptr,
+		float maxHitstun = FLT_MAX, float baseScale = 1.0f) const;
 	/// @brief 攻撃の範囲に入った柱（コロシアムの倒れる柱）に、耐久を減らす攻撃を当てる（柱のないマップでは何もしない）
 	/// @details 相手の体と同じ範囲の判定（AreaCalcIn〜・CollisionCapsuleCapsule など）に、柱の当たりのカプセルを渡して使う。
 	///          同じ手の攻撃は、同じ柱に続けて当たらない（1振りで1回）

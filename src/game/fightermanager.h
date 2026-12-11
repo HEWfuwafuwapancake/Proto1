@@ -84,8 +84,9 @@ public:
 	/// @return 相手に効いたら true（ガードされた場合などは false）
 	/// @param maxHitstun 操作不能時間の上限（秒）
 	/// @param extraVictimHitstop つかまれていない相手だけに足す停止フレーム数
+	/// @param baseScale 0% でも飛ぶ速さにかける倍率（1 でふつう。小さいほど % 頼みになる）
 	bool Launch(int index, int attacker, const VEC3& direction, float damage, float power,
-		float maxHitstun = FLT_MAX, int extraVictimHitstop = 0);
+		float maxHitstun = FLT_MAX, int extraVictimHitstop = 0, float baseScale = 1.0f);
 	/// @brief 状態異常をかけて攻撃者を記録する（隠れるだけは自分にもかけられ、攻撃者を記録しない）
 	/// @return かけられたら true
 	bool ApplyStatus(int index, int attacker, STATUS_TYPE type, float seconds, float value);
