@@ -34,7 +34,7 @@ static constexpr float OUT_POWER_MIN = 2.6f; // 行きの強さ（ためなし�
 static constexpr float OUT_POWER_MAX = 3.6f; // 行きの強さ（最大）
 static constexpr float OUT_DAMAGE = 14.0f * ARM_MELEE_DAMAGE_SCALE; // 21%（帰りの当たりをなくして行きだけにした。2026-12-11）
 static constexpr float OUT_UP = 0.45f;
-static constexpr FLAIL_THROW_PARAMS THROW_PARAMS{ 28.0f, 72.0f, 0.4f }; // 行き・帰りの速さ・受け止める距離（帰りは 2026-12-11 に 24 から3倍）
+static constexpr FLAIL_THROW_PARAMS THROW_PARAMS{ 56.0f, 72.0f, 0.4f }; // 行き・帰りの速さ・受け止める距離（2026-12-11 に行き 28 から2倍・帰り 24 から3倍）
 static constexpr float THROW_PITCH_MAX = XMConvertToRadians(50.0f); // フリーカメラで上へ投げる角度の上限
 static constexpr float BALL_RADIUS = 0.4f; // 当たり判定の半径
 static constexpr float THROW_CLIP_SECONDS = 0.25f; // 投げた瞬間に見せる殴りのクリップの秒数（描画だけ）
