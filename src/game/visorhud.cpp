@@ -124,7 +124,7 @@ static constexpr float VISOR_HIT_PER_PERCENT = 1.0f / 15.0f;	// 増えた % 1 �
 //   "v1" … 最初の撮影（2026-12-13）。どの区間も1回分だけ撮った短い映像（くり返しの回数は .txt に書いていない）
 //   "v2" … 追加ルール1で撮り直し。単発の単押しは「1秒続けて攻撃」を撮り、2回流す（.txt の tap_repeat 2）。カメラは v1 と同じ
 //   "v3" … v2 と同じ撮り方で、カメラを近づけたもの（撮影の距離 ×0.8）
-static constexpr const char* TUTORIAL_SET = "v2";
+static constexpr const char* TUTORIAL_SET = "v3";
 // シートの名前（並びは ARM_TYPE と同じ。素手はない）
 static constexpr const char* TUTORIAL_FILES[ARM_TYPE_COUNT] = {
 	"arm_tentacle", "arm_hammer", "arm_knuckle", "arm_laser", "arm_katana", "arm_flail", "arm_spear", "arm_missile", "arm_strongest", nullptr,
