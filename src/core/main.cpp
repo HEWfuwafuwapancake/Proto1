@@ -73,6 +73,9 @@ static std::vector<std::string> g_AiTestShots;	// このフレームを描いた
 static bool g_AiTestQuit = false;	// このフレームを描いたら終わるか
 static bool g_AiTestFailed = false;	// 画像を保存できなかったか（終わるときの戻り値を 1 にする）
 static int g_AiTestFrame = 0;	// AI テストで進めたフレーム数（ログに書く）
+#ifdef _DEBUG
+static std::string g_ArmFilmSetup;	// 腕のチュートリアル映像の撮影モードの設定（--arm-film。Debug だけ。src/game/armfilm.h）
+#endif
 static bool g_MouseFree = false; // Tab で、試合中もカーソルを出しているか（試合の外へ出たら戻す）
 
 /// @brief 全画面を設定する（true：今いるモニター全体、false：保存した枠ありの位置と大きさ）
@@ -252,6 +255,13 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
 		else if (word == "--debugwindow") debugWindow = true;
 		else if (word == "--no-input") noInput = true;
 		else if (word == "--sound") sound = true;
+#ifdef _DEBUG
+		// --arm-film "<設定>"：腕のチュートリアル映像の撮影モード（Debug だけ。--ai-test と一緒に使う）。Release では通信の引数の間違いになる。
+		else if (word == "--arm-film") {
+			if (i + 1 >= words.size() || words[i + 1].empty() || words[i + 1].compare(0, 2, "--") == 0) argumentError = true;
+			else g_ArmFilmSetup = words[++i];
+		}
+#endif
 		else if (word == "--ai-test" || word == "--ai-test-out") {
 			g_AiTest = true;
 			if (i + 1 >= words.size() || words[i + 1].empty() || words[i + 1].compare(0, 2, "--") == 0) argumentError = true;
@@ -615,6 +625,15 @@ bool Initialize(HWND hWnd, const NET_OPTIONS& options)
 		ErrorBoxShow(hWnd, g_Game.GetNetSession().GetError().c_str(), TITLE);
 		return false;
 	}
+#ifdef _DEBUG
+	if (!g_ArmFilmSetup.empty()) {
+		std::string error;
+		if (!g_Game.StartArmFilm(g_ArmFilmSetup, error)) {
+			ErrorBoxShow(hWnd, ("--arm-film の設定を確認してください：" + error).c_str(), TITLE);
+			return false;
+		}
+	}
+#endif
 
 	return true;
 }

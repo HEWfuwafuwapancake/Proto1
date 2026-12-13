@@ -396,6 +396,12 @@ public:
 	/// @param hand 左 0・右 1
 	/// @return 起動してからの回数（範囲外は 0）
 	int GetBreakCount(int hand) const { return hand >= 0 && hand < 2 ? m_BreakCounts[hand] : 0; }
+#ifdef _DEBUG
+	/// @brief 撮影用（Debug だけ）：ルールに関係なく、左右の腕を直接替える
+	/// @param left 左手の腕（素手は ARM_TYPE_NONE）
+	/// @param right 右手の腕
+	void DebugSetTypes(ARM_TYPE left, ARM_TYPE right) { ChangeType(0, left); ChangeType(1, right); }
+#endif
 
 private:
 	void ChangeType(int hand, int next, int direction = 1);

@@ -7,6 +7,18 @@
 
 #include <string>
 
+/// @brief 1つの区間で、ボタンを押せる回数の上限
+static constexpr int ARM_TUTORIAL_PRESS_MAX = 8;
+
+/// @brief 映像の1つの区間（単押しか長押し）
+struct ARM_TUTORIAL_SECTION
+{
+	int Frames = 0;		///< 区間のコマ数
+	int PressCount = 0;	///< ボタンを押す回数（1〜ARM_TUTORIAL_PRESS_MAX）
+	int Press[ARM_TUTORIAL_PRESS_MAX] = {};		///< 押すコマ（区間の中の番号。前から順に。長押しを溜めの途中から撮ったときは 0）
+	int Release[ARM_TUTORIAL_PRESS_MAX] = {};	///< 離すコマ（区間の中の番号。同じ回の Press より後で、次の回の Press 以下）
+};
+
 /// @brief 映像の素材の決まり（スプライトシートと一緒に置く .txt の中身）
 struct ARM_TUTORIAL_CLIP
 {
@@ -14,15 +26,13 @@ struct ARM_TUTORIAL_CLIP
 	int FrameHeight = 0;	///< 1コマの高さ（ピクセル）
 	int Columns = 0;		///< シートの横に並べたコマの数
 	int Fps = 0;			///< 1秒あたりのコマ数
-	int TapFrames = 0;		///< 単押しの区間のコマ数（シートの先頭から）
-	int TapPress = 0;		///< 単押しの区間で、ボタンを押すコマ（区間の中の番号）
-	int TapRelease = 0;		///< 単押しの区間で、ボタンを離すコマ（区間の中の番号。TapPress より後）
-	int HoldFrames = 0;		///< 長押しの区間のコマ数（単押しの区間のすぐ後から）
-	int HoldPress = 0;		///< 長押しの区間で、ボタンを押しているコマの始め（区間の中の番号。溜めの途中から撮ったときは 0）
-	int HoldRelease = 0;	///< 長押しの区間で、ボタンを離すコマ（区間の中の番号。HoldPress より後）
+	ARM_TUTORIAL_SECTION Tap;	///< 単押しの区間（シートの先頭から）
+	ARM_TUTORIAL_SECTION Hold;	///< 長押しの区間（単押しの区間のすぐ後から）
 };
 
-/// @brief 素材の .txt（1行に「名前 値」。# から後ろはコメント）を読む
+/// @brief 素材の .txt を読む
+/// @details 1行に「名前 値」。# から後ろはコメント。名前は frame_width・frame_height・columns・fps・tap_frames・hold_frames と、
+///          押す・離すのコマを並べる tap_press・tap_release・hold_press・hold_release（例：tap_press 3 9 15）。
 /// @param text ファイルの中身
 /// @param clip 読んだ値を入れる先（読めなかったときは中身を使わない）
 /// @return すべての名前がそろい、コマ数とタイミングの並びが正しければ true
@@ -45,7 +55,7 @@ struct ARM_TUTORIAL_VIEW
 	bool Hold = false;			///< 長押しの区間か（false なら単押しの区間）
 	int SheetFrame = 0;			///< シートの何コマ目を出すか（0 から。単押しの区間の先頭が 0）
 	bool Pressed = false;		///< ボタンを押している絵にするか
-	float HoldCharge = 0.0f;	///< 長押しのためのゲージ（0〜1。長押しで押している間だけ増える）
+	float HoldCharge = 0.0f;	///< 長押しのためのゲージ（0〜1。長押しの区間の1回目に押している間だけ増える）
 	float Reveal = 0.0f;		///< 出始めのマスクの開き具合（0：見えない〜1：全部見える）
 	float Alpha = 0.0f;			///< 不透明度の倍率（0〜1。消えるときに下がる）
 };

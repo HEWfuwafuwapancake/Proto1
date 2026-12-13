@@ -443,6 +443,9 @@
     <ClCompile Include="src\game\arm.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
+    <ClCompile Include="src\game\armfilm.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
     <ClCompile Include="src\game\armcapsule.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
@@ -582,6 +585,9 @@
       <Filter>src\game</Filter>
     </ClInclude>
     <ClInclude Include="src\game\arm.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\armfilm.h">
       <Filter>src\game</Filter>
     </ClInclude>
     <ClInclude Include="src\game\armcapsule.h">

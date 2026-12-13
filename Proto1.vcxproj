@@ -189,6 +189,7 @@
     <ClCompile Include="src\game\cpu.cpp" />
     <ClCompile Include="src\game\tentacle.cpp" />
     <ClCompile Include="src\game\arm.cpp" />
+    <ClCompile Include="src\game\armfilm.cpp" />
     <ClCompile Include="src\game\armcapsule.cpp" />
     <ClCompile Include="src\physics\guardcalc.cpp" />
     <ClCompile Include="src\physics\statuscalc.cpp" />
@@ -302,6 +303,7 @@
     <ClInclude Include="src\game\cpu.h" />
     <ClInclude Include="src\game\tentacle.h" />
     <ClInclude Include="src\game\arm.h" />
+    <ClInclude Include="src\game\armfilm.h" />
     <ClInclude Include="src\game\armcapsule.h" />
     <ClInclude Include="src\physics\guardcalc.h" />
     <ClInclude Include="src\physics\statuscalc.h" />

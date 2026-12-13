@@ -17,49 +17,76 @@ namespace
 		return true;
 	}
 
-	// 区間の中で、押す・離すのコマの並びが正しいか。
-	bool IsValidSection(int frames, int press, int release)
+	// 区間のコマ数と、押す・離すのコマの並びが正しいか（押す < 離す ≦ 次に押す、離すのは区間の中）。
+	bool IsValidSection(const ARM_TUTORIAL_SECTION& section)
 	{
-		return frames > 0 && press >= 0 && press < release && release <= frames;
+		if (section.Frames <= 0 || section.PressCount <= 0) return false;
+		for (int i = 0; i < section.PressCount; ++i) {
+			if (section.Press[i] < 0 || section.Press[i] >= section.Release[i] || section.Release[i] > section.Frames) return false;
+			if (i + 1 < section.PressCount && section.Release[i] > section.Press[i + 1]) return false;
+		}
+		return true;
+	}
+
+	// そのコマでボタンを押しているか。
+	bool IsPressed(const ARM_TUTORIAL_SECTION& section, int frame)
+	{
+		for (int i = 0; i < section.PressCount; ++i) {
+			if (frame >= section.Press[i] && frame < section.Release[i]) return true;
+		}
+		return false;
 	}
 }
 
 bool ArmTutorialCalcParseClip(const std::string& text, ARM_TUTORIAL_CLIP& clip)
 {
-	struct ENTRY { const char* Name; int ARM_TUTORIAL_CLIP::* Member; };
-	static constexpr ENTRY ENTRIES[] = {
-		{ "frame_width", &ARM_TUTORIAL_CLIP::FrameWidth }, { "frame_height", &ARM_TUTORIAL_CLIP::FrameHeight },
-		{ "columns", &ARM_TUTORIAL_CLIP::Columns }, { "fps", &ARM_TUTORIAL_CLIP::Fps },
-		{ "tap_frames", &ARM_TUTORIAL_CLIP::TapFrames }, { "tap_press", &ARM_TUTORIAL_CLIP::TapPress },
-		{ "tap_release", &ARM_TUTORIAL_CLIP::TapRelease }, { "hold_frames", &ARM_TUTORIAL_CLIP::HoldFrames },
-		{ "hold_press", &ARM_TUTORIAL_CLIP::HoldPress }, { "hold_release", &ARM_TUTORIAL_CLIP::HoldRelease },
-	};
-	static constexpr int ENTRY_COUNT = sizeof(ENTRIES) / sizeof(ENTRIES[0]);
 	ARM_TUTORIAL_CLIP read;
-	bool found[ENTRY_COUNT] = {};
+	struct NUMBER { const char* Name; int* Value; bool Found; };
+	NUMBER numbers[] = {
+		{ "frame_width", &read.FrameWidth, false }, { "frame_height", &read.FrameHeight, false },
+		{ "columns", &read.Columns, false }, { "fps", &read.Fps, false },
+		{ "tap_frames", &read.Tap.Frames, false }, { "hold_frames", &read.Hold.Frames, false },
+	};
+	struct LIST { const char* Name; int* Values; int Count; };
+	LIST lists[] = {
+		{ "tap_press", read.Tap.Press, 0 }, { "tap_release", read.Tap.Release, 0 },
+		{ "hold_press", read.Hold.Press, 0 }, { "hold_release", read.Hold.Release, 0 },
+	};
 	std::istringstream lines(text);
 	std::string line;
 	while (std::getline(lines, line)) {
 		const size_t comment = line.find('#');
 		if (comment != std::string::npos) line.erase(comment);
 		std::istringstream words(line);
-		std::string name, value, extra;
+		std::string name, value;
 		if (!(words >> name)) continue;
-		if (!(words >> value) || (words >> extra)) return false;
 		bool known = false;
-		for (int i = 0; i < ENTRY_COUNT; ++i) {
-			if (name != ENTRIES[i].Name) continue;
-			if (!ReadInt(value, read.*ENTRIES[i].Member)) return false;
-			found[i] = known = true;
+		for (NUMBER& number : numbers) {
+			if (name != number.Name) continue;
+			std::string extra;
+			if (!(words >> value) || (words >> extra) || !ReadInt(value, *number.Value)) return false;
+			number.Found = known = true;
+		}
+		for (LIST& list : lists) {
+			if (name != list.Name) continue;
+			list.Count = 0;
+			while (words >> value) {
+				if (list.Count >= ARM_TUTORIAL_PRESS_MAX || !ReadInt(value, list.Values[list.Count])) return false;
+				++list.Count;
+			}
+			known = true;
 		}
 		if (!known) return false;
 	}
-	for (bool f : found) {
-		if (!f) return false;
+	for (const NUMBER& number : numbers) {
+		if (!number.Found) return false;
 	}
+	// 押す・離すの数は区間ごとにそろえる。
+	if (lists[0].Count != lists[1].Count || lists[2].Count != lists[3].Count) return false;
+	read.Tap.PressCount = lists[0].Count;
+	read.Hold.PressCount = lists[2].Count;
 	if (read.FrameWidth <= 0 || read.FrameHeight <= 0 || read.Columns <= 0 || read.Fps <= 0) return false;
-	if (!IsValidSection(read.TapFrames, read.TapPress, read.TapRelease)) return false;
-	if (!IsValidSection(read.HoldFrames, read.HoldPress, read.HoldRelease)) return false;
+	if (!IsValidSection(read.Tap) || !IsValidSection(read.Hold)) return false;
 	clip = read;
 	return true;
 }
@@ -91,12 +118,12 @@ void ArmTutorialPlayer::Step(float dt)
 	}
 	else m_Shown += dt;
 	const float fps = static_cast<float>(m_Clip.Fps);
-	if (m_Phase == ARM_TUTORIAL_PHASE_TAP && m_Time >= m_Clip.TapFrames / fps) {
-		m_Time -= m_Clip.TapFrames / fps;
+	if (m_Phase == ARM_TUTORIAL_PHASE_TAP && m_Time >= m_Clip.Tap.Frames / fps) {
+		m_Time -= m_Clip.Tap.Frames / fps;
 		m_Phase = ARM_TUTORIAL_PHASE_HOLD;
 	}
-	if (m_Phase == ARM_TUTORIAL_PHASE_HOLD && m_Time >= m_Clip.HoldFrames / fps) {
-		m_Time -= m_Clip.HoldFrames / fps;
+	if (m_Phase == ARM_TUTORIAL_PHASE_HOLD && m_Time >= m_Clip.Hold.Frames / fps) {
+		m_Time -= m_Clip.Hold.Frames / fps;
 		m_Phase = ARM_TUTORIAL_PHASE_FADE;
 	}
 	if (m_Phase == ARM_TUTORIAL_PHASE_FADE && m_Time >= FADE_SECONDS) Stop();
@@ -112,26 +139,24 @@ ARM_TUTORIAL_VIEW ArmTutorialPlayer::GetView() const
 	const float fps = static_cast<float>(m_Clip.Fps);
 	if (m_Phase == ARM_TUTORIAL_PHASE_TAP) {
 		const int frame = static_cast<int>(floorf(m_Time * fps));
-		view.SheetFrame = frame < m_Clip.TapFrames ? frame : m_Clip.TapFrames - 1;
-		view.Pressed = view.SheetFrame >= m_Clip.TapPress && view.SheetFrame < m_Clip.TapRelease;
+		view.SheetFrame = frame < m_Clip.Tap.Frames ? frame : m_Clip.Tap.Frames - 1;
+		view.Pressed = IsPressed(m_Clip.Tap, view.SheetFrame);
 		return view;
 	}
 	view.Hold = true;
-	int frame = m_Clip.HoldFrames - 1; // 消している間は最後のコマのまま
+	int frame = m_Clip.Hold.Frames - 1; // 消している間は最後のコマのまま
 	if (m_Phase == ARM_TUTORIAL_PHASE_HOLD) {
 		frame = static_cast<int>(floorf(m_Time * fps));
-		if (frame >= m_Clip.HoldFrames) frame = m_Clip.HoldFrames - 1;
+		if (frame >= m_Clip.Hold.Frames) frame = m_Clip.Hold.Frames - 1;
 	}
 	else view.Alpha = fmaxf(0.0f, 1.0f - m_Time / FADE_SECONDS);
-	view.SheetFrame = m_Clip.TapFrames + frame;
-	view.Pressed = m_Phase == ARM_TUTORIAL_PHASE_HOLD && frame >= m_Clip.HoldPress && frame < m_Clip.HoldRelease;
-	if (frame >= m_Clip.HoldRelease) view.HoldCharge = 1.0f;
-	else if (frame >= m_Clip.HoldPress) {
-		// ためのゲージは、押している間の時間で 0 → 1 にする（コマの区切りでなく時間でなめらかに増やす）。
-		const float pressed = m_Time - m_Clip.HoldPress / fps;
-		view.HoldCharge = fminf(1.0f, fmaxf(0.0f, pressed / ((m_Clip.HoldRelease - m_Clip.HoldPress) / fps)));
+	view.SheetFrame = m_Clip.Tap.Frames + frame;
+	view.Pressed = m_Phase == ARM_TUTORIAL_PHASE_HOLD && IsPressed(m_Clip.Hold, frame);
+	// ためのゲージは、1回目に押している間の時間で 0 → 1 にする（コマの区切りでなく時間でなめらかに増やす）。離したあとは満タンのまま。
+	if (m_Phase == ARM_TUTORIAL_PHASE_HOLD) {
+		const float press = m_Clip.Hold.Press[0] / fps, release = m_Clip.Hold.Release[0] / fps;
+		view.HoldCharge = fminf(1.0f, fmaxf(0.0f, (m_Time - press) / (release - press)));
 	}
-	if (m_Phase == ARM_TUTORIAL_PHASE_FADE) view.HoldCharge = 0.0f;
 	return view;
 }
 

@@ -19,6 +19,7 @@
 #include "game/cpu.h"
 #include "game/menuse.h"
 #include "game/battlese.h"
+#include "game/armfilm.h"
 
 /// @brief ゲームの部品を所有し、初期化・更新・描画・やり直しの順番をまとめる
 class Game
@@ -50,6 +51,14 @@ public:
 	/// @brief 試合中（時間切れの画面も含む）で、このPCのキーボードで遊んでいる人がいるか（マウスで視界を回すためにカーソルを取ってよいか）
 	/// @return 試合中で、キーボード（パッド0と合わせた1人用も含む）の人がいれば true
 	bool IsKeyboardInMatch() const;
+#ifdef _DEBUG
+	/// @brief 腕のチュートリアル映像の撮影モードで始める（Debug だけ。Initialize のあとに呼ぶ）
+	/// @details メニューを飛ばし、平らな床で DEBUG の試合を始める。1P（キーボード）の右手に腕を付け、前にダミーを置く。
+	/// @param setup 撮影の設定（--arm-film の文字）
+	/// @param error 読めなかったときの説明
+	/// @return 始められたら true
+	bool StartArmFilm(const std::string& setup, std::string& error);
+#endif
 
 private:
 	void UpdateFrame();
@@ -111,5 +120,8 @@ private:
 	bool m_DebugCpuStopped = false; // 試し打ちの F7 で CPU を止めているか（オフラインだけ）
 	OPTION_SETTINGS m_SavedSettings; // ファイルに保存してある設定（保存していない変更があるかを見るため）
 	bool m_OptionsSaveSe = false; // このフレームにオプションの「保存」でファイルに書けた（メニューの音を選ぶため）
+#ifdef _DEBUG
+	ArmFilm m_Film; // 腕のチュートリアル映像の撮影モード（--arm-film）
+#endif
 	bool m_MapDecideHeld = false; // マップ選択に入ってから、1P が決定をまだ離していない（離すまで決定を受け付けない）
 };

@@ -32,6 +32,11 @@ public:
 	void SetMap(STAGE_MAP map, float scale, float ringOutDistance);
 	/// @brief 今のマップを取得する
 	STAGE_MAP GetMap() const { return m_Map; }
+#ifdef _DEBUG
+	/// @brief 撮影用（Debug だけ）：浮島を、高台のない広い平らな床にする（SetMap で浮島にしたあとに呼ぶ）
+	/// @param halfSize 床の横幅・奥行きの半分
+	void DebugSetFlatFloor(float halfSize);
+#endif
 
 	/// @brief ステージの終了処理（今は何もしない）
 	void Finalize(void);

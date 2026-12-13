@@ -18,17 +18,23 @@ namespace Proto1Tests
 		return clip;
 	}
 
-	// 素材の .txt を読むと、すべての値が入る。
+	// 素材の .txt を読むと、すべての値が入る。押す・離すは何回でも並べられる（ナックルの3段など）。
 	TEST(ArmTutorialCalcTest, ParseClipReadsAllValues)
 	{
 		ARM_TUTORIAL_CLIP clip;
 		ASSERT_TRUE(ArmTutorialCalcParseClip(CLIP_TEXT, clip));
 		EXPECT_EQ(256, clip.FrameWidth);
 		EXPECT_EQ(8, clip.Columns);
-		EXPECT_EQ(10, clip.TapFrames);
-		EXPECT_EQ(5, clip.TapRelease);
-		EXPECT_EQ(20, clip.HoldFrames);
-		EXPECT_EQ(8, clip.HoldRelease);
+		EXPECT_EQ(10, clip.Tap.Frames);
+		EXPECT_EQ(5, clip.Tap.Release[0]);
+		EXPECT_EQ(20, clip.Hold.Frames);
+		EXPECT_EQ(8, clip.Hold.Release[0]);
+		std::string multi = CLIP_TEXT;
+		multi.replace(multi.find("tap_press 3\ntap_release 5"), 25, "tap_press 1 4 7\ntap_release 3 6 9");
+		ASSERT_TRUE(ArmTutorialCalcParseClip(multi, clip));
+		EXPECT_EQ(3, clip.Tap.PressCount);
+		EXPECT_EQ(7, clip.Tap.Press[2]);
+		EXPECT_EQ(9, clip.Tap.Release[2]);
 	}
 
 	// 離すコマが区間の外にある素材や、名前が足りない素材は読まない（流さない）。
@@ -39,6 +45,9 @@ namespace Proto1Tests
 		broken.replace(broken.find("hold_release 8"), 14, "hold_release 30");
 		EXPECT_FALSE(ArmTutorialCalcParseClip(broken, clip));
 		EXPECT_FALSE(ArmTutorialCalcParseClip("frame_width 256\n", clip));
+		std::string overlap = CLIP_TEXT; // 2回目を押す前に1回目を離していない
+		overlap.replace(overlap.find("tap_press 3\ntap_release 5"), 25, "tap_press 1 4\ntap_release 5 6");
+		EXPECT_FALSE(ArmTutorialCalcParseClip(overlap, clip));
 	}
 
 	// 拾った演出を待ってから、単押し（押すコマでボタンが沈む）→ 長押し（押している間ゲージが増える）→ フェード → 終わり の順に進む。

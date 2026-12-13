@@ -191,6 +191,19 @@ public:
 	static bool IsBackTransition(SCENE from, SCENE to);
 	/// @brief マップ選択で選んでいるマップ（もう一度・試合中は、その試合のマップ）を取得する
 	STAGE_MAP GetMap() const { return m_Map; }
+#ifdef _DEBUG
+	/// @brief 撮影用（Debug だけ）：メニューを飛ばして、オフラインの試合の画面にする
+	/// @param rule ルール
+	/// @param map マップ
+	void DebugStartMatch(GAME_RULE rule, STAGE_MAP map)
+	{
+		m_Online = false;
+		m_Rule = rule;
+		m_Map = map;
+		m_Cursor = 0;
+		m_Scene = SCENE_MATCH;
+	}
+#endif
 
 private:
 	void MoveCursor(float moveY, int count);
