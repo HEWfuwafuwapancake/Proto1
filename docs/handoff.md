@@ -3,9 +3,11 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-10（Claude。SHOTA の PC、`Proto1`。PR #327（No.261）と #328（No.262）をマージ）
+- 最終更新：2026-12-13（Claude。suzua の PC、`Proto1`。ブランチ `feature/arm-tutorial-video` で No.263 を実装。PR はまだ）
 
 ## 1. 今の状態
+
+- **No.263 腕のチュートリアル映像（ブランチ `feature/arm-tutorial-video`。実装済みで、ユーザーが見て PR を出すか決める）**。腕を拾ったあと、HUD の名前の板の先に、その腕の単押し → 長押しの映像（スプライトシート）とボタンの絵を1回流す。映像は Debug だけの撮影用の開発者機能（`--arm-film`）と `tools/film-arm-tutorial.ps1` で AI が撮る（9本済み）。オプションに「終盤のチュートリアル再生上限」（0〜4 回、はじめ 2）。仕様は [plan/13_腕のチュートリアル映像.md](plan/13_腕のチュートリアル映像.md)。ビルド（Debug / Release 警告0）・単体テスト（511件）・AI テストの画面確認（DEBUG の持ち替え・押した腕は次から流さない・オプションの行）は済み。GAME のカプセルで拾う場面・終盤の上限・オンラインは画面で見ていない。
 
 - **No.262 最強カプセルが出る残り60秒から、通常の腕カプセルの出る速さを2倍にした（develop に入って試遊待ち。PR #328）**。倍率は `armcapsule.cpp` の `STRONGEST_PHASE_SPAWN_RATE`、切り替わる残り秒は最強カプセルと同じ `StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS`。通信の版は 51。単体テストは503件。画面・試遊はまだ。
 
@@ -62,6 +64,12 @@
 - No.176〜206 は管理者が遊んで問題なしとした（2026-11-27）。終わったタスクの細かい記録は [archive/handoff_2026-11.md](archive/handoff_2026-11.md)。
 
 ## 2. 次にやること
+
+### No.263 の確認（ユーザー）
+
+- 映像の置き場所・大きさ・透明度・時間が邪魔にならないか（値は `visorhud.cpp` の「調整用の値」の `TUTORIAL_〇〇`、`armtutorialcalc.h` の `REVEAL_SECONDS`・`FADE_SECONDS`）。
+- 仮に決めたこと（plan/13 の「5」）：押したら次から流さない範囲を1試合にした・DEBUG の持ち替えでも流す・槍の長押しは映像の中のキャラが小さい。
+- よければ `.\tools\submit-pr.ps1` で PR を出す。
 
 ### No.262 の試遊
 
