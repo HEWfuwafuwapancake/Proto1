@@ -29,6 +29,8 @@ public:
 	void Draw() override;
 	/// @brief つかんでいる敵をダメージなしで離し、引っぱりと回転もやめて待機状態に戻す
 	void Reset() override;
+	/// @brief 攻撃を受けて止められたときに呼ぶ（つかんでいたら離して、つかみが外れたときの待ちを付ける）
+	void Interrupt() override;
 	/// @brief 伸長・保持・収縮・引っぱり・回転中なら true を返す
 	bool IsActive() const override;
 	/// @brief 中間ロックの強さを取得する（地形へ伸ばして自分を引っぱる間は 0。視点で戻る先を狙う）
@@ -71,10 +73,11 @@ private:
 	TENTACLE_STATE m_ClipState = TENTACLE_IDLE; // 描画用の経過秒を数える状態
 	float m_StateClipElapsed = 0.0f; // 今の状態になってからの秒（描画だけ）
 	float m_ThrowClipElapsed = -1.0f; // 投げてからの秒（負なら投げの描画なし）
-	int m_GrabStep = 0; // つかみの段（0：つかんでいない、1：つかんでいる（連打で締め付け）、2：投げるために振り回している）
+	int m_GrabStep = 0; // つかみの段（0：つかんでいない、1：つかんでいる（自動で締め付け）、2：投げるために振り回している）
 	ComboCalc m_Cooldown; // 投げたあとの、この腕で攻撃できない時間
 	float m_ComboTime = 0.0f; // 今の段になってからの秒
-	float m_SinceSqueeze = 0.0f; // 最後に締め付けてからの秒（連打の間隔と、引き寄せる見た目に使う）
+	float m_SinceSqueeze = 0.0f; // 最後に締め付けてからの秒（引き寄せる見た目に使う）
+	int m_Squeezes = 0; // 今のつかみで締め付けた回数
 	int m_BaseModel = -1;
 	int m_SegmentModel = -1;
 	int m_TipModel = -1;

@@ -24,10 +24,11 @@ static constexpr float THROW_DAMAGE = 4.0f;
 static constexpr float THROW_POWER = 1.5f;
 // 単押しは1段：つかむだけ。つかんでいる間は投げもたたきつけもできず、同じ手の単押しの連打で締め付ける。
 // つかむ時間が過ぎたら振り回して投げる。
-static constexpr float COMBO_COOLDOWN = 0.5f; // 投げてから、この腕で攻撃できない秒数。
+static constexpr float COMBO_COOLDOWN = 1.5f; // つかみが外れてから（投げ・抜けられた・外された・自分が攻撃を受けた）、この腕で攻撃できない秒数（2026-12-11 に 0.5 から）。
 static constexpr float GRAB_SECONDS = 1.8f; // つかんでいる秒数（前の3段の1段目の待ち 1.2 秒の 1.5 倍。過ぎたら投げる）。
 static constexpr float SQUEEZE_DAMAGE = 1.5f; // 締め付け1回で足す %。
-static constexpr float SQUEEZE_INTERVAL = 0.12f; // 締め付けの間の最短の秒数（これより速い連打は数えない）。
+static constexpr float SQUEEZE_INTERVAL = 0.3f; // つかんでいる間、入力なしで締め付ける間隔（1.8 秒で6回。2026-12-11 に連打から自動へ）。
+static constexpr int SQUEEZE_COUNT = static_cast<int>(GRAB_SECONDS / SQUEEZE_INTERVAL + 0.001f); // 1回のつかみで締め付ける回数
 static constexpr float SQUEEZE_SHAKE = 0.12f; // 締め付けたときの画面の揺れ（つかまれた人・つかんだ人）。
 static constexpr float SQUEEZE_RUMBLE_SMALL = 0.6f;
 static constexpr float SQUEEZE_RUMBLE_LARGE = 0.3f;
@@ -160,9 +161,18 @@ void TentacleArm::Reset()
 	m_GrabStep = 0;
 	m_ComboTime = 0.0f;
 	m_SinceSqueeze = SQUEEZE_PULL_SECONDS;
+	m_Squeezes = 0;
 	m_Cooldown.Reset();
 	m_Spin.Reset();
 	StopPulling();
+}
+
+void TentacleArm::Interrupt()
+{
+	// つかんでいる本人が攻撃を受けて止められたら、つかみが外れたのと同じ待ちを付ける（中断中は毎フレーム呼ばれるので、付けるのはつかんでいたときだけ）。
+	const bool wasHolding = m_Arm.GetTarget() >= 0;
+	Reset();
+	if (wasHolding) m_Cooldown.StartCooldown(COMBO_COOLDOWN);
 }
 
 // つかんでいる間に、敵を置く位置（締め付けた瞬間は体へ少し引き寄せ、投げるときは振り回す）。
@@ -362,23 +372,19 @@ void TentacleArm::Update(const ARM_INPUT& input)
 	m_Cooldown.Step(dt);
 	// 回転の間は単押しで伸ばさない。
 	bool trigger = input.Tap && m_Spin.IsIdle();
-	// つかんでいる間は、単押しの連打で締め付ける（投げもたたきつけもしない）。つかむ時間が過ぎたら振り回して投げる。
+	// つかんでいる間は、入力なしで SQUEEZE_INTERVAL ごとに締め付ける（単押しは何もしない）。つかむ時間が過ぎたら振り回して投げる。
 	if (arm.GetState() == TENTACLE_HOLDING && m_GrabStep > 0) {
 		m_ComboTime += fmaxf(0.0f, dt);
 		m_SinceSqueeze += fmaxf(0.0f, dt);
 		bool throwNow = false;
-		if (m_GrabStep == 2) throwNow = m_ComboTime >= WINDUP_SECONDS + SWING_SECONDS; // 振り抜いたら離す。
-		else if (m_ComboTime >= GRAB_SECONDS) {
-			// 投げると決めたら、すぐ離さずに振り回す。
-			m_GrabStep = 2;
-			m_ComboTime = 0.0f;
-			PlaySe(SE_TENTACLE_SPIN); // つかんだ相手を振り回すのも、回転と同じ音
-		}
-		else if (trigger && m_SinceSqueeze >= SQUEEZE_INTERVAL) {
+		const int victim = arm.GetTarget();
+		// 回数は経過秒から数える（足し込みのずれで最後の回が抜けないように）。1フレームに1回まで、相手がまだつかまれているときだけ。
+		const int due = (std::min)(SQUEEZE_COUNT, static_cast<int>((m_ComboTime + 0.0001f) / SQUEEZE_INTERVAL));
+		if (m_GrabStep == 1 && m_Squeezes < due && GetFighters().IsHeldBy(victim, GetSlot())) {
 			// 締め付け：% だけを足す（吹っ飛ばさない。ヒットストップも入れず、つかまれた人の連打を止めない）。
+			++m_Squeezes;
 			m_SinceSqueeze = 0.0f;
 			FighterManager& fighters = GetFighters();
-			const int victim = arm.GetTarget();
 			fighters.AddDamage(victim, GetSlot(), SQUEEZE_DAMAGE);
 			fighters.SpawnEffect(EFFECT_GRAB_SPARK, fighters.GetBodyPoint(victim, 0.6f), { 0.0f, 1.0f, 0.0f });
 			fighters.SpawnEffect(EFFECT_HIT_SPARK_LIGHT, fighters.GetBodyPoint(victim, 0.5f), { 0.0f, 1.0f, 0.0f });
@@ -386,6 +392,13 @@ void TentacleArm::Update(const ARM_INPUT& input)
 			fighters.AddShake(GetSlot(), SQUEEZE_SHAKE);
 			Rumble(SQUEEZE_RUMBLE_SMALL, SQUEEZE_RUMBLE_LARGE, SQUEEZE_RUMBLE_SECONDS);
 			PlayHitSe(SE_TENTACLE_SQUEEZE, victim);
+		}
+		if (m_GrabStep == 2) throwNow = m_ComboTime >= WINDUP_SECONDS + SWING_SECONDS; // 振り抜いたら離す。
+		else if (m_ComboTime >= GRAB_SECONDS) {
+			// 投げると決めたら、すぐ離さずに振り回す（最後の締め付けと同じフレームでもよい）。
+			m_GrabStep = 2;
+			m_ComboTime = 0.0f;
+			PlaySe(SE_TENTACLE_SPIN); // つかんだ相手を振り回すのも、回転と同じ音
 		}
 		// 離す瞬間は、体のクリップの振り抜きを途中から続ける。
 		if (throwNow) m_ThrowClipElapsed = m_ComboTime - WINDUP_SECONDS;
@@ -413,6 +426,7 @@ void TentacleArm::Update(const ARM_INPUT& input)
 			m_GrabStep = 1;
 			m_ComboTime = 0.0f;
 			m_SinceSqueeze = SQUEEZE_PULL_SECONDS;
+			m_Squeezes = 0;
 			ConsumeDurability(GetCost(COST_ROW, ARM_COST_TAP_HIT));
 			m_ReachPending = false;
 			GetFighters().AddDamage(event.Grabbed, GetSlot(), GRAB_DAMAGE);
@@ -439,8 +453,9 @@ void TentacleArm::Update(const ARM_INPUT& input)
 			Rumble(THROW_RUMBLE_SMALL, THROW_RUMBLE_LARGE, THROW_RUMBLE_SECONDS);
 			PlaySe(SE_TENTACLE_THROW);
 		}
-		// 投げたら（段階攻撃の終わり）、しばらくこの腕で攻撃できない（続けてつかみ続けられないように）。
-		if (event.Throw) m_Cooldown.StartCooldown(COMBO_COOLDOWN);
+		// つかみが外れたら（投げた・抜けられた・ほかの攻撃で外された）、しばらくこの腕で攻撃できない（続けてつかみ続けられないように）。
+		// 自分が復活して外れたときは付けない。
+		if (!GetPlayer().DidRespawn()) m_Cooldown.StartCooldown(COMBO_COOLDOWN);
 	}
 	// 判定の状態は変えず、描画用の経過秒だけを数える。投げたフレームは後半の先頭を見せる。
 	const float clipDt = fmaxf(0.0f, dt);
