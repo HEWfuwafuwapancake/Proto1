@@ -34,13 +34,6 @@ namespace
 		return section.Repeat > 0 ? section.Repeat : 1;
 	}
 
-	// くり返しも塗りつぶしも含めた、区間全体のコマ数。
-	int GetTotalFrames(const ARM_TUTORIAL_SECTION& section, int separatorFrames)
-	{
-		const int repeat = GetRepeat(section);
-		return repeat * section.Frames + (repeat - 1) * separatorFrames;
-	}
-
 	// そのコマでボタンを押しているか。
 	bool IsPressed(const ARM_TUTORIAL_SECTION& section, int frame)
 	{
@@ -141,9 +134,8 @@ void ArmTutorialPlayer::Step(float dt)
 		m_Shown = m_Time; // 待ちを越えた分だけ見せ始めている
 	}
 	else m_Shown += dt;
-	const float fps = static_cast<float>(m_Clip.Fps);
-	const float tapSeconds = GetTapLead() + GetTotalFrames(m_Clip.Tap, m_Clip.SeparatorFrames) / fps;
-	const float holdSeconds = GetHoldLead() + GetTotalFrames(m_Clip.Hold, m_Clip.SeparatorFrames) / fps;
+	const float tapSeconds = GetTapLead() + GetSectionSeconds(m_Clip.Tap);
+	const float holdSeconds = GetHoldLead() + GetSectionSeconds(m_Clip.Hold);
 	if (m_Phase == ARM_TUTORIAL_PHASE_TAP && m_Time >= tapSeconds) {
 		m_Time -= tapSeconds;
 		m_Phase = ARM_TUTORIAL_PHASE_HOLD;
@@ -160,11 +152,52 @@ float ArmTutorialPlayer::GetTapLead() const
 	return m_Clip.WaitForReveal ? REVEAL_SECONDS : 0.0f;
 }
 
+float ArmTutorialPlayer::GetSwitchSeconds() const
+{
+	if (m_Clip.SwitchFrames <= 0 || m_Clip.Fps <= 0) return 0.0f;
+	// 塗りつぶし（SwitchFrames コマ。はじめに上書き）→ 次の1コマ目を上書き → 1コマ目で止める
+	return (m_Clip.SwitchFrames + m_Clip.HoldStillFrames) / static_cast<float>(m_Clip.Fps) + SWITCH_WIPE_SECONDS;
+}
+
 float ArmTutorialPlayer::GetHoldLead() const
 {
-	if (m_Clip.SwitchFrames <= 0) return 0.0f;
-	// 塗りつぶし（SwitchFrames コマ。はじめに下から上書き）→ 長押しの1コマ目を下から上書き → 1コマ目で止める
-	return (m_Clip.SwitchFrames + m_Clip.HoldStillFrames) / static_cast<float>(m_Clip.Fps) + SWITCH_WIPE_SECONDS;
+	return GetSwitchSeconds();
+}
+
+float ArmTutorialPlayer::GetGapSeconds() const
+{
+	if (m_Clip.RepeatLikeSwitch && m_Clip.SwitchFrames > 0) return GetSwitchSeconds();
+	return m_Clip.SeparatorFrames / static_cast<float>(m_Clip.Fps);
+}
+
+float ArmTutorialPlayer::GetSectionSeconds(const ARM_TUTORIAL_SECTION& section) const
+{
+	const int repeat = GetRepeat(section);
+	return repeat * section.Frames / static_cast<float>(m_Clip.Fps) + (repeat - 1) * GetGapSeconds();
+}
+
+void ArmTutorialPlayer::SetSwitchView(ARM_TUTORIAL_VIEW& view, float time, int fromFrame, int toFrame, bool fromTop) const
+{
+	// 塗りつぶしが fromFrame の上へ上書き → 塗りつぶし → toFrame の1コマ目が上書き → toFrame で止める
+	const float fill = m_Clip.SwitchFrames / static_cast<float>(m_Clip.Fps);
+	view.WipeFromTop = fromTop;
+	if (time < fill) {
+		view.Separator = time >= SWITCH_WIPE_SECONDS;
+		view.SheetFrame = fromFrame;
+		if (!view.Separator) {
+			view.Wipe = time / SWITCH_WIPE_SECONDS;
+			view.WipeSeparator = true;
+		}
+		return;
+	}
+	if (time < fill + SWITCH_WIPE_SECONDS) {
+		view.Separator = true;
+		view.SheetFrame = fromFrame;
+		view.Wipe = (time - fill) / SWITCH_WIPE_SECONDS;
+		view.WipeSheetFrame = toFrame;
+		return;
+	}
+	view.SheetFrame = toFrame;
 }
 
 ARM_TUTORIAL_VIEW ArmTutorialPlayer::GetView() const
@@ -177,9 +210,10 @@ ARM_TUTORIAL_VIEW ArmTutorialPlayer::GetView() const
 	view.Hold = m_Phase != ARM_TUTORIAL_PHASE_TAP;
 	const ARM_TUTORIAL_SECTION& section = view.Hold ? m_Clip.Hold : m_Clip.Tap;
 	const int sheetStart = view.Hold ? m_Clip.Tap.Frames : 0;
+	const int sheetLast = sheetStart + section.Frames - 1;
 	if (m_Phase == ARM_TUTORIAL_PHASE_FADE) {
 		// 消している間は最後のコマのまま
-		view.SheetFrame = sheetStart + section.Frames - 1;
+		view.SheetFrame = sheetLast;
 		view.Alpha = fmaxf(0.0f, 1.0f - m_Time / FADE_SECONDS);
 		return view;
 	}
@@ -194,46 +228,36 @@ ARM_TUTORIAL_VIEW ArmTutorialPlayer::GetView() const
 		}
 	}
 	else if (m_Clip.SwitchFrames > 0) {
-		// 単押し → 長押しの切り替え（塗りつぶしが下から上書き → 長押しの1コマ目が下から上書き → 止める）
-		const float fill = m_Clip.SwitchFrames / fps;
-		if (time < fill) {
-			view.Separator = time >= SWITCH_WIPE_SECONDS;
-			view.SheetFrame = m_Clip.Tap.Frames - 1; // 上書きされる単押しの最後のコマ
-			if (!view.Separator) {
-				view.Wipe = time / SWITCH_WIPE_SECONDS;
-				view.WipeSeparator = true;
-			}
+		// 単押し → 長押しの切り替え（下から上書き）
+		if (time < GetSwitchSeconds()) {
+			SetSwitchView(view, time, m_Clip.Tap.Frames - 1, sheetStart, false);
 			return view;
 		}
-		if (time < fill + SWITCH_WIPE_SECONDS) {
-			view.Separator = true;
-			view.Wipe = (time - fill) / SWITCH_WIPE_SECONDS;
-			view.WipeSheetFrame = sheetStart;
-			return view;
-		}
-		time -= GetHoldLead();
-		if (time < 0.0f) {
-			view.SheetFrame = sheetStart;
-			return view;
-		}
+		time -= GetSwitchSeconds();
 	}
-	// くり返しの何回目の、何コマ目か（1回分は区間のコマ＋あいだの塗りつぶし）。
-	const int total = GetTotalFrames(section, m_Clip.SeparatorFrames);
-	int frame = static_cast<int>(floorf(time * fps));
-	if (frame >= total) frame = total - 1;
-	const int loopFrames = section.Frames + m_Clip.SeparatorFrames;
-	const int loop = frame / loopFrames;
-	const int inLoop = frame % loopFrames;
-	if (inLoop >= section.Frames) {
-		view.Separator = true;
-		view.SheetFrame = sheetStart + section.Frames - 1;
+	// くり返しの何回目か（1回分は区間のコマ＋あいだ）。
+	const float clipSeconds = section.Frames / fps;
+	const float loopSeconds = clipSeconds + GetGapSeconds();
+	const int repeat = GetRepeat(section);
+	int loop = static_cast<int>(floorf(time / loopSeconds));
+	if (loop > repeat - 1) loop = repeat - 1;
+	if (loop < 0) loop = 0;
+	const float inTime = time - loop * loopSeconds;
+	if (inTime >= clipSeconds && loop < repeat - 1) {
+		// くり返しのあいだ（単押しは上から、長押しは下から上書き。切り替えの見せ方にしないときは塗りつぶしだけ）
+		if (m_Clip.RepeatLikeSwitch && m_Clip.SwitchFrames > 0) SetSwitchView(view, inTime - clipSeconds, sheetLast, sheetStart, !view.Hold);
+		else {
+			view.Separator = true;
+			view.SheetFrame = sheetLast;
+		}
 		return view;
 	}
-	view.SheetFrame = sheetStart + inLoop;
-	view.Pressed = IsPressed(section, inLoop);
+	int frame = static_cast<int>(floorf(inTime * fps));
+	if (frame >= section.Frames) frame = section.Frames - 1;
+	view.SheetFrame = sheetStart + frame;
+	view.Pressed = IsPressed(section, frame);
 	// ためのゲージは、1回目に押している間の時間で 0 → 1 にする（コマの区切りでなく時間でなめらかに増やす）。離したあとは満タンのまま。
 	if (view.Hold) {
-		const float inTime = time - loop * loopFrames / fps;
 		const float press = section.Press[0] / fps, release = section.Release[0] / fps;
 		view.HoldCharge = fminf(1.0f, fmaxf(0.0f, (inTime - press) / (release - press)));
 	}

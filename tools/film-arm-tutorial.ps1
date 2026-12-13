@@ -1,7 +1,7 @@
 ﻿# 腕のチュートリアル映像（腕を拾ったあとに HUD で流す、単押し → 長押しの映像）を撮って、スプライトシートを作るスクリプト
 # 使い方:
 #   .\tools\film-arm-tutorial.ps1 -Set v2                   … Debug をビルドして、プランの全部の腕を撮り、組 v2 に書く
-#   .\tools\film-arm-tutorial.ps1 -Set v3 -CameraScale 0.8  … カメラの距離を 0.8 倍に近づけて撮る
+#   .\tools\film-arm-tutorial.ps1 -Set v4 -CameraScale 1    … カメラの距離の倍率を替えて撮る（付けなければプランの camera_scale。今は 0.8）
 #   .\tools\film-arm-tutorial.ps1 -Set v2 -Arm hammer,spear … 指定した腕だけ撮る
 #   -NoBuild … ビルドしないで撮る（x64\Debug\Proto1.exe を使う）／ -Keep … 撮った画像（1280×720）を作業フォルダに残す
 # 組（-Set）は assets\textures\tutorial\<組> のフォルダ。ゲームがどの組を読むかは src\game\visorhud.cpp の TUTORIAL_SET。
@@ -11,7 +11,7 @@
 # 詳しくは docs\dev\04_画面確認の方法.md の「腕のチュートリアル映像を撮る」。
 param(
     [string]$Set = "",
-    [double]$CameraScale = 1.0,
+    [double]$CameraScale = 0,
     [string[]]$Arm = @(),
     [switch]$NoBuild,
     [switch]$Keep,
@@ -24,7 +24,6 @@ Add-Type -AssemblyName System.Drawing
 
 $planPath = Join-Path $PSScriptRoot "arm-tutorial-plan.txt"
 if ($Set -notmatch '^[a-z0-9_-]+$') { Stop-Team "書き出す組を -Set で指定してください（英小文字・数字。例：-Set v3）" }
-if ($CameraScale -le 0) { Stop-Team "-CameraScale は 0 より大きくしてください（例：0.8）" }
 $outDir = Join-Path $RepoRoot "assets\textures\tutorial\$Set"
 $exe = Join-Path $RepoRoot "x64\Debug\Proto1.exe"
 $armKey = "RBUTTON"	# 右腕のボタン（すべて右腕で撮る）
@@ -186,6 +185,9 @@ if (-not (Test-Path $exe)) { Stop-Team "$exe がありません。" "-NoBuild �
 New-Item -ItemType Directory -Force $outDir | Out-Null
 New-Item -ItemType Directory -Force $WorkDir | Out-Null
 
+# カメラの距離の倍率（-CameraScale を付けなければプランの camera_scale。どちらもなければ 1）
+if ($CameraScale -eq 0) { $CameraScale = if ($common.ContainsKey("camera_scale")) { [double]::Parse($common["camera_scale"], [Globalization.CultureInfo]::InvariantCulture) } else { 1.0 } }
+if ($CameraScale -le 0) { Stop-Team "カメラの距離の倍率は 0 より大きくしてください（例：0.8）" }
 $fw = [int]$common["frame_width"]; $fh = [int]$common["frame_height"]; $columns = [int]$common["columns"]
 $fps = [int][Math]::Round(60 / [int]$common["step"])
 foreach ($name in $arms) {

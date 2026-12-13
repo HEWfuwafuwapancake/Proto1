@@ -151,6 +151,39 @@ namespace Proto1Tests
 		EXPECT_TRUE(player.GetView().Pressed);
 	}
 
+	// くり返しのあいだも切り替えと同じ見せ方にすると、単押しは上から上書き → 塗りつぶし → 1コマ目を上から上書き → 1コマ止める → 2回目、と進む。
+	TEST(ArmTutorialCalcTest, PlayerRepeatsLikeSwitchFromTopForTap)
+	{
+		std::string text = CLIP_TEXT;
+		text += "tap_repeat 2\n";
+		ARM_TUTORIAL_CLIP clip;
+		ASSERT_TRUE(ArmTutorialCalcParseClip(text, clip));
+		clip.SwitchFrames = 2;
+		clip.HoldStillFrames = 1;
+		clip.RepeatLikeSwitch = true;
+		ArmTutorialPlayer player;
+		player.Start(clip, 0.0f);
+		player.Step(1.04f); // 1回目（10 コマ）のすぐあと：塗りつぶしが上から半分ほど上書き
+		ARM_TUTORIAL_VIEW view = player.GetView();
+		EXPECT_TRUE(view.WipeSeparator);
+		EXPECT_TRUE(view.WipeFromTop);
+		EXPECT_NEAR(0.5f, view.Wipe, 0.05f);
+		EXPECT_EQ(9, view.SheetFrame);
+		player.Step(0.2f);  // 1コマ目が上から上書き
+		view = player.GetView();
+		EXPECT_FALSE(view.WipeSeparator);
+		EXPECT_EQ(0, view.WipeSheetFrame);
+		player.Step(0.09f); // 1コマ目で止めている
+		view = player.GetView();
+		EXPECT_EQ(0, view.SheetFrame);
+		EXPECT_FALSE(view.Pressed);
+		player.Step(0.4f);  // 2回目の 3 コマ目（押している）
+		view = player.GetView();
+		EXPECT_EQ(3, view.SheetFrame);
+		EXPECT_TRUE(view.Pressed);
+		EXPECT_EQ(ARM_TUTORIAL_PHASE_TAP, player.GetPhase());
+	}
+
 	// 見せ始めはマスクが少しずつ開く。止めるとすぐ消える。
 	TEST(ArmTutorialCalcTest, PlayerRevealsThenStopsAtOnce)
 	{

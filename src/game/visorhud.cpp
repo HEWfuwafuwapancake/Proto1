@@ -150,6 +150,11 @@ static constexpr TUTORIAL_FILL TUTORIAL_FILL_COLOR = TUTORIAL_FILL_DARK;
 static constexpr bool TUTORIAL_WAIT_FOR_REVEAL = true;
 static constexpr int TUTORIAL_SWITCH_FRAMES = 2;
 static constexpr int TUTORIAL_HOLD_STILL_FRAMES = 1;
+// くり返しのあいだの見せ方（2026-12-13）
+//   false … 追加ルール1のまま：TUTORIAL_SEPARATOR_FRAMES コマの塗りつぶしだけ
+//   true  … 単押し → 長押しの切り替えと同じ見せ方（塗りつぶしの上書き → 塗りつぶし → 1コマ目の上書き → 1コマ止める）。
+//            どちらのくり返しか分かるよう、単押しは上から下へ、長押しは下から上へ上書きする
+static constexpr bool TUTORIAL_REPEAT_LIKE_SWITCH = true;
 // 入力の絵（単押し・長押しのボタンの列）
 //   false … 最初の仕様：半透明（TUTORIAL_BUTTON_ALPHA）。今の区間ではない方は薄くする
 //   true  … 追加ルール2（2026-12-13）：背景も含めて不透明（腕パネルに重なっても見やすく）。今の区間ではない方は暗い色にする
@@ -248,15 +253,18 @@ void VisorHud::LoadTutorialClips(void)
 		text << file.rdbuf();
 		ARM_TUTORIAL_CLIP& clip = m_TutorialClips[type];
 		if (!ArmTutorialCalcParseClip(text.str(), clip)) continue;
-		// くり返しの回数を決める（.txt に書いてあればその回数）。
+		// くり返しの回数を決める（.txt に書いてあればその回数）。あいだの長さも見せる時間に数える（上書きは1コマ分と数える）。
+		const int gapFrames = TUTORIAL_REPEAT_LIKE_SWITCH && TUTORIAL_SWITCH_FRAMES > 0
+			? TUTORIAL_SWITCH_FRAMES + TUTORIAL_HOLD_STILL_FRAMES + 1 : TUTORIAL_SEPARATOR_FRAMES;
 		for (ARM_TUTORIAL_SECTION* section : { &clip.Tap, &clip.Hold }) {
 			if (!TUTORIAL_REPEAT_SHORT) section->Repeat = 1;
-			else if (section->Repeat == 0) section->Repeat = ArmTutorialCalcRepeatCount(section->Frames, clip.Fps, TUTORIAL_SEPARATOR_FRAMES, TUTORIAL_MIN_SECONDS);
+			else if (section->Repeat == 0) section->Repeat = ArmTutorialCalcRepeatCount(section->Frames, clip.Fps, gapFrames, TUTORIAL_MIN_SECONDS);
 		}
 		clip.SeparatorFrames = TUTORIAL_REPEAT_SHORT ? TUTORIAL_SEPARATOR_FRAMES : 0;
 		clip.WaitForReveal = TUTORIAL_WAIT_FOR_REVEAL;
 		clip.SwitchFrames = TUTORIAL_SWITCH_FRAMES;
 		clip.HoldStillFrames = TUTORIAL_HOLD_STILL_FRAMES;
+		clip.RepeatLikeSwitch = TUTORIAL_REPEAT_LIKE_SWITCH;
 		m_TutorialSheets[type] = Text2DLoadImage((path + ".png").c_str());
 	}
 }
@@ -731,10 +739,17 @@ void VisorHud::DrawTutorial(int hand) const
 		Text2DDrawQuadUV(m_TutorialSheets[type], quad, { 1.0f, 1.0f, 1.0f, TUTORIAL_VIDEO_ALPHA * view.Alpha },
 			{ u0 + du * from, v0 + dv * y0, du * (to - from), dv * (y1 - y0) });
 	};
-	// 単押し → 長押しの切り替えでは、上に重ねる方を下から上へ上書きしていく（半透明なので、下の絵は上書きされていない所だけに描く）。
+	// 切り替え・くり返しのあいだは、上に重ねる方を下から上へ（単押しのくり返しは上から下へ）上書きしていく。
+	// 半透明なので、下の絵は上書きされていない所だけに描く。
 	const float wipe = fminf(1.0f, fmaxf(0.0f, view.Wipe));
-	drawVideo(view.Separator, view.SheetFrame, 0.0f, 1.0f - wipe);
-	if (wipe > 0.0f) drawVideo(view.WipeSeparator, view.WipeSheetFrame, 1.0f - wipe, 1.0f);
+	if (view.WipeFromTop) {
+		drawVideo(view.Separator, view.SheetFrame, wipe, 1.0f);
+		if (wipe > 0.0f) drawVideo(view.WipeSeparator, view.WipeSheetFrame, 0.0f, wipe);
+	}
+	else {
+		drawVideo(view.Separator, view.SheetFrame, 0.0f, 1.0f - wipe);
+		if (wipe > 0.0f) drawVideo(view.WipeSeparator, view.WipeSheetFrame, 1.0f - wipe, 1.0f);
+	}
 
 	// ボタンの絵（上が単押し、下が長押し。今の区間を明るく、もう一方を暗く）。マスクが列の真ん中を越えたら出す。
 	const float buttonsCenter = plateEnd - side * (TUTORIAL_GAP + TUTORIAL_BUTTONS_W * 0.5f);

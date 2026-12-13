@@ -36,6 +36,8 @@ struct ARM_TUTORIAL_CLIP
 	bool WaitForReveal = false;	///< 出始めのマスクが開ききるまで、単押しの1コマ目で止めておくか（true：止める、false：マスク中も進める。流す側が決める）
 	int SwitchFrames = 0;		///< 単押し → 長押しの切り替えで挟む塗りつぶしのコマの数（0 なら挟まず、上書きもしない。流す側が決める）
 	int HoldStillFrames = 0;	///< 切り替えが終わったあと、長押しの1コマ目で止めておくコマの数（流す側が決める）
+	bool RepeatLikeSwitch = false;	///< くり返しのあいだも切り替えと同じ見せ方（塗りつぶしの上書き → 塗りつぶし → 1コマ目の上書き → 止める）にするか
+									///< （true：そうする。単押しは上から、長押しは下から上書きする／false：SeparatorFrames コマの塗りつぶしだけ。流す側が決める）
 };
 
 /// @brief 素材の .txt を読む
@@ -72,7 +74,8 @@ struct ARM_TUTORIAL_VIEW
 	bool Hold = false;			///< 長押しの区間か（false なら単押しの区間）
 	int SheetFrame = 0;			///< シートの何コマ目を出すか（0 から。単押しの区間の先頭が 0）
 	bool Separator = false;		///< 塗りつぶしのコマか（くり返しのあいだ・切り替え。true なら SheetFrame の代わりに塗りつぶす）
-	float Wipe = 0.0f;			///< 下から上へ上書きしている割合（0：上書きなし〜1：全部。切り替えの間だけ）
+	float Wipe = 0.0f;			///< 上書きしている割合（0：上書きなし〜1：全部。切り替え・くり返しのあいだだけ）
+	bool WipeFromTop = false;	///< 上から下へ上書きするか（true：上から（単押しのくり返し）、false：下から）
 	bool WipeSeparator = false;	///< 上書きするのが塗りつぶしか（true：塗りつぶし、false：WipeSheetFrame のコマ）
 	int WipeSheetFrame = 0;		///< 上書きするシートのコマ（WipeSeparator が false のとき）
 	bool Pressed = false;		///< ボタンを押している絵にするか
@@ -86,6 +89,7 @@ struct ARM_TUTORIAL_VIEW
 ///          WaitForReveal なら、出始めのマスクが開ききるまで単押しの1コマ目で止める。
 ///          SwitchFrames が 1 以上なら、単押し → 長押しの切り替えで、塗りつぶしが下から上へ上書きし（SWITCH_WIPE_SECONDS）、
 ///          SwitchFrames コマのあと長押しの1コマ目が下から上へ上書きし、HoldStillFrames コマ止めてから進める。
+///          RepeatLikeSwitch なら、くり返しのあいだも同じ見せ方にする（単押しは上から、長押しは下から上書き）。
 class ArmTutorialPlayer
 {
 public:
@@ -121,6 +125,10 @@ public:
 private:
 	float GetTapLead() const;	// 単押しの区間の前に、1コマ目で止めておく秒数（マスクが開くまで）
 	float GetHoldLead() const;	// 長押しの区間の前の、切り替え（塗りつぶし・上書き・止める）の秒数
+	float GetSwitchSeconds() const; // 切り替えの見せ方（塗りつぶし・上書き・止める）の秒数（SwitchFrames が 0 なら 0）
+	float GetGapSeconds() const;	// くり返しのあいだの秒数
+	float GetSectionSeconds(const ARM_TUTORIAL_SECTION& section) const; // くり返しも含めた区間の秒数
+	void SetSwitchView(ARM_TUTORIAL_VIEW& view, float time, int fromFrame, int toFrame, bool fromTop) const; // 切り替えの見せ方の、time 秒目の様子
 	ARM_TUTORIAL_CLIP m_Clip;
 	ARM_TUTORIAL_PHASE m_Phase = ARM_TUTORIAL_PHASE_NONE;
 	float m_Time = 0.0f;		// 今の段階に入ってからの秒数
