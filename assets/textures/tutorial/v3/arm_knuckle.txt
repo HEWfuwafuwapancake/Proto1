@@ -6,6 +6,6 @@ fps 10
 tap_frames 12
 tap_press 0 3 6
 tap_release 2 5 8
-hold_frames 9
+hold_frames 7
 hold_press 0
 hold_release 2

@@ -59,8 +59,10 @@ hold_shots = 42-84
 setup = target=2.2;percent=40;azimuth=80;elevation=22;distance=4.5;ahead=1.5;height=0.9
 tap_keys = 0:tap 18:tap 36:tap
 tap_shots = 0-66
+# 長押しは、突進で前へ進むのが分かるよう、少し離れた敵（6m）へ突っ込んで当てる（2026-12-13）。前は setup のまま（2.2m）
+hold_setup = target=6;percent=40;azimuth=80;elevation=26;distance=6.5;ahead=3;height=0.9
 hold_keys = 0:down 36:up
-hold_shots = 24-72
+hold_shots = 24-60
 
 [laser]
 setup = target=6;percent=40;azimuth=150;elevation=20;distance=5;ahead=2.5;height=1.2
