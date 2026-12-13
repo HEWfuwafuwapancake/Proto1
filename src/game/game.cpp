@@ -286,6 +286,8 @@ void Game::Restart(bool retry)
 	}
 	m_Match.Reset();
 	m_BattleSe.Reset(); // 次のフレームで GO! を鳴らす
+	// 腕のチュートリアル映像の、この試合の記録（流した回数・押した記録）を消す。
+	for (int k = 0; k < m_HumanCount; ++k) m_Visors[m_Humans[k]].ResetTutorial();
 #ifdef _DEBUG
 	hal::dout << "試合：やり直し" << std::endl;
 #endif
