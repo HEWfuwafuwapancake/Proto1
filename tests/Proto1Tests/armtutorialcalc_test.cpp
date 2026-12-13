@@ -84,6 +84,37 @@ namespace Proto1Tests
 		EXPECT_FALSE(player.IsPlaying());
 	}
 
+	// 短い区間は、あいだの塗りつぶしも数えて決めた秒数に届くまでの回数にする（長い区間は 1 回）。
+	TEST(ArmTutorialCalcTest, RepeatCountReachesMinSeconds)
+	{
+		EXPECT_EQ(1, ArmTutorialCalcRepeatCount(20, 10, 2, 2.0f));
+		EXPECT_EQ(2, ArmTutorialCalcRepeatCount(10, 10, 2, 2.0f)); // 10 + 2 + 10 = 22 コマ
+		EXPECT_EQ(3, ArmTutorialCalcRepeatCount(6, 10, 2, 2.0f));  // 6 + 2 + 6 + 2 + 6 = 22 コマ（2 回では 14）
+	}
+
+	// くり返す区間は、1 回目 → 塗りつぶし → 2 回目（押すコマも、ためのゲージもまた最初から）と進み、そのあと次の区間へ。
+	TEST(ArmTutorialCalcTest, PlayerRepeatsSectionWithSeparator)
+	{
+		std::string text = CLIP_TEXT;
+		text += "tap_repeat 2\n";
+		ARM_TUTORIAL_CLIP clip;
+		ASSERT_TRUE(ArmTutorialCalcParseClip(text, clip));
+		EXPECT_EQ(2, clip.Tap.Repeat);
+		EXPECT_EQ(0, clip.Hold.Repeat); // 書いていない区間は 0（流す側が決める）
+		clip.SeparatorFrames = 2;
+		ArmTutorialPlayer player;
+		player.Start(clip, 0.0f);
+		player.Step(1.05f); // 1 回目（10 コマ）のすぐあと：塗りつぶし
+		EXPECT_TRUE(player.GetView().Separator);
+		player.Step(0.5f);  // 2 回目の 3 コマ目（押している）
+		ARM_TUTORIAL_VIEW view = player.GetView();
+		EXPECT_FALSE(view.Separator);
+		EXPECT_EQ(3, view.SheetFrame);
+		EXPECT_TRUE(view.Pressed);
+		player.Step(0.8f);  // 単押しの全体（2.2 秒）を越えて長押しへ
+		EXPECT_EQ(ARM_TUTORIAL_PHASE_HOLD, player.GetPhase());
+	}
+
 	// 見せ始めはマスクが少しずつ開く。止めるとすぐ消える。
 	TEST(ArmTutorialCalcTest, PlayerRevealsThenStopsAtOnce)
 	{

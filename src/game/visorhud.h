@@ -67,7 +67,7 @@ private:
 	void UpdateTutorial(float dt); // 腕の変わり目で映像を始め、壊れた・場外・時間切れで止めて消す。押した記録も取る
 	int GetActiveDevice(void) const; // このフレームに入力のあった機器（なければ -1）
 	void DrawTutorial(int hand) const; // 名前の板の先に、映像と単押し・長押しのボタンの絵を出す
-	void DrawTutorialButton(int hand, float x, float y, bool pressed, float alpha) const; // ボタンの絵（パッドは L1 / R1、キーボードはマウス）
+	void DrawTutorialButton(int hand, float x, float y, bool pressed, float bright, float alpha) const; // ボタンの絵（パッドは L1 / R1、キーボードはマウス。bright は今の区間なら 1）
 
 	/// @brief 腕の名前を替えるときの、立方体を回すような切り替え
 	struct ARM_FLIP

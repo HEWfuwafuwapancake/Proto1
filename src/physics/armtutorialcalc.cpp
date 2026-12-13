@@ -28,6 +28,19 @@ namespace
 		return true;
 	}
 
+	// 区間を流す回数（書いていなければ 1）。
+	int GetRepeat(const ARM_TUTORIAL_SECTION& section)
+	{
+		return section.Repeat > 0 ? section.Repeat : 1;
+	}
+
+	// くり返しも塗りつぶしも含めた、区間全体のコマ数。
+	int GetTotalFrames(const ARM_TUTORIAL_SECTION& section, int separatorFrames)
+	{
+		const int repeat = GetRepeat(section);
+		return repeat * section.Frames + (repeat - 1) * separatorFrames;
+	}
+
 	// そのコマでボタンを押しているか。
 	bool IsPressed(const ARM_TUTORIAL_SECTION& section, int frame)
 	{
@@ -46,7 +59,9 @@ bool ArmTutorialCalcParseClip(const std::string& text, ARM_TUTORIAL_CLIP& clip)
 		{ "frame_width", &read.FrameWidth, false }, { "frame_height", &read.FrameHeight, false },
 		{ "columns", &read.Columns, false }, { "fps", &read.Fps, false },
 		{ "tap_frames", &read.Tap.Frames, false }, { "hold_frames", &read.Hold.Frames, false },
+		{ "tap_repeat", &read.Tap.Repeat, false }, { "hold_repeat", &read.Hold.Repeat, false },
 	};
+	static constexpr int REQUIRED_NUMBERS = 6; // 前から6つは必ず書く（回数は書かなくてよい）
 	struct LIST { const char* Name; int* Values; int Count; };
 	LIST lists[] = {
 		{ "tap_press", read.Tap.Press, 0 }, { "tap_release", read.Tap.Release, 0 },
@@ -78,9 +93,10 @@ bool ArmTutorialCalcParseClip(const std::string& text, ARM_TUTORIAL_CLIP& clip)
 		}
 		if (!known) return false;
 	}
-	for (const NUMBER& number : numbers) {
-		if (!number.Found) return false;
+	for (int i = 0; i < REQUIRED_NUMBERS; ++i) {
+		if (!numbers[i].Found) return false;
 	}
+	if (read.Tap.Repeat < 0 || read.Tap.Repeat > ARM_TUTORIAL_REPEAT_MAX || read.Hold.Repeat < 0 || read.Hold.Repeat > ARM_TUTORIAL_REPEAT_MAX) return false;
 	// 押す・離すの数は区間ごとにそろえる。
 	if (lists[0].Count != lists[1].Count || lists[2].Count != lists[3].Count) return false;
 	read.Tap.PressCount = lists[0].Count;
@@ -89,6 +105,14 @@ bool ArmTutorialCalcParseClip(const std::string& text, ARM_TUTORIAL_CLIP& clip)
 	if (!IsValidSection(read.Tap) || !IsValidSection(read.Hold)) return false;
 	clip = read;
 	return true;
+}
+
+int ArmTutorialCalcRepeatCount(int frames, int fps, int separatorFrames, float minSeconds)
+{
+	if (frames <= 0 || fps <= 0) return 1;
+	int repeat = 1;
+	while (repeat < ARM_TUTORIAL_REPEAT_MAX && (repeat * frames + (repeat - 1) * separatorFrames) < minSeconds * fps) ++repeat;
+	return repeat;
 }
 
 void ArmTutorialPlayer::Start(const ARM_TUTORIAL_CLIP& clip, float waitSeconds)
@@ -118,12 +142,14 @@ void ArmTutorialPlayer::Step(float dt)
 	}
 	else m_Shown += dt;
 	const float fps = static_cast<float>(m_Clip.Fps);
-	if (m_Phase == ARM_TUTORIAL_PHASE_TAP && m_Time >= m_Clip.Tap.Frames / fps) {
-		m_Time -= m_Clip.Tap.Frames / fps;
+	const float tapSeconds = GetTotalFrames(m_Clip.Tap, m_Clip.SeparatorFrames) / fps;
+	const float holdSeconds = GetTotalFrames(m_Clip.Hold, m_Clip.SeparatorFrames) / fps;
+	if (m_Phase == ARM_TUTORIAL_PHASE_TAP && m_Time >= tapSeconds) {
+		m_Time -= tapSeconds;
 		m_Phase = ARM_TUTORIAL_PHASE_HOLD;
 	}
-	if (m_Phase == ARM_TUTORIAL_PHASE_HOLD && m_Time >= m_Clip.Hold.Frames / fps) {
-		m_Time -= m_Clip.Hold.Frames / fps;
+	if (m_Phase == ARM_TUTORIAL_PHASE_HOLD && m_Time >= holdSeconds) {
+		m_Time -= holdSeconds;
 		m_Phase = ARM_TUTORIAL_PHASE_FADE;
 	}
 	if (m_Phase == ARM_TUTORIAL_PHASE_FADE && m_Time >= FADE_SECONDS) Stop();
@@ -136,26 +162,35 @@ ARM_TUTORIAL_VIEW ArmTutorialPlayer::GetView() const
 	view.Visible = true;
 	view.Reveal = fminf(1.0f, m_Shown / REVEAL_SECONDS);
 	view.Alpha = 1.0f;
-	const float fps = static_cast<float>(m_Clip.Fps);
-	if (m_Phase == ARM_TUTORIAL_PHASE_TAP) {
-		const int frame = static_cast<int>(floorf(m_Time * fps));
-		view.SheetFrame = frame < m_Clip.Tap.Frames ? frame : m_Clip.Tap.Frames - 1;
-		view.Pressed = IsPressed(m_Clip.Tap, view.SheetFrame);
+	view.Hold = m_Phase != ARM_TUTORIAL_PHASE_TAP;
+	const ARM_TUTORIAL_SECTION& section = view.Hold ? m_Clip.Hold : m_Clip.Tap;
+	const int sheetStart = view.Hold ? m_Clip.Tap.Frames : 0;
+	if (m_Phase == ARM_TUTORIAL_PHASE_FADE) {
+		// 消している間は最後のコマのまま
+		view.SheetFrame = sheetStart + section.Frames - 1;
+		view.Alpha = fmaxf(0.0f, 1.0f - m_Time / FADE_SECONDS);
 		return view;
 	}
-	view.Hold = true;
-	int frame = m_Clip.Hold.Frames - 1; // 消している間は最後のコマのまま
-	if (m_Phase == ARM_TUTORIAL_PHASE_HOLD) {
-		frame = static_cast<int>(floorf(m_Time * fps));
-		if (frame >= m_Clip.Hold.Frames) frame = m_Clip.Hold.Frames - 1;
+	// くり返しの何回目の、何コマ目か（1回分は区間のコマ＋あいだの塗りつぶし）。
+	const float fps = static_cast<float>(m_Clip.Fps);
+	const int total = GetTotalFrames(section, m_Clip.SeparatorFrames);
+	int frame = static_cast<int>(floorf(m_Time * fps));
+	if (frame >= total) frame = total - 1;
+	const int loopFrames = section.Frames + m_Clip.SeparatorFrames;
+	const int loop = frame / loopFrames;
+	const int inLoop = frame % loopFrames;
+	if (inLoop >= section.Frames) {
+		view.Separator = true;
+		view.SheetFrame = sheetStart + section.Frames - 1;
+		return view;
 	}
-	else view.Alpha = fmaxf(0.0f, 1.0f - m_Time / FADE_SECONDS);
-	view.SheetFrame = m_Clip.Tap.Frames + frame;
-	view.Pressed = m_Phase == ARM_TUTORIAL_PHASE_HOLD && IsPressed(m_Clip.Hold, frame);
+	view.SheetFrame = sheetStart + inLoop;
+	view.Pressed = IsPressed(section, inLoop);
 	// ためのゲージは、1回目に押している間の時間で 0 → 1 にする（コマの区切りでなく時間でなめらかに増やす）。離したあとは満タンのまま。
-	if (m_Phase == ARM_TUTORIAL_PHASE_HOLD) {
-		const float press = m_Clip.Hold.Press[0] / fps, release = m_Clip.Hold.Release[0] / fps;
-		view.HoldCharge = fminf(1.0f, fmaxf(0.0f, (m_Time - press) / (release - press)));
+	if (view.Hold) {
+		const float time = m_Time - loop * loopFrames / fps;
+		const float press = section.Press[0] / fps, release = section.Release[0] / fps;
+		view.HoldCharge = fminf(1.0f, fmaxf(0.0f, (time - press) / (release - press)));
 	}
 	return view;
 }

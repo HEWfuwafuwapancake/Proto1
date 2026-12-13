@@ -8,6 +8,11 @@
 #   preroll  … 撮影モードで始めてから、区間の 0 フレーム目までに待つフレーム数
 #   tap_show … 単押し（tap）のあと、HUD のボタンの絵を沈めておくフレーム数
 #   crop     … 撮った画面（1280×720）から切り取る四角「左,上,幅,高さ」（腕ごとに crop = で変えられる）
+#   single_tap … 単押しが1回だけ（単発の攻撃）の腕の撮り方。仕様が変わることがあるので両方を残す
+#                mash … 追加ルール1（2026-12-13）。mash_seconds 秒のあいだ mash_interval フレームおきに押し続けて撮り、
+#                       .txt に tap_repeat = mash_plays を書く（ゲームはその回数流す）
+#                once … 最初の仕様。tap_keys・tap_shots のとおり1回だけ押して撮る
+#   mash_seconds / mash_interval / mash_plays … 上の mash の秒数・押す間隔（フレーム。腕ごとに mash_interval = で変えられる）・流す回数
 #
 # [腕の名前]（arm_<名前>.png・.txt になる。名前はアイコンのファイルと同じ英語）
 #   setup      … 撮影モードの設定（「名前=値;…」。src\game\armfilm.h の ARM_FILM_SETUP）。
@@ -27,6 +32,10 @@ step = 6
 preroll = 30
 tap_show = 8
 crop = 0,0,1280,720
+single_tap = mash
+mash_seconds = 1
+mash_interval = 12
+mash_plays = 2
 
 [tentacle]
 setup = target=3;percent=40;azimuth=80;elevation=22;distance=4.5;ahead=1.5;height=0.9

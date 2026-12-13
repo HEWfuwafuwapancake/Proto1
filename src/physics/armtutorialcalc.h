@@ -17,7 +17,11 @@ struct ARM_TUTORIAL_SECTION
 	int PressCount = 0;	///< ボタンを押す回数（1〜ARM_TUTORIAL_PRESS_MAX）
 	int Press[ARM_TUTORIAL_PRESS_MAX] = {};		///< 押すコマ（区間の中の番号。前から順に。長押しを溜めの途中から撮ったときは 0）
 	int Release[ARM_TUTORIAL_PRESS_MAX] = {};	///< 離すコマ（区間の中の番号。同じ回の Press より後で、次の回の Press 以下）
+	int Repeat = 0;		///< 区間を流す回数（1〜ARM_TUTORIAL_REPEAT_MAX。0 は .txt に書いていない＝流す側が決める）
 };
+
+/// @brief 1つの区間をくり返す回数の上限
+static constexpr int ARM_TUTORIAL_REPEAT_MAX = 8;
 
 /// @brief 映像の素材の決まり（スプライトシートと一緒に置く .txt の中身）
 struct ARM_TUTORIAL_CLIP
@@ -28,15 +32,25 @@ struct ARM_TUTORIAL_CLIP
 	int Fps = 0;			///< 1秒あたりのコマ数
 	ARM_TUTORIAL_SECTION Tap;	///< 単押しの区間（シートの先頭から）
 	ARM_TUTORIAL_SECTION Hold;	///< 長押しの区間（単押しの区間のすぐ後から）
+	int SeparatorFrames = 0;	///< くり返すとき、あいだに挟む塗りつぶしのコマの数（.txt には書かない。流す側が決める）
 };
 
 /// @brief 素材の .txt を読む
 /// @details 1行に「名前 値」。# から後ろはコメント。名前は frame_width・frame_height・columns・fps・tap_frames・hold_frames と、
 ///          押す・離すのコマを並べる tap_press・tap_release・hold_press・hold_release（例：tap_press 3 9 15）。
+///          tap_repeat・hold_repeat（その区間を流す回数）は書かなくてもよい（書かなければ Repeat は 0）。
 /// @param text ファイルの中身
 /// @param clip 読んだ値を入れる先（読めなかったときは中身を使わない）
 /// @return すべての名前がそろい、コマ数とタイミングの並びが正しければ true
 bool ArmTutorialCalcParseClip(const std::string& text, ARM_TUTORIAL_CLIP& clip);
+
+/// @brief 区間が短いとき、何回流せば決めた秒数に届くかを求める（あいだの塗りつぶしのコマも数える）
+/// @param frames 区間のコマ数
+/// @param fps 1秒あたりのコマ数
+/// @param separatorFrames くり返すあいだに挟むコマの数
+/// @param minSeconds 少なくともこの秒数は見せる
+/// @return 回数（1〜ARM_TUTORIAL_REPEAT_MAX。1回で届くなら 1）
+int ArmTutorialCalcRepeatCount(int frames, int fps, int separatorFrames, float minSeconds);
 
 /// @brief 再生の段階
 enum ARM_TUTORIAL_PHASE
@@ -54,13 +68,15 @@ struct ARM_TUTORIAL_VIEW
 	bool Visible = false;		///< 映像を出すか
 	bool Hold = false;			///< 長押しの区間か（false なら単押しの区間）
 	int SheetFrame = 0;			///< シートの何コマ目を出すか（0 から。単押しの区間の先頭が 0）
+	bool Separator = false;		///< くり返しのあいだの塗りつぶしのコマか（true なら SheetFrame の代わりに塗りつぶす）
 	bool Pressed = false;		///< ボタンを押している絵にするか
-	float HoldCharge = 0.0f;	///< 長押しのためのゲージ（0〜1。長押しの区間の1回目に押している間だけ増える）
+	float HoldCharge = 0.0f;	///< 長押しのためのゲージ（0〜1。長押しの区間の1回目に押している間だけ増える。くり返すたびに 0 から）
 	float Reveal = 0.0f;		///< 出始めのマスクの開き具合（0：見えない〜1：全部見える）
 	float Alpha = 0.0f;			///< 不透明度の倍率（0〜1。消えるときに下がる）
 };
 
-/// @brief 1つの手の映像の再生（拾った演出を待つ → 単押し → 長押し → フェード）
+/// @brief 1つの手の映像の再生（拾った演出を待つ → 単押し（Repeat 回）→ 長押し（Repeat 回）→ フェード）
+/// @details 区間の Repeat が 2 以上なら、あいだに SeparatorFrames コマの塗りつぶしを挟んでくり返す（Repeat が 0 なら 1 回）。
 class ArmTutorialPlayer
 {
 public:

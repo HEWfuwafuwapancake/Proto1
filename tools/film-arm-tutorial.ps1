@@ -1,14 +1,17 @@
 ﻿# 腕のチュートリアル映像（腕を拾ったあとに HUD で流す、単押し → 長押しの映像）を撮って、スプライトシートを作るスクリプト
 # 使い方:
-#   .\tools\film-arm-tutorial.ps1                     … Debug をビルドして、プランの全部の腕を撮る
-#   .\tools\film-arm-tutorial.ps1 -Arm hammer,spear   … 指定した腕だけ撮る
-#   .\tools\film-arm-tutorial.ps1 -NoBuild            … ビルドしないで撮る（x64\Debug\Proto1.exe を使う）
-#   .\tools\film-arm-tutorial.ps1 -Keep               … 撮った画像（1280×720）を作業フォルダに残す
+#   .\tools\film-arm-tutorial.ps1 -Set v2                   … Debug をビルドして、プランの全部の腕を撮り、組 v2 に書く
+#   .\tools\film-arm-tutorial.ps1 -Set v3 -CameraScale 0.8  … カメラの距離を 0.8 倍に近づけて撮る
+#   .\tools\film-arm-tutorial.ps1 -Set v2 -Arm hammer,spear … 指定した腕だけ撮る
+#   -NoBuild … ビルドしないで撮る（x64\Debug\Proto1.exe を使う）／ -Keep … 撮った画像（1280×720）を作業フォルダに残す
+# 組（-Set）は assets\textures\tutorial\<組> のフォルダ。ゲームがどの組を読むかは src\game\visorhud.cpp の TUTORIAL_SET。
 # 撮影のプラン（腕ごとの置き方・カメラ・押すフレーム・撮る範囲）は tools\arm-tutorial-plan.txt。
 # ゲームは Debug ビルドだけにある撮影モード（--arm-film）と AI テストモード（--ai-test）で動かす。人の入力は使わず、画面は前に出ない。
-# できるもの: assets\textures\tutorial\arm_<腕>.png（スプライトシート）と arm_<腕>.txt（コマ数と押すコマ）。
+# できるもの: assets\textures\tutorial\<組>\arm_<腕>.png（スプライトシート）と arm_<腕>.txt（コマ数と押すコマ）。
 # 詳しくは docs\dev\04_画面確認の方法.md の「腕のチュートリアル映像を撮る」。
 param(
+    [string]$Set = "",
+    [double]$CameraScale = 1.0,
     [string[]]$Arm = @(),
     [switch]$NoBuild,
     [switch]$Keep,
@@ -20,7 +23,9 @@ Set-Location $RepoRoot
 Add-Type -AssemblyName System.Drawing
 
 $planPath = Join-Path $PSScriptRoot "arm-tutorial-plan.txt"
-$outDir = Join-Path $RepoRoot "assets\textures\tutorial"
+if ($Set -notmatch '^[a-z0-9_-]+$') { Stop-Team "書き出す組を -Set で指定してください（英小文字・数字。例：-Set v3）" }
+if ($CameraScale -le 0) { Stop-Team "-CameraScale は 0 より大きくしてください（例：0.8）" }
+$outDir = Join-Path $RepoRoot "assets\textures\tutorial\$Set"
 $exe = Join-Path $RepoRoot "x64\Debug\Proto1.exe"
 $armKey = "RBUTTON"	# 右腕のボタン（すべて右腕で撮る）
 
@@ -59,6 +64,29 @@ function Read-Range([string]$text, [string]$where) {
     return @($from, $to)
 }
 
+# setup の distance（カメラの距離）だけを倍にする（見る点・向きはそのまま）
+function Scale-Setup([string]$setup) {
+    if ($CameraScale -eq 1.0) { return $setup }
+    $parts = foreach ($item in ($setup -split ';')) {
+        if ($item -match '^\s*distance\s*=\s*([0-9.]+)\s*$') { "distance=" + ([double]$Matches[1] * $CameraScale).ToString("0.###", [Globalization.CultureInfo]::InvariantCulture) }
+        else { $item }
+    }
+    return ($parts -join ';')
+}
+
+# 単押しが1回だけ（単発の攻撃）のとき、1回の攻撃では短すぎるので、mash_seconds 秒のあいだ mash_interval フレームおきに押し続ける。
+# プランの [common] の single_tap で切り替える（mash：続けて押して撮り、mash_plays 回流す／once：最初の仕様。1回だけ押して撮る）。
+function Get-Mash([string]$part, [hashtable]$section, [hashtable]$common) {
+    if ($part -ne "tap" -or $common["single_tap"] -ne "mash") { return $null }
+    $keys = @(Read-Keys $section["tap_keys"] "[tap]")
+    if ($keys.Count -ne 1 -or $keys[0].Action -ne "tap") { return $null }
+    $interval = if ($section.ContainsKey("mash_interval")) { [int]$section["mash_interval"] } else { [int]$common["mash_interval"] }
+    $length = [int][Math]::Round([double]$common["mash_seconds"] * 60)
+    $items = @()
+    for ($f = 0; $f -lt $length; $f += $interval) { $items += "${f}:tap" }
+    return [pscustomobject]@{ Keys = ($items -join ' '); Shots = "0-$($length - [int]$common['step'])"; Plays = [int]$common["mash_plays"] }
+}
+
 # 撮るフレームの並びの中で、そのフレーム以後で最初に撮るコマの番号（範囲より前なら 0、後なら コマ数）
 function Get-ShotIndex([int[]]$shots, [int]$frame) {
     for ($i = 0; $i -lt $shots.Count; $i++) { if ($shots[$i] -ge $frame) { return $i } }
@@ -70,8 +98,10 @@ function Invoke-Section([string]$name, [string]$part, [hashtable]$section, [hash
     $where = "[$name] の ${part}"
     $setup = if ($section.ContainsKey("${part}_setup")) { $section["${part}_setup"] } else { $section["setup"] }
     if (-not $setup) { Stop-Team "[$name] に setup がありません" }
-    $keys = Read-Keys $section["${part}_keys"] $where
-    $range = Read-Range $section["${part}_shots"] $where
+    $setup = Scale-Setup $setup
+    $mash = Get-Mash $part $section $common
+    $keys = Read-Keys $(if ($mash) { $mash.Keys } else { $section["${part}_keys"] }) $where
+    $range = Read-Range $(if ($mash) { $mash.Shots } else { $section["${part}_shots"] }) $where
     $step = [int]$common["step"]
     $preroll = [int]$common["preroll"]
     $tapShow = [int]$common["tap_show"]
@@ -121,16 +151,18 @@ function Invoke-Section([string]$name, [string]$part, [hashtable]$section, [hash
     for ($i = 0; $i -lt $press.Count; $i++) {
         if ($release[$i] -le $press[$i]) { $release[$i] = $press[$i] + 1 }
         if ($release[$i] -gt $shots.Count) { $release[$i] = $shots.Count }
-        if ($i + 1 -lt $press.Count -and $release[$i] -gt $press[$i + 1]) { $release[$i] = $press[$i + 1] }
+        # 次に押すまでに1コマ以上あれば、1コマは離した絵を見せる（続けて押しても、押し直したのが分かるように）。
+        if ($i + 1 -lt $press.Count -and $release[$i] -ge $press[$i + 1]) { $release[$i] = [Math]::Max($press[$i] + 1, $press[$i + 1] - 1) }
     }
-    return [pscustomobject]@{ Images = $images; Press = $press; Release = $release; Dir = $dir }
+    $plays = if ($mash) { $mash.Plays } else { 0 }
+    return [pscustomobject]@{ Images = $images; Press = $press; Release = $release; Dir = $dir; Plays = $plays }
 }
 
 # ---- ここから ----
 if (-not (Test-Path $planPath)) { Stop-Team "撮影のプランがありません：$planPath" }
 $plan = Read-Plan $planPath
 $common = $plan["common"]
-foreach ($key in "frame_width", "frame_height", "columns", "step", "preroll", "tap_show", "crop") {
+foreach ($key in "frame_width", "frame_height", "columns", "step", "preroll", "tap_show", "crop", "single_tap", "mash_seconds", "mash_interval", "mash_plays") {
     if (-not $common -or -not $common.ContainsKey($key)) { Stop-Team "プランの [common] に $key がありません" }
 }
 $arms = @($plan.Keys | Where-Object { $_ -ne "common" })
@@ -186,13 +218,15 @@ foreach ($name in $arms) {
     $sheet.Dispose()
 
     $txt = @(
-        "# 腕のチュートリアル映像（$name）。tools\film-arm-tutorial.ps1 が tools\arm-tutorial-plan.txt から作った。手で直さない。",
+        "# 腕のチュートリアル映像（$name、組 $Set、カメラの距離 ×$CameraScale、single_tap=$($common['single_tap'])）。tools\film-arm-tutorial.ps1 が tools\arm-tutorial-plan.txt から作った。手で直さない。",
         "frame_width $fw", "frame_height $fh", "columns $columns", "fps $fps",
         "tap_frames $($tap.Images.Count)", "tap_press $($tap.Press -join ' ')", "tap_release $($tap.Release -join ' ')",
         "hold_frames $($hold.Images.Count)", "hold_press $($hold.Press -join ' ')", "hold_release $($hold.Release -join ' ')"
     )
+    # 続けて押して撮った単押しは、決めた回数だけ流す（書かない区間は、ゲームが短ければ 2 秒に届くまでくり返す）。
+    if ($tap.Plays -gt 0) { $txt += "tap_repeat $($tap.Plays)" }
     [System.IO.File]::WriteAllLines((Join-Path $outDir "arm_$name.txt"), $txt)
     if (-not $Keep) { Remove-Item $tap.Dir, $hold.Dir -Recurse -Force }
     Write-Ok "$name：単押し $($tap.Images.Count) コマ・長押し $($hold.Images.Count) コマ → $png"
 }
-Write-Ok "撮り終わりました。ゲームで確かめるときは、DEBUG で腕を替えると HUD に流れます。"
+Write-Ok "撮り終わりました（組 $Set）。ゲームで見るときは src\game\visorhud.cpp の TUTORIAL_SET を `"$Set`" にしてビルドし、DEBUG で腕を替えると HUD に流れます。"
