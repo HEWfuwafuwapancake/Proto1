@@ -184,6 +184,40 @@ namespace Proto1Tests
 		EXPECT_EQ(ARM_TUTORIAL_PHASE_TAP, player.GetPhase());
 	}
 
+	// 黒くしないときは、くり返しのあいだは最後のコマ → 1コマ目で1コマずつ止め、単押し → 長押しはクロスフェードで替わる。
+	TEST(ArmTutorialCalcTest, PlayerStillsAndCrossfadesWithoutFill)
+	{
+		std::string text = CLIP_TEXT;
+		text += "tap_repeat 2\n";
+		ARM_TUTORIAL_CLIP clip;
+		ASSERT_TRUE(ArmTutorialCalcParseClip(text, clip));
+		clip.SwitchFrames = 2;
+		clip.HoldStillFrames = 1;
+		clip.RepeatLikeSwitch = true;
+		clip.SwitchFill = false;
+		ArmTutorialPlayer player;
+		player.Start(clip, 0.0f);
+		player.Step(1.05f); // 1回目のすぐあと：最後のコマで止めている
+		ARM_TUTORIAL_VIEW view = player.GetView();
+		EXPECT_EQ(9, view.SheetFrame);
+		EXPECT_FALSE(view.Separator);
+		player.Step(0.1f);  // 1コマ目で止めている
+		view = player.GetView();
+		EXPECT_EQ(0, view.SheetFrame);
+		EXPECT_FALSE(view.Pressed);
+		player.Step(0.4f);  // 2回目の 3 コマ目（押している）
+		view = player.GetView();
+		EXPECT_EQ(3, view.SheetFrame);
+		EXPECT_TRUE(view.Pressed);
+		player.Step(0.79f); // 単押し（2.2 秒）のあと 0.14 秒：単押しの最後 → 長押しの1コマ目へ半分ほど
+		view = player.GetView();
+		EXPECT_EQ(ARM_TUTORIAL_PHASE_HOLD, player.GetPhase());
+		EXPECT_FALSE(view.Separator);
+		EXPECT_EQ(9, view.SheetFrame);
+		EXPECT_EQ(10, view.BlendSheetFrame);
+		EXPECT_NEAR(0.5f, view.Blend, 0.05f);
+	}
+
 	// 見せ始めはマスクが少しずつ開く。止めるとすぐ消える。
 	TEST(ArmTutorialCalcTest, PlayerRevealsThenStopsAtOnce)
 	{

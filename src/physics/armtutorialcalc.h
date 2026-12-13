@@ -36,6 +36,8 @@ struct ARM_TUTORIAL_CLIP
 	bool WaitForReveal = false;	///< 出始めのマスクが開ききるまで、単押しの1コマ目で止めておくか（true：止める、false：マスク中も進める。流す側が決める）
 	int SwitchFrames = 0;		///< 単押し → 長押しの切り替えで挟む塗りつぶしのコマの数（0 なら挟まず、上書きもしない。流す側が決める）
 	int HoldStillFrames = 0;	///< 切り替えが終わったあと、長押しの1コマ目で止めておくコマの数（流す側が決める）
+	bool SwitchFill = true;		///< 切り替え・くり返しのあいだを黒くするか（true：塗りつぶしと上書き、false：黒くしない。
+								///< 切り替えは同じ長さのクロスフェード、くり返しは最後のコマと1コマ目で HoldStillFrames コマずつ止める。流す側が決める）
 	bool RepeatLikeSwitch = false;	///< くり返しのあいだも切り替えと同じ見せ方（塗りつぶしの上書き → 塗りつぶし → 1コマ目の上書き → 止める）にするか
 									///< （true：そうする。単押しは上から、長押しは下から上書きする／false：SeparatorFrames コマの塗りつぶしだけ。流す側が決める）
 };
@@ -78,6 +80,8 @@ struct ARM_TUTORIAL_VIEW
 	bool WipeFromTop = false;	///< 上から下へ上書きするか（true：上から（単押しのくり返し）、false：下から）
 	bool WipeSeparator = false;	///< 上書きするのが塗りつぶしか（true：塗りつぶし、false：WipeSheetFrame のコマ）
 	int WipeSheetFrame = 0;		///< 上書きするシートのコマ（WipeSeparator が false のとき）
+	float Blend = 0.0f;			///< クロスフェードで BlendSheetFrame を重ねる割合（0：重ねない〜1：全部。黒くしない切り替えの間だけ）
+	int BlendSheetFrame = 0;	///< クロスフェードで重ねるシートのコマ
 	bool Pressed = false;		///< ボタンを押している絵にするか
 	float HoldCharge = 0.0f;	///< 長押しのためのゲージ（0〜1。長押しの区間の1回目に押している間だけ増える。くり返すたびに 0 から）
 	float Reveal = 0.0f;		///< 出始めのマスクの開き具合（0：見えない〜1：全部見える）
@@ -90,6 +94,7 @@ struct ARM_TUTORIAL_VIEW
 ///          SwitchFrames が 1 以上なら、単押し → 長押しの切り替えで、塗りつぶしが下から上へ上書きし（SWITCH_WIPE_SECONDS）、
 ///          SwitchFrames コマのあと長押しの1コマ目が下から上へ上書きし、HoldStillFrames コマ止めてから進める。
 ///          RepeatLikeSwitch なら、くり返しのあいだも同じ見せ方にする（単押しは上から、長押しは下から上書き）。
+///          SwitchFill が false なら黒くせず、切り替えは同じ長さのクロスフェード、くり返しは最後のコマと1コマ目で止めるだけにする。
 class ArmTutorialPlayer
 {
 public:

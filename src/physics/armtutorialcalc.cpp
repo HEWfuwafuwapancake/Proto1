@@ -166,7 +166,10 @@ float ArmTutorialPlayer::GetHoldLead() const
 
 float ArmTutorialPlayer::GetGapSeconds() const
 {
-	if (m_Clip.RepeatLikeSwitch && m_Clip.SwitchFrames > 0) return GetSwitchSeconds();
+	if (m_Clip.RepeatLikeSwitch && m_Clip.SwitchFrames > 0) {
+		// 黒くしないときは、最後のコマと1コマ目で HoldStillFrames コマずつ止めるだけ
+		return m_Clip.SwitchFill ? GetSwitchSeconds() : 2.0f * m_Clip.HoldStillFrames / static_cast<float>(m_Clip.Fps);
+	}
 	return m_Clip.SeparatorFrames / static_cast<float>(m_Clip.Fps);
 }
 
@@ -180,6 +183,16 @@ void ArmTutorialPlayer::SetSwitchView(ARM_TUTORIAL_VIEW& view, float time, int f
 {
 	// 塗りつぶしが fromFrame の上へ上書き → 塗りつぶし → toFrame の1コマ目が上書き → toFrame で止める
 	const float fill = m_Clip.SwitchFrames / static_cast<float>(m_Clip.Fps);
+	if (!m_Clip.SwitchFill) {
+		// 黒くしないとき：同じ長さ（塗りつぶし＋上書き）で fromFrame → toFrame へクロスフェード → toFrame で止める
+		const float fade = fill + SWITCH_WIPE_SECONDS;
+		view.SheetFrame = time < fade ? fromFrame : toFrame;
+		if (time < fade) {
+			view.Blend = time / fade;
+			view.BlendSheetFrame = toFrame;
+		}
+		return;
+	}
 	view.WipeFromTop = fromTop;
 	if (time < fill) {
 		view.Separator = time >= SWITCH_WIPE_SECONDS;
@@ -245,7 +258,11 @@ ARM_TUTORIAL_VIEW ArmTutorialPlayer::GetView() const
 	const float inTime = time - loop * loopSeconds;
 	if (inTime >= clipSeconds && loop < repeat - 1) {
 		// くり返しのあいだ（単押しは上から、長押しは下から上書き。切り替えの見せ方にしないときは塗りつぶしだけ）
-		if (m_Clip.RepeatLikeSwitch && m_Clip.SwitchFrames > 0) SetSwitchView(view, inTime - clipSeconds, sheetLast, sheetStart, !view.Hold);
+		if (m_Clip.RepeatLikeSwitch && m_Clip.SwitchFrames > 0 && !m_Clip.SwitchFill) {
+			// 黒くしないとき：最後のコマで止める → 1コマ目で止める
+			view.SheetFrame = inTime - clipSeconds < m_Clip.HoldStillFrames / fps ? sheetLast : sheetStart;
+		}
+		else if (m_Clip.RepeatLikeSwitch && m_Clip.SwitchFrames > 0) SetSwitchView(view, inTime - clipSeconds, sheetLast, sheetStart, !view.Hold);
 		else {
 			view.Separator = true;
 			view.SheetFrame = sheetLast;
