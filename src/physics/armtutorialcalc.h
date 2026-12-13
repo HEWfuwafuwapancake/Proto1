@@ -33,6 +33,9 @@ struct ARM_TUTORIAL_CLIP
 	ARM_TUTORIAL_SECTION Tap;	///< 単押しの区間（シートの先頭から）
 	ARM_TUTORIAL_SECTION Hold;	///< 長押しの区間（単押しの区間のすぐ後から）
 	int SeparatorFrames = 0;	///< くり返すとき、あいだに挟む塗りつぶしのコマの数（.txt には書かない。流す側が決める）
+	bool WaitForReveal = false;	///< 出始めのマスクが開ききるまで、単押しの1コマ目で止めておくか（true：止める、false：マスク中も進める。流す側が決める）
+	int SwitchFrames = 0;		///< 単押し → 長押しの切り替えで挟む塗りつぶしのコマの数（0 なら挟まず、上書きもしない。流す側が決める）
+	int HoldStillFrames = 0;	///< 切り替えが終わったあと、長押しの1コマ目で止めておくコマの数（流す側が決める）
 };
 
 /// @brief 素材の .txt を読む
@@ -68,7 +71,10 @@ struct ARM_TUTORIAL_VIEW
 	bool Visible = false;		///< 映像を出すか
 	bool Hold = false;			///< 長押しの区間か（false なら単押しの区間）
 	int SheetFrame = 0;			///< シートの何コマ目を出すか（0 から。単押しの区間の先頭が 0）
-	bool Separator = false;		///< くり返しのあいだの塗りつぶしのコマか（true なら SheetFrame の代わりに塗りつぶす）
+	bool Separator = false;		///< 塗りつぶしのコマか（くり返しのあいだ・切り替え。true なら SheetFrame の代わりに塗りつぶす）
+	float Wipe = 0.0f;			///< 下から上へ上書きしている割合（0：上書きなし〜1：全部。切り替えの間だけ）
+	bool WipeSeparator = false;	///< 上書きするのが塗りつぶしか（true：塗りつぶし、false：WipeSheetFrame のコマ）
+	int WipeSheetFrame = 0;		///< 上書きするシートのコマ（WipeSeparator が false のとき）
 	bool Pressed = false;		///< ボタンを押している絵にするか
 	float HoldCharge = 0.0f;	///< 長押しのためのゲージ（0〜1。長押しの区間の1回目に押している間だけ増える。くり返すたびに 0 から）
 	float Reveal = 0.0f;		///< 出始めのマスクの開き具合（0：見えない〜1：全部見える）
@@ -77,6 +83,9 @@ struct ARM_TUTORIAL_VIEW
 
 /// @brief 1つの手の映像の再生（拾った演出を待つ → 単押し（Repeat 回）→ 長押し（Repeat 回）→ フェード）
 /// @details 区間の Repeat が 2 以上なら、あいだに SeparatorFrames コマの塗りつぶしを挟んでくり返す（Repeat が 0 なら 1 回）。
+///          WaitForReveal なら、出始めのマスクが開ききるまで単押しの1コマ目で止める。
+///          SwitchFrames が 1 以上なら、単押し → 長押しの切り替えで、塗りつぶしが下から上へ上書きし（SWITCH_WIPE_SECONDS）、
+///          SwitchFrames コマのあと長押しの1コマ目が下から上へ上書きし、HoldStillFrames コマ止めてから進める。
 class ArmTutorialPlayer
 {
 public:
@@ -106,8 +115,12 @@ public:
 	static constexpr float REVEAL_SECONDS = 0.15f;
 	/// @brief 長押しの区間が終わってから消えきるまでの秒数
 	static constexpr float FADE_SECONDS = 0.3f;
+	/// @brief 単押し → 長押しの切り替えで、下から上へ上書きするのにかける秒数
+	static constexpr float SWITCH_WIPE_SECONDS = 0.08f;
 
 private:
+	float GetTapLead() const;	// 単押しの区間の前に、1コマ目で止めておく秒数（マスクが開くまで）
+	float GetHoldLead() const;	// 長押しの区間の前の、切り替え（塗りつぶし・上書き・止める）の秒数
 	ARM_TUTORIAL_CLIP m_Clip;
 	ARM_TUTORIAL_PHASE m_Phase = ARM_TUTORIAL_PHASE_NONE;
 	float m_Time = 0.0f;		// 今の段階に入ってからの秒数

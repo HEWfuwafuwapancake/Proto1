@@ -142,8 +142,8 @@ void ArmTutorialPlayer::Step(float dt)
 	}
 	else m_Shown += dt;
 	const float fps = static_cast<float>(m_Clip.Fps);
-	const float tapSeconds = GetTotalFrames(m_Clip.Tap, m_Clip.SeparatorFrames) / fps;
-	const float holdSeconds = GetTotalFrames(m_Clip.Hold, m_Clip.SeparatorFrames) / fps;
+	const float tapSeconds = GetTapLead() + GetTotalFrames(m_Clip.Tap, m_Clip.SeparatorFrames) / fps;
+	const float holdSeconds = GetHoldLead() + GetTotalFrames(m_Clip.Hold, m_Clip.SeparatorFrames) / fps;
 	if (m_Phase == ARM_TUTORIAL_PHASE_TAP && m_Time >= tapSeconds) {
 		m_Time -= tapSeconds;
 		m_Phase = ARM_TUTORIAL_PHASE_HOLD;
@@ -153,6 +153,18 @@ void ArmTutorialPlayer::Step(float dt)
 		m_Phase = ARM_TUTORIAL_PHASE_FADE;
 	}
 	if (m_Phase == ARM_TUTORIAL_PHASE_FADE && m_Time >= FADE_SECONDS) Stop();
+}
+
+float ArmTutorialPlayer::GetTapLead() const
+{
+	return m_Clip.WaitForReveal ? REVEAL_SECONDS : 0.0f;
+}
+
+float ArmTutorialPlayer::GetHoldLead() const
+{
+	if (m_Clip.SwitchFrames <= 0) return 0.0f;
+	// 塗りつぶし（SwitchFrames コマ。はじめに下から上書き）→ 長押しの1コマ目を下から上書き → 1コマ目で止める
+	return (m_Clip.SwitchFrames + m_Clip.HoldStillFrames) / static_cast<float>(m_Clip.Fps) + SWITCH_WIPE_SECONDS;
 }
 
 ARM_TUTORIAL_VIEW ArmTutorialPlayer::GetView() const
@@ -171,10 +183,43 @@ ARM_TUTORIAL_VIEW ArmTutorialPlayer::GetView() const
 		view.Alpha = fmaxf(0.0f, 1.0f - m_Time / FADE_SECONDS);
 		return view;
 	}
-	// くり返しの何回目の、何コマ目か（1回分は区間のコマ＋あいだの塗りつぶし）。
 	const float fps = static_cast<float>(m_Clip.Fps);
+	float time = m_Time;
+	if (!view.Hold) {
+		// 出始めのマスクが開ききるまでは、1コマ目で止める。
+		time -= GetTapLead();
+		if (time < 0.0f) {
+			view.SheetFrame = 0;
+			return view;
+		}
+	}
+	else if (m_Clip.SwitchFrames > 0) {
+		// 単押し → 長押しの切り替え（塗りつぶしが下から上書き → 長押しの1コマ目が下から上書き → 止める）
+		const float fill = m_Clip.SwitchFrames / fps;
+		if (time < fill) {
+			view.Separator = time >= SWITCH_WIPE_SECONDS;
+			view.SheetFrame = m_Clip.Tap.Frames - 1; // 上書きされる単押しの最後のコマ
+			if (!view.Separator) {
+				view.Wipe = time / SWITCH_WIPE_SECONDS;
+				view.WipeSeparator = true;
+			}
+			return view;
+		}
+		if (time < fill + SWITCH_WIPE_SECONDS) {
+			view.Separator = true;
+			view.Wipe = (time - fill) / SWITCH_WIPE_SECONDS;
+			view.WipeSheetFrame = sheetStart;
+			return view;
+		}
+		time -= GetHoldLead();
+		if (time < 0.0f) {
+			view.SheetFrame = sheetStart;
+			return view;
+		}
+	}
+	// くり返しの何回目の、何コマ目か（1回分は区間のコマ＋あいだの塗りつぶし）。
 	const int total = GetTotalFrames(section, m_Clip.SeparatorFrames);
-	int frame = static_cast<int>(floorf(m_Time * fps));
+	int frame = static_cast<int>(floorf(time * fps));
 	if (frame >= total) frame = total - 1;
 	const int loopFrames = section.Frames + m_Clip.SeparatorFrames;
 	const int loop = frame / loopFrames;
@@ -188,9 +233,9 @@ ARM_TUTORIAL_VIEW ArmTutorialPlayer::GetView() const
 	view.Pressed = IsPressed(section, inLoop);
 	// ためのゲージは、1回目に押している間の時間で 0 → 1 にする（コマの区切りでなく時間でなめらかに増やす）。離したあとは満タンのまま。
 	if (view.Hold) {
-		const float time = m_Time - loop * loopFrames / fps;
+		const float inTime = time - loop * loopFrames / fps;
 		const float press = section.Press[0] / fps, release = section.Release[0] / fps;
-		view.HoldCharge = fminf(1.0f, fmaxf(0.0f, (time - press) / (release - press)));
+		view.HoldCharge = fminf(1.0f, fmaxf(0.0f, (inTime - press) / (release - press)));
 	}
 	return view;
 }

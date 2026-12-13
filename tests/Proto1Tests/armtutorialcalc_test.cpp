@@ -115,6 +115,42 @@ namespace Proto1Tests
 		EXPECT_EQ(ARM_TUTORIAL_PHASE_HOLD, player.GetPhase());
 	}
 
+	// マスクが開ききるまでは1コマ目で止める。単押し → 長押しの切り替えは、塗りつぶしが下から上書き → 塗りつぶし →
+	// 長押しの1コマ目が下から上書き → 1コマ止める → 進める、の順。
+	TEST(ArmTutorialCalcTest, PlayerSwitchesWithFillWipeAndStill)
+	{
+		ARM_TUTORIAL_CLIP clip = MakeClip();
+		clip.WaitForReveal = true;
+		clip.SwitchFrames = 2;
+		clip.HoldStillFrames = 1;
+		ArmTutorialPlayer player;
+		player.Start(clip, 0.0f);
+		player.Step(0.12f); // マスクが開いている途中：1コマ目のまま
+		EXPECT_EQ(0, player.GetView().SheetFrame);
+		player.Step(1.07f); // 単押し（0.15 + 1 秒）のすぐあと：塗りつぶしが下から半分ほど上書き
+		ARM_TUTORIAL_VIEW view = player.GetView();
+		EXPECT_EQ(ARM_TUTORIAL_PHASE_HOLD, player.GetPhase());
+		EXPECT_TRUE(view.WipeSeparator);
+		EXPECT_NEAR(0.5f, view.Wipe, 0.05f);
+		EXPECT_EQ(9, view.SheetFrame);
+		player.Step(0.11f); // 塗りつぶしだけ
+		view = player.GetView();
+		EXPECT_TRUE(view.Separator);
+		EXPECT_FLOAT_EQ(0.0f, view.Wipe);
+		player.Step(0.09f); // 長押しの1コマ目が下から上書き
+		view = player.GetView();
+		EXPECT_FALSE(view.WipeSeparator);
+		EXPECT_EQ(10, view.WipeSheetFrame);
+		EXPECT_GT(view.Wipe, 0.0f);
+		player.Step(0.09f); // 長押しの1コマ目で止めている（まだ押していない）
+		view = player.GetView();
+		EXPECT_FALSE(view.Separator);
+		EXPECT_EQ(10, view.SheetFrame);
+		EXPECT_FALSE(view.Pressed);
+		player.Step(0.1f); // 進め始めた：1コマ目で押している
+		EXPECT_TRUE(player.GetView().Pressed);
+	}
+
 	// 見せ始めはマスクが少しずつ開く。止めるとすぐ消える。
 	TEST(ArmTutorialCalcTest, PlayerRevealsThenStopsAtOnce)
 	{

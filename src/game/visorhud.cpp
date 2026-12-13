@@ -136,10 +136,20 @@ static constexpr const char* TUTORIAL_FILES[ARM_TYPE_COUNT] = {
 static constexpr bool TUTORIAL_REPEAT_SHORT = true;
 static constexpr float TUTORIAL_MIN_SECONDS = 2.0f;	// 区間を少なくともこの秒数は見せる（くり返しのあいだも数える）
 static constexpr int TUTORIAL_SEPARATOR_FRAMES = 2;	// くり返しのあいだに挟む塗りつぶしのコマの数
-// くり返しのあいだの塗りつぶしの色
-//   false … 明るい方（今の区間）のボタンの地の色（白）
-//   true  … 腕の色
-static constexpr bool TUTORIAL_SEPARATOR_THEME = false;
+// 塗りつぶし（くり返しのあいだ・単押し → 長押しの切り替え）の色
+//   TUTORIAL_FILL_DARK  … 明るい方のボタンの背景（ボタンの列の地）の黒に近い色。目を引きすぎない（2026-12-13 の指定）
+//   TUTORIAL_FILL_WHITE … 明るい方のボタンの地の色（白）。最初にこう読んだ
+//   TUTORIAL_FILL_THEME … 腕の色
+enum TUTORIAL_FILL { TUTORIAL_FILL_DARK, TUTORIAL_FILL_WHITE, TUTORIAL_FILL_THEME };
+static constexpr TUTORIAL_FILL TUTORIAL_FILL_COLOR = TUTORIAL_FILL_DARK;
+// 出始めと、単押し → 長押しの切り替え（追加ルール3。2026-12-13）
+//   TUTORIAL_WAIT_FOR_REVEAL   … true：マスクが開ききるまで1コマ目で止める／false：最初の仕様（マスク中も進める）
+//   TUTORIAL_SWITCH_FRAMES     … 切り替えで挟む塗りつぶしのコマの数。塗りつぶしと長押しの1コマ目は下から上へ上書きして出す
+//                                （ArmTutorialPlayer::SWITCH_WIPE_SECONDS）。0 なら最初の仕様（すぐ長押しへ）
+//   TUTORIAL_HOLD_STILL_FRAMES … 切り替えのあと、長押しの1コマ目で止めるコマの数（0 なら止めない）
+static constexpr bool TUTORIAL_WAIT_FOR_REVEAL = true;
+static constexpr int TUTORIAL_SWITCH_FRAMES = 2;
+static constexpr int TUTORIAL_HOLD_STILL_FRAMES = 1;
 // 入力の絵（単押し・長押しのボタンの列）
 //   false … 最初の仕様：半透明（TUTORIAL_BUTTON_ALPHA）。今の区間ではない方は薄くする
 //   true  … 追加ルール2（2026-12-13）：背景も含めて不透明（腕パネルに重なっても見やすく）。今の区間ではない方は暗い色にする
@@ -244,6 +254,9 @@ void VisorHud::LoadTutorialClips(void)
 			else if (section->Repeat == 0) section->Repeat = ArmTutorialCalcRepeatCount(section->Frames, clip.Fps, TUTORIAL_SEPARATOR_FRAMES, TUTORIAL_MIN_SECONDS);
 		}
 		clip.SeparatorFrames = TUTORIAL_REPEAT_SHORT ? TUTORIAL_SEPARATOR_FRAMES : 0;
+		clip.WaitForReveal = TUTORIAL_WAIT_FOR_REVEAL;
+		clip.SwitchFrames = TUTORIAL_SWITCH_FRAMES;
+		clip.HoldStillFrames = TUTORIAL_HOLD_STILL_FRAMES;
 		m_TutorialSheets[type] = Text2DLoadImage((path + ".png").c_str());
 	}
 }
@@ -696,21 +709,32 @@ void VisorHud::DrawTutorial(int hand) const
 	Number2DDrawQuad(slice(panelLeft, panelLeft + panelWidth, top, TUTORIAL_BORDER, cutFrom, cutTo), FadeColor(theme, view.Alpha));
 	const float videoX0 = side > 0.0f ? plateEnd + TUTORIAL_GAP : outerX;
 	const QUAD2D video = slice(videoX0, videoX0 + TUTORIAL_VIDEO_W, top + TUTORIAL_BORDER, TUTORIAL_VIDEO_H, cutFrom, cutTo);
-	if (cutTo > cutFrom && view.Separator) {
-		// くり返しのあいだは、1色で塗りつぶす。
-		Number2DDrawQuad(video, FadeColor(TUTORIAL_SEPARATOR_THEME ? theme : WHITE, TUTORIAL_VIDEO_ALPHA * view.Alpha));
-	}
-	else if (cutTo > cutFrom) {
+	const XMFLOAT4 fill = FadeColor(TUTORIAL_FILL_COLOR == TUTORIAL_FILL_THEME ? theme : TUTORIAL_FILL_COLOR == TUTORIAL_FILL_WHITE ? WHITE : TUTORIAL_SOLID_COLOR,
+		TUTORIAL_VIDEO_ALPHA * view.Alpha);
+	// 映像の縦の範囲 [y0, y1]（上が 0・下が 1 の割合）に、塗りつぶしかシートのコマを描く。
+	const auto drawVideo = [&](bool separator, int sheetFrame, float y0, float y1) {
+		float from = 0.0f, to = 0.0f;
+		const float h = TUTORIAL_VIDEO_H * (y1 - y0);
+		const QUAD2D quad = slice(videoX0, videoX0 + TUTORIAL_VIDEO_W, top + TUTORIAL_BORDER + TUTORIAL_VIDEO_H * y0, h, from, to);
+		if (to <= from || h <= 0.0f) return;
+		if (separator) {
+			Number2DDrawQuad(quad, fill);
+			return;
+		}
 		const int total = clip.Tap.Frames + clip.Hold.Frames;
 		const int rows = (total + clip.Columns - 1) / clip.Columns;
 		const float cellU = 1.0f / clip.Columns, cellV = 1.0f / rows;
 		const float insetU = 0.5f / (clip.Columns * clip.FrameWidth), insetV = 0.5f / (rows * clip.FrameHeight); // となりのコマがにじまないよう半ピクセル内側
-		const float u0 = (view.SheetFrame % clip.Columns) * cellU + insetU;
-		const float v0 = (view.SheetFrame / clip.Columns) * cellV + insetV;
-		const float du = cellU - insetU * 2.0f;
-		Text2DDrawQuadUV(m_TutorialSheets[type], video, { 1.0f, 1.0f, 1.0f, TUTORIAL_VIDEO_ALPHA * view.Alpha },
-			{ u0 + du * cutFrom, v0, du * (cutTo - cutFrom), cellV - insetV * 2.0f });
-	}
+		const float u0 = (sheetFrame % clip.Columns) * cellU + insetU;
+		const float v0 = (sheetFrame / clip.Columns) * cellV + insetV;
+		const float du = cellU - insetU * 2.0f, dv = cellV - insetV * 2.0f;
+		Text2DDrawQuadUV(m_TutorialSheets[type], quad, { 1.0f, 1.0f, 1.0f, TUTORIAL_VIDEO_ALPHA * view.Alpha },
+			{ u0 + du * from, v0 + dv * y0, du * (to - from), dv * (y1 - y0) });
+	};
+	// 単押し → 長押しの切り替えでは、上に重ねる方を下から上へ上書きしていく（半透明なので、下の絵は上書きされていない所だけに描く）。
+	const float wipe = fminf(1.0f, fmaxf(0.0f, view.Wipe));
+	drawVideo(view.Separator, view.SheetFrame, 0.0f, 1.0f - wipe);
+	if (wipe > 0.0f) drawVideo(view.WipeSeparator, view.WipeSheetFrame, 1.0f - wipe, 1.0f);
 
 	// ボタンの絵（上が単押し、下が長押し。今の区間を明るく、もう一方を暗く）。マスクが列の真ん中を越えたら出す。
 	const float buttonsCenter = plateEnd - side * (TUTORIAL_GAP + TUTORIAL_BUTTONS_W * 0.5f);
