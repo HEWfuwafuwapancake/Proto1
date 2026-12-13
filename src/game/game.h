@@ -116,6 +116,7 @@ private:
 	bool m_Fullscreen = false;
 	bool m_TuningResetSe = false; // このフレームに「標準に戻す」を受け付けた（メニューの音を選ぶため）
 	CONTROL_GUIDE m_ControlGuide = CONTROL_GUIDE_OFF; // 試合中の操作一覧の表示（オプションで変える。この PC だけ）
+	int m_TutorialLateLimit = ArmTutorialRule::LATE_LIMIT_DEFAULT; // 終盤のチュートリアル再生上限（オプションで変える。この PC だけ）
 	int m_DebugPercentStep = 0; // 試し打ちの F5 で次に相手へ入れる % の段
 	bool m_DebugCpuStopped = false; // 試し打ちの F7 で CPU を止めているか（オフラインだけ）
 	OPTION_SETTINGS m_SavedSettings; // ファイルに保存してある設定（保存していない変更があるかを見るため）

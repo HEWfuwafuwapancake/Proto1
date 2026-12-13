@@ -39,9 +39,10 @@ public:
 	/// @param costs オフラインで使う腕の耐久の減る量の表
 	/// @param optionsSaved オプションの設定がファイルと同じか（true：保存済み、false：保存していない変更がある）
 	/// @param controlGuide 試合中の操作一覧の表示（オプションの行に出す）
+	/// @param tutorialLimit 終盤のチュートリアル再生上限（オプションの行に出す）
 	void Draw(const SceneCalc& scene, const VersusCalc& participants, const NetSession& net,
 		const SessionAddressCalc& address, const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters,
-		const MATCH_TUNING& tuning, const ARM_COST_TABLE& costs, bool optionsSaved, CONTROL_GUIDE controlGuide) const;
+		const MATCH_TUNING& tuning, const ARM_COST_TABLE& costs, bool optionsSaved, CONTROL_GUIDE controlGuide, int tutorialLimit) const;
 	/// @brief 試合中のメニュー（再開・ロビーへ・タイトルへ）を、止まった試合の画面の上に重ねて描く（全画面のビューポート・深度無効で呼ぶ）
 	/// @param scene 現在のメニューとカーソル
 	void DrawPause(const SceneCalc& scene) const;
@@ -58,7 +59,7 @@ private:
 	void DrawTitle(const SceneCalc& scene, const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
 	void DrawModeSelect(const SceneCalc& scene) const;
 	void DrawJoinAddress(const SessionAddressCalc& address) const;
-	void DrawOptions(const SceneCalc& scene, const MATCH_TUNING& tuning, bool saved, CONTROL_GUIDE controlGuide) const;
+	void DrawOptions(const SceneCalc& scene, const MATCH_TUNING& tuning, bool saved, CONTROL_GUIDE controlGuide, int tutorialLimit) const;
 	void DrawSound(const SceneCalc& scene) const;
 	void DrawArmCosts(const SceneCalc& scene, const ARM_COST_TABLE& costs) const;
 	void DrawLobby(const SceneCalc& scene, const VersusCalc& participants, const NetSession& net,

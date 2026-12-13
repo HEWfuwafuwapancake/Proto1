@@ -12,6 +12,7 @@ namespace Proto1Tests
 		settings.Tuning.Levels[TUNING_RING_OUT] = 4;
 		settings.LookSensitivityLevel = 6;
 		settings.ControlGuide = CONTROL_GUIDE_PAD;
+		settings.TutorialLateLimit = 4;
 		settings.VolumeLevels[SOUND_ITEM_MASTER] = 7;
 		settings.VolumeLevels[SOUND_ITEM_MENU] = 3;
 		ArmCostCalcSet(settings.ArmCosts, ARM_COST_ROW_HAMMER, ARM_COST_TAP_HIT, 42);
@@ -28,6 +29,7 @@ namespace Proto1Tests
 		EXPECT_EQ(42, loaded.ArmCosts.Values[ARM_COST_ROW_HAMMER][ARM_COST_TAP_HIT]);
 		EXPECT_EQ(3, loaded.VolumeLevels[SOUND_ITEM_MENU]);
 		EXPECT_EQ(CONTROL_GUIDE_PAD, loaded.ControlGuide);
+		EXPECT_EQ(4, loaded.TutorialLateLimit);
 		EXPECT_EQ(4, loaded.Tuning.Levels[TUNING_RING_OUT]);
 	}
 

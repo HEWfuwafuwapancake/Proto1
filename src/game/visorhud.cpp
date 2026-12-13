@@ -317,9 +317,10 @@ void VisorHud::UpdateTutorial(float dt)
 		const ARM_TYPE type = m_Arms->GetType(hand);
 		const int breaks = m_Arms->GetBreakCount(hand);
 		// 見せている間にその手のボタンを押したら、この試合ではその腕を次から流さない（今のものは最後まで流す）。
+		// 押した瞬間はヒットストップの間は取れないので、押している間で見る。
 		const ARM_TUTORIAL_PHASE phase = player.GetPhase();
 		const bool showing = phase == ARM_TUTORIAL_PHASE_TAP || phase == ARM_TUTORIAL_PHASE_HOLD || phase == ARM_TUTORIAL_PHASE_FADE;
-		if (playing && showing && fighter.IsTrigger(HAND_ACTIONS[hand])) m_TutorialRule.RecordPressed(m_TutorialTypes[hand]);
+		if (playing && showing && fighter.IsPress(HAND_ACTIONS[hand])) m_TutorialRule.RecordPressed(m_TutorialTypes[hand]);
 		// 腕が替わった・壊れた・場外や復活待ち・時間切れなら、止めて消す。
 		const bool changed = type != m_TutorialTypes[hand];
 		if (changed || breaks != m_TutorialBreaks[hand] || !fighter.IsActive() || finished) player.Stop();

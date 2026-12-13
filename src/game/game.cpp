@@ -287,7 +287,10 @@ void Game::Restart(bool retry)
 	m_Match.Reset();
 	m_BattleSe.Reset(); // 次のフレームで GO! を鳴らす
 	// 腕のチュートリアル映像の、この試合の記録（流した回数・押した記録）を消す。
-	for (int k = 0; k < m_HumanCount; ++k) m_Visors[m_Humans[k]].ResetTutorial();
+	for (int k = 0; k < m_HumanCount; ++k) {
+		m_Visors[m_Humans[k]].SetTutorialLateLimit(m_TutorialLateLimit);
+		m_Visors[m_Humans[k]].ResetTutorial();
+	}
 #ifdef _DEBUG
 	hal::dout << "試合：やり直し" << std::endl;
 #endif
@@ -383,6 +386,7 @@ void Game::UpdateMenu()
 		m_ArmCosts = ArmCostCalcDefault();
 		ActionSetLookSensitivityLevel(ActionGetLookSensitivityDefaultLevel());
 		m_ControlGuide = CONTROL_GUIDE_OFF;
+		m_TutorialLateLimit = ArmTutorialRule::LATE_LIMIT_DEFAULT;
 		for (int i = 0; i < SE_VOLUME_COUNT; ++i) SeSetVolumeLevel(static_cast<SE_VOLUME>(i), SeGetVolumeDefaultLevel());
 	}
 	else if (event == SCENE_EVENT_OPTIONS_SAVE) {
@@ -405,6 +409,11 @@ void Game::UpdateMenu()
 	else if (event == SCENE_EVENT_CONTROL_GUIDE_CHANGE) {
 		// オフ・キーボード・パッドを左右で回す（端で止めずに一周する）。
 		m_ControlGuide = static_cast<CONTROL_GUIDE>((m_ControlGuide + input.CharacterDirection + CONTROL_GUIDE_COUNT) % CONTROL_GUIDE_COUNT);
+	}
+	else if (event == SCENE_EVENT_TUTORIAL_LIMIT_CHANGE) {
+		// 0〜上限の回数で、端では止める。
+		const int limit = m_TutorialLateLimit + input.CharacterDirection;
+		m_TutorialLateLimit = limit < 0 ? 0 : (limit > ArmTutorialRule::LATE_LIMIT_MAX ? ArmTutorialRule::LATE_LIMIT_MAX : limit);
 	}
 	else if (event == SCENE_EVENT_ARM_COST_CHANGE) {
 		// オプションはオフラインのメニューからしか開かないので、表はいつでも書き換えてよい。
@@ -513,6 +522,7 @@ OPTION_SETTINGS Game::GetOptionSettings() const
 	settings.ArmCosts = m_ArmCosts;
 	settings.LookSensitivityLevel = ActionGetLookSensitivityLevel();
 	settings.ControlGuide = m_ControlGuide;
+	settings.TutorialLateLimit = m_TutorialLateLimit;
 	for (int i = 0; i < SETTINGS_VOLUME_COUNT; ++i) settings.VolumeLevels[i] = SeGetVolumeLevel(static_cast<SE_VOLUME>(i));
 	return settings;
 }
@@ -530,6 +540,7 @@ void Game::LoadOptionSettings()
 		m_ArmCosts = settings.ArmCosts;
 		ActionSetLookSensitivityLevel(settings.LookSensitivityLevel);
 		m_ControlGuide = settings.ControlGuide;
+		m_TutorialLateLimit = settings.TutorialLateLimit;
 		for (int i = 0; i < SETTINGS_VOLUME_COUNT; ++i) SeSetVolumeLevel(static_cast<SE_VOLUME>(i), settings.VolumeLevels[i]);
 	}
 	// 範囲にそろえたあとの値を「保存済み」とする（ファイルがなければ、はじめの値が保存済み）。
@@ -555,6 +566,7 @@ MENU_SE_STATE Game::GetMenuSeState() const
 	// 設定のどれかが変わったと分かればよいので、段と表の値を重みをつけて足す。
 	unsigned values = static_cast<unsigned>(ActionGetLookSensitivityLevel());
 	values = values * 31u + static_cast<unsigned>(m_ControlGuide);
+	values = values * 31u + static_cast<unsigned>(m_TutorialLateLimit);
 	for (int i = 0; i < SE_VOLUME_COUNT; ++i) values = values * 31u + static_cast<unsigned>(SeGetVolumeLevel(static_cast<SE_VOLUME>(i)));
 	for (uint8_t level : GetTuning().Levels) values = values * 31u + level;
 	for (const auto& row : m_ArmCosts.Values) {
@@ -889,7 +901,7 @@ void Game::Draw() const
 		Shader_SetLight(light);
 		m_CodexMenu.Draw(m_Scene, scene == SCENE_RESULT ? m_Fighters.GetVersus() : m_Participants,
 			m_Net, m_JoinAddress, m_LobbyCharacters, GetTuning(), m_ArmCosts,
-			SettingsCalcEquals(GetOptionSettings(), m_SavedSettings), m_ControlGuide);
+			SettingsCalcEquals(GetOptionSettings(), m_SavedSettings), m_ControlGuide, m_TutorialLateLimit);
 		// 接続の問題はウィンドウ表示中にも読めるよう、メニューの上へ出す。
 		m_Huds[0].DrawCornerWarning(m_Net);
 		return;
