@@ -80,6 +80,8 @@
     <ClCompile Include="delayedhitcalc_test.cpp" />
     <ClCompile Include="flailcalc_test.cpp" />
     <ClCompile Include="armpresscalc_test.cpp" />
+    <ClCompile Include="armtutorialcalc_test.cpp" />
+    <ClCompile Include="inputdevicecalc_test.cpp" />
     <ClCompile Include="armcostcalc_test.cpp" />
     <ClCompile Include="lasercalc_test.cpp" />
     <ClCompile Include="spearcalc_test.cpp" />
@@ -96,6 +98,9 @@
       <Filter>src\physics</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\physics\armpresscalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\armtutorialcalc.cpp">
       <Filter>src\physics</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\physics\armcostcalc.cpp">
@@ -127,6 +132,9 @@
     <ClCompile Include="aitestcalc_test.cpp" />
     <ClCompile Include="..\..\src\input\aitestcalc.cpp">
       <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\input\inputdevicecalc.cpp">
+      <Filter>src\input</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\core\letterboxcalc.cpp">
       <Filter>src\core</Filter>

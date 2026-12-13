@@ -1,0 +1,131 @@
+﻿#pragma once
+
+/// @file armtutorialcalc.h
+/// @brief 腕を拾ったあとに流す使い方の映像（単押し → 長押し）の、再生の進み方と流してよいかの計算（DirectX・Windows 不使用）
+/// @details 映像は腕ごとに1枚のスプライトシート（単押しの区間のコマ → 長押しの区間のコマ）と、コマ数・ボタンのタイミングを書いた文字のファイル。
+///          描くのは game/visorhud。仕様は docs/plan/13_腕のチュートリアル映像.md。
+
+#include <string>
+
+/// @brief 映像の素材の決まり（スプライトシートと一緒に置く .txt の中身）
+struct ARM_TUTORIAL_CLIP
+{
+	int FrameWidth = 0;		///< 1コマの幅（ピクセル）
+	int FrameHeight = 0;	///< 1コマの高さ（ピクセル）
+	int Columns = 0;		///< シートの横に並べたコマの数
+	int Fps = 0;			///< 1秒あたりのコマ数
+	int TapFrames = 0;		///< 単押しの区間のコマ数（シートの先頭から）
+	int TapPress = 0;		///< 単押しの区間で、ボタンを押すコマ（区間の中の番号）
+	int TapRelease = 0;		///< 単押しの区間で、ボタンを離すコマ（区間の中の番号。TapPress より後）
+	int HoldFrames = 0;		///< 長押しの区間のコマ数（単押しの区間のすぐ後から）
+	int HoldPress = 0;		///< 長押しの区間で、ボタンを押しているコマの始め（区間の中の番号。溜めの途中から撮ったときは 0）
+	int HoldRelease = 0;	///< 長押しの区間で、ボタンを離すコマ（区間の中の番号。HoldPress より後）
+};
+
+/// @brief 素材の .txt（1行に「名前 値」。# から後ろはコメント）を読む
+/// @param text ファイルの中身
+/// @param clip 読んだ値を入れる先（読めなかったときは中身を使わない）
+/// @return すべての名前がそろい、コマ数とタイミングの並びが正しければ true
+bool ArmTutorialCalcParseClip(const std::string& text, ARM_TUTORIAL_CLIP& clip);
+
+/// @brief 再生の段階
+enum ARM_TUTORIAL_PHASE
+{
+	ARM_TUTORIAL_PHASE_NONE,	///< 流していない
+	ARM_TUTORIAL_PHASE_WAIT,	///< 拾った瞬間の演出が終わるのを待っている（まだ見せない）
+	ARM_TUTORIAL_PHASE_TAP,		///< 単押しの区間を流している
+	ARM_TUTORIAL_PHASE_HOLD,	///< 長押しの区間を流している
+	ARM_TUTORIAL_PHASE_FADE,	///< 長押しの最後のコマのまま、薄くして消している
+};
+
+/// @brief 描くときに使う、今の再生の様子
+struct ARM_TUTORIAL_VIEW
+{
+	bool Visible = false;		///< 映像を出すか
+	bool Hold = false;			///< 長押しの区間か（false なら単押しの区間）
+	int SheetFrame = 0;			///< シートの何コマ目を出すか（0 から。単押しの区間の先頭が 0）
+	bool Pressed = false;		///< ボタンを押している絵にするか
+	float HoldCharge = 0.0f;	///< 長押しのためのゲージ（0〜1。長押しで押している間だけ増える）
+	float Reveal = 0.0f;		///< 出始めのマスクの開き具合（0：見えない〜1：全部見える）
+	float Alpha = 0.0f;			///< 不透明度の倍率（0〜1。消えるときに下がる）
+};
+
+/// @brief 1つの手の映像の再生（拾った演出を待つ → 単押し → 長押し → フェード）
+class ArmTutorialPlayer
+{
+public:
+	/// @brief 再生を始める（前の再生は捨てる）
+	/// @param clip 映像の素材の決まり
+	/// @param waitSeconds 見せ始めるまで待つ秒数（拾った瞬間の演出の長さ）
+	void Start(const ARM_TUTORIAL_CLIP& clip, float waitSeconds);
+
+	/// @brief 再生をやめて消す（すぐに見えなくなる）
+	void Stop();
+
+	/// @brief 時間を進める（ポーズ中などは呼ばない）
+	/// @param dt 進める秒数
+	void Step(float dt);
+
+	/// @brief 今の段階を取得する
+	ARM_TUTORIAL_PHASE GetPhase() const { return m_Phase; }
+
+	/// @brief 流しているか（待っている間も含む）
+	/// @return 流していれば true
+	bool IsPlaying() const { return m_Phase != ARM_TUTORIAL_PHASE_NONE; }
+
+	/// @brief 描くときに使う今の様子を取得する
+	ARM_TUTORIAL_VIEW GetView() const;
+
+	/// @brief 出始めのマスクが開ききるまでの秒数
+	static constexpr float REVEAL_SECONDS = 0.15f;
+	/// @brief 長押しの区間が終わってから消えきるまでの秒数
+	static constexpr float FADE_SECONDS = 0.3f;
+
+private:
+	ARM_TUTORIAL_CLIP m_Clip;
+	ARM_TUTORIAL_PHASE m_Phase = ARM_TUTORIAL_PHASE_NONE;
+	float m_Time = 0.0f;		// 今の段階に入ってからの秒数
+	float m_Shown = 0.0f;		// 見せ始めてからの秒数（マスクを開くのに使う）
+};
+
+/// @brief 1人の、1試合の中で映像を流してよいかを決める記録
+class ArmTutorialRule
+{
+public:
+	/// @brief 腕の種類の数の上限（ゲームの ARM_TYPE の数より大きくしておく）
+	static constexpr int TYPE_MAX = 16;
+	/// @brief 残りがこの秒数以下になったら、新しく流さない（時間切れの警告音が鳴り始める秒。game/battlese.cpp の TIME_WARN_SECONDS）
+	static constexpr int CUTOFF_SECONDS = 10;
+	/// @brief 終盤の上限回数の、はじめの値
+	static constexpr int LATE_LIMIT_DEFAULT = 2;
+	/// @brief 終盤の上限回数の最大（0〜この値をオプションで選ぶ）
+	static constexpr int LATE_LIMIT_MAX = 4;
+
+	/// @brief 試合の始めに、流した回数とボタンを押した記録を消す
+	void Reset();
+
+	/// @brief 新しく流してよいか調べる
+	/// @param type 腕の種類（0〜TYPE_MAX-1）
+	/// @param exempt 終盤の上限を数えない腕か（true：最強アーム、false：ほかの腕）
+	/// @param remainingSeconds 試合の残り秒数（画面に出す切り上げの秒）
+	/// @param late 終盤（最強カプセルが出る残り秒数を過ぎた GAME）か（true：終盤、false：それより前か、GAME でない）
+	/// @param lateLimit 終盤に、同じ腕を流してよい試合全体の回数（0〜LATE_LIMIT_MAX）
+	/// @return 流してよければ true
+	bool CanStart(int type, bool exempt, int remainingSeconds, bool late, int lateLimit) const;
+
+	/// @brief 流し始めたことを数える
+	/// @param type 腕の種類
+	void RecordStart(int type);
+
+	/// @brief 映像を流している間にその手のボタンを押したことを記録する（この試合ではその腕を次から流さない）
+	/// @param type 腕の種類
+	void RecordPressed(int type);
+
+	/// @brief この試合で流し始めた回数を取得する
+	/// @param type 腕の種類
+	int GetStartCount(int type) const;
+
+private:
+	int m_Starts[TYPE_MAX] = {};		// 流し始めた回数
+	bool m_Pressed[TYPE_MAX] = {};		// 流している間にボタンを押したか
+};

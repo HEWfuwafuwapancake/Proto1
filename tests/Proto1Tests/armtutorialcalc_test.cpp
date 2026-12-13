@@ -1,0 +1,119 @@
+﻿// 腕のチュートリアル映像の、素材の読み取り・再生の進み方・流してよいかの計算（DirectX なし）
+#include <gtest/gtest.h>
+#include "physics/armtutorialcalc.h"
+
+namespace Proto1Tests
+{
+	// 単押し 10 コマ（3 で押して 5 で離す）・長押し 20 コマ（0 から押して 8 で離す）、1秒 10 コマの素材
+	static const char CLIP_TEXT[] =
+		"# 触手\n"
+		"frame_width 256\nframe_height 144\ncolumns 8\nfps 10\n"
+		"tap_frames 10\ntap_press 3\ntap_release 5\n"
+		"hold_frames 20\nhold_press 0\nhold_release 8\n";
+
+	static ARM_TUTORIAL_CLIP MakeClip()
+	{
+		ARM_TUTORIAL_CLIP clip;
+		ArmTutorialCalcParseClip(CLIP_TEXT, clip);
+		return clip;
+	}
+
+	// 素材の .txt を読むと、すべての値が入る。
+	TEST(ArmTutorialCalcTest, ParseClipReadsAllValues)
+	{
+		ARM_TUTORIAL_CLIP clip;
+		ASSERT_TRUE(ArmTutorialCalcParseClip(CLIP_TEXT, clip));
+		EXPECT_EQ(256, clip.FrameWidth);
+		EXPECT_EQ(8, clip.Columns);
+		EXPECT_EQ(10, clip.TapFrames);
+		EXPECT_EQ(5, clip.TapRelease);
+		EXPECT_EQ(20, clip.HoldFrames);
+		EXPECT_EQ(8, clip.HoldRelease);
+	}
+
+	// 離すコマが区間の外にある素材や、名前が足りない素材は読まない（流さない）。
+	TEST(ArmTutorialCalcTest, ParseClipRejectsBrokenTiming)
+	{
+		ARM_TUTORIAL_CLIP clip;
+		std::string broken = CLIP_TEXT;
+		broken.replace(broken.find("hold_release 8"), 14, "hold_release 30");
+		EXPECT_FALSE(ArmTutorialCalcParseClip(broken, clip));
+		EXPECT_FALSE(ArmTutorialCalcParseClip("frame_width 256\n", clip));
+	}
+
+	// 拾った演出を待ってから、単押し（押すコマでボタンが沈む）→ 長押し（押している間ゲージが増える）→ フェード → 終わり の順に進む。
+	TEST(ArmTutorialCalcTest, PlayerRunsWaitTapHoldFadeInOrder)
+	{
+		ArmTutorialPlayer player;
+		player.Start(MakeClip(), 1.0f);
+		player.Step(0.5f);
+		EXPECT_EQ(ARM_TUTORIAL_PHASE_WAIT, player.GetPhase());
+		EXPECT_FALSE(player.GetView().Visible);
+
+		player.Step(0.85f); // 見せ始めてから 0.35 秒：単押しの 3 コマ目（押している）
+		ARM_TUTORIAL_VIEW view = player.GetView();
+		EXPECT_EQ(ARM_TUTORIAL_PHASE_TAP, player.GetPhase());
+		EXPECT_EQ(3, view.SheetFrame);
+		EXPECT_TRUE(view.Pressed);
+		EXPECT_FLOAT_EQ(1.0f, view.Reveal);
+
+		player.Step(1.1f); // 単押しの区間（1 秒）を越え、長押しの 0.45 秒：4 コマ目（押している途中）
+		view = player.GetView();
+		EXPECT_EQ(ARM_TUTORIAL_PHASE_HOLD, player.GetPhase());
+		EXPECT_EQ(10 + 4, view.SheetFrame);
+		EXPECT_TRUE(view.Pressed);
+		EXPECT_NEAR(0.45f / 0.8f, view.HoldCharge, 0.01f);
+
+		player.Step(1.7f); // 長押しの区間（2 秒）を越えてフェードへ
+		view = player.GetView();
+		EXPECT_EQ(ARM_TUTORIAL_PHASE_FADE, player.GetPhase());
+		EXPECT_EQ(10 + 19, view.SheetFrame);
+		EXPECT_FALSE(view.Pressed);
+		EXPECT_LT(view.Alpha, 1.0f);
+
+		player.Step(ArmTutorialPlayer::FADE_SECONDS);
+		EXPECT_FALSE(player.IsPlaying());
+	}
+
+	// 見せ始めはマスクが少しずつ開く。止めるとすぐ消える。
+	TEST(ArmTutorialCalcTest, PlayerRevealsThenStopsAtOnce)
+	{
+		ArmTutorialPlayer player;
+		player.Start(MakeClip(), 0.0f);
+		player.Step(ArmTutorialPlayer::REVEAL_SECONDS * 0.5f);
+		EXPECT_NEAR(0.5f, player.GetView().Reveal, 0.01f);
+		player.Stop();
+		EXPECT_FALSE(player.GetView().Visible);
+		EXPECT_FALSE(player.IsPlaying());
+	}
+
+	// 残り 10 秒からは流さない。流している間にボタンを押した腕は、その試合では次から流さない。
+	TEST(ArmTutorialCalcTest, RuleStopsNearTimeUpAndAfterPress)
+	{
+		ArmTutorialRule rule;
+		rule.Reset();
+		EXPECT_TRUE(rule.CanStart(1, false, 11, false, 2));
+		EXPECT_FALSE(rule.CanStart(1, false, ArmTutorialRule::CUTOFF_SECONDS, false, 2));
+		rule.RecordPressed(1);
+		EXPECT_FALSE(rule.CanStart(1, false, 100, false, 2));
+		EXPECT_TRUE(rule.CanStart(2, false, 100, false, 2));
+		rule.Reset();
+		EXPECT_TRUE(rule.CanStart(1, false, 100, false, 2));
+	}
+
+	// 終盤は、試合の始めから数えて上限の回数を流した腕を流さない（最強アームは数えない）。
+	TEST(ArmTutorialCalcTest, RuleLimitsLateStartsExceptExempt)
+	{
+		ArmTutorialRule rule;
+		rule.Reset();
+		rule.RecordStart(3);
+		rule.RecordStart(3);
+		EXPECT_TRUE(rule.CanStart(3, false, 100, false, 2));	// 終盤の前は何回でも
+		EXPECT_FALSE(rule.CanStart(3, false, 50, true, 2));		// 終盤は3回目を流さない
+		EXPECT_TRUE(rule.CanStart(3, false, 50, true, 3));
+		EXPECT_FALSE(rule.CanStart(4, false, 50, true, 0));		// 上限 0 なら終盤は流さない
+		rule.RecordStart(8);
+		rule.RecordStart(8);
+		EXPECT_TRUE(rule.CanStart(8, true, 50, true, 2));		// 最強アームは上限を数えない
+	}
+}

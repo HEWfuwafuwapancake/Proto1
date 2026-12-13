@@ -88,10 +88,12 @@
     <ClInclude Include="..\..\src\net\lockstepcalc.h" />
     <ClCompile Include="lockstepcalc_test.cpp" />
     <ClCompile Include="..\..\src\input\padcalc.cpp" />
+    <ClCompile Include="..\..\src\input\inputdevicecalc.cpp" />
     <ClCompile Include="..\..\src\physics\cameracalc.cpp" />
     <ClCompile Include="..\..\src\physics\armcalc.cpp" />
     <ClCompile Include="..\..\src\physics\delayedhitcalc.cpp" />
     <ClCompile Include="..\..\src\physics\armpresscalc.cpp" />
+    <ClCompile Include="..\..\src\physics\armtutorialcalc.cpp" />
     <ClCompile Include="..\..\src\physics\armcostcalc.cpp" />
     <ClCompile Include="..\..\src\physics\lasercalc.cpp" />
     <ClCompile Include="..\..\src\physics\spearcalc.cpp" />
@@ -127,6 +129,7 @@
     <ClCompile Include="combocalc_test.cpp" />
     <ClCompile Include="flailcalc_test.cpp" />
     <ClCompile Include="armpresscalc_test.cpp" />
+    <ClCompile Include="armtutorialcalc_test.cpp" />
     <ClCompile Include="armcostcalc_test.cpp" />
     <ClCompile Include="lasercalc_test.cpp" />
     <ClCompile Include="spearcalc_test.cpp" />
@@ -151,6 +154,7 @@
     <ClCompile Include="knockbackcalc_test.cpp" />
     <ClCompile Include="mathutil_test.cpp" />
     <ClCompile Include="padcalc_test.cpp" />
+    <ClCompile Include="inputdevicecalc_test.cpp" />
     <ClCompile Include="playercalc_test.cpp" />
     <ClCompile Include="stagecalc_test.cpp" />
     <ClCompile Include="mapcalc_test.cpp" />
