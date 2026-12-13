@@ -84,8 +84,9 @@ setup = target=2.5;percent=50;azimuth=80;elevation=22;distance=4.5;ahead=1.5;hei
 tap_keys = 0:tap
 tap_shots = 0-36
 hold_setup = target=7;percent=50;azimuth=80;elevation=26;distance=7;ahead=3.5;height=0.9
+# 投げの行きが速く・遠くなった（2026-12-11 の調整）ので、当てて吹っ飛ばすところで止める（前は 78-132）
 hold_keys = 0:down 96:up
-hold_shots = 78-132
+hold_shots = 78-114
 
 [spear]
 setup = target=2.5;percent=40;azimuth=80;elevation=22;distance=4.5;ahead=1.5;height=0.9
