@@ -133,7 +133,7 @@ def main():
             img = Image.new("RGB", (fw + BUTTONS_W, fh + HEADER_H), DARK)
             img.paste(video, (0, HEADER_H))
             d = ImageDraw.Draw(img)
-            d.text((6, 3), f"{label}（組 {set_name}）", font=font, fill=WHITE)
+            d.text((6, 3), f"{label}（{set_name}）", font=font, fill=WHITE)
             # ボタンの列：上が単押し、下が長押し。今の区間を明るく、押している間はオレンジ
             for row, (text, active) in enumerate((("単押し", not hold), ("長押し", hold))):
                 y0 = HEADER_H + 8 + row * (fh // 2)
