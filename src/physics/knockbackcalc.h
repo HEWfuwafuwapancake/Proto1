@@ -39,8 +39,9 @@ float KnockbackCalcHeal(float percent, float amount);
 /// @param percent ダメージ%（攻撃のダメージを足したあとの値）
 /// @param power 攻撃の強さ（1 でふつう。大きいほど速い）
 /// @param params 調整用の値
-/// @return 吹っ飛ぶ速さ =（BaseSpeed ＋ percent × Growth）× power
-float KnockbackCalcSpeed(float percent, float power, const KNOCKBACK_PARAMS& params);
+/// @param baseScale BaseSpeed にかける倍率（1 でふつう。小さいほど低い % ではあまり飛ばず、% 頼みになる）
+/// @return 吹っ飛ぶ速さ =（BaseSpeed × baseScale ＋ percent × Growth）× power
+float KnockbackCalcSpeed(float percent, float power, const KNOCKBACK_PARAMS& params, float baseScale = 1.0f);
 
 /// @brief 吹っ飛ばされてから何もできない秒数を求める
 /// @param percent ダメージ%（攻撃のダメージを足したあとの値）

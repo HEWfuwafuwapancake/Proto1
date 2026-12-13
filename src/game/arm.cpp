@@ -714,7 +714,8 @@ VEC3 Arm::DrawStubArm(const VEC3& direction, float length, const XMFLOAT4& color
 	return hand;
 }
 
-int Arm::Explode(const VEC3& center, float radius, float damage, float power, float up, int* affected) const
+int Arm::Explode(const VEC3& center, float radius, float damage, float power, float up, int* affected,
+	float maxHitstun, float baseScale) const
 {
 	GetFighters().ShowHitSphere({ center, radius }); // 当たり判定の表示（見た目だけ）
 	int hits = 0;
@@ -724,7 +725,8 @@ int Arm::Explode(const VEC3& center, float radius, float damage, float power, fl
 		// 浮島や高台をはさんだ向こう（高台の下で爆発したときの上の相手など）には届かない。
 		const VEC3 bodyCenter = Vec3Scale(Vec3Add(target.Body.Start, target.Body.End), 0.5f);
 		if (StageCalcIsBlocked(GetStage().GetStage(), center, bodyCenter)) continue;
-		const bool applied = GetFighters().Launch(i, GetSlot(), AreaCalcRadialDirection(center, target.Body, up, GetForward()), damage, power);
+		const bool applied = GetFighters().Launch(i, GetSlot(), AreaCalcRadialDirection(center, target.Body, up, GetForward()), damage, power,
+			maxHitstun, 0, baseScale);
 		if (applied && affected != nullptr) ++*affected;
 		++hits;
 	}

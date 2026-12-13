@@ -63,6 +63,14 @@ namespace Proto1Tests
 		EXPECT_EQ(12, settings.ArmCosts.Values[ARM_COST_ROW_TENTACLE][ARM_COST_TAP_MISS]);
 	}
 
+	// レーザーの弱外れを前の既定値（4）のまま保存していたら、新しい既定値（17）になる。
+	TEST(SettingsCalcTest, PreviousLaserTapMissMigrates)
+	{
+		OPTION_SETTINGS settings;
+		SettingsCalcParse("armcost.3.1=4\n", settings);
+		EXPECT_EQ(17, settings.ArmCosts.Values[ARM_COST_ROW_LASER][ARM_COST_TAP_MISS]);
+	}
+
 	// 槍の旧既定値を新しい既定値へ移し、ほかの設定と手で調整した値を残す。
 	TEST(SettingsCalcTest, OldSpearDefaultMigratesAndCustomCostsSurvive)
 	{

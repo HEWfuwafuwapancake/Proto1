@@ -20,18 +20,19 @@ static constexpr float SHOT_RANGE = 60.0f; // 単発の届く距離。
 static constexpr float SHOT_RADIUS = 0.3f; // フリーカメラの単発の太さ（ロックオン中は必ず当たる）。
 static constexpr float MUZZLE_DISTANCE = 1.1f; // 肩から砲口までのおよその距離（エフェクトを出す所）
 static constexpr float CANNON_SHAKE = 0.3f; // 砲を撃った人の画面の揺れ
-static constexpr float SHOT_DAMAGE = 3.0f; // 単発は % だけ増やし、吹っ飛ばさない（連射されても歩ける）。
+static constexpr float SHOT_DAMAGE = 5.0f; // 単発は % だけ増やし、吹っ飛ばさない（連射されても歩ける）。6発で30%（2026-12-11 に 10発×3 から）。
 static constexpr float CANNON_RANGE = 60.0f; // 砲の届く距離。
 static constexpr float CANNON_RADIUS = 0.6f; // 砲の太さ（当たり）。
 static constexpr float CANNON_DAMAGE = 25.0f; // 3 秒溜める分、ハンマー（18%）より強い。
 static constexpr float CANNON_POWER = 3.2f;
+static constexpr int CANNON_COST = ARM_COST_MAX * 8; // 砲を撃つ回に渡す量（腕の使える回数の倍率 ×0.5〜×2 で割っても残りを全部使う。2026-12-11）
 static constexpr float CANNON_UP = 0.3f; // 光線の向きに足す上向きの量。
 static constexpr float CHARGE_MOVE_SCALE = 0.5f; // 溜めている間の歩く速さの倍率。
 static constexpr float STRAIGHTEN_SECONDS = 0.1f;
 static constexpr float CARRY_PITCH = XMConvertToRadians(15.0f); // 待機のときの砲身の上下の向き。
 static constexpr float SHOT_BEAM_SECONDS = 0.1f; // 単発の光線を描く秒数。
 static constexpr float CANNON_BEAM_SECONDS = 0.45f; // 砲の光線を描く秒数（細くなって消える）。
-static constexpr float SHOT_BEAM_RADIUS = 0.035f;
+static constexpr float SHOT_BEAM_RADIUS = 0.0525f; // 1発が重くなったので太く見せる（2026-12-11 に 0.035 から1.5倍。当たりの太さは SHOT_RADIUS）
 static constexpr float CANNON_BEAM_RADIUS = 0.5f;
 static constexpr XMFLOAT4 SHOT_BEAM_COLOR{ 1.0f, 0.25f, 0.35f, 1.0f };
 static constexpr XMFLOAT4 CANNON_BEAM_COLOR{ 0.55f, 0.95f, 1.0f, 0.8f };
@@ -138,7 +139,7 @@ void LaserArm::Fire(LASER_FIRE fire)
 	m_BeamCannon = fire == LASER_FIRE_CANNON;
 	const bool cannon = fire == LASER_FIRE_CANNON;
 	PlaySe(cannon ? SE_LASER_CANNON : SE_LASER_SHOT); // 発射音は撃った腕で鳴らす（相手の側へは移さない）
-	ConsumeDurability(GetCost(COST_ROW, cannon ? (hit ? ARM_COST_HOLD_HIT : ARM_COST_HOLD_MISS) : (hit ? ARM_COST_TAP_HIT : ARM_COST_TAP_MISS)));
+	ConsumeDurability(cannon ? CANNON_COST : GetCost(COST_ROW, hit ? ARM_COST_TAP_HIT : ARM_COST_TAP_MISS)); // 砲は当たっても外れても残りを全部使う
 }
 
 VEC3 LaserArm::GetMuzzle() const

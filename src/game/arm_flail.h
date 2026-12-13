@@ -52,6 +52,7 @@ private:
 	void StepSpin(float dt);
 	void ThrowBall();
 	void StepBall(float dt);
+	void StrikeOut(); // 行きの鉄球が通った所の相手と柱に当てる
 	VEC3 GetSpinCenter() const;
 	VEC3 GetThrowDirection() const;
 	void DrawBall(const VEC3& center, float scale) const;
@@ -59,7 +60,6 @@ private:
 	ArmPhaseCalc m_Phase; // 扇の段階
 	FlailCalc m_Ball; // 投げた鉄球
 	HitRecord m_OutHits; // 行きで当たった相手
-	HitRecord m_BackHits; // 帰りで当たった相手
 	float m_SpinCooldowns[FIGHTER_COUNT] = {}; // 回している鉄球が同じ相手にまた当たるまでの秒数
 	int m_ArmModel = -1;
 	bool m_Spinning = false; // 頭の上で回している間 true
