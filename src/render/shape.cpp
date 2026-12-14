@@ -23,6 +23,9 @@ static MESH g_Box = {};			// 1辺 1.0 の箱（中心が原点）
 static MESH g_Sphere = {};		// 半径 1.0 の球（中心が原点）
 static MESH g_Cylinder = {};	// 半径 1.0・高さ 1.0 の円柱の側面（中心が原点。ふたはない）
 static ID3D11Buffer* g_SlopedBoxVertexBuffer = nullptr;	// 上面が斜めの箱の頂点（描くたびに書き換える。インデックスは箱のものを使う）
+static constexpr int OCTAGON_VERTEX_COUNT = 9;	// 八角形の面の頂点（中心と、8つの角）
+static MESH g_Octagon = {};		// 八角形の水平な面（頂点は描くたびに書き換える）
+static ID3D11ShaderResourceView* g_Texture = nullptr;	// 形に貼るテクスチャ（ShapeSetTexture。nullptr なら貼らない）
 
 
 // 頂点とインデックスからバッファを作る（中身を変えないので DEFAULT で作り、作るときにデータを渡す）
@@ -128,6 +131,33 @@ static void CreateBox(void)
 	DirectXGetDevice()->CreateBuffer(&bd, nullptr, &g_SlopedBoxVertexBuffer);
 }
 
+static void CreateOctagon(void)
+{
+	// 中心（0 番）と8つの角を結ぶ、8枚の三角形。頂点は描くたびに書き換えるので DYNAMIC で作る
+	WORD index[(OCTAGON_VERTEX_COUNT - 1) * 3];
+	for (int i = 0; i < OCTAGON_VERTEX_COUNT - 1; ++i) {
+		index[i * 3 + 0] = 0;
+		index[i * 3 + 1] = (WORD)(i + 1);
+		index[i * 3 + 2] = (WORD)((i + 1) % (OCTAGON_VERTEX_COUNT - 1) + 1);
+	}
+	g_Octagon.IndexCount = (OCTAGON_VERTEX_COUNT - 1) * 3;
+
+	D3D11_BUFFER_DESC bd{};
+	bd.Usage = D3D11_USAGE_DYNAMIC;
+	bd.ByteWidth = sizeof(VERTEX_3D) * OCTAGON_VERTEX_COUNT;
+	bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+	bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+	DirectXGetDevice()->CreateBuffer(&bd, nullptr, &g_Octagon.VertexBuffer);
+
+	bd.Usage = D3D11_USAGE_DEFAULT;
+	bd.ByteWidth = sizeof(index);
+	bd.BindFlags = D3D11_BIND_INDEX_BUFFER;
+	bd.CPUAccessFlags = 0;
+	D3D11_SUBRESOURCE_DATA sd{};
+	sd.pSysMem = index;
+	DirectXGetDevice()->CreateBuffer(&bd, &sd, &g_Octagon.IndexBuffer);
+}
+
 // 球の表面の点（stack：上から何段目、slice：手前から右回りに何列目）。θ = 0 が手前（-Z）で、θ が増えると右（+X）へ回る
 static XMFLOAT3 SpherePoint(int stack, int slice)
 {
@@ -186,7 +216,9 @@ static void DrawMesh(const MESH& mesh, const XMMATRIX& world, const XMFLOAT4& co
 	MATERIAL material{};
 	material.Diffuse = color;
 	material.Ambient = color;
+	material.TextureEnable = g_Texture ? TRUE : FALSE;
 	Shader_SetMaterial(material);
+	DirectXGetDeviceContext()->PSSetShaderResources(0, 1, &g_Texture);
 
 	UINT stride = sizeof(VERTEX_3D);
 	UINT offset = 0;
@@ -202,14 +234,45 @@ void ShapeInitialize(void)
 	CreateBox();
 	CreateSphere();
 	CreateCylinder();
+	CreateOctagon();
 }
 
 void ShapeFinalize(void)
 {
+	g_Texture = nullptr;
+	ReleaseMesh(g_Octagon);
 	SAFE_RELEASE(g_SlopedBoxVertexBuffer);
 	ReleaseMesh(g_Cylinder);
 	ReleaseMesh(g_Sphere);
 	ReleaseMesh(g_Box);
+}
+
+void ShapeSetTexture(ID3D11ShaderResourceView* texture)
+{
+	g_Texture = texture;
+}
+
+void ShapeDrawOctagonTop(float halfX, float halfZ, float cut, float y, const XMFLOAT4& color)
+{
+	if (!g_Octagon.VertexBuffer || !g_Octagon.IndexBuffer || halfX <= 0.0f || halfZ <= 0.0f) return;
+	// 中心と、手前（+Z）の辺の左から右回りに8つの角
+	const float corners[OCTAGON_VERTEX_COUNT][2] = {
+		{ 0.0f, 0.0f },
+		{ -halfX + cut, halfZ }, { halfX - cut, halfZ }, { halfX, halfZ - cut }, { halfX, -halfZ + cut },
+		{ halfX - cut, -halfZ }, { -halfX + cut, -halfZ }, { -halfX, -halfZ + cut }, { -halfX, halfZ - cut },
+	};
+	D3D11_MAPPED_SUBRESOURCE mapped{};
+	if (FAILED(DirectXGetDeviceContext()->Map(g_Octagon.VertexBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) return;
+	VERTEX_3D* v = (VERTEX_3D*)mapped.pData;
+	for (int i = 0; i < OCTAGON_VERTEX_COUNT; ++i) {
+		const float x = corners[i][0], z = corners[i][1];
+		v[i].Position = { x, y, z };
+		v[i].Normal = { 0.0f, 1.0f, 0.0f };
+		v[i].Diffuse = { 1.0f, 1.0f, 1.0f, 1.0f };
+		v[i].TexCoord = { (x / halfX + 1.0f) * 0.5f, (1.0f - z / halfZ) * 0.5f };
+	}
+	DirectXGetDeviceContext()->Unmap(g_Octagon.VertexBuffer, 0);
+	DrawMesh(g_Octagon, XMMatrixIdentity(), color);
 }
 
 void ShapeDrawBox(const XMFLOAT3& center, const XMFLOAT3& size, const XMFLOAT4& color)

@@ -4,11 +4,14 @@
 #include "physics/mapcalc.h"
 #include "physics/pillarcalc.h"
 
+struct ID3D11ShaderResourceView;
+
 
 /// @file stage.h
 /// @brief ステージ（浮島と高台・対戦マップの地形）。場外の線は下だけ
 /// @details 浮島の大きさ・高台の配置・場外の下の線は stage.cpp の「調整用の値」にある。計算は physics/stagecalc.h・mapcalc.h。
-///          ネオンビル群・コロシアム・廃駅は、見た目を assets/models/maps/ のモデル（頂点の色にライトを焼き込んだ GLB）で描く
+///          ネオンビル群・コロシアム・廃駅は、見た目を assets/models/maps/ のモデル（頂点の色にライトを焼き込んだ GLB）で描く。
+///          郵便局は区画の箱にテクスチャを貼り、まわりに子供部屋（壁・窓・Maya のセット・家具。assets/models/maps/toyroom/）を描く（見た目だけ）
 
 /// @brief 浮島・高台・場外の線と、対戦マップの地形・倒れる柱を管理する
 class Stage
@@ -38,7 +41,11 @@ public:
 	void DebugSetFlatFloor(float halfSize);
 #endif
 
-	/// @brief ステージの終了処理（今は何もしない）
+	/// @brief 仕掛け（Ｇの輪）に貼る模様を取得する
+	/// @return 郵便局なら子供部屋のおもちゃの模様、ほかのマップは nullptr（貼らない）
+	ID3D11ShaderResourceView* GetGimmickTexture() const;
+
+	/// @brief ステージの終了処理（子供部屋のテクスチャを解放する。モデルは ModelFinalize が解放する）
 	void Finalize(void);
 
 	/// @brief ステージを更新する（毎フレーム呼ぶ。今は何もしない。崩れる・縮むなどは入れないと決まっている）
@@ -77,6 +84,21 @@ private:
 	static float GetRegionLow(const STAGE_REGION& region);	// 区画の上面のいちばん低い高さ
 	static bool IsHole(const STAGE_REGION& region, const STAGE_REGION& floor);	// 区画が床の穴になるか（重なっていて、床より低い所がある）
 	void DrawMarks(void) const;
+	void DrawToyRoom(void) const;	// 郵便局のまわりの子供部屋（壁・床・天井・窓・Maya のセット・家具）
+
+	/// @brief 子供部屋のテクスチャ（並びは stage.cpp の TOY_TEXTURE_PATHS）
+	enum TOY_TEXTURE
+	{
+		TOY_TEXTURE_WOOD,		///< 床の板
+		TOY_TEXTURE_WALL,		///< 壁紙（雲）
+		TOY_TEXTURE_FABRIC,		///< 仕分け台の布
+		TOY_TEXTURE_CARD,		///< 集配棟の段ボール
+		TOY_TEXTURE_BELT,		///< 坂・ダッシュ板の帯
+		TOY_TEXTURE_DOTS,		///< 仕掛けの模様
+		TOY_TEXTURE_WINDOW,		///< 窓の外
+		TOY_TEXTURE_COUNT,		///< テクスチャの数
+	};
+	static constexpr int TOY_FURNITURE_MAX = 10;	// 家具の数（stage.cpp の TOY_FURNITURE と同じ）
 
 	STAGE m_Stage = {};		// 浮島・高台・場外の線
 	STAGE_MAP m_Map = STAGE_MAP_ISLAND;	// 今のマップ
@@ -84,4 +106,7 @@ private:
 	PillarCalc m_Pillars;	// 倒れる柱（コロシアム）
 	int m_MapModels[STAGE_MAP_COUNT] = {};	// マップごとの景観のモデル（モデルで描かないマップと読めなかったマップは -1）
 	int m_ColumnModel = -1;	// 倒れる柱のモデル
+	ID3D11ShaderResourceView* m_ToyTextures[TOY_TEXTURE_COUNT] = {};	// 子供部屋のテクスチャ（読めなかったものは nullptr）
+	int m_ToySetModel = -1;	// 子供部屋の Maya のセット（StarMail.glb）
+	int m_ToyFurnitureModels[TOY_FURNITURE_MAX] = {};	// 子供部屋の家具のモデル（読めなかったものは -1）
 };

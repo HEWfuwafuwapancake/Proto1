@@ -27,6 +27,7 @@
 *.pmx   filter=lfs diff=lfs merge=lfs -text
 *.mb    filter=lfs diff=lfs merge=lfs -text
 *.ma    filter=lfs diff=lfs merge=lfs -text
+*.bin   filter=lfs diff=lfs merge=lfs -text
 # 音声・動画
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.mp3 filter=lfs diff=lfs merge=lfs -text

@@ -360,6 +360,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="shaders\shaderCommon.hlsli" />
+    <None Include="shaders\toyRoom.hlsli" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shaders\shaderVertex3D.hlsl">

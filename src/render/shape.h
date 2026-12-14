@@ -12,6 +12,20 @@ void ShapeInitialize(void);
 /// @brief 形のバッファを解放する
 void ShapeFinalize(void);
 
+/// @brief このあとに描く形に貼るテクスチャを設定する（描き終えたら nullptr に戻す）
+/// @details 箱は面ごとに、球・円柱は全体に、テクスチャの全体（UV 0〜1）を貼る。色はテクスチャの色 × color になる
+/// @param texture 貼るテクスチャ（nullptr なら貼らない。持ち主は呼んだ側で、ここでは解放しない）
+void ShapeSetTexture(ID3D11ShaderResourceView* texture);
+
+/// @brief 四隅を切り落とした八角形の水平な面を1枚描く（区画の箱の継ぎ目を見せずに、上の面へテクスチャを1枚で貼る）
+/// @details 中心は原点。UV は八角形を囲む四角形の全体が 0〜1 になる
+/// @param halfX X の半分の長さ
+/// @param halfZ Z の半分の長さ
+/// @param cut 各辺から切り落とす長さ
+/// @param y 面の高さ
+/// @param color 色（RGBA）
+void ShapeDrawOctagonTop(float halfX, float halfZ, float cut, float y, const XMFLOAT4& color);
+
 /// @brief 箱を描く
 /// @param center 箱の中心（ワールド座標）
 /// @param size 箱の大きさ（X・Y・Z それぞれの長さ）
