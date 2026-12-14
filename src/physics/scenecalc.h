@@ -63,6 +63,7 @@ enum SCENE_EVENT
 	SCENE_EVENT_SOUND_VOLUME_CHANGE, ///< サウンドの画面で選んだジャンルの音量を左右の入力方向へ変更する
 	SCENE_EVENT_OPTIONS_SAVE, ///< 今のオプションの設定をファイルに保存する
 	SCENE_EVENT_CONTROL_GUIDE_CHANGE, ///< 試合中の操作一覧の表示（オフ・キーボード・パッド）を左右の入力方向へ変更する
+	SCENE_EVENT_TUTORIAL_LIMIT_CHANGE, ///< 終盤のチュートリアル再生上限（腕のチュートリアル映像）を左右の入力方向へ変更する
 };
 
 /// @brief 試合中に画面の右へ出す操作一覧の種類（オプションで選ぶ。この PC だけの設定）
@@ -91,6 +92,7 @@ enum OPTION_ITEM
 {
 	OPTION_ITEM_LOOK_SENSITIVITY = TUNING_ITEM_COUNT, ///< 視点感度（この PC だけの設定。通信では送らない）
 	OPTION_ITEM_CONTROL_GUIDE, ///< 試合中の操作一覧の表示（この PC だけの設定。通信では送らない）
+	OPTION_ITEM_TUTORIAL_LIMIT, ///< 終盤のチュートリアル再生上限（この PC だけの設定。通信では送らない）
 	OPTION_ITEM_SOUND, ///< ジャンルごとの音量の画面を開く（この PC だけの設定）
 	OPTION_ITEM_ARM_COSTS, ///< 耐久の減る量の表を開く
 	OPTION_ITEM_SAVE, ///< 今の設定をファイルに保存する（次の起動でも残る）
@@ -191,6 +193,19 @@ public:
 	static bool IsBackTransition(SCENE from, SCENE to);
 	/// @brief マップ選択で選んでいるマップ（もう一度・試合中は、その試合のマップ）を取得する
 	STAGE_MAP GetMap() const { return m_Map; }
+#ifdef _DEBUG
+	/// @brief 撮影用（Debug だけ）：メニューを飛ばして、オフラインの試合の画面にする
+	/// @param rule ルール
+	/// @param map マップ
+	void DebugStartMatch(GAME_RULE rule, STAGE_MAP map)
+	{
+		m_Online = false;
+		m_Rule = rule;
+		m_Map = map;
+		m_Cursor = 0;
+		m_Scene = SCENE_MATCH;
+	}
+#endif
 
 private:
 	void MoveCursor(float moveY, int count);

@@ -231,14 +231,19 @@ void Text2DDraw(int id, float x, float y, float height, GLYPH_ALIGN align, const
 
 void Text2DDrawQuad(int id, const QUAD2D& quad, const XMFLOAT4& color)
 {
+	Text2DDrawQuadUV(id, quad, color, { 0.0f, 0.0f, 1.0f, 1.0f });
+}
+
+void Text2DDrawQuadUV(int id, const QUAD2D& quad, const XMFLOAT4& color, const RECT2D& uv)
+{
 	if (id < 0 || static_cast<size_t>(id) >= g_Images.size() || g_VertexBuffer == nullptr) return;
 	const TEXT2D_IMAGE& image = g_Images[id];
 	const XMFLOAT3 normal{ 0.0f, 0.0f, -1.0f };
 	const VERTEX_3D vertices[] = {
-		{ { quad.X[0], quad.Y[0], 0.0f }, normal, color, { 0.0f, 0.0f } },
-		{ { quad.X[1], quad.Y[1], 0.0f }, normal, color, { 1.0f, 0.0f } },
-		{ { quad.X[2], quad.Y[2], 0.0f }, normal, color, { 0.0f, 1.0f } },
-		{ { quad.X[3], quad.Y[3], 0.0f }, normal, color, { 1.0f, 1.0f } },
+		{ { quad.X[0], quad.Y[0], 0.0f }, normal, color, { uv.X, uv.Y } },
+		{ { quad.X[1], quad.Y[1], 0.0f }, normal, color, { uv.X + uv.Width, uv.Y } },
+		{ { quad.X[2], quad.Y[2], 0.0f }, normal, color, { uv.X, uv.Y + uv.Height } },
+		{ { quad.X[3], quad.Y[3], 0.0f }, normal, color, { uv.X + uv.Width, uv.Y + uv.Height } },
 	};
 
 	ID3D11DeviceContext* context = DirectXGetDeviceContext();

@@ -1,0 +1,112 @@
+﻿# 腕のチュートリアル映像の撮影プラン（tools\film-arm-tutorial.ps1 が読む）
+# 見た目（モデル・エフェクト）が変わったら、そのまま撮り直せばよい。動き（速さ・距離・溜めの時間）が変わったら、ここの数を直す。
+#
+# [common]（全部の腕で同じ）
+#   frame_width / frame_height … 1コマの大きさ（ピクセル）
+#   columns  … シートの横に並べるコマの数
+#   step     … 何フレームおきに撮るか（ゲームは 1秒 60 フレーム。6 なら 1秒 10 コマ）
+#   preroll  … 撮影モードで始めてから、区間の 0 フレーム目までに待つフレーム数
+#   tap_show … 単押し（tap）のあと、HUD のボタンの絵を沈めておくフレーム数
+#   crop     … 撮った画面（1280×720）から切り取る四角「左,上,幅,高さ」（腕ごとに crop = で変えられる）
+#   single_tap … 単押しが1回だけ（単発の攻撃）の腕の撮り方。仕様が変わることがあるので両方を残す
+#                mash … 追加ルール1（2026-12-13）。mash_seconds 秒のあいだ mash_interval フレームおきに押し続けて撮り、
+#                       .txt に tap_repeat = mash_plays を書く（ゲームはその回数流す）
+#                once … 最初の仕様。tap_keys・tap_shots のとおり1回だけ押して撮る
+#   camera_scale … 腕ごとの setup の distance（カメラの距離）に掛ける倍率（-CameraScale を付ければそちらを使う）
+#                  1   … v1・v2 の距離（腕ごとに書いた distance のまま）
+#                  0.8 … v3 の距離（2026-12-13 から撮影の基準。v1・v2 より少し近い）
+#   mash_seconds / mash_interval / mash_plays … 上の mash の秒数・押す間隔（フレーム。腕ごとに mash_interval = で変えられる）・流す回数
+#
+# [腕の名前]（arm_<名前>.png・.txt になる。名前はアイコンのファイルと同じ英語）
+#   setup      … 撮影モードの設定（「名前=値;…」。src\game\armfilm.h の ARM_FILM_SETUP）。
+#                target=ダミーまでの距離  side=ダミーを右へずらす  percent=ダミーの %
+#                azimuth=カメラの向き（1P の前 0・右 90・後ろ 180 度）  elevation=見下ろす角度  distance=カメラの距離
+#                ahead=見る点の前への距離  height=見る点の高さ
+#   tap_setup / hold_setup … その区間だけ setup を替えるとき
+#   tap_keys / hold_keys   … 右腕のボタンを押すフレーム（区間の 0 フレーム目から）。「フレーム:tap|down|up」を並べる
+#   tap_shots / hold_shots … 撮る範囲「始め-終わり」（step おき）
+# 決まり：すべて右腕で撮る。長押しは溜めの最後だけ映す。攻撃が当たったところまで撮り、後隙は入れない。
+
+[common]
+frame_width = 256
+frame_height = 144
+columns = 8
+step = 6
+preroll = 30
+tap_show = 8
+crop = 0,0,1280,720
+camera_scale = 0.8
+single_tap = mash
+mash_seconds = 1
+mash_interval = 12
+mash_plays = 2
+
+[tentacle]
+setup = target=3;percent=40;azimuth=80;elevation=22;distance=4.5;ahead=1.5;height=0.9
+tap_keys = 0:tap
+tap_shots = 0-36
+hold_keys = 0:down 30:up
+hold_shots = 18-60
+
+[hammer]
+setup = target=3;percent=60;azimuth=80;elevation=22;distance=4.5;ahead=1.5;height=0.9
+tap_keys = 0:tap
+tap_shots = 0-30
+hold_keys = 0:down 60:up
+hold_shots = 42-84
+
+[knuckle]
+setup = target=2.2;percent=40;azimuth=80;elevation=22;distance=4.5;ahead=1.5;height=0.9
+tap_keys = 0:tap 18:tap 36:tap
+tap_shots = 0-66
+# 長押しは、突進で前へ進むのが分かるよう、少し離れた敵（6m）へ突っ込んで当てる（2026-12-13）。前は setup のまま（2.2m）
+hold_setup = target=6;percent=40;azimuth=80;elevation=26;distance=6.5;ahead=3;height=0.9
+hold_keys = 0:down 36:up
+hold_shots = 24-60
+
+[laser]
+setup = target=6;percent=40;azimuth=150;elevation=20;distance=5;ahead=2.5;height=1.2
+tap_keys = 0:tap
+tap_shots = 0-24
+hold_keys = 0:down 186:up
+hold_shots = 162-216
+
+[katana]
+setup = target=2.5;percent=50;azimuth=80;elevation=22;distance=4.5;ahead=1.5;height=0.9
+tap_keys = 0:tap
+tap_shots = 0-30
+hold_setup = target=6;percent=50;azimuth=80;elevation=26;distance=6.5;ahead=3;height=0.9
+hold_keys = 0:down 30:up
+hold_shots = 18-90
+
+[flail]
+setup = target=2.5;percent=50;azimuth=80;elevation=22;distance=4.5;ahead=1.5;height=0.9
+tap_keys = 0:tap
+tap_shots = 0-36
+hold_setup = target=7;percent=50;azimuth=80;elevation=26;distance=7;ahead=3.5;height=0.9
+# 投げの行きが速く・遠くなった（2026-12-11 の調整）ので、当てて吹っ飛ばすところで止める（前は 78-132）
+hold_keys = 0:down 96:up
+hold_shots = 78-114
+
+[spear]
+setup = target=2.5;percent=40;azimuth=80;elevation=22;distance=4.5;ahead=1.5;height=0.9
+tap_keys = 0:tap 20:tap 40:tap
+tap_shots = 0-72
+hold_setup = target=21;percent=50;azimuth=85;elevation=28;distance=17;ahead=11;height=1.5
+hold_keys = 0:down 30:up
+hold_shots = 18-102
+
+[missile]
+setup = target=8;percent=40;azimuth=110;elevation=28;distance=8;ahead=4;height=1
+tap_keys = 0:tap 10:tap 20:tap 30:tap 40:tap 50:tap
+tap_shots = 0-96
+hold_keys = 0:down 30:up
+hold_shots = 18-84
+
+[strongest]
+setup = target=3.5;percent=40;azimuth=80;elevation=24;distance=7;ahead=2;height=1.2
+tap_keys = 0:tap
+tap_shots = 0-48
+hold_setup = target=21;percent=40;azimuth=85;elevation=28;distance=17;ahead=11;height=2
+hold_keys = 0:down 30:up
+hold_shots = 18-120

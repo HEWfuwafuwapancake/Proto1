@@ -212,6 +212,52 @@ void Game::UpdateDebugDummies()
 #endif
 }
 
+#ifdef _DEBUG
+bool Game::StartArmFilm(const std::string& setup, std::string& error)
+{
+	if (!m_Film.Parse(setup, error)) return false;
+	if (m_Net.IsOnline()) { error = "撮影モードはオフラインだけで使えます"; return false; }
+	// 同じ手順なら同じ絵になるよう、乱数の種を固定する（ふだんは起動した時刻から作る）。
+	static constexpr uint32_t FILM_SEED = 20261213u;
+	static constexpr float FILM_AWAY = 26.0f; // 使わないダミーを置く、床の端の近く（カメラに映らない所）
+	m_OfflineSeed = FILM_SEED;
+	m_Participants.Reset();
+	m_LobbyCharacters.fill(CHARACTER_DEFAULT);
+	m_Participants.AssignDevice(ACTION_DEVICE_KEYBOARD); // 1P（AI テストの手順のキー・マウスで動かす）
+	// ほかの枠は、その場に立つだけのダミーにする（はじめは CPU なので、ダミーになるまで強さを回す）。
+	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
+		for (int i = 0; i < VERSUS_CPU_LEVEL_COUNT && m_Participants.IsCpu(slot); ++i) m_Participants.CycleCpu(slot, 1);
+	}
+	m_Scene.DebugStartMatch(GAME_RULE_DEBUG, STAGE_MAP_ISLAND);
+	ConfigurePlayers();
+	Restart(false);
+	m_Stage.DebugSetFlatFloor(ArmFilm::FLOOR_HALF_SIZE);
+
+	const ARM_FILM_SETUP& film = m_Film.GetSetup();
+	const XMFLOAT3 start = m_Film.GetPlayerStart();
+	const float yaw = m_Film.GetPlayerYaw();
+	const int player = m_Humans[0];
+	m_Fighters.GetFighter(player).PlaceAt({ start.x, start.y, start.z }, yaw);
+	bool placedTarget = false;
+	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
+		if (slot == player) continue;
+		Fighter& dummy = m_Fighters.GetFighter(slot);
+		if (!placedTarget) {
+			const XMFLOAT3 target = m_Film.GetTargetPosition();
+			dummy.PlaceAt({ target.x, target.y, target.z }, yaw + XM_PI);
+			dummy.SetPercent(film.TargetPercent);
+			placedTarget = true;
+		}
+		else dummy.PlaceAt({ -FILM_AWAY, 0.0f, -FILM_AWAY + slot * 1.5f }, 0.0f);
+	}
+	const ARM_TYPE left = film.Arm == ARM_TYPE_STRONGEST ? ARM_TYPE_STRONGEST : ARM_TYPE_NONE;
+	m_Arms[player].DebugSetTypes(left, film.Arm);
+	m_Cameras[player].Reset();
+	hal::dout << "撮影：" << ArmGetName(film.Arm) << " を右手に付けて始めた" << std::endl;
+	return true;
+}
+#endif
+
 void Game::Restart(bool retry)
 {
 	// 試合中に引いた乱数の回数にかかわらず、やり直しでは全員が同じ種を使う。
@@ -240,6 +286,11 @@ void Game::Restart(bool retry)
 	}
 	m_Match.Reset();
 	m_BattleSe.Reset(); // 次のフレームで GO! を鳴らす
+	// 腕のチュートリアル映像の、この試合の記録（流した回数・押した記録）を消す。
+	for (int k = 0; k < m_HumanCount; ++k) {
+		m_Visors[m_Humans[k]].SetTutorialLateLimit(m_TutorialLateLimit);
+		m_Visors[m_Humans[k]].ResetTutorial();
+	}
 #ifdef _DEBUG
 	hal::dout << "試合：やり直し" << std::endl;
 #endif
@@ -335,6 +386,7 @@ void Game::UpdateMenu()
 		m_ArmCosts = ArmCostCalcDefault();
 		ActionSetLookSensitivityLevel(ActionGetLookSensitivityDefaultLevel());
 		m_ControlGuide = CONTROL_GUIDE_OFF;
+		m_TutorialLateLimit = ArmTutorialRule::LATE_LIMIT_DEFAULT;
 		for (int i = 0; i < SE_VOLUME_COUNT; ++i) SeSetVolumeLevel(static_cast<SE_VOLUME>(i), SeGetVolumeDefaultLevel());
 	}
 	else if (event == SCENE_EVENT_OPTIONS_SAVE) {
@@ -357,6 +409,11 @@ void Game::UpdateMenu()
 	else if (event == SCENE_EVENT_CONTROL_GUIDE_CHANGE) {
 		// オフ・キーボード・パッドを左右で回す（端で止めずに一周する）。
 		m_ControlGuide = static_cast<CONTROL_GUIDE>((m_ControlGuide + input.CharacterDirection + CONTROL_GUIDE_COUNT) % CONTROL_GUIDE_COUNT);
+	}
+	else if (event == SCENE_EVENT_TUTORIAL_LIMIT_CHANGE) {
+		// 0〜上限の回数で、端では止める。
+		const int limit = m_TutorialLateLimit + input.CharacterDirection;
+		m_TutorialLateLimit = limit < 0 ? 0 : (limit > ArmTutorialRule::LATE_LIMIT_MAX ? ArmTutorialRule::LATE_LIMIT_MAX : limit);
 	}
 	else if (event == SCENE_EVENT_ARM_COST_CHANGE) {
 		// オプションはオフラインのメニューからしか開かないので、表はいつでも書き換えてよい。
@@ -465,6 +522,7 @@ OPTION_SETTINGS Game::GetOptionSettings() const
 	settings.ArmCosts = m_ArmCosts;
 	settings.LookSensitivityLevel = ActionGetLookSensitivityLevel();
 	settings.ControlGuide = m_ControlGuide;
+	settings.TutorialLateLimit = m_TutorialLateLimit;
 	for (int i = 0; i < SETTINGS_VOLUME_COUNT; ++i) settings.VolumeLevels[i] = SeGetVolumeLevel(static_cast<SE_VOLUME>(i));
 	return settings;
 }
@@ -482,6 +540,7 @@ void Game::LoadOptionSettings()
 		m_ArmCosts = settings.ArmCosts;
 		ActionSetLookSensitivityLevel(settings.LookSensitivityLevel);
 		m_ControlGuide = settings.ControlGuide;
+		m_TutorialLateLimit = settings.TutorialLateLimit;
 		for (int i = 0; i < SETTINGS_VOLUME_COUNT; ++i) SeSetVolumeLevel(static_cast<SE_VOLUME>(i), settings.VolumeLevels[i]);
 	}
 	// 範囲にそろえたあとの値を「保存済み」とする（ファイルがなければ、はじめの値が保存済み）。
@@ -507,6 +566,7 @@ MENU_SE_STATE Game::GetMenuSeState() const
 	// 設定のどれかが変わったと分かればよいので、段と表の値を重みをつけて足す。
 	unsigned values = static_cast<unsigned>(ActionGetLookSensitivityLevel());
 	values = values * 31u + static_cast<unsigned>(m_ControlGuide);
+	values = values * 31u + static_cast<unsigned>(m_TutorialLateLimit);
 	for (int i = 0; i < SE_VOLUME_COUNT; ++i) values = values * 31u + static_cast<unsigned>(SeGetVolumeLevel(static_cast<SE_VOLUME>(i)));
 	for (uint8_t level : GetTuning().Levels) values = values * 31u + level;
 	for (const auto& row : m_ArmCosts.Values) {
@@ -841,7 +901,7 @@ void Game::Draw() const
 		Shader_SetLight(light);
 		m_CodexMenu.Draw(m_Scene, scene == SCENE_RESULT ? m_Fighters.GetVersus() : m_Participants,
 			m_Net, m_JoinAddress, m_LobbyCharacters, GetTuning(), m_ArmCosts,
-			SettingsCalcEquals(GetOptionSettings(), m_SavedSettings), m_ControlGuide);
+			SettingsCalcEquals(GetOptionSettings(), m_SavedSettings), m_ControlGuide, m_TutorialLateLimit);
 		// 接続の問題はウィンドウ表示中にも読めるよう、メニューの上へ出す。
 		m_Huds[0].DrawCornerWarning(m_Net);
 		return;
@@ -855,16 +915,26 @@ void Game::Draw() const
 		const Camera& camera = m_Cameras[slot];
 		const VERSUS_VIEWPORT view = GetViewport(k);
 		SetViewport(view.X, view.Y, view.Width, view.Height);
+		bool filming = false;
+#ifdef _DEBUG
+		filming = m_Film.IsActive(); // 撮影モード：決めた位置のカメラで描き、場外の帯と UI は描かない
+#endif
 
 		// ---- 3D描画 ----
 		SetDepthEnable(true);
 		camera.Draw();
+#ifdef _DEBUG
+		if (filming) m_Film.SetCamera(view.Width / view.Height);
+#endif
 		light.Enable = TRUE;
 		Shader_SetLight(light);
 
 		m_Stage.Draw();
+#ifdef _DEBUG
+		if (filming) m_Film.DrawFloorGrid();
+#endif
 		// 場外の壁の帯は、ほかの物と同じく奥行きを比べて描く（景観・地形・柱の奥なら隠れる）。
-		{
+		if (!filming) {
 			// 復活を待っている人（場外になった人）の場所の壁を、RING OUT! にする。
 			VEC3 outs[FIGHTER_COUNT];
 			int outCount = 0;
@@ -877,7 +947,7 @@ void Game::Draw() const
 		m_Gimmick.Draw(m_HumanCount > 0 ? slot : -1);
 		if (drawCapsules) m_ArmCapsule.Draw();
 		if (drawCapsules) m_StrongestCapsule.Draw();
-		m_Fighters.Draw(camera.GetTarget());
+		m_Fighters.Draw(filming ? -1 : camera.GetTarget());
 		for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
 		m_Effects.Draw(); // 半透明の粒は、不透明な物のあとに描く
 
@@ -888,10 +958,14 @@ void Game::Draw() const
 
 		if (!m_Net.IsOnline()) m_HitboxView.Draw(m_Fighters); // 当たり判定は、奥行きを比べずに全部の上へ重ねる（F8）
 		// UI は奥から：バイザーの枠 → 今の HUD → 腕パネルと演出
+		if (filming) continue;
 		m_Visors[slot].DrawBack();
 		m_Huds[slot].Draw();
 		m_Visors[slot].DrawFront();
 	}
+#ifdef _DEBUG
+	if (m_Film.IsActive()) return; // 撮影モードは画面全体の UI も描かない
+#endif
 
 	// ---- 画面全体：3人のときの空き → タイトル・結果のおおい ----
 	SetViewport(0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);

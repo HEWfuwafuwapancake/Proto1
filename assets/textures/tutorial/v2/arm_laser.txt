@@ -1,0 +1,12 @@
+# 腕のチュートリアル映像（laser、組 v2、カメラの距離 ×1、single_tap=mash）。tools\film-arm-tutorial.ps1 が tools\arm-tutorial-plan.txt から作った。手で直さない。
+frame_width 256
+frame_height 144
+columns 8
+fps 10
+tap_frames 10
+tap_press 0 2 4 6 8
+tap_release 1 3 5 7 10
+hold_frames 10
+hold_press 0
+hold_release 4
+tap_repeat 2

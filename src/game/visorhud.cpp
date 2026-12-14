@@ -3,12 +3,17 @@
 #include "core/shader.h"
 #include "game/fightermanager.h"
 #include "game/match.h"
+#include "input/action.h"
 #include "physics/scenecalc.h"
+#include "physics/strongestcalc.h"
+#include "physics/versuscalc.h"
 #include "render/cubeflipcalc.h"
 #include "render/number2d.h"
 #include "render/quadcalc.h"
 #include "render/text2d.h"
 #include <cmath>
+#include <fstream>
+#include <sstream>
 
 
 //------------------------------------------------------------------------------
@@ -112,6 +117,65 @@ static constexpr float VISOR_HIT_JITTER = 5.0f;		// 当たって % が増えた�
 static constexpr float VISOR_HIT_SECONDS = 0.3f;	// 枠の揺れが消えるまでの秒数
 static constexpr float VISOR_HIT_PER_PERCENT = 1.0f / 15.0f;	// 増えた % 1 あたりの揺れ（上限 1）
 
+// 腕のチュートリアル映像（拾った手の名前の板の先と % の台のあいだ。左右は鏡写し。映像の中身は鏡にしない）
+// 仕様は変わることがあるので、前の仕様も切り替えの値として残す（docs/plan/13_腕のチュートリアル映像.md の「6」）。
+//
+// 素材の組（assets/textures/tutorial/<組>/arm_<腕>.png・.txt。tools/film-arm-tutorial.ps1 -Set <組> で撮る）。見比べるときはここを替える。
+//   "v1" … 最初の撮影（2026-12-13）。どの区間も1回分だけ撮った短い映像（くり返しの回数は .txt に書いていない）
+//   "v2" … 追加ルール1で撮り直し。単発の単押しは「1秒続けて攻撃」を撮り、2回流す（.txt の tap_repeat 2）。カメラは v1 と同じ
+//   "v3" … v2 と同じ撮り方で、カメラを近づけたもの（撮影の距離 ×0.8）
+//   "v4" … v3 の撮り方（ナックルの長押しは離れた敵へ）で、develop の腕の調整（PR #329）のあとに撮り直したもの
+static constexpr const char* TUTORIAL_SET = "v4";
+// シートの名前（並びは ARM_TYPE と同じ。素手はない）
+static constexpr const char* TUTORIAL_FILES[ARM_TYPE_COUNT] = {
+	"arm_tentacle", "arm_hammer", "arm_knuckle", "arm_laser", "arm_katana", "arm_flail", "arm_spear", "arm_missile", "arm_strongest", nullptr,
+};
+// 短い区間のくり返し方
+//   false … 最初の仕様：どの区間も1回だけ流す（.txt の回数も使わない）
+//   true  … 追加ルール1（2026-12-13）：.txt に回数（tap_repeat・hold_repeat）があればその回数、なければ
+//            TUTORIAL_MIN_SECONDS に届くまでくり返す。あいだに TUTORIAL_SEPARATOR_FRAMES コマの塗りつぶしを挟む
+static constexpr bool TUTORIAL_REPEAT_SHORT = true;
+static constexpr float TUTORIAL_MIN_SECONDS = 2.0f;	// 区間を少なくともこの秒数は見せる（くり返しのあいだも数える）
+static constexpr int TUTORIAL_SEPARATOR_FRAMES = 2;	// くり返しのあいだに挟む塗りつぶしのコマの数
+// 塗りつぶし（くり返しのあいだ・単押し → 長押しの切り替え）の色
+//   TUTORIAL_FILL_DARK  … 明るい方のボタンの背景（ボタンの列の地）の黒に近い色。目を引きすぎない（2026-12-13 の指定）
+//   TUTORIAL_FILL_WHITE … 明るい方のボタンの地の色（白）。最初にこう読んだ
+//   TUTORIAL_FILL_THEME … 腕の色
+enum TUTORIAL_FILL { TUTORIAL_FILL_DARK, TUTORIAL_FILL_WHITE, TUTORIAL_FILL_THEME };
+static constexpr TUTORIAL_FILL TUTORIAL_FILL_COLOR = TUTORIAL_FILL_DARK;
+// 出始めと、単押し → 長押しの切り替え（追加ルール3。2026-12-13）
+//   TUTORIAL_WAIT_FOR_REVEAL   … true：マスクが開ききるまで1コマ目で止める／false：最初の仕様（マスク中も進める）
+//   TUTORIAL_SWITCH_FRAMES     … 切り替えで挟む塗りつぶしのコマの数。塗りつぶしと長押しの1コマ目は下から上へ上書きして出す
+//                                （ArmTutorialPlayer::SWITCH_WIPE_SECONDS）。0 なら最初の仕様（すぐ長押しへ）
+//   TUTORIAL_HOLD_STILL_FRAMES … 切り替えのあと、長押しの1コマ目で止めるコマの数（0 なら止めない）
+static constexpr bool TUTORIAL_WAIT_FOR_REVEAL = true;
+static constexpr int TUTORIAL_SWITCH_FRAMES = 2;
+static constexpr int TUTORIAL_HOLD_STILL_FRAMES = 1;
+// くり返しのあいだの見せ方（2026-12-13）
+//   false … 追加ルール1のまま：TUTORIAL_SEPARATOR_FRAMES コマの塗りつぶしだけ
+//   true  … 単押し → 長押しの切り替えと同じ見せ方（塗りつぶしの上書き → 塗りつぶし → 1コマ目の上書き → 1コマ止める）。
+//            どちらのくり返しか分かるよう、単押しは上から下へ、長押しは下から上へ上書きする
+static constexpr bool TUTORIAL_REPEAT_LIKE_SWITCH = true;
+// 切り替え・くり返しのあいだを黒くするか（2026-12-13）
+//   true  … 黒の塗りつぶしと上書き（上の TUTORIAL_SWITCH_FRAMES・TUTORIAL_REPEAT_LIKE_SWITCH の見せ方）
+//   false … 黒くしない。単押し → 長押しは同じ長さ（塗りつぶし＋上書き）のクロスフェードのあと1コマ目で止める。
+//            くり返しのあいだは最後のコマと1コマ目で TUTORIAL_HOLD_STILL_FRAMES コマずつ止めるだけ
+static constexpr bool TUTORIAL_SWITCH_FILL = false;
+// 入力の絵（単押し・長押しのボタンの列）
+//   false … 最初の仕様：半透明（TUTORIAL_BUTTON_ALPHA）。今の区間ではない方は薄くする
+//   true  … 追加ルール2（2026-12-13）：背景も含めて不透明（腕パネルに重なっても見やすく）。今の区間ではない方は暗い色にする
+static constexpr bool TUTORIAL_BUTTONS_OPAQUE = true;
+static constexpr float TUTORIAL_VIDEO_W = 170.0f;	// 映像の幅（16:9）
+static constexpr float TUTORIAL_VIDEO_H = 96.0f;	// 映像の高さ
+static constexpr float TUTORIAL_BORDER = 6.0f;		// 映像の上の、腕の色の太い縁
+static constexpr float TUTORIAL_GAP = 4.0f;			// 名前の板の先から映像まで
+static constexpr float TUTORIAL_BUTTONS_W = 54.0f;	// ボタンの絵の列の幅（名前の板の先の内側に重ねる）
+static constexpr float TUTORIAL_VIDEO_ALPHA = 0.85f;	// 映像の不透明度
+static constexpr float TUTORIAL_BUTTON_ALPHA = 0.9f;	// ボタンの絵の不透明度
+static constexpr float TUTORIAL_DIM = 0.3f;			// 今の区間ではないボタンの絵の明るさ
+static constexpr float TUTORIAL_PRESS_SINK = 3.0f;	// 押したときにボタンが沈む量
+static constexpr float TUTORIAL_LABEL_H = 16.0f;	// 「長押し」の文字の高さ
+static constexpr float TUTORIAL_GAUGE_H = 3.0f;		// ためのゲージの太さ
 
 // 2つの色を混ぜる（t = 0 で a、1 で b）。
 static XMFLOAT4 MixColor(const XMFLOAT4& a, const XMFLOAT4& b, float t)
@@ -123,6 +187,14 @@ static XMFLOAT4 MixColor(const XMFLOAT4& a, const XMFLOAT4& b, float t)
 static XMFLOAT4 FadeColor(const XMFLOAT4& color, float alpha)
 {
 	return { color.x, color.y, color.z, color.w * alpha };
+}
+
+// 腕のチュートリアル映像のボタンの絵の色。不透明なら暗い地の色へ混ぜて暗くし、半透明なら薄くする。
+static constexpr XMFLOAT4 TUTORIAL_SOLID_COLOR{ 0.06f, 0.09f, 0.15f, 1.0f };	// 不透明にするときのボタンの列の地の色（PLATE_COLOR を不透明にした色）
+static XMFLOAT4 TutorialTint(const XMFLOAT4& color, float bright, float alpha)
+{
+	if (TUTORIAL_BUTTONS_OPAQUE) return FadeColor(MixColor(TUTORIAL_SOLID_COLOR, color, bright), alpha);
+	return FadeColor(color, alpha * bright);
 }
 
 // 輪の一部（from〜to は 0〜1。上から時計回り）を、曲げた四角を並べて描く。inner を 0 にすると塗った円になる。
@@ -170,7 +242,38 @@ void VisorHud::Initialize(const FighterManager& fighters, int slot, const ArmMan
 		m_ArmNames[type] = Text2DCreate(ArmGetName(static_cast<ARM_TYPE>(type)), TEXT2D_FONT_POP);
 		m_ArmIcons[type] = ARM_ICON_FILES[type] != nullptr ? Text2DLoadImage(ARM_ICON_FILES[type]) : -1;
 	}
+	m_HoldLabel = Text2DCreate("長押し", TEXT2D_FONT_BOLD);
+	LoadTutorialClips();
 	Reset();
+}
+
+void VisorHud::LoadTutorialClips(void)
+{
+	for (int type = 0; type < ARM_TYPE_COUNT; ++type) {
+		m_TutorialSheets[type] = -1;
+		if (TUTORIAL_FILES[type] == nullptr) continue;
+		const std::string path = std::string("assets/textures/tutorial/") + TUTORIAL_SET + "/" + TUTORIAL_FILES[type];
+		std::ifstream file(path + ".txt");
+		if (!file) continue;
+		std::stringstream text;
+		text << file.rdbuf();
+		ARM_TUTORIAL_CLIP& clip = m_TutorialClips[type];
+		if (!ArmTutorialCalcParseClip(text.str(), clip)) continue;
+		// くり返しの回数を決める（.txt に書いてあればその回数）。あいだの長さも見せる時間に数える（上書きは1コマ分と数える）。
+		const int gapFrames = !(TUTORIAL_REPEAT_LIKE_SWITCH && TUTORIAL_SWITCH_FRAMES > 0) ? TUTORIAL_SEPARATOR_FRAMES
+			: TUTORIAL_SWITCH_FILL ? TUTORIAL_SWITCH_FRAMES + TUTORIAL_HOLD_STILL_FRAMES + 1 : TUTORIAL_HOLD_STILL_FRAMES * 2;
+		for (ARM_TUTORIAL_SECTION* section : { &clip.Tap, &clip.Hold }) {
+			if (!TUTORIAL_REPEAT_SHORT) section->Repeat = 1;
+			else if (section->Repeat == 0) section->Repeat = ArmTutorialCalcRepeatCount(section->Frames, clip.Fps, gapFrames, TUTORIAL_MIN_SECONDS);
+		}
+		clip.SeparatorFrames = TUTORIAL_REPEAT_SHORT ? TUTORIAL_SEPARATOR_FRAMES : 0;
+		clip.WaitForReveal = TUTORIAL_WAIT_FOR_REVEAL;
+		clip.SwitchFrames = TUTORIAL_SWITCH_FRAMES;
+		clip.HoldStillFrames = TUTORIAL_HOLD_STILL_FRAMES;
+		clip.RepeatLikeSwitch = TUTORIAL_REPEAT_LIKE_SWITCH;
+		clip.SwitchFill = TUTORIAL_SWITCH_FILL;
+		m_TutorialSheets[type] = Text2DLoadImage((path + ".png").c_str());
+	}
 }
 
 void VisorHud::Reset(void)
@@ -184,6 +287,26 @@ void VisorHud::Reset(void)
 	}
 	m_LastPercent = m_Fighters->GetPercent(m_Slot);
 	m_HitShake = 0.0f;
+	ResetTutorial();
+}
+
+void VisorHud::ResetTutorial(void)
+{
+	for (int hand = 0; hand < 2; ++hand) {
+		m_Tutorials[hand].Stop();
+		// 試合の始めに持っている腕は拾ったのではないので流さない。
+		m_TutorialTypes[hand] = m_Arms->GetType(hand);
+		m_TutorialBreaks[hand] = m_Arms->GetBreakCount(hand);
+	}
+	m_TutorialRule.Reset();
+	// キーボードとパッドを両方使う枠は、キーボードから始める。
+	const int device = m_Fighters->GetFighter(m_Slot).GetDevice();
+	m_ButtonDevice.Reset(device == VERSUS_DEVICE_COMBINED ? ACTION_DEVICE_KEYBOARD : device);
+}
+
+void VisorHud::SetTutorialLateLimit(int limit)
+{
+	m_TutorialLateLimit = limit < 0 ? 0 : (limit > ArmTutorialRule::LATE_LIMIT_MAX ? ArmTutorialRule::LATE_LIMIT_MAX : limit);
 }
 
 void VisorHud::Update(void)
@@ -220,6 +343,64 @@ void VisorHud::Update(void)
 				if (m_EquipPops[hand] >= EQUIP_POP_SECONDS + EQUIP_ARRIVE_SECONDS) m_EquipPops[hand] = -1.0f;
 			}
 		}
+	}
+	UpdateTutorial(dt);
+}
+
+// このフレームに、その機器のボタンかスティックの入力があったか。
+static bool HasDeviceInput(int device)
+{
+	for (int action = 0; action < ACTION_COUNT; ++action) {
+		if (ActionIsPress(device, static_cast<ACTION>(action))) return true;
+	}
+	const ACTION_AXIS move = ActionGetMove(device);
+	return fabsf(move.X) + fabsf(move.Y) > 0.3f;
+}
+
+int VisorHud::GetActiveDevice(void) const
+{
+	const int device = m_Fighters->GetFighter(m_Slot).GetDevice();
+	if (device != VERSUS_DEVICE_COMBINED) return device; // 1つの機器だけの枠は替わらない
+	if (HasDeviceInput(ACTION_DEVICE_KEYBOARD)) return ACTION_DEVICE_KEYBOARD;
+	return HasDeviceInput(0) ? 0 : -1;
+}
+
+void VisorHud::UpdateTutorial(float dt)
+{
+	static constexpr ACTION HAND_ACTIONS[2] = { ACTION_ARM_LEFT, ACTION_ARM_RIGHT };
+	const Fighter& fighter = m_Fighters->GetFighter(m_Slot);
+	// 映像の時間は、試合が進んでいる間だけ進める（ポーズ・時間切れの後は止める）。
+	const bool playing = m_Scene->GetScene() == SCENE_MATCH && m_Match->IsPlaying();
+	const float step = playing ? dt : 0.0f;
+	const int remaining = m_Match->GetRemainingSeconds();
+	const bool late = m_Scene->GetRule() == GAME_RULE_GAME && remaining <= StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS;
+	const bool finished = m_Match->GetState() == MATCH_STATE_FINISHED;
+	if (playing) m_ButtonDevice.Step(step, GetActiveDevice());
+	for (int hand = 0; hand < 2; ++hand) {
+		ArmTutorialPlayer& player = m_Tutorials[hand];
+		const ARM_TYPE type = m_Arms->GetType(hand);
+		const int breaks = m_Arms->GetBreakCount(hand);
+		// 見せている間にその手のボタンを押したら、この試合ではその腕を次から流さない（今のものは最後まで流す）。
+		// 押した瞬間はヒットストップの間は取れないので、押している間で見る。
+		const ARM_TUTORIAL_PHASE phase = player.GetPhase();
+		const bool showing = phase == ARM_TUTORIAL_PHASE_TAP || phase == ARM_TUTORIAL_PHASE_HOLD || phase == ARM_TUTORIAL_PHASE_FADE;
+		if (playing && showing && fighter.IsPress(HAND_ACTIONS[hand])) m_TutorialRule.RecordPressed(m_TutorialTypes[hand]);
+		// 腕が替わった・壊れた・場外や復活待ち・時間切れなら、止めて消す。
+		const bool changed = type != m_TutorialTypes[hand];
+		if (changed || breaks != m_TutorialBreaks[hand] || !fighter.IsActive() || finished) player.Stop();
+		m_TutorialBreaks[hand] = breaks;
+		if (changed) {
+			m_TutorialTypes[hand] = type;
+			// 最強アームは両手に付くが、右手の側にだけ流す。終盤の回数の上限は最強アームには掛けない。
+			const bool strongest = type == ARM_TYPE_STRONGEST;
+			const bool ready = type != ARM_TYPE_NONE && m_TutorialSheets[type] >= 0 && !(strongest && hand == 0);
+			if (ready && fighter.IsActive() && !finished && m_TutorialRule.CanStart(type, strongest, remaining, late, m_TutorialLateLimit)) {
+				// 拾った瞬間の演出（真ん中から飛んでパネルが光る）が終わってから見せる。
+				player.Start(m_TutorialClips[type], EQUIP_POP_SECONDS + EQUIP_ARRIVE_SECONDS);
+				m_TutorialRule.RecordStart(type);
+			}
+		}
+		player.Step(step);
 	}
 }
 
@@ -341,6 +522,7 @@ void VisorHud::DrawFront(void) const
 		DrawArmPanel(hand);
 		DrawArmBreak(hand);
 	}
+	for (int hand = 0; hand < 2; ++hand) DrawTutorial(hand);
 	// 時間切れのおおいの上には、拾った瞬間の大きなアイコンは出さない。
 	if (m_Match->GetState() != MATCH_STATE_FINISHED) {
 		for (int hand = 0; hand < 2; ++hand) DrawEquipPop(hand);
@@ -499,4 +681,141 @@ void VisorHud::DrawArmBreak(int hand) const
 	}
 	Number2DDrawQuads(shards, ARM_BREAK_SHARDS, FadeColor(ARM_THEME_COLORS[type], 1.0f - k));
 	Number2DDrawText("BREAK", c.x, c.y - ARM_RING_OUTER - 34.0f - 20.0f * k, ARM_HAND_DOT, GLYPH_ALIGN_CENTER, FadeColor(ARM_LOW_COLOR, 1.0f - k));
+}
+
+// 名前の板の先に、映像（上に腕の色の太い縁）と、板の端に重ねた単押し・長押しのボタンの絵を出す。
+// 板と同じ傾きの平行四辺形にし、出るときは腕の側から % の側へマスクを開く。消えるときは薄くするだけ。
+void VisorHud::DrawTutorial(int hand) const
+{
+	const ARM_TUTORIAL_VIEW view = m_Tutorials[hand].GetView();
+	const ARM_TYPE type = m_TutorialTypes[hand];
+	if (!view.Visible || type == ARM_TYPE_NONE || m_TutorialSheets[type] < 0) return;
+	const ARM_TUTORIAL_CLIP& clip = m_TutorialClips[type];
+	const XMFLOAT4 theme = ARM_THEME_COLORS[type];
+	const float side = hand == 0 ? 1.0f : -1.0f;
+	const XMFLOAT2 c = GetArmIconCenter(hand);
+	const float slope = ARM_PLATE_LEAN / ARM_PLATE_HEIGHT * side; // 高さ1あたりに、上の辺が内側へずれる量
+	const float top = c.y - ARM_PLATE_HEIGHT * 0.5f;
+	const float height = TUTORIAL_BORDER + TUTORIAL_VIDEO_H;
+	const float middle = top + height * 0.5f;
+	// 名前の板の先の線が、この高さの真ん中で通る横の位置。ここから映像は外へ、ボタンの絵は内へ並べる。
+	const float plateEnd = c.x + side * ARM_PLATE_LENGTH - slope * (middle - c.y);
+	const float innerX = plateEnd - side * (TUTORIAL_BUTTONS_W + TUTORIAL_GAP); // 腕の側の端（真ん中の高さで）
+	const float outerX = plateEnd + side * (TUTORIAL_GAP + TUTORIAL_VIDEO_W);   // % の側の端
+	const float panelLeft = fminf(innerX, outerX);
+	const float panelWidth = fabsf(outerX - innerX);
+	// 腕の側から開いていくマスク（0〜1 の横の範囲）
+	const float from = side > 0.0f ? 0.0f : 1.0f - view.Reveal;
+	const float to = side > 0.0f ? view.Reveal : 1.0f;
+	// panel の横の範囲 [x0, x1]（真ん中の高さで）と縦の範囲 [y, y + h] の、傾けた四角を、マスクで切って返す。
+	const auto slice = [&](float x0, float x1, float y, float h, float& cutFrom, float& cutTo) {
+		const float a = fmaxf(x0, panelLeft + panelWidth * from);
+		const float b = fminf(x1, panelLeft + panelWidth * to);
+		cutFrom = (a - x0) / (x1 - x0);
+		cutTo = (b - x0) / (x1 - x0);
+		const float shift = -slope * (y + h * 0.5f - middle);
+		return QuadCalcSkew({ a + shift, y, fmaxf(0.0f, b - a), h }, slope * h);
+	};
+	float cutFrom = 0.0f, cutTo = 0.0f;
+	if (to <= from) return;
+
+	// 暗い台・上の太い縁・映像
+	Number2DDrawQuad(slice(panelLeft, panelLeft + panelWidth, top, height, cutFrom, cutTo), FadeColor(PLATE_COLOR, view.Alpha));
+	Number2DDrawQuad(slice(panelLeft, panelLeft + panelWidth, top, TUTORIAL_BORDER, cutFrom, cutTo), FadeColor(theme, view.Alpha));
+	const float videoX0 = side > 0.0f ? plateEnd + TUTORIAL_GAP : outerX;
+	const QUAD2D video = slice(videoX0, videoX0 + TUTORIAL_VIDEO_W, top + TUTORIAL_BORDER, TUTORIAL_VIDEO_H, cutFrom, cutTo);
+	const XMFLOAT4 fill = FadeColor(TUTORIAL_FILL_COLOR == TUTORIAL_FILL_THEME ? theme : TUTORIAL_FILL_COLOR == TUTORIAL_FILL_WHITE ? WHITE : TUTORIAL_SOLID_COLOR,
+		TUTORIAL_VIDEO_ALPHA * view.Alpha);
+	// 映像の縦の範囲 [y0, y1]（上が 0・下が 1 の割合）に、塗りつぶしかシートのコマを描く。
+	const auto drawVideo = [&](bool separator, int sheetFrame, float y0, float y1, float alpha = 1.0f) {
+		float from = 0.0f, to = 0.0f;
+		const float h = TUTORIAL_VIDEO_H * (y1 - y0);
+		const QUAD2D quad = slice(videoX0, videoX0 + TUTORIAL_VIDEO_W, top + TUTORIAL_BORDER + TUTORIAL_VIDEO_H * y0, h, from, to);
+		if (to <= from || h <= 0.0f) return;
+		if (separator) {
+			Number2DDrawQuad(quad, fill);
+			return;
+		}
+		const int total = clip.Tap.Frames + clip.Hold.Frames;
+		const int rows = (total + clip.Columns - 1) / clip.Columns;
+		const float cellU = 1.0f / clip.Columns, cellV = 1.0f / rows;
+		const float insetU = 0.5f / (clip.Columns * clip.FrameWidth), insetV = 0.5f / (rows * clip.FrameHeight); // となりのコマがにじまないよう半ピクセル内側
+		const float u0 = (sheetFrame % clip.Columns) * cellU + insetU;
+		const float v0 = (sheetFrame / clip.Columns) * cellV + insetV;
+		const float du = cellU - insetU * 2.0f, dv = cellV - insetV * 2.0f;
+		Text2DDrawQuadUV(m_TutorialSheets[type], quad, { 1.0f, 1.0f, 1.0f, TUTORIAL_VIDEO_ALPHA * view.Alpha * alpha },
+			{ u0 + du * from, v0 + dv * y0, du * (to - from), dv * (y1 - y0) });
+	};
+	// 切り替え・くり返しのあいだは、上に重ねる方を下から上へ（単押しのくり返しは上から下へ）上書きしていく。
+	// 半透明なので、下の絵は上書きされていない所だけに描く。
+	const float wipe = fminf(1.0f, fmaxf(0.0f, view.Wipe));
+	if (view.WipeFromTop) {
+		drawVideo(view.Separator, view.SheetFrame, wipe, 1.0f);
+		if (wipe > 0.0f) drawVideo(view.WipeSeparator, view.WipeSheetFrame, 0.0f, wipe);
+	}
+	else {
+		drawVideo(view.Separator, view.SheetFrame, 0.0f, 1.0f - wipe);
+		if (wipe > 0.0f) drawVideo(view.WipeSeparator, view.WipeSheetFrame, 1.0f - wipe, 1.0f);
+	}
+	// 黒くしない切り替えは、次のコマを少しずつ濃く重ねるクロスフェード。
+	if (view.Blend > 0.0f) drawVideo(false, view.BlendSheetFrame, 0.0f, 1.0f, fminf(1.0f, view.Blend));
+
+	// ボタンの絵（上が単押し、下が長押し。今の区間を明るく、もう一方を暗く）。マスクが列の真ん中を越えたら出す。
+	const float buttonsCenter = plateEnd - side * (TUTORIAL_GAP + TUTORIAL_BUTTONS_W * 0.5f);
+	if (fabsf(buttonsCenter - (side > 0.0f ? panelLeft : panelLeft + panelWidth)) > panelWidth * view.Reveal) return;
+	if (TUTORIAL_BUTTONS_OPAQUE) {
+		// ボタンの列の地を、腕パネルの上でも透けない色で塗り、上の縁も塗り直す。
+		const float columnX0 = side > 0.0f ? innerX : plateEnd;
+		const float columnX1 = side > 0.0f ? plateEnd : innerX;
+		Number2DDrawQuad(slice(columnX0, columnX1, top, height, cutFrom, cutTo), FadeColor(TUTORIAL_SOLID_COLOR, view.Alpha));
+		Number2DDrawQuad(slice(columnX0, columnX1, top, TUTORIAL_BORDER, cutFrom, cutTo), FadeColor(theme, view.Alpha));
+	}
+	const float cellH = height * 0.5f;
+	const auto cellX = [&](float y) { return buttonsCenter - slope * (y - middle); };
+	const float alpha = (TUTORIAL_BUTTONS_OPAQUE ? 1.0f : TUTORIAL_BUTTON_ALPHA) * view.Alpha;
+	const float tapY = top + (TUTORIAL_BORDER + cellH) * 0.5f;
+	const float tapBright = view.Hold ? TUTORIAL_DIM : 1.0f;
+	DrawTutorialButton(hand, cellX(tapY), tapY, !view.Hold && view.Pressed, tapBright, alpha);
+	const float labelY = top + height - TUTORIAL_LABEL_H - TUTORIAL_GAUGE_H - 4.0f;
+	const float holdY = (top + cellH + labelY) * 0.5f;
+	const float holdBright = view.Hold ? 1.0f : TUTORIAL_DIM;
+	DrawTutorialButton(hand, cellX(holdY), holdY, view.Hold && view.Pressed, holdBright, alpha);
+	const float holdAlpha = TUTORIAL_BUTTONS_OPAQUE ? alpha : alpha * holdBright;
+	Text2DDraw(m_HoldLabel, cellX(labelY + TUTORIAL_LABEL_H * 0.5f), labelY, TUTORIAL_LABEL_H, GLYPH_ALIGN_CENTER, TutorialTint(WHITE, holdBright, alpha));
+	// ためのゲージ（長押しの区間だけ。押している間に増える）
+	if (view.Hold) {
+		const float gaugeY = top + height - TUTORIAL_GAUGE_H - 3.0f;
+		const float gaugeW = TUTORIAL_BUTTONS_W - 14.0f;
+		const float gx = cellX(gaugeY) - gaugeW * 0.5f;
+		Number2DDrawBox({ gx, gaugeY, gaugeW, TUTORIAL_GAUGE_H }, TUTORIAL_BUTTONS_OPAQUE
+			? FadeColor(MixColor(TUTORIAL_SOLID_COLOR, WHITE, 0.25f), holdAlpha) : FadeColor(WHITE, 0.25f * holdAlpha));
+		Number2DDrawBox({ gx, gaugeY, gaugeW * view.HoldCharge, TUTORIAL_GAUGE_H }, FadeColor(MixColor(theme, WHITE, 0.3f), holdAlpha));
+	}
+}
+
+// パッドは「L1」「R1」のボタン、キーボードはマウス（左手は左、右手は右のボタンを光らせる）。押すと沈んで腕の色になる。
+// bright は今の区間なら 1、そうでなければ TUTORIAL_DIM（不透明のときは暗い色に、半透明のときは薄くする）。
+void VisorHud::DrawTutorialButton(int hand, float x, float y, bool pressed, float bright, float alpha) const
+{
+	const XMFLOAT4 theme = ARM_THEME_COLORS[m_TutorialTypes[hand]];
+	const XMFLOAT4 ink{ PLATE_COLOR.x, PLATE_COLOR.y, PLATE_COLOR.z, alpha };
+	const float sink = pressed ? TUTORIAL_PRESS_SINK : 0.0f;
+	if (m_ButtonDevice.GetDevice() == ACTION_DEVICE_KEYBOARD) {
+		static constexpr float W = 26.0f, H = 28.0f, BUTTON_H = 13.0f, SPLIT = 2.0f;
+		const float left = x - W * 0.5f, upper = y - H * 0.5f;
+		const XMFLOAT4 body = TutorialTint(MixColor(TUTORIAL_SOLID_COLOR, WHITE, 0.55f), bright, alpha);
+		Number2DDrawBox({ left, upper + BUTTON_H, W, H - BUTTON_H }, TUTORIAL_BUTTONS_OPAQUE ? body : FadeColor(WHITE, 0.55f * alpha * bright)); // 胴
+		const float half = (W - SPLIT) * 0.5f;
+		const float activeX = hand == 0 ? left : left + half + SPLIT;
+		const float otherX = hand == 0 ? left + half + SPLIT : left;
+		Number2DDrawBox({ otherX, upper, half, BUTTON_H - SPLIT }, TUTORIAL_BUTTONS_OPAQUE ? body : FadeColor(WHITE, 0.55f * alpha * bright));
+		Number2DDrawBox({ activeX, upper + sink, half, BUTTON_H - SPLIT }, TutorialTint(pressed ? theme : WHITE, bright, alpha));
+		return;
+	}
+	static constexpr float W = 34.0f, H = 20.0f, DOT = 2.0f, EDGE = TUTORIAL_PRESS_SINK;
+	const float left = x - W * 0.5f, upper = y - H * 0.5f - EDGE * 0.5f;
+	if (!pressed) Number2DDrawBox({ left, upper + EDGE, W, H }, TutorialTint(MixColor(theme, ink, 0.6f), bright, alpha)); // 押す前のボタンの厚み
+	Number2DDrawBox({ left, upper + sink, W, H }, TutorialTint(pressed ? theme : WHITE, bright, alpha));
+	Number2DDrawText(hand == 0 ? "L1" : "R1", x, upper + sink + (H - DOT * 7.0f) * 0.5f, DOT, GLYPH_ALIGN_CENTER,
+		TUTORIAL_BUTTONS_OPAQUE ? FadeColor(TUTORIAL_SOLID_COLOR, alpha) : FadeColor(ink, bright));
 }

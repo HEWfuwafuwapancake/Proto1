@@ -126,6 +126,16 @@ void Stage::SetMap(STAGE_MAP map, float scale, float ringOutDistance)
 	SetClearColor(MAP_LOOKS[m_Map].Sky);
 }
 
+#ifdef _DEBUG
+void Stage::DebugSetFlatFloor(float halfSize)
+{
+	m_Stage.HalfWidth = halfSize;
+	m_Stage.HalfDepth = halfSize;
+	m_Stage.PlatformCount = 0;
+	m_Pillars.Setup(m_Stage);
+}
+#endif
+
 void Stage::HitPillar(int index, int source, int attacker, float damage, const VEC3& direction)
 {
 	m_Pillars.Hit(index, source, attacker, damage, direction);

@@ -150,6 +150,7 @@
     <ClCompile Include="src\input\mouse.cpp" />
     <ClCompile Include="src\input\pad.cpp" />
     <ClCompile Include="src\input\padcalc.cpp" />
+    <ClCompile Include="src\input\inputdevicecalc.cpp" />
     <ClCompile Include="src\render\glyphcalc.cpp" />
     <ClCompile Include="src\render\number2d.cpp" />
     <ClCompile Include="src\render\text2d.cpp" />
@@ -188,6 +189,7 @@
     <ClCompile Include="src\game\cpu.cpp" />
     <ClCompile Include="src\game\tentacle.cpp" />
     <ClCompile Include="src\game\arm.cpp" />
+    <ClCompile Include="src\game\armfilm.cpp" />
     <ClCompile Include="src\game\armcapsule.cpp" />
     <ClCompile Include="src\physics\guardcalc.cpp" />
     <ClCompile Include="src\physics\statuscalc.cpp" />
@@ -209,6 +211,7 @@
     <ClCompile Include="src\physics\armcalc.cpp" />
     <ClCompile Include="src\physics\delayedhitcalc.cpp" />
     <ClCompile Include="src\physics\armpresscalc.cpp" />
+    <ClCompile Include="src\physics\armtutorialcalc.cpp" />
     <ClCompile Include="src\physics\armcostcalc.cpp" />
     <ClCompile Include="src\physics\lasercalc.cpp" />
     <ClCompile Include="src\physics\spearcalc.cpp" />
@@ -261,6 +264,7 @@
     <ClInclude Include="src\input\mouse.h" />
     <ClInclude Include="src\input\pad.h" />
     <ClInclude Include="src\input\padcalc.h" />
+    <ClInclude Include="src\input\inputdevicecalc.h" />
     <ClInclude Include="src\render\glyphcalc.h" />
     <ClInclude Include="src\render\number2d.h" />
     <ClInclude Include="src\render\text2d.h" />
@@ -299,6 +303,7 @@
     <ClInclude Include="src\game\cpu.h" />
     <ClInclude Include="src\game\tentacle.h" />
     <ClInclude Include="src\game\arm.h" />
+    <ClInclude Include="src\game\armfilm.h" />
     <ClInclude Include="src\game\armcapsule.h" />
     <ClInclude Include="src\physics\guardcalc.h" />
     <ClInclude Include="src\physics\statuscalc.h" />
@@ -321,6 +326,7 @@
     <ClInclude Include="src\physics\armcalc.h" />
     <ClInclude Include="src\physics\delayedhitcalc.h" />
     <ClInclude Include="src\physics\armpresscalc.h" />
+    <ClInclude Include="src\physics\armtutorialcalc.h" />
     <ClInclude Include="src\physics\armcostcalc.h" />
     <ClInclude Include="src\physics\lasercalc.h" />
     <ClInclude Include="src\physics\spearcalc.h" />

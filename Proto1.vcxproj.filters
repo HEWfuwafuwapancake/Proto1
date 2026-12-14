@@ -171,6 +171,9 @@
     <ClCompile Include="src\input\padcalc.cpp">
       <Filter>src\input</Filter>
     </ClCompile>
+    <ClCompile Include="src\input\inputdevicecalc.cpp">
+      <Filter>src\input</Filter>
+    </ClCompile>
     <ClCompile Include="src\render\glyphcalc.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
@@ -365,6 +368,9 @@
     <ClInclude Include="src\input\padcalc.h">
       <Filter>src\input</Filter>
     </ClInclude>
+    <ClInclude Include="src\input\inputdevicecalc.h">
+      <Filter>src\input</Filter>
+    </ClInclude>
     <ClInclude Include="src\render\glyphcalc.h">
       <Filter>src\render</Filter>
     </ClInclude>
@@ -437,6 +443,9 @@
     <ClCompile Include="src\game\arm.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
+    <ClCompile Include="src\game\armfilm.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
     <ClCompile Include="src\game\armcapsule.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
@@ -501,6 +510,9 @@
       <Filter>src\physics</Filter>
     </ClCompile>
     <ClCompile Include="src\physics\armpresscalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="src\physics\armtutorialcalc.cpp">
       <Filter>src\physics</Filter>
     </ClCompile>
     <ClCompile Include="src\physics\armcostcalc.cpp">
@@ -575,6 +587,9 @@
     <ClInclude Include="src\game\arm.h">
       <Filter>src\game</Filter>
     </ClInclude>
+    <ClInclude Include="src\game\armfilm.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
     <ClInclude Include="src\game\armcapsule.h">
       <Filter>src\game</Filter>
     </ClInclude>
@@ -636,6 +651,9 @@
       <Filter>src\physics</Filter>
     </ClInclude>
     <ClInclude Include="src\physics\armpresscalc.h">
+      <Filter>src\physics</Filter>
+    </ClInclude>
+    <ClInclude Include="src\physics\armtutorialcalc.h">
       <Filter>src\physics</Filter>
     </ClInclude>
     <ClInclude Include="src\physics\armcostcalc.h">

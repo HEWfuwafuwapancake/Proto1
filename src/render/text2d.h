@@ -36,6 +36,13 @@ float Text2DGetAspect(int id);
 /// @param color 文字に掛ける色（RGBA）
 void Text2DDrawQuad(int id, const QUAD2D& quad, const XMFLOAT4& color);
 
+/// @brief 画像の一部（UV の四角）を、4つの角を指定して貼る（1枚の画像に並べたコマの1つを出す）
+/// @param id Text2DCreate・Text2DLoadImage で作った画像の番号
+/// @param quad 一部の左上・右上・左下・右下を置く場所
+/// @param color 画像に掛ける色（RGBA）
+/// @param uv 貼る一部（画像の幅・高さを 1 とした左上と幅・高さ）
+void Text2DDrawQuadUV(int id, const QUAD2D& quad, const XMFLOAT4& color, const RECT2D& uv);
+
 /// @brief GDI の描画用オブジェクトとすべての文字画像・頂点バッファを解放する
 void Text2DFinalize(void);
 
