@@ -75,15 +75,14 @@ namespace Proto1Tests
 		EXPECT_EQ(STAGE_MAP_POST_OFFICE, scene.GetMap());
 	}
 
-	TEST(SceneCalcTest, Match_DecideOnlyShowsResultAfterTimeUp)
+	TEST(SceneCalcTest, Match_TimeUpShowsResultWithoutDecide)
 	{
 		SceneCalc scene;
 		scene.Start(true);
 		StartMatch(scene);
 		EXPECT_EQ((int)SCENE_EVENT_NONE, (int)scene.Step({ true, false, 0 }, false));
 		EXPECT_EQ((int)SCENE_MATCH, (int)scene.GetScene());
-		EXPECT_EQ((int)SCENE_EVENT_NONE, (int)scene.Step({ false, false, 0 }, true));
-		EXPECT_EQ((int)SCENE_EVENT_SHOW_RESULT, (int)scene.Step({ true, false, 0 }, true));
+		EXPECT_EQ((int)SCENE_EVENT_SHOW_RESULT, (int)scene.Step({ false, false, 0 }, true));
 		EXPECT_EQ((int)SCENE_RESULT, (int)scene.GetScene());
 		EXPECT_EQ((int)RESULT_ITEM_RETRY, scene.GetCursor());
 	}
@@ -387,7 +386,7 @@ namespace Proto1Tests
 		SceneCalc finished;
 		finished.Start(true);
 		StartMatch(finished);
-		finished.Step(pause, true);
-		EXPECT_EQ((int)SCENE_MATCH, (int)finished.GetScene());
+		finished.Step(pause, true); // 時間切れではメニューを開かず結果へ
+		EXPECT_EQ((int)SCENE_RESULT, (int)finished.GetScene());
 	}
 }

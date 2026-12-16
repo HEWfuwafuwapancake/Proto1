@@ -152,12 +152,6 @@ static constexpr float PERCENT_DIGIT_WIDTH = 14.0f;	// 頭の上の % の桁の�
 static constexpr float PERCENT_HEAD_OFFSET = 0.4f;	// 頭のてっぺんから、% を出す点までの高さ（ワールド）
 static constexpr float PERCENT_SIGN_GAP = 4.0f;		// 数字と「%」の間
 
-static constexpr float TIME_UP_DOT = 10.0f;				// 「TIME UP」のドットの大きさ
-static constexpr float TIME_UP_Y = 190.0f;				// 「TIME UP」の上端
-static constexpr float FINAL_SCORE_DIGIT_WIDTH = 50.0f;	// 時間切れのスコアの桁の幅
-static constexpr float FINAL_SCORE_Y = 300.0f;			// 時間切れのスコアの上端
-static constexpr float NEXT_DOT = 5.0f;				// 「NEXT O / ENTER」のドットの大きさ
-static constexpr float NEXT_Y = 470.0f;				// 結果への案内の上端
 
 static constexpr float TITLE_DOT = 12.0f;			// 「PROTO」のドットの大きさ
 static constexpr float TITLE_Y = 80.0f;
@@ -783,19 +777,11 @@ void Hud::Draw(void) const
 		DrawStrongestArrow();
 	}
 
-	if (m_Match->GetState() == MATCH_STATE_FINISHED) {
-		// 時間切れ：おおいの上に TIME UP・自分の KO 数・結果への案内（左上の KO 数は出さない）
-		Number2DDrawBox({ 0.0f, 0.0f, m_Width, m_Height }, COVER_COLOR);
-		Number2DDrawText("TIME UP", centerX, TIME_UP_Y, TIME_UP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		Number2DDrawNumber(score, 1, centerX, FINAL_SCORE_Y, FINAL_SCORE_DIGIT_WIDTH, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		Number2DDrawText("1P NEXT  O / ENTER", centerX, NEXT_Y, NEXT_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-	}
-	else {
-		Number2DDrawText("KO", SCORE_X, HUD_LABEL_Y, MENU_HELP_DOT, GLYPH_ALIGN_LEFT, TEXT_COLOR);
-		// 相手を場外にした（KO 数が増えた）瞬間は、数字を大きくして黄色く光らせる。
-		const XMFLOAT4 scoreColor = m_ScorePop > 0.0f ? SCORE_POP_COLOR : TEXT_COLOR;
-		Number2DDrawNumber(score, 1, SCORE_X, SCORE_Y, SCORE_DIGIT_WIDTH * (1.0f + SCORE_POP_SCALE * m_ScorePop), GLYPH_ALIGN_LEFT, scoreColor);
-	}
+	// 時間切れになると、ボタンを待たずにすぐ結果へ移るので、時間切れだけの画面は出さない。
+	Number2DDrawText("KO", SCORE_X, HUD_LABEL_Y, MENU_HELP_DOT, GLYPH_ALIGN_LEFT, TEXT_COLOR);
+	// 相手を場外にした（KO 数が増えた）瞬間は、数字を大きくして黄色く光らせる。
+	const XMFLOAT4 scoreColor = m_ScorePop > 0.0f ? SCORE_POP_COLOR : TEXT_COLOR;
+	Number2DDrawNumber(score, 1, SCORE_X, SCORE_Y, SCORE_DIGIT_WIDTH * (1.0f + SCORE_POP_SCALE * m_ScorePop), GLYPH_ALIGN_LEFT, scoreColor);
 	// 右上：右から 余白 → 王冠 → すき間 → 「1P」。王冠の高さは「1P」の文字の高さ、上端もそろえる。
 	const float selfTagHeight = SELF_PERCENT_WIDTH * 2.0f;
 	const float selfCrownRight = m_Width - SELF_CROWN_MARGIN;

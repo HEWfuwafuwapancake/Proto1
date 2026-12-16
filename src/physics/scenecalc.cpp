@@ -236,7 +236,8 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 			return SCENE_EVENT_NONE;
 		}
 		if (input.Restart) return SCENE_EVENT_START_MATCH;
-		if (!matchFinished || !input.Decide) return SCENE_EVENT_NONE;
+		// 時間切れになったら、ボタンを待たずにそのまま結果へ移る。
+		if (!matchFinished) return SCENE_EVENT_NONE;
 		m_Scene = SCENE_RESULT;
 		m_Cursor = RESULT_ITEM_RETRY;
 		// 入る前から倒している入力では選択を動かさず、一度戻すのを待つ。
