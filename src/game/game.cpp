@@ -483,9 +483,8 @@ void Game::Update()
 	SeUpdateTitle(scene == SCENE_GAME_START);
 #ifdef _DEBUG
 	if (scene == SCENE_SOUND) {
-		const int jump = KeyboardIsPress(VK_SHIFT) ? 10 : 1;
-		if (KeyboardIsTrigger(VK_PRIOR)) SePreview(-jump);
-		else if (KeyboardIsTrigger(VK_NEXT)) SePreview(jump);
+		if (KeyboardIsTrigger(VK_PRIOR)) SePreview(KeyboardWasShiftDown(VK_PRIOR) ? -10 : -1);
+		else if (KeyboardIsTrigger(VK_NEXT)) SePreview(KeyboardWasShiftDown(VK_NEXT) ? 10 : 1);
 		else if (KeyboardIsTrigger(VK_HOME)) SePreview(0);
 		else if (KeyboardIsTrigger(VK_END)) SeStopPreview();
 	}

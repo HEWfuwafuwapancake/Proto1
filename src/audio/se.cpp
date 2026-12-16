@@ -244,6 +244,9 @@ namespace
 	struct SE_LOADED
 	{
 		int Sounds[MAX_VARIANTS];
+#ifdef _DEBUG
+		int Preview[MAX_VARIANTS]; // 欠損時もファイル名と試聴番号をずらさない
+#endif
 		int Count = 0;
 		float Volume = 1.0f;
 	};
@@ -358,6 +361,9 @@ void SeInitialize(void)
 			FileName(name, entry, i);
 			sprintf_s(path, "assets/sounds/se/Toybox/%s", name);
 			const int sound = SoundLoad(path);
+#ifdef _DEBUG
+			loaded.Preview[i] = sound;
+#endif
 			if (sound >= 0) loaded.Sounds[loaded.Count++] = sound;
 		}
 	}
@@ -420,7 +426,7 @@ void SePreview(int offset)
 	int variant;
 	const SE_ENTRY& e = PreviewEntry(variant);
 	const auto& clip = s_Loaded[e.Id];
-	if (variant < clip.Count) s_PreviewVoice = SoundPlay(clip.Sounds[variant], GetGenreScale(e.Id) * e.Volume);
+	s_PreviewVoice = SoundPlay(clip.Preview[variant], GetGenreScale(e.Id) * e.Volume);
 }
 
 const char* SePreviewLabel()
