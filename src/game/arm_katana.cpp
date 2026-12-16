@@ -215,7 +215,7 @@ void KatanaArm::SlashTargets()
 	}
 	if (hit) {
 		Rumble(HIT_RUMBLE_SMALL, HIT_RUMBLE_LARGE, HIT_RUMBLE_SECONDS);
-		PlayHitSe(SE_KATANA_HIT, hitTarget, TAP_HIT_SE_VOLUME);
+		PlayHitSe(m_TapStep == 1 ? SE_KATANA_SECOND : SE_KATANA_HIT, hitTarget, TAP_HIT_SE_VOLUME);
 	}
 }
 
@@ -277,7 +277,7 @@ void KatanaArm::DashTargets(const VEC3& from, const VEC3& to)
 	}
 	if (hit) {
 		Rumble(HIT_RUMBLE_SMALL, HIT_RUMBLE_LARGE, HIT_RUMBLE_SECONDS);
-		PlayHitSe(SE_KATANA_HIT, hitTarget);
+		PlayHitSe(SE_KATANA_THIRD, hitTarget);
 	}
 }
 
@@ -306,7 +306,7 @@ void KatanaArm::StepDelayedHits(float dt)
 		GetFighters().Launch(hits[i].Target, GetSlot(), hits[i].Direction, hits[i].Damage, hits[i].Power);
 		m_SlashSeconds[hits[i].Target] = SLASH_SHOW_SECONDS;
 		Rumble(SLASH_RUMBLE_SMALL, SLASH_RUMBLE_LARGE, SLASH_RUMBLE_SECONDS);
-		PlayHitSe(SE_KATANA_HIT, hits[i].Target);
+		PlayHitSe(SE_KATANA_DELAY, hits[i].Target);
 	}
 	for (float& seconds : m_SlashSeconds) seconds = fmaxf(0.0f, seconds - dt);
 }
@@ -505,7 +505,10 @@ void KatanaArm::StepBreach(const ARM_INPUT& input, float dt)
 	}
 	if (m_Breach == BREACH_RECOVER) {
 		if (m_BreachTime < IAI_ARRIVE_SECONDS) IaiTargets();
-		if (m_BreachTime >= BREACH_RECOVER_SECONDS) SetBreach(BREACH_NONE);
+		if (m_BreachTime >= BREACH_RECOVER_SECONDS) {
+			PlaySe(SE_KATANA_SHEATH);
+			SetBreach(BREACH_NONE);
+		}
 	}
 }
 
@@ -523,7 +526,7 @@ void KatanaArm::Update(const ARM_INPUT& input)
 		if (input.Tap) StartIai();
 		else if (input.HoldStarted) {
 			SetBreach(BREACH_AIM);
-			PlaySe(SE_ARM_HOLD);
+			PlaySe(SE_KATANA_DRAW);
 		}
 	}
 	StepIai(dt);

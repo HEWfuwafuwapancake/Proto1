@@ -142,7 +142,10 @@ void FighterManager::Update()
 			const VEC3& exitPoint = m_Fighters[i].GetOutPosition();
 			const SE_ID exitSound = StageCalcIsTopOut(m_Stage->GetStage(), exitPoint.Y) ? SE_OUT_TOP :
 				(shake == SHAKE_RING_OUT_FALL ? SE_OUT_FALL : SE_OUT_WALL);
-			SePlayAt(exitSound, exitPoint, i, m_Versus.GetLastAttacker(i));
+			const int last = m_Versus.GetLastAttacker(i);
+			SePlayAt(exitSound, exitPoint, i, last);
+			if (last < 0 && SeIsListener(i)) SePlay(SE_MATCH_SELF);
+			else SePlayAt(exitSound == SE_OUT_TOP ? SE_OUT_STAR : SE_OUT_PIECES, exitPoint, i, last, 0.5f);
 			m_Versus.RecordOut(i);
 		}
 		else if (event == DUMMY_EVENT_RESPAWN && m_Rule == GAME_RULE_GAME) RespawnAtSafePoint(i);
@@ -152,7 +155,8 @@ void FighterManager::Update()
 			const VEC3 feet = GetBodyPoint(i, 0.0f);
 			SpawnEffect(EFFECT_PILLAR_RESPAWN, { feet.X, feet.Y + RESPAWN_PILLAR_HEIGHT, feet.Z }, { 0.0f, -1.0f, 0.0f }, &color);
 			SpawnEffect(EFFECT_FEET_RING, feet, { 0.0f, 1.0f, 0.0f }, &color);
-			SePlayAt(SE_MOVE_RESPAWN, feet, i);
+			SePlayAt(SE_MOVE_RESPAWN, feet, i, -1, 0.56f);
+			SePlayAt(SE_MOVE_REBUILD, feet, i);
 		}
 		else if (wasInvincible && !m_Fighters[i].IsInvincible() && m_Fighters[i].IsActive()) {
 			SpawnEffect(EFFECT_SPARKLE, GetBodyPoint(i, HIT_EFFECT_HEIGHT), { 0.0f, 1.0f, 0.0f });
@@ -201,6 +205,7 @@ void FighterManager::UpdateEscape()
 		for (int holder = 0; holder < FIGHTER_COUNT; ++holder) {
 			if (fighter.IsHeldBy(holder)) {
 				fighter.Release(holder); // ダメージも吹っ飛びも足さず、その場で離す。
+				SePlayAt(SE_TENTACLE_RECOIL, GetBodyPoint(i, HIT_EFFECT_HEIGHT), i, holder, 0.53f);
 				SePlayAt(SE_ESCAPED, GetBodyPoint(i, HIT_EFFECT_HEIGHT), i, holder);
 				m_Escapes[i].Reset();
 				break;
@@ -419,10 +424,12 @@ void FighterManager::SpawnHitEffects(int index, int attacker, const VEC3& direct
 		SpawnEffect(EFFECT_HIT_SPARK_HEAVY, point, direction);
 		SpawnEffect(EFFECT_HIT_RING_LARGE, point, direction);
 		SePlayAt(SE_HIT_HEAVY, point, attacker, index);
-		SePlayAt(SE_HIT_LAUNCH, point, attacker, index);
+		if (frames < HITSTOP.FinishFrames) SePlayAt(SE_HIT_LAUNCH, point, attacker, index);
 		if (frames >= HITSTOP.FinishFrames) {
 			SpawnEffect(EFFECT_FINISH_STREAK, point, direction);
-			SePlayAt(SE_HIT_FINISH, point, attacker, index);
+			SePlayAt(SE_HIT_FREEZE, point, attacker, index, 0.56f);
+			SePlayAt(SE_HIT_SUB, point, attacker, index);
+			SePlayAt(SE_HIT_ROCKET, point, attacker, index, 0.44f);
 		}
 	}
 	else if (frames >= HITSTOP.MediumFrames) {

@@ -101,6 +101,7 @@ void HammerArm::Reset()
 	if (!m_Phase.IsIdle() && !m_Phase.IsHeld() && !m_UseConsumed) ConsumeDurability(GetCost(COST_ROW, m_Wave ? ARM_COST_HOLD_MISS : ARM_COST_TAP_MISS));
 	m_UseConsumed = true;
 	StopHop();
+	m_WindSe.Stop();
 	m_Phase.Reset();
 	m_Combo.Reset();
 	m_TapStep = 0;
@@ -182,15 +183,23 @@ void HammerArm::Update(const ARM_INPUT& input)
 		m_Direction = GetAim(false);
 		m_Phase.Start(HAMMER_CHARGE);
 		m_Phase.SetHeld(m_Wave);
-		if (m_Wave) PlaySe(SE_ARM_HOLD);
+		if (m_Wave) m_WindSe.PlayAt(SE_ARM_WIND, GetShoulder(), GetSlot(), 0.52f);
+		else PlaySe(SE_HAMMER_RAISE, 0.52f);
 	}
 	else if (input.HoldTriggered && m_Wave) m_Phase.Release();
 	// ためている間にボタンを受け付けなくなった（もう片手の技など）ときは、出さずにやめる。
-	else if (!input.Pressed && m_Phase.IsHeld()) m_Phase.Reset();
+	else if (!input.Pressed && m_Phase.IsHeld()) {
+		m_Phase.Reset();
+		PlaySe(SE_ARM_ABORT);
+	}
+	if (!m_Phase.IsHeld()) m_WindSe.Stop();
 	// ためている間は狙いを追い続け、叩く瞬間の向き（ロックオン中は相手の方）に叩く。
 	if (m_Phase.GetPhase() == HAMMER_CHARGE) m_Direction = GetAim(false);
 	const ARM_PHASE_STEP step = m_Phase.Step(input.HoldStarted ? 0.0f : dt, GetSeconds(), HAMMER_PHASE_COUNT);
-	if (step.Filled) PlaySe(SE_ARM_CHARGED);
+	if (step.Filled) {
+		m_WindSe.Stop();
+		PlaySe(SE_ARM_CHARGED);
+	}
 	if (step.Entered == HAMMER_RECOVER && !m_Wave && !m_AirTap) m_Combo.Open(TAP_SECONDS[HAMMER_RECOVER] + COMBO_WINDOW);
 	if (step.Entered == HAMMER_SLAM) {
 		m_Direction = GetAim(false);
@@ -198,9 +207,11 @@ void HammerArm::Update(const ARM_INPUT& input)
 			ConsumeDurability(GetCost(COST_ROW, ARM_COST_EXTRA));
 			m_UseConsumed = true;
 			StartHop();
+			PlaySe(SE_HAMMER_BOUNCE);
 		}
 		Impact();
-		PlaySe(m_Wave ? SE_HAMMER_HOLD : SE_HAMMER_TAP);
+		PlaySe(m_Wave ? SE_HAMMER_GROUND : SE_HAMMER_TAP);
+		if (m_Wave) PlaySe(SE_HAMMER_TABLE, 0.35f);
 	}
 	if (m_Hopping) {
 		if (!m_Phase.IsIdle() && m_Rise.IsActive()) {

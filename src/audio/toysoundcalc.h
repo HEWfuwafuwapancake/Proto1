@@ -30,3 +30,22 @@ private:
 	int m_Previous = -1;
 	bool m_Appeared = false;
 };
+
+/// @brief 同一フレームの複数撃破は、連続撃破より優先して1音だけ選ぶ。
+enum class ToyKnockout { None, Single, Double, Triple, Multi, Pair, Sweep };
+
+inline ToyKnockout ToyKnockoutCue(int gained, int streak)
+{
+	if (gained <= 0) return ToyKnockout::None;
+	if (gained >= 3) return ToyKnockout::Sweep;
+	if (gained == 2) return ToyKnockout::Pair;
+	if (streak >= 4) return ToyKnockout::Multi;
+	if (streak == 3) return ToyKnockout::Triple;
+	return streak == 2 ? ToyKnockout::Double : ToyKnockout::Single;
+}
+
+/// @brief 初回や同じ秒の更新では終盤の音を重ねない。
+inline bool ToyTimeCue(int previous, int current, int threshold)
+{
+	return previous > threshold && current == threshold;
+}

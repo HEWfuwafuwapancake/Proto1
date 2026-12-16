@@ -1,4 +1,5 @@
 ﻿#include "game/visorhud.h"
+#include "audio/se.h"
 #include "core/gametime.h"
 #include "core/shader.h"
 #include "game/fightermanager.h"
@@ -401,6 +402,10 @@ void VisorHud::UpdateTutorial(float dt)
 			}
 		}
 		player.Step(step);
+		if (playing && phase != player.GetPhase() && SeIsListener(m_Slot)) {
+			if (player.GetPhase() == ARM_TUTORIAL_PHASE_TAP) SePlay(SE_GUIDE_SHOW, 0.32f);
+			if (player.GetPhase() == ARM_TUTORIAL_PHASE_HOLD) SePlay(SE_GUIDE_NEXT, 0.32f);
+		}
 	}
 }
 

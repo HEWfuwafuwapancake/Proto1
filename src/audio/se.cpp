@@ -7,7 +7,7 @@
 
 namespace
 {
-	static constexpr int MAX_VARIANTS = 5;
+	static constexpr int MAX_VARIANTS = 11;
 	struct SE_ENTRY
 	{
 		SE_ID Id;
@@ -228,6 +228,144 @@ namespace
 		TOY(SE_SPEAR_EQUIP, 0.7f, 1),
 		TOY(SE_FLAIL_EQUIP, 0.7f, 1),
 		TOY(SE_MISSILE_EQUIP, 0.7f, 1),
+		TOY(SE_ARM_SET, 0.74f, 1),
+		TOY(SE_ARM_WIND, 0.74f, 1),
+		TOY(SE_ARM_ABORT, 0.74f, 1),
+		TOY(SE_ARM_STOW, 0.74f, 1),
+		TOY(SE_ARM_CREAK, 0.52f, 1),
+		TOY(SE_ARM_DEBRIS, 0.74f, 1),
+		TOY(SE_ARM_FIT_L, 0.74f, 1),
+		TOY(SE_ARM_FIT_R, 0.74f, 1),
+		TOY(SE_ARM_PAIR, 0.74f, 1),
+		TOY(SE_TENTACLE_LIMIT, 0.74f, 1),
+		TOY(SE_TENTACLE_STRAIN, 0.52f, 1),
+		TOY(SE_TENTACLE_ACCEL, 0.74f, 1),
+		TOY(SE_TENTACLE_RECOIL, 0.74f, 1),
+		TOY(SE_HAMMER_RAISE, 0.74f, 1),
+		TOY(SE_HAMMER_BOUNCE, 0.74f, 1),
+		TOY(SE_HAMMER_GROUND, 0.68f, 1),
+		TOY(SE_HAMMER_TABLE, 0.74f, 1),
+		TOY(SE_KNUCKLE_COIL, 0.74f, 1),
+		TOY(SE_KNUCKLE_POP, 0.68f, 1),
+		TOY(SE_KNUCKLE_WIND, 0.74f, 1),
+		TOY(SE_KNUCKLE_BRAKE, 0.74f, 1),
+		TOY(SE_KATANA_SECOND, 0.74f, 1),
+		TOY(SE_KATANA_THIRD, 0.68f, 1),
+		TOY(SE_KATANA_DRAW, 0.74f, 1),
+		TOY(SE_KATANA_DELAY, 0.68f, 1),
+		TOY(SE_KATANA_SHEATH, 0.74f, 1),
+		TOY(SE_LASER_SUSTAIN, 0.52f, 1),
+		TOY(SE_LASER_PASS, 0.74f, 1),
+		TOY(SE_LASER_COOL, 0.74f, 1),
+		TOY(SE_LASER_FADE, 0.74f, 1),
+		TOY(SE_SPEAR_SECOND, 0.74f, 1),
+		TOY(SE_SPEAR_AIM, 0.74f, 1),
+		TOY(SE_SPEAR_INHALE, 0.74f, 1),
+		TOY(SE_SPEAR_EXTRACT, 0.74f, 1),
+		TOY(SE_FLAIL_ACCEL, 0.74f, 1),
+		TOY(SE_FLAIL_MAX, 0.52f, 1),
+		TOY(SE_FLAIL_CAST, 0.74f, 1),
+		TOY(SE_FLAIL_CATCH, 0.74f, 1),
+		TOY(SE_FLAIL_LIGHT, 0.74f, 1),
+		TOY(SE_FLAIL_CASTHIT, 0.68f, 1),
+		TOY(SE_MISSILE_VOLLEY, 0.68f, 1),
+		TOY(SE_MISSILE_NEAR, 0.74f, 1),
+		TOY(SE_MISSILE_PASS, 0.74f, 1),
+		TOY(SE_MISSILE_TERRAIN, 0.74f, 1),
+		TOY(SE_MISSILE_CLUSTER, 0.68f, 1),
+		TOY(SE_STRONG_RIFT, 0.74f, 1),
+		TOY(SE_STRONG_IDLE, 0.42f, 1),
+		TOY(SE_STRONG_TRANSFORM, 0.68f, 1),
+		TOY(SE_STRONG_AURA, 0.42f, 1),
+		TOY(SE_STRONG_GATE, 0.68f, 1),
+		TOY(SE_STRONG_SEAL, 0.74f, 1),
+		TOY(SE_STRONG_MARK, 0.74f, 1),
+		TOY(SE_STRONG_QUAKE, 0.68f, 1),
+		TOY(SE_STRONG_DEFEAT, 0.68f, 1),
+		TOY(SE_HIT_PULL, 0.74f, 1),
+		TOY(SE_HIT_FREEZE, 0.74f, 1),
+		TOY(SE_HIT_SUB, 0.68f, 1),
+		TOY(SE_HIT_ROCKET, 0.74f, 1),
+		TOY(SE_OUT_DISTANCE, 0.74f, 1),
+		TOY(SE_OUT_STAR, 0.74f, 1),
+		TOY(SE_OUT_PIECES, 0.74f, 1),
+		TOY(SE_MATCH_SIMUL2, 0.68f, 1),
+		TOY(SE_MATCH_SIMUL3, 0.68f, 1),
+		TOY(SE_MATCH_BOUNTY, 0.68f, 1),
+		TOY(SE_MATCH_SELF, 0.74f, 1),
+		TOY(SE_OUT_SAVE, 0.74f, 1),
+		TOY(SE_MOVE_START, 0.74f, 1),
+		TOY(SE_MOVE_BRAKE, 0.74f, 1),
+		TOY(SE_MOVE_PIVOT, 0.52f, 1),
+		TOY(SE_MOVE_DROP, 0.42f, 1),
+		TOY(SE_MOVE_PLUNGE, 0.74f, 1),
+		TOY(SE_MOVE_GATHER, 0.74f, 1),
+		TOY(SE_MOVE_REBUILD, 0.74f, 1),
+		TOY(SE_MOVE_DRIVE, 0.52f, 3),
+		TOY(SE_RESULT_VICTORY, 0.74f, 3),
+		TOY(SE_RESULT_SAD, 0.74f, 3),
+		TOY(SE_MATCH_ENTRY, 0.74f, 1),
+		TOY(SE_MATCH_CLASH, 0.68f, 1),
+		TOY(SE_MATCH_HUSH, 0.74f, 1),
+		TOY(SE_MATCH_CLIMAX, 0.68f, 1),
+		TOY(SE_MATCH_LAST30, 0.74f, 1),
+		TOY(SE_MATCH_OVERTAKE, 0.74f, 1),
+		TOY(SE_MATCH_DROP, 0.74f, 1),
+		TOY(SE_MATCH_CLOCK, 0.52f, 1),
+		TOY(SE_MATCH_STAMP, 0.68f, 1),
+		TOY(SE_MATCH_TAIL, 0.74f, 1),
+		TOY(SE_MENU_REMATCH, 0.74f, 1),
+		TOY(SE_MENU_LOGO, 0.74f, 1),
+		TOY(SE_MENU_LOGO_DROP, 0.68f, 1),
+		TOY(SE_MENU_BLINK, 0.42f, 1),
+		TOY(SE_MENU_PAGE, 0.74f, 1),
+		TOY(SE_MENU_PASTE, 0.74f, 1),
+		TOY(SE_MENU_STARTUP, 0.74f, 4),
+		TOY(SE_MENU_UNREADY, 0.74f, 1),
+		TOY(SE_MENU_LEAVE, 0.74f, 1),
+		TOY(SE_MENU_CPU_ADD, 0.74f, 1),
+		TOY(SE_MENU_CPU_REMOVE, 0.74f, 1),
+		TOY(SE_MENU_ROULETTE, 0.74f, 1),
+		TOY(SE_MENU_RANDOM_PICK, 0.74f, 1),
+		TOY(SE_MENU_SLIDER, 0.52f, 11),
+		TOY(SE_MENU_RESET, 0.74f, 1),
+		TOY(SE_MENU_LOAD_BELL, 0.74f, 1),
+		TOY(SE_MENU_POWER, 0.74f, 1),
+		TOY(SE_RESULT_CURTAIN, 0.74f, 1),
+		TOY(SE_RESULT_PODIUM, 0.74f, 1),
+		TOY(SE_RESULT_LAND, 0.74f, 1),
+		TOY(SE_RESULT_KOS, 0.74f, 1),
+		TOY(SE_RESULT_FALLS, 0.74f, 1),
+		TOY(SE_RESULT_ROLL, 0.74f, 1),
+		TOY(SE_RESULT_MVP, 0.68f, 1),
+		TOY(SE_RESULT_AWARD_TOPKO, 0.74f, 1),
+		TOY(SE_RESULT_AWARD_LONGEST, 0.74f, 1),
+		TOY(SE_RESULT_AWARD_COLLECT, 0.74f, 1),
+		TOY(SE_RESULT_POPPER, 0.74f, 1),
+		TOY(SE_RESULT_CLAPS, 0.74f, 1),
+		TOY(SE_RESULT_STREAK, 0.74f, 1),
+		TOY(SE_RESULT_RECORD, 0.74f, 1),
+		TOY(SE_AMBIENT_CLOCK, 0.42f, 1),
+		TOY(SE_AMBIENT_BLOCKS, 0.52f, 1),
+		TOY(SE_AMBIENT_WINDUP, 0.52f, 1),
+		TOY(SE_AMBIENT_BIRDS, 0.42f, 1),
+		TOY(SE_AMBIENT_CURTAIN, 0.42f, 1),
+		TOY(SE_AMBIENT_MUSICBOX, 0.42f, 1),
+		TOY(SE_AMBIENT_TRAIN, 0.42f, 1),
+		TOY(SE_AMBIENT_BEAM, 0.52f, 1),
+		TOY(SE_AMBIENT_TRAFFIC, 0.42f, 1),
+		TOY(SE_AMBIENT_CHATTER, 0.42f, 1),
+		TOY(SE_AMBIENT_CHEER, 0.52f, 1),
+		TOY(SE_AMBIENT_GUST, 0.42f, 1),
+		TOY(SE_GUIDE_SHOW, 0.74f, 1),
+		TOY(SE_GUIDE_NEXT, 0.52f, 1),
+		TOY(SE_GUIDE_GOOD, 0.74f, 1),
+		TOY(SE_GUIDE_RETRY, 0.74f, 1),
+		TOY(SE_GUIDE_CLEAR, 0.74f, 1),
+		TOY(SE_GUIDE_BOOK, 0.74f, 1),
+		TOY(SE_GUIDE_DEMO, 0.74f, 1),
+		TOY(SE_GUIDE_WAKE, 0.74f, 1),
+		TOY(SE_GUIDE_PV, 0.68f, 1),
 	};
 #undef TOY
 	constexpr bool ValidTable()
@@ -244,9 +382,7 @@ namespace
 	struct SE_LOADED
 	{
 		int Sounds[MAX_VARIANTS];
-#ifdef _DEBUG
 		int Preview[MAX_VARIANTS]; // 欠損時もファイル名と試聴番号をずらさない
-#endif
 		int Count = 0;
 		float Volume = 1.0f;
 	};
@@ -263,6 +399,48 @@ namespace
 	SE_VOLUME GetGenre(SE_ID id)
 	{
 		switch (id) {
+		case SE_RESULT_VICTORY:
+		case SE_RESULT_SAD:
+		case SE_MENU_REMATCH:
+		case SE_MENU_LOGO:
+		case SE_MENU_LOGO_DROP:
+		case SE_MENU_BLINK:
+		case SE_MENU_PAGE:
+		case SE_MENU_PASTE:
+		case SE_MENU_STARTUP:
+		case SE_MENU_UNREADY:
+		case SE_MENU_LEAVE:
+		case SE_MENU_CPU_ADD:
+		case SE_MENU_CPU_REMOVE:
+		case SE_MENU_ROULETTE:
+		case SE_MENU_RANDOM_PICK:
+		case SE_MENU_SLIDER:
+		case SE_MENU_RESET:
+		case SE_MENU_LOAD_BELL:
+		case SE_MENU_POWER:
+		case SE_RESULT_CURTAIN:
+		case SE_RESULT_PODIUM:
+		case SE_RESULT_LAND:
+		case SE_RESULT_KOS:
+		case SE_RESULT_FALLS:
+		case SE_RESULT_ROLL:
+		case SE_RESULT_MVP:
+		case SE_RESULT_AWARD_TOPKO:
+		case SE_RESULT_AWARD_LONGEST:
+		case SE_RESULT_AWARD_COLLECT:
+		case SE_RESULT_POPPER:
+		case SE_RESULT_CLAPS:
+		case SE_RESULT_STREAK:
+		case SE_RESULT_RECORD:
+		case SE_GUIDE_SHOW:
+		case SE_GUIDE_NEXT:
+		case SE_GUIDE_GOOD:
+		case SE_GUIDE_RETRY:
+		case SE_GUIDE_CLEAR:
+		case SE_GUIDE_BOOK:
+		case SE_GUIDE_DEMO:
+		case SE_GUIDE_WAKE:
+		case SE_GUIDE_PV:
 		case SE_MENU_INVALID:
 		case SE_MENU_COLOR:
 		case SE_MENU_READY:
@@ -361,12 +539,20 @@ void SeInitialize(void)
 			FileName(name, entry, i);
 			sprintf_s(path, "assets/sounds/se/Toybox/%s", name);
 			const int sound = SoundLoad(path);
-#ifdef _DEBUG
 			loaded.Preview[i] = sound;
-#endif
 			if (sound >= 0) loaded.Sounds[loaded.Count++] = sound;
 		}
 	}
+}
+
+void SePlaySlider(SE_VOLUME volume)
+{
+	static_assert(SE_TABLE[SE_MENU_SLIDER].Count == VOLUME_STEPS + 1);
+	if (volume < 0 || volume >= SE_VOLUME_COUNT) return;
+	const auto& slider = s_Loaded[SE_MENU_SLIDER];
+	const float scale = volume == SE_VOLUME_MASTER ? 1.0f : static_cast<float>(SeGetVolumeLevel(volume)) / VOLUME_STEPS;
+	const int sound = slider.Preview[SeGetVolumeLevel(volume)];
+	if (sound >= 0 && scale > 0.0f) SoundPlay(sound, slider.Volume * scale);
 }
 
 void SeUpdateTitle(bool title)
@@ -377,6 +563,7 @@ void SeUpdateTitle(bool title)
 		return;
 	}
 	if (SoundIsPlaying(s_TitleVoice) || (s_Song >= 0 && s_TitleVoice < 0)) return;
+	if (s_Song < 0) SePlay(SE_MENU_LOGO, 0.45f);
 	for (int n = 0; n < SONG_COUNT; ++n) {
 		s_Song = ToyNextSong(s_Song, SONG_COUNT);
 		s_TitleVoice = SoundPlayBackground(s_Songs[s_Song], 0.55f * GetGenreScale(SE_MENU_CURSOR), false);

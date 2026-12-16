@@ -1,4 +1,4 @@
-腕ダフルアームズ　試聴版 01
+﻿腕ダフルアームズ　試聴版 01
 ZIPを展開して Listen.html を開く。SE_Catalog.rpp は SE フォルダと一緒に置く。
 A 箱をあけて！ / B パーツ大行進 / C 机の上のいたずら
 全曲オリジナル。REAPER 7.86 / ReaSamplOmatic5000。音源の一部に VSCO 2 Community Edition (Versilian Studios, CC0) を使用。
@@ -6,3 +6,8 @@ https://versilian-studios.com/vsco-community/
 https://github.com/sgossner/VSCO-2-CE
 トイピアノ、ドラム、ばね、プラスチックの衝撃などは合成。人声なし。
 SE.csv の素材コード。k 木片 p ポップ h 打撃 d 低い衝撃 c 割れ b ばね w 風 g 下降 u 上昇 x 鉄琴 f 破裂 l 溜め s 回転 r 散乱 m マリンバ a トランペット。数字は音程の指定、@ は開始位置（ミリ秒）。英単語は環境音・持続音。v2以降は音違い。
+
+No.271 Encore（追加157音）
+一部の打楽器・金管・鍵盤に VSCO 2 Community Edition (Versilian Studios, CC0) を加工して使用。その他は合成。歓声と拍手も合成音。
+https://versilian-studios.com/vsco-community/
+https://github.com/sgossner/VSCO-2-CE

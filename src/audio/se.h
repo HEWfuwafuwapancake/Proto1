@@ -246,6 +246,144 @@ enum SE_ID
 	SE_SPEAR_EQUIP, ///< 個別装着
 	SE_FLAIL_EQUIP, ///< 個別装着
 	SE_MISSILE_EQUIP, ///< 個別装着
+	SE_ARM_SET, ///< アームを構える
+	SE_ARM_WIND, ///< 長押し中のエネルギー蓄積
+	SE_ARM_ABORT, ///< 長押し攻撃を中断
+	SE_ARM_STOW, ///< 攻撃後の腕を収納
+	SE_ARM_CREAK, ///< 耐久が減った腕のきしみ
+	SE_ARM_DEBRIS, ///< 腕が壊れた破片が床に散る
+	SE_ARM_FIT_L, ///< 左腕の装着
+	SE_ARM_FIT_R, ///< 右腕の装着
+	SE_ARM_PAIR, ///< 両腕が揃った
+	SE_TENTACLE_LIMIT, ///< ゴムが伸び切る
+	SE_TENTACLE_STRAIN, ///< つかんでいる間のきしみ
+	SE_TENTACLE_ACCEL, ///< 振り回しの加速
+	SE_TENTACLE_RECOIL, ///< 逃げられて縮む
+	SE_HAMMER_RAISE, ///< 大きく振りかぶる
+	SE_HAMMER_BOUNCE, ///< 空中攻撃の跳ね上がり
+	SE_HAMMER_GROUND, ///< 地面を走る衝撃波
+	SE_HAMMER_TABLE, ///< 叩いた後の机の振動
+	SE_KNUCKLE_COIL, ///< バネを圧縮
+	SE_KNUCKLE_POP, ///< バネを解放
+	SE_KNUCKLE_WIND, ///< 突進の風圧
+	SE_KNUCKLE_BRAKE, ///< 突進の急ブレーキ
+	SE_KATANA_SECOND, ///< 斬撃２段目の命中
+	SE_KATANA_THIRD, ///< 斬撃３段目の決め技
+	SE_KATANA_DRAW, ///< 居合の構え
+	SE_KATANA_DELAY, ///< ワープ後の一閃・遅延ヒット時
+	SE_KATANA_SHEATH, ///< 納刀
+	SE_LASER_SUSTAIN, ///< 最大チャージ維持
+	SE_LASER_PASS, ///< ビームの通過
+	SE_LASER_COOL, ///< 発射後の放熱
+	SE_LASER_FADE, ///< ビーム消滅
+	SE_SPEAR_SECOND, ///< ２段目の突き命中
+	SE_SPEAR_AIM, ///< 急降下の狙いを定める
+	SE_SPEAR_INHALE, ///< 急降下直前のため
+	SE_SPEAR_EXTRACT, ///< 着地後に引き抜く
+	SE_FLAIL_ACCEL, ///< 鉄球の回転加速
+	SE_FLAIL_MAX, ///< 鉄球の最大回転維持
+	SE_FLAIL_CAST, ///< 鉄球を放つ瞬間
+	SE_FLAIL_CATCH, ///< 戻った鉄球をキャッチ
+	SE_FLAIL_LIGHT, ///< 回転中の軽い連打ヒット
+	SE_FLAIL_CASTHIT, ///< 投げた鉄球の重い命中
+	SE_MISSILE_VOLLEY, ///< 一斉発射
+	SE_MISSILE_NEAR, ///< 接近警告
+	SE_MISSILE_PASS, ///< 近くを通り過ぎる
+	SE_MISSILE_TERRAIN, ///< 地形に当たる破裂
+	SE_MISSILE_CLUSTER, ///< 複数同時の花火爆発
+	SE_STRONG_RIFT, ///< 出現前の空間の異変
+	SE_STRONG_IDLE, ///< 最強カプセルの待機オルゴール
+	SE_STRONG_TRANSFORM, ///< 取得・変身パーツ合体
+	SE_STRONG_AURA, ///< 装備中のオーラ
+	SE_STRONG_GATE, ///< 巨大拳の異空間ゲートが開く
+	SE_STRONG_SEAL, ///< ゲートが閉じる
+	SE_STRONG_MARK, ///< 叩きつけの着地点予告
+	SE_STRONG_QUAKE, ///< 着地後の余震
+	SE_STRONG_DEFEAT, ///< 最強アーム所持者を撃破
+	SE_HIT_PULL, ///< 大ダメージ直前の吸い込み
+	SE_HIT_FREEZE, ///< ヒットストップ・時間停止
+	SE_HIT_SUB, ///< 強烈な一撃・重低音
+	SE_HIT_ROCKET, ///< 超高速の吹っ飛び
+	SE_OUT_DISTANCE, ///< 画面奥に飛んでいく
+	SE_OUT_STAR, ///< 星になる撃破
+	SE_OUT_PIECES, ///< 撃破されたパーツの散乱
+	SE_MATCH_SIMUL2, ///< ２人同時撃破
+	SE_MATCH_SIMUL3, ///< ３人同時撃破
+	SE_MATCH_BOUNTY, ///< 連続撃破中の相手を撃破
+	SE_MATCH_SELF, ///< 自滅
+	SE_OUT_SAVE, ///< 場外をギリギリ回避
+	SE_MOVE_START, ///< 走り始めの踏み込み
+	SE_MOVE_BRAKE, ///< 急停止でゴムが擦れる
+	SE_MOVE_PIVOT, ///< 急な方向転換
+	SE_MOVE_DROP, ///< 空中落下の風
+	SE_MOVE_PLUNGE, ///< 高速落下の風圧
+	SE_MOVE_GATHER, ///< 復活直前・パーツの集合
+	SE_MOVE_REBUILD, ///< 復活時の組み立て
+	SE_MOVE_DRIVE, ///< キャラの駆動音・モーター／バネ／歯車
+	SE_RESULT_VICTORY, ///< 勝利ポーズ・勇敢／軽快／力持ち
+	SE_RESULT_SAD, ///< 敗北ポーズ・電池切れ／へたり込み／空回り
+	SE_MATCH_ENTRY, ///< VS・キャラクター登場
+	SE_MATCH_CLASH, ///< VS文字の衝突
+	SE_MATCH_HUSH, ///< 試合直前の静寂への移行
+	SE_MATCH_CLIMAX, ///< 残り60秒・クライマックス突入
+	SE_MATCH_LAST30, ///< 残り30秒・追い込み
+	SE_MATCH_OVERTAKE, ///< 逆転・単独首位へ
+	SE_MATCH_DROP, ///< 首位から転落
+	SE_MATCH_CLOCK, ///< 残り５秒・ゼンマイの加速
+	SE_MATCH_STAMP, ///< FINISH文字の着地
+	SE_MATCH_TAIL, ///< 試合終了のシンバルと余韻
+	SE_MENU_REMATCH, ///< 再戦決定・ゼンマイの巻き直し
+	SE_MENU_LOGO, ///< タイトルロゴが飛び出す
+	SE_MENU_LOGO_DROP, ///< ロゴ着地・バウンド
+	SE_MENU_BLINK, ///< PRESS STARTの点滅
+	SE_MENU_PAGE, ///< 画面遷移・紙をめくる
+	SE_MENU_PASTE, ///< 画面遷移完了・シールを貼る
+	SE_MENU_STARTUP, ///< キャラ登場・起動音４タイプ
+	SE_MENU_UNREADY, ///< 準備OKを解除
+	SE_MENU_LEAVE, ///< プレイヤー退出
+	SE_MENU_CPU_ADD, ///< CPUを追加
+	SE_MENU_CPU_REMOVE, ///< CPUを削除
+	SE_MENU_ROULETTE, ///< ランダム抽選・ルーレット
+	SE_MENU_RANDOM_PICK, ///< ランダム確定・カプセル落下
+	SE_MENU_SLIDER, ///< 音量スライダー・低い音から高い音へ
+	SE_MENU_RESET, ///< 設定初期化・巻き戻し
+	SE_MENU_LOAD_BELL, ///< ロード完了・おもちゃのベル
+	SE_MENU_POWER, ///< コントローラー再接続・通電
+	SE_RESULT_CURTAIN, ///< 結果発表・カーテンが開く
+	SE_RESULT_PODIUM, ///< 積み木の表彰台がせり上がる
+	SE_RESULT_LAND, ///< 表彰台に着地
+	SE_RESULT_KOS, ///< 撃破数の集計完了
+	SE_RESULT_FALLS, ///< 被撃破数の集計完了
+	SE_RESULT_ROLL, ///< MVP発表ドラムロール
+	SE_RESULT_MVP, ///< MVPファンファーレ
+	SE_RESULT_AWARD_TOPKO, ///< 個人賞・最多撃破
+	SE_RESULT_AWARD_LONGEST, ///< 個人賞・最大吹っ飛ばし距離
+	SE_RESULT_AWARD_COLLECT, ///< 個人賞・最多アーム取得
+	SE_RESULT_POPPER, ///< クラッカーの破裂
+	SE_RESULT_CLAPS, ///< おもちゃの観客の拍手
+	SE_RESULT_STREAK, ///< 連勝記録更新
+	SE_RESULT_RECORD, ///< 新記録のオルゴール
+	SE_AMBIENT_CLOCK, ///< 子供部屋・壁掛け時計
+	SE_AMBIENT_BLOCKS, ///< 子供部屋・遠くで積み木が崩れる
+	SE_AMBIENT_WINDUP, ///< 子供部屋・ゼンマイ玩具
+	SE_AMBIENT_BIRDS, ///< 子供部屋・窓の外の小鳥
+	SE_AMBIENT_CURTAIN, ///< 子供部屋・カーテンが揺れる
+	SE_AMBIENT_MUSICBOX, ///< 子供部屋・遠くのオルゴール
+	SE_AMBIENT_TRAIN, ///< 廃駅・遠くを走る列車
+	SE_AMBIENT_BEAM, ///< 廃駅・鉄骨のきしみ
+	SE_AMBIENT_TRAFFIC, ///< ビル街・遠くのクラクション
+	SE_AMBIENT_CHATTER, ///< 市場・遠くのにぎわい
+	SE_AMBIENT_CHEER, ///< アリーナ・撃破の歓声
+	SE_AMBIENT_GUST, ///< 浮島・吹き抜ける強風
+	SE_GUIDE_SHOW, ///< アーム説明映像の表示
+	SE_GUIDE_NEXT, ///< 単押しから長押しへ切り替え
+	SE_GUIDE_GOOD, ///< チュートリアル・操作成功
+	SE_GUIDE_RETRY, ///< チュートリアル・操作失敗
+	SE_GUIDE_CLEAR, ///< チュートリアルクリア
+	SE_GUIDE_BOOK, ///< 図鑑にアームを登録
+	SE_GUIDE_DEMO, ///< 展示用オートデモ開始
+	SE_GUIDE_WAKE, ///< デモからプレイヤー操作に復帰
+	SE_GUIDE_PV, ///< 紹介PV・場面転換
 	SE_COUNT ///< 効果音の数（鳴らす名前ではない）
 };
 
@@ -279,6 +417,9 @@ void SeSetVolumeLevel(SE_VOLUME volume, int level);
 /// @param volume ジャンル
 /// @return 0〜100
 int SeGetVolumePercent(SE_VOLUME volume);
+
+/// @brief 音量に対応する高さで試聴音を鳴らす
+void SePlaySlider(SE_VOLUME volume);
 
 /// @brief 効果音を1回鳴らす（場所を使わず、真ん中で鳴らす。メニューの音など）
 /// @param id 鳴らす音

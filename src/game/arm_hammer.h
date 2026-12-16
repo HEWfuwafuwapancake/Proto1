@@ -51,6 +51,7 @@ private:
 	bool m_UseConsumed = false; // 今の動作で耐久を消費したか
 	int m_ArmModel = -1;
 	int m_HeadModel = -1;
+	SeVoice m_WindSe;
 	bool m_Wave = false; // true：長押しの衝撃波、false：単押しの強打
 	ComboCalc m_Combo; // 地上の単押しの段と受付
 	int m_TapStep = 0; // 今の地上の単押しの段（0：腕の側の斜め上から、1：反対の斜め上から）

@@ -1,5 +1,8 @@
 ﻿#include "game/battlese.h"
 #include "audio/sound.h"
+#include "audio/toysoundcalc.h"
+#include "game/arm.h"
+#include "game/strongestcapsule.h"
 #include "game/armcapsule.h"
 #include "game/camera.h"
 #include "game/match.h"
@@ -23,12 +26,18 @@ static constexpr float PLATFORM_PASS_MARGIN = 0.05f; // 高台の上の面を下
 void BattleSe::Reset()
 {
 	SoundStop(m_Ambient);
-	m_Ambient = -1;
+	SoundStop(m_Clock);
+	SoundStop(m_Accent);
+	m_Clock = m_Accent = m_Ambient = -1;
+	m_Strong.Stop();
+	m_Aura.Stop();
 	m_Leaders = 0;
 	m_Started = false;
 	m_Remaining = -1;
 	m_Finished = false;
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
+		m_Falling[slot].Stop();
+		m_Strain[slot].Stop();
 		m_BurnSe[slot].Stop();
 		m_StunSe[slot].Stop();
 		m_Slots[slot] = {};
@@ -42,7 +51,7 @@ void BattleSe::PlayForListener(int slot, SE_ID id) const
 }
 
 void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera* cameras, const Match& match,
-	const ArmCapsule& capsules, const Stage& stage)
+	const ArmCapsule& capsules, const Stage& stage, const StrongestCapsule& strongest, const ArmManager* arms)
 {
 	if (!inMatch) {
 		// 試合の外では、燃えている音を止め、次に試合へ入ったときに今の状態から数える。
@@ -58,7 +67,19 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 			if (fighters.IsScoreLeader(slot)) leaders |= 1u << slot;
 		}
 	}
-	if (m_Started && !finished && leaders && leaders != m_Leaders) SePlay(SE_MATCH_CROWN);
+	if (m_Started && !finished && leaders && leaders != m_Leaders && m_Leaders) {
+		SE_ID cue = SE_MATCH_CROWN;
+		for (int i = 0; i < FIGHTER_COUNT; ++i) {
+			if (!SeIsListener(i)) continue;
+			const unsigned bit = 1u << i;
+			if (leaders == bit) {
+				cue = SE_MATCH_OVERTAKE;
+				break;
+			}
+			if ((m_Leaders & bit) && !(leaders & bit)) cue = SE_MATCH_DROP;
+		}
+		SePlay(cue);
+	}
 	m_Leaders = leaders;
 	if (!m_Started) {
 		// 始めのフレームは、今の状態を覚えるだけにする（得点・ロックオンなどを鳴らさない）。
@@ -90,20 +111,45 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 		m_Finished = finished;
 		return;
 	}
+	// 新しい秒に入った時だけ、共通の演出音を一度鳴らす。
+	if (!finished && remaining != m_Remaining) {
+		if (ToyTimeCue(m_Remaining, remaining, 30)) SePlay(SE_MATCH_LAST30);
+		if (ToyTimeCue(m_Remaining, remaining, 5)) m_Clock = SePlay(SE_MATCH_CLOCK, 0.48f);
+		if (remaining > 10 && remaining < m_Remaining && remaining % 13 == 4) {
+			static constexpr SE_ID room[] = { SE_AMBIENT_CLOCK, SE_AMBIENT_BLOCKS, SE_AMBIENT_WINDUP,
+				SE_AMBIENT_BIRDS, SE_AMBIENT_CURTAIN, SE_AMBIENT_MUSICBOX };
+			const SE_ID accents[] = { room[(remaining / 13) % 6], SE_AMBIENT_CHATTER, SE_AMBIENT_TRAFFIC,
+				SE_COUNT, remaining % 2 ? SE_AMBIENT_TRAIN : SE_AMBIENT_BEAM, SE_AMBIENT_GUST };
+			static_assert(sizeof(accents) / sizeof(accents[0]) == STAGE_MAP_COUNT);
+			const SE_ID accent = accents[stage.GetMap()];
+			if (accent != SE_COUNT) m_Accent = SePlay(accent, 0.64f);
+		}
+	}
 	// 残り時間の警告と時間切れ。
 	if (!finished && remaining != m_Remaining && remaining > 0 && remaining <= TIME_WARN_SECONDS) {
 		SePlay(remaining == 3 ? SE_MATCH_TICK3 : remaining == 2 ? SE_MATCH_TICK2 : remaining == 1 ? SE_MATCH_TICK1 : SE_MATCH_TIME_WARN);
 	}
 	if (finished && !m_Finished) {
-		SoundStop(m_Ambient);
-		m_Ambient = -1;
+		Reset();
+		m_Started = true;
 		SePlay(SE_MATCH_FINISH);
-		for (auto& voice : m_StunSe) voice.Stop();
-		for (auto& voice : m_BurnSe) voice.Stop();
+		SePlay(SE_MATCH_TAIL, 0.48f);
 	}
 	m_Remaining = remaining;
 	m_Finished = finished;
 	if (finished) return;
+	if (strongest.IsActive()) m_Strong.KeepAt(SE_STRONG_IDLE, strongest.GetPosition(), -1, 0.48f);
+	else m_Strong.Stop();
+	int holder = -1;
+	bool scored = false;
+	for (int i = 0; i < FIGHTER_COUNT; ++i) {
+		if (arms[i].IsUnbreakable(0) || arms[i].IsUnbreakable(1)) holder = i;
+		if (fighters.GetScore(i) > m_Slots[i].Score) scored = true;
+	}
+	if (holder >= 0) m_Aura.KeepAt(SE_STRONG_AURA, fighters.GetBodyPoint(holder, 0.5f), holder, 0.36f);
+	else m_Aura.Stop();
+	if (scored && AMBIENT[stage.GetMap()] == SE_AMBIENT_ARENA && !SoundIsPlaying(m_Accent))
+		m_Accent = SePlay(SE_AMBIENT_CHEER, 0.57f);
 	// 腕カプセルが足場に出てきた。
 	for (int i = 0; i < ArmCapsuleCalc::CAPACITY; ++i) {
 		const ARM_CAPSULE_ITEM& item = capsules.GetItems()[i];
@@ -125,9 +171,11 @@ void BattleSe::UpdateSlot(int slot, const FighterManager& fighters, const Camera
 	const int score = fighters.GetScore(slot);
 	// 復活までを連続撃破の区切りにする。複数人の同時撃破も一度だけ鳴らす。
 	if (score > state.Score) {
-		state.Streak += score - state.Score;
-		PlayForListener(slot, state.Streak == 1 ? SE_MATCH_KO : state.Streak == 2 ? SE_MATCH_DOUBLE :
-			state.Streak == 3 ? SE_MATCH_TRIPLE : SE_MATCH_MULTI);
+		const int gained = score - state.Score;
+		state.Streak += gained;
+		static constexpr SE_ID cues[] = { SE_COUNT, SE_MATCH_KO, SE_MATCH_DOUBLE, SE_MATCH_TRIPLE,
+			SE_MATCH_MULTI, SE_MATCH_SIMUL2, SE_MATCH_SIMUL3 };
+		PlayForListener(slot, cues[static_cast<int>(ToyKnockoutCue(gained, state.Streak))]);
 	}
 	if (!active) state.Streak = 0;
 	state.Score = score;
@@ -148,6 +196,8 @@ void BattleSe::UpdateSlot(int slot, const FighterManager& fighters, const Camera
 	const bool held = fighter.IsHeld();
 	if (held && !state.Held) PlayForListener(slot, SE_GRABBED);
 	state.Held = held;
+	if (active && held) m_Strain[slot].KeepAt(SE_TENTACLE_STRAIN, feet, slot, 0.43f);
+	else m_Strain[slot].Stop();
 
 	// しびれ・燃える。
 	const bool stun = fighter.IsStatus(STATUS_STUN);
@@ -181,8 +231,17 @@ void BattleSe::UpdateSlot(int slot, const FighterManager& fighters, const Camera
 	// 足音：地上を走っている間、進んだ距離ごとに鳴らす（ダッシュ・吹っ飛び中は鳴らさない）。
 	const float moveX = feet.X - state.Feet.X, moveZ = feet.Z - state.Feet.Z;
 	const float move = sqrtf(moveX * moveX + moveZ * moveZ);
-	if (active && state.Active && fighter.IsOnGround() && !fighter.IsDashing() && !fighter.IsLaunched() && !fighter.IsHeld()
-		&& move > STEP_MIN_MOVE && move < STEP_MAX_MOVE) {
+	const bool ground = active && state.Active && fighter.IsOnGround() && !fighter.IsDashing()
+		&& !fighter.IsLaunched() && !held;
+	const bool running = ground && move > STEP_MIN_MOVE && move < STEP_MAX_MOVE;
+	if (ground && running != state.Running && move < STEP_MAX_MOVE)
+		SePlayAt(running ? SE_MOVE_START : SE_MOVE_BRAKE, feet, slot, -1, 0.46f);
+	if (running && state.Running && moveX * state.LastX + moveZ * state.LastZ < -0.002f)
+		SePlayAt(SE_MOVE_PIVOT, feet, slot, -1, 0.51f);
+	state.LastX = moveX;
+	state.LastZ = moveZ;
+	state.Running = running;
+	if (running) {
 		state.StepDistance += move;
 		if (state.StepDistance >= STEP_DISTANCE) {
 			state.StepDistance -= STEP_DISTANCE;
@@ -195,6 +254,15 @@ void BattleSe::UpdateSlot(int slot, const FighterManager& fighters, const Camera
 		}
 	}
 	else if (!fighter.IsOnGround() || !active) state.StepDistance = 0.0f;
+
+	const bool falling = active && state.Active && !held && !fighter.IsOnGround() && feet.Y < state.Feet.Y;
+	if (falling) m_Falling[slot].KeepAt(SE_MOVE_DROP, feet, slot, 0.36f);
+	else m_Falling[slot].Stop();
+	if (falling && fighter.IsLaunched() && !state.Plunging) {
+		SePlayAt(SE_MOVE_PLUNGE, feet, slot, -1, 0.42f);
+		state.Plunging = true;
+	}
+	if (!active || fighter.IsOnGround()) state.Plunging = false;
 
 	// 高台を下から通り抜けた（上の面を下から越えた）。
 	const STAGE& data = stage.GetStage();

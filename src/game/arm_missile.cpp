@@ -116,6 +116,7 @@ void MissileArm::UpdateLeftover()
 void MissileArm::ClearLeftover()
 {
 	m_Shots.Reset();
+	m_WarnCooldown = 0.0f;
 	m_FlySe.Stop();
 	for (bool& isArm : m_ShotIsArm) isArm = false;
 	for (BLAST& blast : m_Blasts) blast.Seconds = 0.0f;
@@ -172,7 +173,7 @@ void MissileArm::FireVolley(bool all)
 	if (count > 0) GetFighters().SpawnEffect(EFFECT_MUZZLE_SMOKE, GetShoulder(), ArmCalcPitchDirection(flat, FIRE_UP_ANGLE));
 	if (all) Rumble(HOLD_RUMBLE, HOLD_RUMBLE, HOLD_RUMBLE_SECONDS);
 	else Rumble(TAP_RUMBLE, TAP_RUMBLE, TAP_RUMBLE_SECONDS);
-	PlaySe(volley.Arm ? SE_MISSILE_ARM : SE_MISSILE_FIRE);
+	PlaySe(count > 1 ? SE_MISSILE_VOLLEY : volley.Arm ? SE_MISSILE_ARM : SE_MISSILE_FIRE);
 	if (count > 0 && target < 0) PlaySe(SE_MISSILE_EMPTY); // 撃つ相手がいない（まっすぐ飛ぶ）
 }
 
@@ -202,7 +203,19 @@ void MissileArm::StepEffects(float dt)
 	}
 	if (flying >= 0) m_FlySe.KeepAt(SE_MISSILE_FLY, m_Shots.Get(flying).Position, GetSlot());
 	else m_FlySe.Stop();
+	m_WarnCooldown = fmaxf(0.0f, m_WarnCooldown - dt);
 	if (dt <= 0.0f || m_Shots.GetCount() == 0) return;
+	// 追尾されているローカルのプレイヤーにだけ、接近を知らせる。
+	for (int i = 0; i < PROJECTILE_MAX && m_WarnCooldown <= 0.0f; ++i) {
+		const auto& shot = m_Shots.Get(i);
+		if (!shot.Active || shot.Target < 0 || !SeIsListener(shot.Target)) continue;
+		const VEC3 p = GetFighters().GetBodyPoint(shot.Target, 0.5f);
+		const float x = p.X - shot.Position.X, y = p.Y - shot.Position.Y, z = p.Z - shot.Position.Z;
+		if (x*x + y*y + z*z <= 7.0f * 7.0f) {
+			SePlay(SE_MISSILE_NEAR, 0.47f);
+			m_WarnCooldown = 1.0f;
+		}
+	}
 	// 飛んでいる弾の後ろに煙の尾を残す（見た目だけ）。
 	for (int i = 0; i < PROJECTILE_MAX; ++i) {
 		if (m_Shots.Get(i).Active) GetFighters().SpawnEffect(EFFECT_TRAIL_SMOKE, m_Shots.Get(i).Position, { 0.0f, 1.0f, 0.0f });
@@ -218,7 +231,8 @@ void MissileArm::StepEffects(float dt)
 	for (int e = 0; e < count; ++e) {
 		const bool isArm = m_ShotIsArm[events[e].Index];
 		// 同じフレームにいくつ爆発しても、音は1回だけ、最初の爆心で鳴らす（重なって大きくなりすぎないように）。
-		if (e == 0) PlaySeAt(SE_MISSILE_EXPLODE, events[e].Position, events[e].Target);
+		if (e == 0) PlaySeAt(count > 1 ? SE_MISSILE_CLUSTER :
+			events[e].Type == PROJECTILE_HIT_STAGE ? SE_MISSILE_TERRAIN : SE_MISSILE_EXPLODE, events[e].Position, events[e].Target);
 		const float radius = isArm ? ARM_BLAST_RADIUS : FINGER_BLAST_RADIUS;
 		Explode(events[e].Position, radius, isArm ? ARM_DAMAGE : FINGER_DAMAGE, isArm ? ARM_POWER : FINGER_POWER, BLAST_UP,
 			nullptr, isArm ? FLT_MAX : FINGER_MAX_HITSTUN, isArm ? ARM_BASE_SCALE : FINGER_BASE_SCALE);
