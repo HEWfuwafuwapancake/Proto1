@@ -37,7 +37,7 @@ struct FOG_BUFFER
 {
 	XMFLOAT4 Color;	// rgb：霧の色、w：いちばん遠くで寄せる割合
 	XMFLOAT4 Eye;	// xyz：カメラの位置、w：霧がいちばん濃くなる距離
-	XMFLOAT4 Tone;	// x：ガンマ、y：赤い光の強さ、z：赤い光が弱まる距離
+	XMFLOAT4 Tone;	// x：ガンマ、y：赤い光の強さ、z：赤い光が弱まる距離（子供部屋のときはマップの広さの倍率）、w：子供部屋の描き方（SHADER_TOY_MODE）
 };
 
 // 注意！初期化で外部から設定されるもの。Release不要。
@@ -288,6 +288,17 @@ void Shader_SetFog(const FOG& fog)
 		fog.Color,
 		{ g_Eye.x, g_Eye.y, g_Eye.z, fog.Distance > 0.0f ? fog.Distance : 1.0f },
 		{ fog.Gamma > 0.0f ? fog.Gamma : 1.0f, fog.GlowStrength, fog.GlowRadius > 0.0f ? fog.GlowRadius : 1.0f, 0.0f },
+	};
+	g_pContext->UpdateSubresource(g_pFogBuffer, 0, nullptr, &buffer, 0, 0);
+}
+
+void Shader_SetToyRoom(float scale, SHADER_TOY_MODE mode)
+{
+	// 霧の色の割合を 0 にして霧を掛けず、Tone.z に広さの倍率、Tone.w に描き方を入れる（ガンマは 1）
+	const FOG_BUFFER buffer = {
+		{ 0.0f, 0.0f, 0.0f, 0.0f },
+		{ g_Eye.x, g_Eye.y, g_Eye.z, 1.0f },
+		{ 1.0f, 0.0f, scale > 0.0f ? scale : 1.0f, (float)mode },
 	};
 	g_pContext->UpdateSubresource(g_pFogBuffer, 0, nullptr, &buffer, 0, 0);
 }

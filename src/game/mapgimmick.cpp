@@ -242,9 +242,12 @@ void MapGimmick::DrawLift(int index, bool lit) const
 	const XMFLOAT3 over{ lift.StartX, MARK_HEIGHT * 2.0f, lift.StartZ };
 	const XMFLOAT3 overTop{ lift.StartX, MARK_HEIGHT * 3.0f, lift.StartZ };
 	// 二重の輪（触手で使う場所なので触手のピンク。点灯中は黄緑）。
+	// 郵便局では、子供部屋のおもちゃの模様を貼る（ほかのマップは貼らない）。
+	ShapeSetTexture(m_Stage->GetGimmickTexture());
 	ShapeDrawCylinder(base, top, MARK_RADIUS, lit ? LIT_COLOR : RING_COLOR);
 	ShapeDrawCylinder(top, over, MARK_RADIUS * 0.72f, RING_INNER);
 	ShapeDrawCylinder(over, overTop, MARK_RADIUS * 0.5f, lit ? LIT_COLOR : RING_COLOR);
+	ShapeSetTexture(nullptr);
 	if (!lit) return;
 	// 点灯中は着地点に菱形を出す。
 	const VEC3& land = lift.Landing;

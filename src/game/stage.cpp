@@ -4,6 +4,7 @@
 #include "core/shader.h"
 #include "render/model.h"
 #include "render/shape.h"
+#include "render/texture.h"
 #include <math.h>
 
 
@@ -26,12 +27,8 @@ static constexpr STAGE_PLATFORM STAGE_PLATFORMS[] = {
 static constexpr int STAGE_PLATFORM_COUNT = sizeof(STAGE_PLATFORMS) / sizeof(STAGE_PLATFORMS[0]);
 static_assert(STAGE_PLATFORM_COUNT <= STAGE_PLATFORM_MAX, "Too many stage platforms");
 // 対戦マップの色（メニューと同じピンク・黄緑・紫を軸にした、ポップな色。2026-11-24 に管理者の依頼で設計書の色から変えた）
-static constexpr XMFLOAT4 POST_FLOOR_COLOR = { 0.88f, 0.84f, 1.00f, 1.0f };		// 屋上の床（薄いラベンダー）
-static constexpr XMFLOAT4 POST_ROOF_COLOR = { 1.00f, 0.36f, 0.70f, 1.0f };		// 集配棟（ピンク）
-static constexpr XMFLOAT4 POST_RAMP_COLOR = { 0.62f, 0.40f, 1.00f, 1.0f };		// 保守用の坂（紫）
-static constexpr XMFLOAT4 POST_CENTER_COLOR = { 0.78f, 0.96f, 0.20f, 1.0f };		// 仕分け台（黄緑）
+// 郵便局の区画・ダッシュ板の帯は白で描き、色は子供部屋のテクスチャとシェーダー（shaders/toyRoom.hlsli）で付ける（No.268）
 static constexpr XMFLOAT4 POST_EDGE_COLOR = { 1.00f, 0.80f, 0.15f, 1.0f };		// 外周の帯（黄色）
-static constexpr XMFLOAT4 BELT_COLOR = { 0.30f, 0.14f, 0.55f, 1.0f };				// ダッシュ板の帯（濃い紫）
 static constexpr XMFLOAT4 BELT_ARROW_COLOR = { 0.35f, 1.00f, 1.00f, 1.0f };		// ダッシュ板の山形（水色）
 static constexpr XMFLOAT4 MARKET_SHORE_COLOR = { 1.00f, 0.86f, 0.45f, 1.0f };	// 岸（ひまわり色）
 static constexpr XMFLOAT4 MARKET_RAMP_COLOR = { 1.00f, 0.66f, 0.35f, 1.0f };		// 坂（オレンジ）
@@ -81,6 +78,55 @@ static constexpr MAP_LOOK MAP_LOOKS[STAGE_MAP_COUNT] = {
 };
 static constexpr const char* COLUMN_MODEL = "assets/models/maps/coliseum_column.glb";	// 倒れる柱（根元が原点、+Y が柱の先）
 static constexpr float COLUMN_DAMAGE_SHADE = 0.35f;	// 柱の耐久が尽きたときに暗くする割合（傷みを色で見せる）
+
+// ---- 郵便局のまわりの子供部屋（No.268。チームの作例 StarMail_Maya 1 から。見た目だけで、当たり判定はない） ----
+// XZ はマップの広さの倍率を掛け、高さ（Y）はそのまま使う。
+static constexpr XMFLOAT4 TOY_WHITE = { 1.0f, 1.0f, 1.0f, 1.0f };	// 子供部屋はテクスチャ・頂点の色をそのまま出す
+static constexpr const char* TOY_TEXTURE_PATHS[] = {	// 並びは Stage::TOY_TEXTURE
+	"assets/textures/toyroom/wood.png",
+	"assets/textures/toyroom/clouds.png",
+	"assets/textures/toyroom/fabric.png",
+	"assets/textures/toyroom/cardboard.png",
+	"assets/textures/toyroom/belt.png",
+	"assets/textures/toyroom/toy.png",
+	"assets/textures/toyroom/window.png",
+};
+static constexpr const char* TOY_SET_MODEL = "assets/models/maps/toyroom/StarMail.glb";	// Maya のセット（ロボット・ロケット・色鉛筆など）
+static constexpr float OCTAGON_TOP_LIFT = 0.003f;	// 八角形の床に重ねて貼る面を浮かせる高さ（区画の箱の上の面と重ならないように）
+static constexpr float ROOM_HALF = 50.0f;			// 部屋の壁までの距離（中心から）
+static constexpr float ROOM_WALL_CENTER_Y = 15.0f;	// 壁の中心の高さ
+static constexpr float ROOM_WALL_HEIGHT = 44.0f;	// 壁の高さ
+static constexpr float ROOM_WALL_THICKNESS = 0.3f;	// 壁の厚さ
+static constexpr float ROOM_WALL_OVERLAP = 2.0f;	// X の向きの壁を、隅で重ねるために長くする長さ
+static constexpr float ROOM_FLOOR_Y = -8.4f;		// 部屋の床（浮島の下に見える床）の中心の高さ
+static constexpr float ROOM_CEILING_Y = 36.5f;		// 天井の中心の高さ
+static constexpr float ROOM_SLAB_THICKNESS = 0.5f;	// 部屋の床・天井の厚さ
+static constexpr float WINDOW_CENTER_Y = 17.0f;		// 窓（Z の向きの2つの壁）の中心の高さ
+static constexpr float WINDOW_Z = 49.1f;			// 窓の Z（壁より少し内側）
+static constexpr float WINDOW_WIDTH = 13.7f;		// 窓の幅
+static constexpr float WINDOW_HEIGHT = 17.8f;		// 窓の高さ
+static constexpr float WINDOW_THICKNESS = 0.2f;		// 窓の厚さ
+/// @brief 子供部屋の家具1つ（Poly Haven・Mint の CC0 素材。出典は assets/models/maps/toyroom/README.md）
+struct TOY_FURNITURE
+{
+	const char* Model;		// モデル
+	XMFLOAT3 Position;		// 原点を置く場所（XZ は広さの倍率を掛ける）
+	float Size;				// 大きさの倍率
+	bool Turned;			// モデルの X と Z を入れかえて置くか（true：本棚・机・椅子のように壁ぎわへ向ける、false：そのまま）
+	bool Flip;				// 入れかえたときに、モデルの Z（置いたあとの X）を逆向きにするか（true：机・椅子、false：本棚）
+};
+static constexpr TOY_FURNITURE TOY_FURNITURES[] = {
+	{ "assets/models/maps/toyroom/vintage_day_bed/vintage_day_bed_1k.gltf",				{   0.0f, -8.0f, -36.0f }, 14.0f, false, false },	// ベッド
+	{ "assets/models/maps/toyroom/throw_pillows_01/throw_pillows_01_1k.gltf",			{  -5.0f,  1.4f, -39.0f }, 11.0f, false, false },	// 枕
+	{ "assets/models/maps/toyroom/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf",	{ -42.0f, -8.0f,   4.0f }, 13.0f, true,  false },	// 本棚
+	{ "assets/models/maps/toyroom/SchoolDesk_01/SchoolDesk_01_1k.gltf",					{  39.0f, -8.0f,   6.0f }, 17.0f, true,  true  },	// 机
+	{ "assets/models/maps/toyroom/WoodenChair_01/WoodenChair_01_1k.gltf",				{  32.0f, -8.0f,   9.0f },  6.5f, true,  true  },	// 椅子
+	{ "assets/models/maps/toyroom/desk_lamp_arm_01/desk_lamp_arm_01_1k.gltf",			{  39.0f,  7.1f,   6.0f },  5.0f, false, false },	// ランプ（机の上）
+	{ "assets/models/maps/toyroom/alarm_clock_01/alarm_clock_01_1k.gltf",				{  40.0f,  7.0f,   9.0f }, 16.0f, false, false },	// 時計（机の上）
+	{ "assets/models/maps/toyroom/gamepad/gamepad_1k.gltf",								{  37.0f,  7.0f,   3.0f }, 10.0f, false, false },	// ゲームパッド（机の上）
+	{ "assets/models/maps/toyroom/rubber_duck_toy/rubber_duck_toy_1k.gltf",				{  37.0f, -7.9f, -28.0f }, 28.0f, false, false },	// アヒル
+	{ "assets/models/maps/toyroom/teddy.glb",											{ -36.0f,  3.0f,  36.0f }, 14.5f, false, false },	// テディベア
+};
 
 
 STAGE Stage::MakeIsland(void)
@@ -158,9 +204,14 @@ void Stage::SetSizeScale(float scale)
 	}
 }
 
+ID3D11ShaderResourceView* Stage::GetGimmickTexture() const
+{
+	return m_Map == STAGE_MAP_POST_OFFICE ? m_ToyTextures[TOY_TEXTURE_DOTS] : nullptr;
+}
+
 void Stage::Finalize(void)
 {
-
+	for (ID3D11ShaderResourceView*& texture : m_ToyTextures) SAFE_RELEASE(texture);
 }
 
 void Stage::Update(void)
@@ -201,6 +252,12 @@ void Stage::Initialize(void)
 	// 景観のモデルは起動時に1回だけ読む（マップを選び直しても読み直さない）。
 	for (int i = 0; i < STAGE_MAP_COUNT; ++i) m_MapModels[i] = MAP_LOOKS[i].Model ? ModelLoad(MAP_LOOKS[i].Model) : -1;
 	m_ColumnModel = ModelLoad(COLUMN_MODEL);
+	// 郵便局のまわりの子供部屋も、起動時に1回だけ読む。
+	static_assert(sizeof(TOY_TEXTURE_PATHS) / sizeof(TOY_TEXTURE_PATHS[0]) == TOY_TEXTURE_COUNT, "TOY_TEXTURE_PATHS must match Stage::TOY_TEXTURE");
+	static_assert(sizeof(TOY_FURNITURES) / sizeof(TOY_FURNITURES[0]) == TOY_FURNITURE_MAX, "TOY_FURNITURES must match Stage::TOY_FURNITURE_MAX");
+	for (int i = 0; i < TOY_TEXTURE_COUNT; ++i) m_ToyTextures[i] = TextureLoadFromFile(TOY_TEXTURE_PATHS[i]);
+	m_ToySetModel = ModelLoad(TOY_SET_MODEL);
+	for (int i = 0; i < TOY_FURNITURE_MAX; ++i) m_ToyFurnitureModels[i] = ModelLoad(TOY_FURNITURES[i].Model);
 	Reset();
 }
 
@@ -229,23 +286,89 @@ void Stage::DrawModelMap(int model) const
 
 void Stage::DrawTerrain(void) const
 {
-	for (int i = 0; i < m_Stage.RegionCount; ++i) DrawRegion(m_Stage.Regions[i]);
+	if (m_Map != STAGE_MAP_POST_OFFICE) {
+		for (int i = 0; i < m_Stage.RegionCount; ++i) DrawRegion(m_Stage.Regions[i]);
+		DrawMarks();
+		return;
+	}
+	// 郵便局：区画ごとに子供部屋のテクスチャを貼り、部屋の光で描く（光はシェーダーで付けるので、ふつうのライトは切る）。
+	Shader_SetLightEnable(false);
+	for (int i = 0; i < m_Stage.RegionCount; ++i) {
+		const STAGE_REGION& region = m_Stage.Regions[i];
+		SHADER_TOY_MODE mode = SHADER_TOY_MODE_OTHER;
+		TOY_TEXTURE texture = TOY_TEXTURE_BELT;
+		switch (region.Surface) {
+		case STAGE_SURFACE_FLOOR: mode = SHADER_TOY_MODE_FLOOR; texture = TOY_TEXTURE_WOOD; break;
+		case STAGE_SURFACE_CENTER: mode = SHADER_TOY_MODE_CENTER; texture = TOY_TEXTURE_FABRIC; break;
+		case STAGE_SURFACE_ROOF: mode = SHADER_TOY_MODE_ROOF; texture = TOY_TEXTURE_CARD; break;
+		default: break;
+		}
+		Shader_SetToyRoom(m_Scale, mode);
+		ShapeSetTexture(m_ToyTextures[texture]);
+		DrawRegion(region);
+	}
+	ShapeSetTexture(nullptr);
+	Shader_SetFog(NO_FOG);
+	Shader_SetLightEnable(true);
 	DrawMarks();
+	DrawToyRoom();
+}
+
+void Stage::DrawToyRoom(void) const
+{
+	const float s = m_Scale;
+	Shader_SetLightEnable(false);
+	// 壁（雲の壁紙）・部屋の床・天井。
+	Shader_SetToyRoom(s, SHADER_TOY_MODE_WALL);
+	ShapeSetTexture(m_ToyTextures[TOY_TEXTURE_WALL]);
+	const float wallLong = (ROOM_HALF * 2.0f + ROOM_WALL_OVERLAP) * s;
+	for (int side = -1; side <= 1; side += 2) {
+		ShapeDrawBox({ 0.0f, ROOM_WALL_CENTER_Y, side * ROOM_HALF * s }, { wallLong, ROOM_WALL_HEIGHT, ROOM_WALL_THICKNESS }, TOY_WHITE);
+		ShapeDrawBox({ side * ROOM_HALF * s, ROOM_WALL_CENTER_Y, 0.0f }, { ROOM_WALL_THICKNESS, ROOM_WALL_HEIGHT, ROOM_HALF * 2.0f * s }, TOY_WHITE);
+	}
+	const XMFLOAT3 slab = { ROOM_HALF * 2.0f * s, ROOM_SLAB_THICKNESS, ROOM_HALF * 2.0f * s };
+	ShapeSetTexture(m_ToyTextures[TOY_TEXTURE_WOOD]);
+	ShapeDrawBox({ 0.0f, ROOM_FLOOR_Y, 0.0f }, slab, TOY_WHITE);
+	ShapeSetTexture(nullptr);
+	ShapeDrawBox({ 0.0f, ROOM_CEILING_Y, 0.0f }, slab, TOY_WHITE);
+	// 窓（Z の向きの2つの壁）。
+	Shader_SetToyRoom(s, SHADER_TOY_MODE_WINDOW);
+	ShapeSetTexture(m_ToyTextures[TOY_TEXTURE_WINDOW]);
+	for (int side = -1; side <= 1; side += 2) {
+		ShapeDrawBox({ 0.0f, WINDOW_CENTER_Y, side * WINDOW_Z * s }, { WINDOW_WIDTH * s, WINDOW_HEIGHT, WINDOW_THICKNESS * s }, TOY_WHITE);
+	}
+	ShapeSetTexture(nullptr);
+	// Maya のセットと家具（面の向きがそろっていないので、裏の面も描く）。
+	SetCullEnable(false);
+	Shader_SetToyRoom(s, SHADER_TOY_MODE_SET);
+	ModelDraw(m_ToySetModel, { 0.0f, 0.0f, 0.0f }, { s, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, s }, TOY_WHITE);
+	Shader_SetToyRoom(s, SHADER_TOY_MODE_FURNITURE);
+	for (int i = 0; i < TOY_FURNITURE_MAX; ++i) {
+		const TOY_FURNITURE& f = TOY_FURNITURES[i];
+		const float k = f.Size * s;
+		const XMFLOAT3 xAxis = f.Turned ? XMFLOAT3{ 0.0f, 0.0f, k } : XMFLOAT3{ k, 0.0f, 0.0f };
+		const XMFLOAT3 zAxis = f.Turned ? XMFLOAT3{ f.Flip ? -k : k, 0.0f, 0.0f } : XMFLOAT3{ 0.0f, 0.0f, k };
+		ModelDraw(m_ToyFurnitureModels[i], { f.Position.x * s, f.Position.y, f.Position.z * s }, xAxis, { 0.0f, f.Size, 0.0f }, zAxis, TOY_WHITE);
+	}
+	SetCullEnable(true);
+	Shader_SetFog(NO_FOG);
+	Shader_SetLightEnable(true);
 }
 
 void Stage::DrawRegion(const STAGE_REGION& region) const
 {
 	const bool post = m_Map == STAGE_MAP_POST_OFFICE;
-	XMFLOAT4 color = post ? POST_FLOOR_COLOR : MARKET_SHORE_COLOR;
-	switch (region.Surface) {
-	case STAGE_SURFACE_CENTER: color = POST_CENTER_COLOR; break;
-	case STAGE_SURFACE_ROOF: color = POST_ROOF_COLOR; break;
-	case STAGE_SURFACE_RAMP: color = post ? POST_RAMP_COLOR : MARKET_RAMP_COLOR; break;
-	case STAGE_SURFACE_LOW_ROAD: color = MARKET_LOW_COLOR; break;
-	case STAGE_SURFACE_TRAM: color = MARKET_TRAM_COLOR; break;
-	case STAGE_SURFACE_SHUTTER: color = MARKET_SHUTTER_COLOR; break;
-	case STAGE_SURFACE_BASE: color = MARKET_BASE_COLOR; break;
-	default: break;
+	XMFLOAT4 color = TOY_WHITE;	// 郵便局は白で描き、色はテクスチャとシェーダーで付ける（DrawTerrain）
+	if (!post) {
+		color = MARKET_SHORE_COLOR;
+		switch (region.Surface) {
+		case STAGE_SURFACE_RAMP: color = MARKET_RAMP_COLOR; break;
+		case STAGE_SURFACE_LOW_ROAD: color = MARKET_LOW_COLOR; break;
+		case STAGE_SURFACE_TRAM: color = MARKET_TRAM_COLOR; break;
+		case STAGE_SURFACE_SHUTTER: color = MARKET_SHUTTER_COLOR; break;
+		case STAGE_SURFACE_BASE: color = MARKET_BASE_COLOR; break;
+		default: break;
+		}
 	}
 	const float centerX = (region.MinX + region.MaxX) * 0.5f;
 	const float centerZ = (region.MinZ + region.MaxZ) * 0.5f;
@@ -299,6 +422,8 @@ void Stage::DrawRegion(const STAGE_REGION& region) const
 			ShapeDrawBoxAlong({ sx * ((hx - cut) - shift), middle, sz * (hz - shift) },
 				{ sx * (hx - shift), middle, sz * ((hz - cut) - shift) }, cut / SQRT2, height, color);
 		}
+		// 郵便局は、箱の継ぎ目でテクスチャが切れないよう、上の面に八角形を1枚重ねる。
+		if (post) ShapeDrawOctagonTop(hx, hz, cut, top + OCTAGON_TOP_LIFT, color);
 		return;
 	}
 
@@ -388,7 +513,9 @@ void Stage::DrawMarks(void) const
 			const STAGE_BELT& belt = m_Stage.Belts[i];
 			const float beltX = (belt.MinX + belt.MaxX) * 0.5f;
 			const float beltZ = (belt.MinZ + belt.MaxZ) * 0.5f;
-			ShapeDrawBox({ beltX, MARK_LIFT * 0.5f, beltZ }, { belt.MaxX - belt.MinX, MARK_LIFT, belt.MaxZ - belt.MinZ }, BELT_COLOR);
+			ShapeSetTexture(m_ToyTextures[TOY_TEXTURE_BELT]);
+			ShapeDrawBox({ beltX, MARK_LIFT * 0.5f, beltZ }, { belt.MaxX - belt.MinX, MARK_LIFT, belt.MaxZ - belt.MinZ }, TOY_WHITE);
+			ShapeSetTexture(nullptr);
 			const float toward = beltZ > 0.0f ? -1.0f : 1.0f; // 運ぶ向き
 			const float halfX = (belt.MaxX - belt.MinX) * 0.35f;
 			for (int k = 0; k < 3; ++k) {

@@ -54,7 +54,8 @@ cbuffer FogBuffer : register(b6)
 {
 	float4 FogColor;	// rgb：霧の色、a：いちばん遠くで霧の色に寄せる割合
 	float4 FogEye;		// xyz：カメラの位置、w：霧がいちばん濃くなる距離
-	float4 FogTone;	// x：色を計算するときのガンマ、y：原点のまわりの赤い光の強さ、z：その光が弱まる距離、w：使わない
+	float4 FogTone;	// x：色を計算するときのガンマ、y：原点のまわりの赤い光の強さ、z：その光が弱まる距離（子供部屋のときはマップの広さの倍率）、
+	                // w：子供部屋の描き方（0：使わない。1 以上は src/core/shader.h の SHADER_TOY_MODE。toyRoom.hlsli）
 }
 
 // 頂点シェーダーの入力（VERTEX_3D と同じ並び）
@@ -73,6 +74,7 @@ struct PS_IN
 	float4 Diffuse  : COLOR0;
 	float2 TexCoord : TEXCOORD0;
 	float3 WorldPosition : TEXCOORD1;	// 霧の距離を測るワールド座標
+	float3 WorldNormal : TEXCOORD2;		// ワールドの法線（子供部屋の光の計算に使う。正規化していない）
 };
 
 // ふつうの頂点と、骨で変形した頂点の両方を同じライティングで描く。
@@ -83,6 +85,7 @@ PS_IN TransformAndLight(VS_IN input)
 	output.Position = mul(input.Position, wvp);
 	output.WorldPosition = mul(input.Position, World).xyz;
 	output.TexCoord = input.TexCoord;
+	output.WorldNormal = mul(input.Normal, (float3x3)World);
 
 	if (Light.Enable)
 	{
