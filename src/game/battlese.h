@@ -37,10 +37,14 @@ private:
 		bool Active = false;
 		int LockTarget = -1;
 		bool Stun = false;
+		bool Slow = false;
+		bool Thorn = false;
+		bool Hidden = false;
 		bool Burn = false;
 		bool Held = false;
 		float Percent = 0.0f;
 		int Score = 0;
+		int Streak = 0;
 		VEC3 Feet{};
 		float StepDistance = 0.0f; // 前の足音から地上を進んだ距離
 	};
@@ -49,6 +53,9 @@ private:
 	void PlayForListener(int slot, SE_ID id) const; // その人がこの PC で遊ぶ人のときだけ、真ん中で鳴らす
 
 	SLOT_STATE m_Slots[FIGHTER_COUNT];
+	unsigned m_Leaders = 0;
+	int m_Ambient = -1;
+	SeVoice m_StunSe[FIGHTER_COUNT];
 	SeVoice m_BurnSe[FIGHTER_COUNT]; // 燃えている間の音（くり返す）
 	bool m_CapsuleActive[ArmCapsuleCalc::CAPACITY] = {};
 	bool m_Started = false; // 試合を始めてから GO! を鳴らしたか

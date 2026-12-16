@@ -159,7 +159,7 @@ void StrongestArm::HitTarget(int target, const VEC3& launch, float damage, float
 		if (heavy) GetFighters().SpawnEffect(EFFECT_SHOCK_RING, GetFighters().GetBodyPoint(target, 0.0f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		GetFighters().AddShake(target, FIST_SHAKE);
 		GetFighters().AddShake(GetSlot(), FIST_SHAKE);
-		PlayHitSe(SE_LASER_PIERCE, target);
+		PlayHitSe(SE_STRONG_HIT, target);
 		Rumble(HIT_RUMBLE, HIT_RUMBLE, HIT_RUMBLE_SECONDS);
 	}
 	else if (guarded) {
@@ -192,7 +192,7 @@ void StrongestArm::FireFist()
 	m_Hits.Clear();
 	m_State = State::Fist;
 	m_Time = 0.0f;
-	PlaySe(SE_LASER_CANNON);
+	PlaySe(SE_STRONG_FIST);
 	GetFighters().SpawnEffect(EFFECT_FLASH_WHITE, start, { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 }
 
@@ -230,7 +230,7 @@ void StrongestArm::StartLeap()
 	m_CanDiveLand = StrongestCalcDiveLanding(GetStage().GetStage(), m_Flight.Feet, m_DivePoint);
 	m_State = State::Leap;
 	m_Time = 0.0f;
-	PlaySe(SE_SPEAR_PULL);
+	PlaySe(SE_STRONG_LEAP);
 	GetFighters().SpawnEffect(EFFECT_AIR_RING, GetFeet(), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 }
 
@@ -261,7 +261,7 @@ void StrongestArm::Slam(const VEC3& point)
 	GetFighters().SpawnEffect(EFFECT_SHOCK_RING, point, { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 	GetFighters().SpawnEffect(EFFECT_DUST_RING_LARGE, point, { 0.0f, 1.0f, 0.0f });
 	GetFighters().AddShake(GetSlot(), SLAM_SHAKE);
-	PlaySe(SE_HAMMER_HOLD);
+	PlaySe(SE_STRONG_SLAM);
 	Rumble(HIT_RUMBLE, HIT_RUMBLE, HIT_RUMBLE_SECONDS);
 	m_State = State::SlamRecover;
 	m_Time = 0.0f;
@@ -283,7 +283,7 @@ void StrongestArm::UpdateWave(float dt)
 		if (!m_WaveHits.TryAdd(i)) continue;
 		if (GetFighters().ApplyStatus(i, GetSlot(), STATUS_STUN, WAVE_STUN_SECONDS, 0.0f)) {
 			GetFighters().SpawnEffect(EFFECT_DUST_RING, GetFighters().GetBodyPoint(i, 0.0f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
-			PlayHitSe(SE_HAMMER_WAVE_HIT, i);
+			PlayHitSe(SE_STRONG_WAVE, i);
 		}
 	}
 	if (m_WaveRadius >= m_WaveMaxRadius) m_WaveActive = false;
@@ -360,7 +360,7 @@ bool StrongestArm::StepBodyMotion(PlayerBodyCalc& body, bool pressed, float dt)
 	// 飛び込み中にもう一度押したら、横移動を止めて真下へ急降下する（1回だけ。跳んでから DIVE_LOCK_SECONDS の間は押しても無視）。
 	if (pressed && !m_Flight.Diving && m_Time >= DIVE_LOCK_SECONDS) {
 		SpearCalcStartDive(m_Flight);
-		PlaySe(SE_SPEAR_THROW);
+		PlaySe(SE_STRONG_DIVE);
 	}
 	m_Flight.Feet = { body.GetX(), body.GetY(), body.GetZ() };
 	m_FlightStep = SpearCalcStepFlight(m_Flight, GetStage().GetStage(), dt);

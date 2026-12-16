@@ -217,7 +217,7 @@ void MapGimmick::UpdatePillars()
 		const PILLAR_STATE state = pillars.GetState(i);
 		if (state == m_PillarStates[i]) continue;
 		const PILLAR_POSE pose = pillars.GetPose(i);
-		if (state == PILLAR_WARNING) SePlayAt(SE_GIMMICK_PILLAR_CRACK, pose.Base, -1);
+		if (state == PILLAR_WARNING) SePlayAt(SE_GIMMICK_PILLAR_WARN, pose.Base, -1);
 		if (state == PILLAR_FALLEN) {
 			SePlayAt(SE_GIMMICK_PILLAR_FALL, pose.Base, -1);
 			// 倒れた所に大きな土ぼこりを出し、近くの人ほど画面を強く揺らす（見た目だけ）。

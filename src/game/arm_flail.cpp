@@ -277,6 +277,7 @@ void FlailArm::Update(const ARM_INPUT& input)
 			m_Spinning = false;
 			m_SpinSeconds = 0.0f;
 			m_SpinSe.Stop();
+			PlaySe(SE_FLAIL_STOP);
 		}
 		else {
 			m_SpinSe.KeepAt(SE_FLAIL_SPIN, GetSpinCenter(), GetSlot()); // 鳴り終わったらもう一度鳴らす（動いたら音の場所もついてくる）

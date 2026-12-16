@@ -160,6 +160,7 @@
     <ClCompile Include="pillarcalc_test.cpp" />
     <ClCompile Include="wavcalc_test.cpp" />
     <ClCompile Include="sespatialcalc_test.cpp" />
+    <ClCompile Include="toysoundcalc_test.cpp" />
     <ClCompile Include="liftcalc_test.cpp" />
     <ClCompile Include="..\..\src\audio\wavcalc.cpp">
       <Filter>src\audio</Filter>

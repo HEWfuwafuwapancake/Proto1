@@ -138,7 +138,7 @@ void LaserArm::Fire(LASER_FIRE fire)
 	}
 	m_BeamCannon = fire == LASER_FIRE_CANNON;
 	const bool cannon = fire == LASER_FIRE_CANNON;
-	PlaySe(cannon ? SE_LASER_CANNON : SE_LASER_SHOT); // 発射音は撃った腕で鳴らす（相手の側へは移さない）
+	PlaySe(cannon ? SE_LASER_CANNON : (m_ChargeSePlaying ? SE_LASER_CANCEL : SE_LASER_SHOT)); // 発射音は撃った腕で鳴らす（相手の側へは移さない）
 	ConsumeDurability(cannon ? CANNON_COST : GetCost(COST_ROW, hit ? ARM_COST_TAP_HIT : ARM_COST_TAP_MISS)); // 砲は当たっても外れても残りを全部使う
 }
 

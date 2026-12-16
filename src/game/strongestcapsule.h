@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "physics/strongestcalc.h"
+#include "audio/toysoundcalc.h"
 
 class ArmManager;
 class FighterManager;
@@ -35,5 +36,6 @@ public:
 private:
 	const Stage* m_Stage = nullptr;
 	StrongestCapsuleCalc m_Calc;
+	ToySpawnCue m_Cue;
 	float m_SparkleSeconds = 0.0f; // 上へ昇る粒を次に出すまでの秒（見た目だけ）
 };

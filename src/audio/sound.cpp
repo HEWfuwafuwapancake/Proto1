@@ -34,7 +34,8 @@ namespace
 	IXAudio2* s_XAudio = nullptr;
 	IXAudio2MasteringVoice* s_Master = nullptr;
 	std::vector<SOUND_CLIP> s_Clips;
-	SOUND_VOICE s_Voices[SOUND_VOICE_COUNT];
+	constexpr int TOTAL_SLOTS = SOUND_VOICE_COUNT + 1; // 曲と環境音は場面ごとにどちらか1つ
+	SOUND_VOICE s_Voices[TOTAL_SLOTS];
 	uint32_t s_PlayCount = 0;
 	int s_OutputChannels = 2; // 出力先（スピーカー）のチャンネル数
 	float s_MasterVolume = 1.0f; // オプションで選んだ全体の音量（音を出さない間も覚えておく）
@@ -42,12 +43,12 @@ namespace
 	float s_MonoDefault = 0.7071f; // 左右を指定しないモノラルの音が、左のスピーカーへ配られる大きさ（XAudio2 の既定）
 
 	// 番号 = 世代 × 枠の数 + 枠。古い番号は世代が合わないので何もしない。
-	int MakeHandle(int slot) { return static_cast<int>(s_Voices[slot].Generation % 0x10000u) * SOUND_VOICE_COUNT + slot; }
+	int MakeHandle(int slot) { return static_cast<int>(s_Voices[slot].Generation % 0x10000u) * TOTAL_SLOTS + slot; }
 	int FindSlot(int handle)
 	{
 		if (handle < 0) return -1;
-		const int slot = handle % SOUND_VOICE_COUNT;
-		const uint32_t generation = static_cast<uint32_t>(handle / SOUND_VOICE_COUNT);
+		const int slot = handle % TOTAL_SLOTS;
+		const uint32_t generation = static_cast<uint32_t>(handle / TOTAL_SLOTS);
 		if (s_Voices[slot].Voice == nullptr || s_Voices[slot].Generation % 0x10000u != generation) return -1;
 		return slot;
 	}
@@ -170,12 +171,12 @@ int SoundLoad(const char* path)
 	return static_cast<int>(s_Clips.size()) - 1;
 }
 
-int SoundPlay(int sound, float volume, float pitch, bool panned, float pan)
+static int PlayClip(int sound, float volume, float pitch, bool panned, float pan, bool background, bool loop)
 {
 	if (s_XAudio == nullptr || sound < 0 || sound >= static_cast<int>(s_Clips.size())) return -1;
 	// 空いている枠（鳴り終わった枠も空きとみなす）、なければいちばん古い音の枠を使う。
-	int use = -1;
-	for (int i = 0; i < SOUND_VOICE_COUNT; ++i) {
+	int use = background ? SOUND_VOICE_COUNT : -1;
+	for (int i = 0; !background && i < SOUND_VOICE_COUNT; ++i) {
 		if (IsFinished(s_Voices[i])) { use = i; break; }
 		if (use < 0 || s_Voices[i].StartOrder < s_Voices[use].StartOrder) use = i;
 	}
@@ -189,6 +190,7 @@ int SoundPlay(int sound, float volume, float pitch, bool panned, float pan)
 	XAUDIO2_BUFFER buffer{};
 	buffer.AudioBytes = static_cast<UINT32>(clip.DataSize);
 	buffer.pAudioData = clip.File.data() + clip.DataOffset;
+	if (loop) buffer.LoopCount = XAUDIO2_LOOP_INFINITE;
 	buffer.Flags = XAUDIO2_END_OF_STREAM;
 	slot.Voice->SetVolume(volume);
 	slot.Channels = clip.Format.nChannels;
@@ -201,6 +203,16 @@ int SoundPlay(int sound, float volume, float pitch, bool panned, float pan)
 	++slot.Generation;
 	slot.StartOrder = ++s_PlayCount;
 	return MakeHandle(use);
+}
+
+int SoundPlay(int sound, float volume, float pitch, bool panned, float pan)
+{
+	return PlayClip(sound, volume, pitch, panned, pan, false, false);
+}
+
+int SoundPlayBackground(int sound, float volume, bool loop)
+{
+	return PlayClip(sound, volume, 1.0f, false, 0.0f, true, loop);
 }
 
 void SoundSetMix(int voice, float volume, float pan)
