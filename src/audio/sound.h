@@ -32,6 +32,9 @@ int SoundLoad(const char* path);
 /// @return 鳴らした音の番号（止めるときに使う。鳴らせなかったら -1）
 int SoundPlay(int sound, float volume = 1.0f, float pitch = 1.0f, bool panned = false, float pan = 0.0f);
 
+/// @brief 背景専用の枠で再生する（loop が true：繰り返す、false：1回だけ）
+int SoundPlayBackground(int sound, float volume, bool loop);
+
 /// @brief 鳴らしている音の大きさと左右を変える（溜め・回転など、鳴っている間に動く音に使う）
 /// @param voice SoundPlay で受け取った番号（鳴り終わっていれば何もしない）
 /// @param volume 音量

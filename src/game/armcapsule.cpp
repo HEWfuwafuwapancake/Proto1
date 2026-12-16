@@ -52,7 +52,12 @@ void ArmCapsule::Update(const FighterManager& fighters, ArmManager* arms, int re
 		if (!fighter.IsHuman() || !fighter.CanUseArms()) continue;
 		const int index = m_Calc.FindTouching(fighter.GetBody());
 		if (index >= 0 && arms[slot].TryEquipPickup(static_cast<ARM_TYPE>(m_Calc.GetItems()[index].Type))) {
-			SePlayAt(SE_CAPSULE_PICK, m_Calc.GetItems()[index].Position, slot);
+			static constexpr SE_ID equip[ArmCapsuleCalc::TYPE_COUNT] = {
+				SE_TENTACLE_EQUIP, SE_HAMMER_EQUIP, SE_KNUCKLE_EQUIP, SE_LASER_EQUIP,
+				SE_KATANA_EQUIP, SE_FLAIL_EQUIP, SE_SPEAR_EQUIP, SE_MISSILE_EQUIP
+			};
+			const auto& item = m_Calc.GetItems()[index];
+			SePlayAt(equip[item.Type], item.Position, slot);
 			m_Calc.Remove(index);
 		}
 	}

@@ -63,6 +63,7 @@ private:
 	SPEAR_FLIGHT_STEP m_FlightStep{};
 	SPEAR_PREVIEW m_Preview{};
 	bool m_Charging = false;
+	SeVoice m_DiveSe;
 	bool m_Flying = false;
 	bool m_UseConsumed = true;
 	bool m_Lunging = false;

@@ -480,6 +480,17 @@ void Game::Update()
 	UpdateFrame();
 	m_MenuSe.Update(before, GetMenuSeState(), back, decide, side, m_TuningResetSe, m_OptionsSaveSe);
 	const SCENE scene = m_Scene.GetScene();
+	SeUpdateTitle(scene == SCENE_GAME_START);
+#ifdef _DEBUG
+	if (scene == SCENE_SOUND) {
+		const int jump = KeyboardIsPress(VK_SHIFT) ? 10 : 1;
+		if (KeyboardIsTrigger(VK_PRIOR)) SePreview(-jump);
+		else if (KeyboardIsTrigger(VK_NEXT)) SePreview(jump);
+		else if (KeyboardIsTrigger(VK_HOME)) SePreview(0);
+		else if (KeyboardIsTrigger(VK_END)) SeStopPreview();
+	}
+	else if (before.Scene == SCENE_SOUND) SeStopPreview();
+#endif
 	m_BattleSe.Update(scene == SCENE_MATCH || scene == SCENE_PAUSE, m_Fighters, m_Cameras, m_Match, m_ArmCapsule, m_Stage);
 }
 

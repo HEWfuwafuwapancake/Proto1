@@ -291,6 +291,7 @@
     <ClInclude Include="src\audio\se.h" />
     <ClInclude Include="src\audio\wavcalc.h" />
     <ClInclude Include="src\audio\sespatialcalc.h" />
+    <ClInclude Include="src\audio\toysoundcalc.h" />
     <ClInclude Include="src\physics\playercalc.h" />
     <ClInclude Include="src\physics\tentacleropecalc.h" />
     <ClInclude Include="src\physics\cameracalc.h" />

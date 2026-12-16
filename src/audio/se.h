@@ -154,6 +154,98 @@ enum SE_ID
 	SE_GIMMICK_PILLAR_FALL, ///< 柱が倒れた
 	SE_GIMMICK_PILLAR_HIT, ///< 倒れた柱に当たった
 
+	// Toybox の追加音
+	SE_MENU_INVALID, ///< 操作不可
+	SE_MENU_COLOR, ///< カラー変更
+	SE_MENU_READY, ///< 準備完了
+	SE_MENU_OPTIONS_OPEN, ///< 設定を開く
+	SE_MENU_OPTIONS_CLOSE, ///< 設定を閉じる
+	SE_MENU_STICKER, ///< シールの画面遷移
+	SE_MENU_BOOT, ///< 箱が開く
+	SE_MATCH_THREE, ///< 3
+	SE_MATCH_TWO, ///< 2
+	SE_MATCH_ONE, ///< 1
+	SE_MATCH_CROWN, ///< 首位交代
+	SE_MATCH_KO, ///< 撃破
+	SE_MATCH_DOUBLE, ///< 連続撃破2
+	SE_MATCH_TRIPLE, ///< 連続撃破3
+	SE_MATCH_MULTI, ///< 連続撃破4以上
+	SE_MATCH_FINISH, ///< 試合終了
+	SE_MATCH_VS, ///< 対戦者紹介
+	SE_RESULT_TALLY, ///< 得点加算
+	SE_RESULT_FIRST, ///< 優勝
+	SE_RESULT_MEDAL, ///< 個人表彰
+	SE_RESULT_CONFETTI, ///< 紙吹雪
+	SE_RESULT_POSE, ///< 勝利ポーズ
+	SE_OUT_TOP, ///< 天井場外
+	SE_TENTACLE_RETURN, ///< 巻き戻す
+	SE_KNUCKLE_PIN, ///< 杭の飛び出し
+	SE_LASER_CANCEL, ///< 溜め解除
+	SE_SPEAR_LEAP, ///< 跳躍
+	SE_SPEAR_DIVE, ///< 急降下開始
+	SE_SPEAR_FALL, ///< 急降下中
+	SE_SPEAR_SLAM, ///< 急降下着地
+	SE_SPEAR_STAB3, ///< 3段目
+	SE_FLAIL_STOP, ///< 回転停止
+	SE_MISSILE_ARM, ///< 腕から発射
+	SE_MISSILE_LOCKED, ///< ロック完了
+	SE_GIMMICK_BELT_HIT, ///< 加速衝突
+	SE_GIMMICK_PILLAR_WARN, ///< 柱の警告
+	SE_STUN_LOOP, ///< しびれ中
+	SE_SLOW_ON, ///< 減速
+	SE_SLOW_OFF, ///< 減速終了
+	SE_THORN, ///< 茨
+	SE_HIDE_ON, ///< 隠れる
+	SE_HIDE_OFF, ///< 再表示
+	SE_STRONG_WARN, ///< 最強予告
+	SE_STRONG_APPEAR, ///< 最強出現
+	SE_STRONG_PICK, ///< 最強装着
+	SE_STRONG_FIST, ///< 巨大拳出現
+	SE_STRONG_HIT, ///< 巨大拳命中
+	SE_STRONG_LEAP, ///< 最強跳躍
+	SE_STRONG_DIVE, ///< 最強降下
+	SE_STRONG_SLAM, ///< 最強叩きつけ
+	SE_STRONG_WAVE, ///< 衝撃波
+	SE_STRONG_RETURN, ///< 最強再出現
+	SE_AMBIENT_ROOM, ///< 子ども部屋
+	SE_AMBIENT_STATION, ///< 廃駅
+	SE_AMBIENT_CITY, ///< ビル街
+	SE_AMBIENT_MARKET, ///< 市場
+	SE_AMBIENT_ARENA, ///< コロシアム
+	SE_AMBIENT_POST, ///< 郵便局
+	SE_AMBIENT_ISLAND, ///< 浮島
+	SE_MOVE_STEP_DESK, ///< 木の机
+	SE_MOVE_STEP_BLOCK, ///< 積み木
+	SE_MOVE_STEP_PLASTIC, ///< プラスチック
+	SE_MOVE_STEP_BOOK, ///< 本・紙
+	SE_MOVE_STEP_CLOTH, ///< 布
+	SE_MOVE_STEP_RUBBER, ///< ゴム
+	SE_SPEAR_SWING2, ///< 2段目の突き
+	SE_SPEAR_SWING3, ///< 3段目の突き
+	SE_MENU_BATTLE_PREVIEW, ///< 戦闘音量の試聴
+	SE_MENU_TUTORIAL, ///< 操作ガイドを開く
+	SE_MENU_LOAD, ///< ロード完了
+	SE_MENU_DISCONNECT, ///< パッド切断
+	SE_MENU_RECONNECT, ///< パッド復帰
+	SE_RESULT_SECOND, ///< 2位
+	SE_RESULT_THIRD, ///< 3位
+	SE_RESULT_FOURTH, ///< 4位
+	SE_ARM_COMBINE, ///< 合体演出候補
+	SE_MATCH_TICK3, ///< 残り3秒
+	SE_MATCH_TICK2, ///< 残り2秒
+	SE_MATCH_TICK1, ///< 残り1秒
+	SE_MENU_JOIN1, ///< 1P参加
+	SE_MENU_JOIN2, ///< 2P参加
+	SE_MENU_JOIN3, ///< 3P参加
+	SE_MENU_JOIN4, ///< 4P参加
+	SE_TENTACLE_EQUIP, ///< 個別装着
+	SE_HAMMER_EQUIP, ///< 個別装着
+	SE_KNUCKLE_EQUIP, ///< 個別装着
+	SE_KATANA_EQUIP, ///< 個別装着
+	SE_LASER_EQUIP, ///< 個別装着
+	SE_SPEAR_EQUIP, ///< 個別装着
+	SE_FLAIL_EQUIP, ///< 個別装着
+	SE_MISSILE_EQUIP, ///< 個別装着
 	SE_COUNT ///< 効果音の数（鳴らす名前ではない）
 };
 
@@ -252,3 +344,16 @@ private:
 	float m_Volume = 1.0f; // 表の音量と倍率を掛けた大きさ（場所で決まる倍率を掛ける前）
 	int m_SlotA = -1; // 音に関わる人
 };
+
+/// @brief タイトルの曲を開始・継続する（true：タイトル、false：退出して停止）
+void SeUpdateTitle(bool title);
+/// @brief 環境音を繰り返し、停止用の番号を返す
+int SeStartAmbient(SE_ID id);
+#ifdef _DEBUG
+/// @brief 試聴候補を移動して再生する（0 は選択中を再生）
+void SePreview(int offset);
+/// @brief 試聴中のファイル名と番号
+const char* SePreviewLabel();
+/// @brief 試聴を止める
+void SeStopPreview();
+#endif

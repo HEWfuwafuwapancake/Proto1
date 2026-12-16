@@ -139,7 +139,10 @@ void FighterManager::Update()
 			// 場外になった所に、その人の色の光の柱を立てる（下へ落ちたときは下から上へ）。
 			const PARTICLE_COLOR color = GetEffectColor(i);
 			SpawnEffect(shake == SHAKE_RING_OUT_FALL ? EFFECT_PILLAR_FALL : EFFECT_PILLAR_WALL, m_Fighters[i].GetOutPosition(), { 0.0f, 1.0f, 0.0f }, &color);
-			SePlayAt(shake == SHAKE_RING_OUT_FALL ? SE_OUT_FALL : SE_OUT_WALL, m_Fighters[i].GetOutPosition(), i, m_Versus.GetLastAttacker(i));
+			const VEC3& exitPoint = m_Fighters[i].GetOutPosition();
+			const SE_ID exitSound = StageCalcIsTopOut(m_Stage->GetStage(), exitPoint.Y) ? SE_OUT_TOP :
+				(shake == SHAKE_RING_OUT_FALL ? SE_OUT_FALL : SE_OUT_WALL);
+			SePlayAt(exitSound, exitPoint, i, m_Versus.GetLastAttacker(i));
 			m_Versus.RecordOut(i);
 		}
 		else if (event == DUMMY_EVENT_RESPAWN && m_Rule == GAME_RULE_GAME) RespawnAtSafePoint(i);

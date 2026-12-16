@@ -31,6 +31,7 @@ void StrongestCapsule::Initialize(const Stage& stage)
 void StrongestCapsule::Reset()
 {
 	m_Calc.Reset();
+	m_Cue = {};
 	m_SparkleSeconds = 0.0f;
 }
 
@@ -45,13 +46,15 @@ void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int re
 	// 最強アームは1本だけ：誰かが持っている間は出さず、持ち主がやられて外れたら、もう一度出す。
 	bool held = false;
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) held = held || arms[slot].IsUnbreakable(0) || arms[slot].IsUnbreakable(1);
-	if (m_Calc.Step(m_Stage->GetStage(), remainingSeconds, held)) {
+	const bool spawned = m_Calc.Step(m_Stage->GetStage(), remainingSeconds, held);
+	const auto cue = m_Cue.Step(remainingSeconds, StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS, spawned);
+	if (cue == ToySpawnCue::Warning) SePlay(SE_STRONG_WARN);
+	if (spawned) {
 		// 出現：全員に見える白金色の光の柱と音。
 		const VEC3 p = m_Calc.GetPosition();
 		fighters.SpawnEffect(EFFECT_PILLAR_FALL, p, { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		fighters.SpawnEffect(EFFECT_FLASH_WHITE, { p.X, p.Y + 1.0f, p.Z }, { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
-		SePlay(SE_CAPSULE_APPEAR);
-		SePlay(SE_LASER_FULL);
+		SePlay(cue == ToySpawnCue::First ? SE_STRONG_APPEAR : SE_STRONG_RETURN);
 	}
 	if (!m_Calc.IsActive()) return;
 	m_SparkleSeconds -= GameTimeGetDeltaTime();
@@ -70,8 +73,7 @@ void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int re
 		fighters.SpawnEffect(EFFECT_SPARKLE, fighters.GetBodyPoint(slot, 0.6f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		fighters.SpawnEffect(EFFECT_FEET_RING, fighters.GetBodyPoint(slot, 0.05f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		fighters.SpawnEffect(EFFECT_PILLAR_RESPAWN, { p.X, p.Y + BEAM_HEIGHT, p.Z }, { 0.0f, -1.0f, 0.0f }, &GOLD_TINT);
-		SePlay(SE_CAPSULE_PICK);
-		SePlay(SE_LASER_CANNON);
+		SePlay(SE_STRONG_PICK);
 		m_Calc.Take();
 		return;
 	}

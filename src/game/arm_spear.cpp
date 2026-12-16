@@ -24,7 +24,7 @@ static constexpr float IMPACT_POWER = 2.1f * ARM_MELEE_POWER_SCALE;
 static constexpr float IMPACT_UP = 0.6f;
 static constexpr float HIT_RUMBLE = 1.0f;
 static constexpr float HIT_RUMBLE_SECONDS = 0.25f;
-static constexpr float THRUST_SE_VOLUME = 0.6f; // 仮の風切り音には槍投げの素材を使う。
+static constexpr float THRUST_SE_VOLUME = 0.6f; // 急降下の風切り音。
 
 // 描画。槍は仮の腕モデルと形の部品を使う。
 static constexpr float STRAIGHTEN_SECONDS = 0.1f;
@@ -71,6 +71,7 @@ void SpearArm::Reset()
 	m_FlightStep = {};
 	m_Preview.Count = 0;
 	m_Charging = false;
+	m_DiveSe.Stop();
 	m_Flying = false;
 	m_Lunging = false;
 	m_UseConsumed = true;
@@ -147,10 +148,10 @@ void SpearArm::CheckThrust(bool entered)
 		if (m_UseConsumed) continue;
 		Consume(ARM_COST_TAP_HIT);
 		Rumble(HIT_RUMBLE, HIT_RUMBLE, HIT_RUMBLE_SECONDS);
-		PlayHitSe(SE_KATANA_HIT2, i);
+		PlayHitSe(m_Thrust.GetStage() == 2 ? SE_SPEAR_STAB3 : SE_SPEAR_STAB, i);
 		firstHit = true;
 	}
-	if (entered && !firstHit) PlaySe(SE_SPEAR_SWING);
+	if (entered && !firstHit) PlaySe(m_Thrust.GetStage() == 2 ? SE_SPEAR_SWING3 : m_Thrust.GetStage() == 1 ? SE_SPEAR_SWING2 : SE_SPEAR_SWING);
 }
 
 VEC3 SpearArm::GetFeet() const
@@ -173,7 +174,7 @@ void SpearArm::StartFlight()
 	m_FlightStep = {};
 	m_Flying = true;
 	m_UseConsumed = false;
-	PlaySe(SE_SPEAR_PULL);
+	PlaySe(SE_SPEAR_LEAP);
 	GetFighters().SpawnEffect(EFFECT_AIR_RING, GetFeet(), { 0.0f, 1.0f, 0.0f });
 }
 
@@ -183,11 +184,12 @@ bool SpearArm::StepBodyMotion(PlayerBodyCalc& body, bool pressed, float dt)
 	if (m_FlightStep.Event != SPEAR_FLIGHT_EVENT::Moving || dt <= 0.0f) return true;
 	if (pressed && !m_Flight.Diving) {
 		SpearCalcStartDive(m_Flight);
-		PlaySe(SE_SPEAR_THROW, THRUST_SE_VOLUME);
+		PlaySe(SE_SPEAR_DIVE, THRUST_SE_VOLUME);
 	}
 	m_Flight.Feet = { body.GetX(), body.GetY(), body.GetZ() };
 	const STAGE& stage = GetStage().GetStage();
 	if (m_Flight.Diving) {
+		m_DiveSe.KeepAt(SE_SPEAR_FALL, m_Flight.Feet, GetSlot(), 0.4f);
 		TENTACLE_TARGET targets[FIGHTER_COUNT];
 		for (int i = 0; i < FIGHTER_COUNT; ++i) targets[i] = GetFighters().GetTarget(i, GetSlot());
 		m_FlightStep = SpearCalcStepFlight(m_Flight, stage, dt, GetPlayer().GetBody(), targets, FIGHTER_COUNT);
@@ -208,10 +210,11 @@ void SpearArm::FinishFlight()
 		Consume(hits > 0 ? ARM_COST_HOLD_HIT : ARM_COST_HOLD_MISS);
 		GetFighters().SpawnEffect(EFFECT_SHOCK_RING, point, { 0.0f, 1.0f, 0.0f });
 		if (m_FlightStep.OnGround) GetFighters().SpawnEffect(EFFECT_DUST_RING_LARGE, point, { 0.0f, 1.0f, 0.0f });
-		PlaySe(SE_HAMMER_HOLD);
+		PlaySe(SE_SPEAR_SLAM);
 		if (hits > 0) Rumble(HIT_RUMBLE, HIT_RUMBLE, HIT_RUMBLE_SECONDS);
 	}
 	else Consume(ARM_COST_HOLD_MISS);
+	m_DiveSe.Stop();
 	m_Flying = false;
 	m_FlightStep = {};
 }

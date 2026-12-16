@@ -3,11 +3,11 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-16（Codex。SHOTA の PC、`Proto1`。ブランチ `feature/toybox-audio`、No.269 段階1）
+- 最終更新：2026-12-16（Codex。SHOTA の PC、`Proto1`。ブランチ `feature/toybox-audio`、No.269 段階2）
 
 ## 1. 今の状態
 
-- **No.269 サウンド試聴のプラン確認待ち**。最新 PR #331 の先頭 7c0a4a6 から分岐。#331 は未マージ。コードと素材の変更はまだ。#331 の変更を音の PR と一緒にマージしない。
+- **No.269 段階2 済み。段階3 待ち**。管理者の「進めて」で Codex が実装。Debug x64 ビルド成功。PR #331 は管理者の指示で develop にマージ済み（7294c22）、作業ブランチにも取り込み済み。Notion は無料ブロック上限で No.269 を作成できていない。
 
 - **No.268 郵便局を子供部屋の見た目にした（PR #331。試遊待ち）**。チームの作例 StarMail_Maya 1 から、区画のテクスチャ・部屋の壁と窓・Maya のセット（`StarMail.glb`。元は `assets/models/source/starmail/StarMail.ma`）・家具（CC0）・部屋の光のシェーダー（`toyRoom.hlsli`）を移した。当たり判定・仕掛けは同じ、PV 撮影のコードは移していない。ビルド（Debug / Release 警告0）・単体テスト・AI テストの画面確認（郵便局の試合・マップ選択の背景、ネオンの霧が変わらないこと）は済み。分割画面・オンライン・広さの倍率を変えたときは画面で見ていない。
 
@@ -77,7 +77,11 @@
 
 ## 2. 次にやること
 
-### No.269 タイトル3曲・全SEの試聴（段階1、管理者の確認待ち）
+### No.269 タイトル3曲・全SEの試聴（確認済みプラン）
+
+- 段階2（済み）の指示：下記プランに沿ってコード・音源とテストコードを追加し、Debug ビルドまで確認する。
+- 段階3の指示：feature/toybox-audio で下記プランと実装を照合。AGENTS.md の段階3に沿って両構成のビルド・テスト、toysoundcalc.h の破壊確認と復元、Debug のオプション → サウンドで試聴表示を確認。起動は --ai-test または --no-input。曲と環境音の退出・再戦停止、試聴番号、同時撃破、初回と再出現を確認。問題を修正し、記録・PR・条件を満たせばマージ。実音の音量は管理者が試聴する。
+- 足音は床材情報がないのでマップ別、連続撃破は自分の場外でリセット。全候補の一部は個別試聴用。
 
 1. 素材元は SHOTA の `C:\Users\shota\Music\Proto1-Audio\Toybox-01`。A_Open_Box、B_Parade、C_Pocket_Groove の WAV を assets/sounds/bgm/、SE/ の277 WAV（207項目）を assets/sounds/se/Toybox/ へ LFS で追加。出典 CREDITS.txt を添える。試聴まとめの SE_Demo、制作環境は除外。No.208〜222 の本採用は試聴後に判定。
 2. src/audio/se.cpp の SE_TABLE で既存116 IDを同名ファイルへ。Files と Sounds の上限を共通で5にし、_v2〜5 を音専用の乱数で選ぶ。旧素材専用のピッチ・余韻カットは外し、ジャンル音量・距離・定位を維持。残り91項目も表に登録。全ファイルの対応と欠損を検査。

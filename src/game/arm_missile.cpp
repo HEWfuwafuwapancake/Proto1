@@ -172,7 +172,7 @@ void MissileArm::FireVolley(bool all)
 	if (count > 0) GetFighters().SpawnEffect(EFFECT_MUZZLE_SMOKE, GetShoulder(), ArmCalcPitchDirection(flat, FIRE_UP_ANGLE));
 	if (all) Rumble(HOLD_RUMBLE, HOLD_RUMBLE, HOLD_RUMBLE_SECONDS);
 	else Rumble(TAP_RUMBLE, TAP_RUMBLE, TAP_RUMBLE_SECONDS);
-	PlaySe(SE_MISSILE_FIRE);
+	PlaySe(volley.Arm ? SE_MISSILE_ARM : SE_MISSILE_FIRE);
 	if (count > 0 && target < 0) PlaySe(SE_MISSILE_EMPTY); // 撃つ相手がいない（まっすぐ飛ぶ）
 }
 

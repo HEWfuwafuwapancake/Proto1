@@ -577,8 +577,8 @@ void CodexMenu::DrawSound(const SceneCalc& scene) const
 	static constexpr const char* NAMES[SOUND_ITEM_COUNT] = { "全体", "メニューの音", "戦闘の効果音", "戻る" };
 	static constexpr const char* HELP[SOUND_ITEM_COUNT][3] = {
 		{ "すべての音の大きさです。", "下の2つのジャンルにも掛かります。", "" },
-		{ "カーソル・決定・戻るの音です。", "", "" },
-		{ "腕・触手の攻撃や当たった音です。", "", "" },
+		{ "タイトル曲・決定・戻るの音です。", "", "" },
+		{ "腕の攻撃や環境音の大きさです。", "", "" },
 		{ "オプションへ戻る", "変更した値は、そのまま保持されます。", "" },
 	};
 	const float jut = JUT_WIDTH * fabsf(sinf(GetSeconds() * JUT_SPEED));
@@ -600,6 +600,11 @@ void CodexMenu::DrawSound(const SceneCalc& scene) const
 		if (isSelected) Word("<", x + OPTION_VALUE_X - 30, y + 10, 20, PURPLE, TEXT2D_FONT_POP);
 	}
 	InfoCard(INFO_CARD, NAMES[selected], HELP[selected][0], HELP[selected][1], HELP[selected][2]);
+#ifdef _DEBUG
+	Bar({ 24, 440, 570, 86 }, SLANT, INK, 0, 0);
+	Word(SePreviewLabel(), 46, 452, 16, LIME);
+	Word("PgUp / PgDn  前後   Shift  10音   Home  再生   End  停止", 46, 488, 14, WHITE);
+#endif
 	// 段のメーター（オプションの画面と同じ形）。
 	if (selected < SOUND_ITEM_BACK) {
 		const MENU_TURN turn{ INFO_CARD.X + INFO_CARD.Width * 0.5f, INFO_CARD.Y + INFO_CARD.Height * 0.5f, CARD_TURN };

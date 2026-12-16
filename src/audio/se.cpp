@@ -1,184 +1,251 @@
 ﻿#include "audio/se.h"
 
 #include <random>
+#include <cstdio>
+#include "audio/toysoundcalc.h"
 #include "audio/sound.h"
 
 namespace
 {
-	/// 1つの効果音の候補のファイルと音量
+	static constexpr int MAX_VARIANTS = 5;
 	struct SE_ENTRY
 	{
 		SE_ID Id;
+		const char* Name;
 		float Volume;
-		const char* Files[4]; // 候補（複数あれば鳴らすたびにランダム。空きは nullptr）
-		float Pitch = 1.0f; // 再生の速さ（1.0 で元のまま。小さくすると低く・ゆっくり＝重く聞こえる）
-		float TailSeconds = 0.0f; // 0 より大きければ、この長さで余韻を切る（ファイルは変えない）
+		int Count;
 	};
-	static constexpr float TAIL_FADE_SECONDS = 0.25f; // 余韻を切るときに、だんだん小さくする長さ
-
-	// 調整用の値
-	// オプションの音量：0〜VOLUME_STEPS の段で、1段は 100% ÷ VOLUME_STEPS。はじめは 100%。
 	static constexpr int VOLUME_STEPS = 10;
 	static constexpr int VOLUME_DEFAULT_LEVEL = VOLUME_STEPS;
-	// フォルダ名は長いので、まとめておく。
-#define SE_DIR "assets/sounds/se/"
-#define SE_MENU SE_DIR "選択画面/選択・カーソル移動/"
-#define SE_ARM SE_DIR "戦闘中/腕/"
-#define SE_K SE_DIR "仮_Kenney/"
-#define SE_O SE_DIR "仮_OpenGameArt/"
-	// 「(1)」「(2)」のないものが2つある音（刀のヒット・刀の移動・レーザーの溜め・ミサイルのロックオン・爆発）は、
-	// サウンド担当と話し合って決めるまで、1つ目（仮）を使う。入れ替えるときはここのファイル名を変える。
-	// 触手を戻したときの音は、サウンド担当の README で「いらない」となっているので鳴らさない。
-	// No.195 の試聴：呼び出しで音を入れ替えたもの（触手の伸ばす＝振り回したとき、振り回し＝振り回したときのヒット音、
-	// ナックルの空振り＝刀空振り、槍の単押しの命中＝刀単押しヒット2）は、各腕の .cpp で選んでいる。
-	// メカガールの声（キャラ選択の案内・決定・攻撃・被弾・落下）は No.207 で消した。
-	// 人の声が入った音は使わない（No.248。decisions.md）。SE_O は OpenGameArt、SE_K は Kenney の CC0 素材。
-	// 使わなくなった音（ミサイルのロックオン、触手の伸ばしたとき）も、
-	// ほかで使うかもしれないので表には残す。
-	const SE_ENTRY SE_TABLE[] = {
-		{ SE_MENU_CURSOR, 0.6f, { SE_MENU "カーソル移動7.wav" } },
-		{ SE_MENU_DECIDE, 0.80f, { SE_O "メニュー_決定.wav" } },
-		{ SE_MENU_BACK, 0.8f, { SE_MENU "戻る.wav" } },
 
-		{ SE_ARM_BREAK, 1.0f, { SE_ARM "00_共通/腕の破壊音.wav" } },
-		{ SE_ARM_HOLD, 0.6f, { SE_ARM "00_共通/長押し中(ループじゃない).wav" } },
-		{ SE_ARM_GUARD, 0.9f, { SE_ARM "00_共通/防御.wav" }, 1.0f, 0.6f }, // 余韻を少し短く
-
-		{ SE_TENTACLE_EXTEND, 0.7f, { SE_ARM "01_触手/伸ばしたとき.wav" } },
-		{ SE_TENTACLE_SWING, 0.8f, { SE_ARM "01_触手/振り回したとき.wav" } },
-		{ SE_TENTACLE_SWING_HIT, 0.9f, { SE_ARM "01_触手/振り回したときのヒット音.wav" } },
-		{ SE_TENTACLE_SLAM, 1.0f, { SE_ARM "01_触手/敵を叩きつけたとき.wav" } },
-
-		{ SE_HAMMER_TAP, 0.75f, { SE_ARM "02_ハンマー/ハンマー単押し.wav" } },
-		{ SE_HAMMER_HOLD, 1.25f, { SE_ARM "02_ハンマー/ハンマー長押し.wav" } },
-
-		{ SE_KNUCKLE_TAP, 0.7f, { SE_ARM "03_ナックル/ナックル単押し (1).wav", SE_ARM "03_ナックル/ナックル単押し (2).wav", SE_ARM "03_ナックル/ナックル単押し (3).wav" } },
-		{ SE_KNUCKLE_MISS, 0.7f, { SE_ARM "03_ナックル/ナックル空振り.wav" } },
-		{ SE_KNUCKLE_HOLD, 1.25f, { SE_ARM "03_ナックル/ナックル長押し.wav" } },
-
-		{ SE_KATANA_HIT, 0.9f, { SE_ARM "04_刀/刀単押しヒット.wav" } }, // 単押しで当てたときは arm_katana.cpp で少し下げる
-		{ SE_KATANA_HIT2, 0.9f, { SE_ARM "04_刀/刀単押しヒット2.wav" } },
-		{ SE_KATANA_MISS, 0.7f, { SE_ARM "04_刀/刀空振り.wav" } },
-		{ SE_KATANA_DASH, 0.9f, { SE_ARM "04_刀/刀長押し移動1.wav" } }, // 刀長押し移動2.wav は使わない（No.195）
-
-		{ SE_LASER_SHOT, 0.8f, { SE_ARM "05_レーザー/レーザー単押し.wav" } },
-		{ SE_LASER_CHARGE, 0.7f, { SE_ARM "05_レーザー/レーザー長押し溜め.wav" } }, // 溜め2は冒頭が発射に似るので保留
-		{ SE_LASER_CANNON, 1.5f, { SE_ARM "05_レーザー/レーザー長押し発射.wav" } },
-
-		{ SE_SPEAR_THROW, 0.8f, { SE_ARM "06_槍/槍投げ.wav" } },
-		{ SE_SPEAR_STAB, 1.0f, { SE_ARM "06_槍/槍が刺さったとき.wav" } },
-		{ SE_SPEAR_PULL, 0.8f, { SE_ARM "06_槍/槍ヒット時移動.wav" } },
-
-		{ SE_FLAIL_SPIN, 0.7f, { SE_ARM "07_モーニングスター/モーニングスター振り回しているとき.wav" }, 0.85f }, // 低く・ゆっくりで重く
-		{ SE_FLAIL_HIT, 1.0f, { SE_ARM "07_モーニングスター/モーニングスター攻撃時.wav" } },
-		{ SE_FLAIL_CHAIN, 0.65f, { SE_ARM "07_モーニングスター/モーニングスター鎖.wav" }, 1.0f, 0.9f }, // 少し下げて余韻を短く
-
-		{ SE_MISSILE_LOCK, 0.7f, { SE_ARM "08_ミサイル/ロックオン2.wav" } }, // No.195 でロックオンは鳴らさないことにした
-		{ SE_MISSILE_FIRE, 0.8f, { SE_ARM "08_ミサイル/発射.wav" } },
-		{ SE_MISSILE_EXPLODE, 1.0f, { SE_ARM "08_ミサイル/爆発1.wav" } }, // 候補：爆発2.wav（評価は良い。今は1だけ）
-
-		// 仮の効果音（Kenney の CC0 素材。どの音も最大 -3 dBFS にそろえてあるので、ここの音量で合わせる）
-		{ SE_MENU_GAME_START, 0.80f, { SE_O "メニュー_GAMESTART.wav" } },
-		{ SE_MENU_JOIN, 0.70f, { SE_O "メニュー_参加した.wav" } },
-		{ SE_MENU_ALL_READY, 0.80f, { SE_O "メニュー_全員が準備OK.wav" } },
-		{ SE_MENU_MAP_DECIDED, 0.80f, { SE_O "メニュー_決定.wav" } },
-		{ SE_MENU_CHARACTER, 0.60f, { SE_K "221_細かい仕上げの音/メニュー_キャラを切り替えた_候補1.wav", SE_K "221_細かい仕上げの音/メニュー_キャラを切り替えた_候補2.wav", SE_K "221_細かい仕上げの音/メニュー_キャラを切り替えた_候補3.wav" } },
-		{ SE_MENU_MAP, 0.60f, { SE_K "221_細かい仕上げの音/メニュー_マップを切り替えた_候補2.wav", SE_K "221_細かい仕上げの音/メニュー_マップを切り替えた_候補3.wav" } },
-		{ SE_MENU_PAUSE_OPEN, 0.70f, { SE_K "221_細かい仕上げの音/メニュー_ポーズを開いた_候補1.wav" } },
-		{ SE_MENU_PAUSE_CLOSE, 0.70f, { SE_K "221_細かい仕上げの音/メニュー_ポーズを閉じた_候補1.wav" } },
-		{ SE_MENU_EDGE, 0.60f, { SE_K "221_細かい仕上げの音/メニュー_値が端まで来た_候補1.wav" } },
-		{ SE_MENU_SAVED, 0.70f, { SE_K "221_細かい仕上げの音/メニュー_保存した_候補1.wav" } },
-		{ SE_MENU_IP_TYPE, 0.50f, { SE_K "221_細かい仕上げの音/メニュー_IPを1文字入れた_候補1.wav", SE_K "221_細かい仕上げの音/メニュー_IPを1文字入れた_候補2.wav" } },
-		{ SE_MENU_IP_DELETE, 0.50f, { SE_K "221_細かい仕上げの音/メニュー_IPを1文字消した_候補1.wav" } },
-		{ SE_RESULT_RANK, 0.80f, { SE_K "220_結果画面・ロックオン・オンライン/結果_順位の表示_候補1.wav" } },
-		{ SE_ONLINE_CONNECTED, 0.80f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_つながった_候補1.wav" } },
-		{ SE_ONLINE_JOINED, 0.70f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_入ってきた_候補1.wav" } },
-		{ SE_ONLINE_FAILED, 0.80f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_つながらない_候補1.wav", SE_K "220_結果画面・ロックオン・オンライン/オンライン_つながらない_候補2.wav" } },
-		{ SE_ONLINE_LOST, 0.80f, { SE_K "220_結果画面・ロックオン・オンライン/オンライン_切れた_候補1.wav" } },
-		{ SE_MATCH_GO, 0.90f, { SE_O "試合_開始.wav" } },
-		{ SE_MATCH_TIME_WARN, 0.60f, { SE_K "208_試合の始まりと終わり・得点/残り時間の警告_候補3.wav" } },
-		{ SE_MATCH_TIME_UP, 0.90f, { SE_O "試合_時間切れ.wav" } },
-		{ SE_MATCH_SCORE, 0.80f, { SE_K "208_試合の始まりと終わり・得点/得点_相手を場外にした_候補1.wav", SE_K "208_試合の始まりと終わり・得点/得点_相手を場外にした_候補2.wav" } },
-		{ SE_MATCH_LOSE, 0.80f, { SE_K "208_試合の始まりと終わり・得点/失点_自分が場外になった_候補1.wav" } },
-		{ SE_MOVE_JUMP, 0.45f, { SE_O "風切り_軽い (1).wav", SE_O "風切り_軽い (2).wav", SE_O "風切り_軽い (3).wav" }, 1.2f },
-		{ SE_MOVE_AIR_JUMP, 0.50f, { SE_O "風切り_重い (1).wav", SE_O "風切り_重い (2).wav", SE_O "風切り_重い (3).wav" }, 1.3f },
-		{ SE_MOVE_LAND, 0.50f, { SE_K "209_キャラの基本の動き/着地_軽い_候補1.wav", SE_K "209_キャラの基本の動き/着地_軽い_候補2.wav" } },
-		{ SE_MOVE_LAND_HEAVY, 0.70f, { SE_K "209_キャラの基本の動き/着地_重い_候補1.wav", SE_K "209_キャラの基本の動き/着地_重い_候補2.wav", SE_K "209_キャラの基本の動き/着地_重い_候補4.wav" } },
-		{ SE_MOVE_DASH, 0.50f, { SE_O "空気_短い.wav" } },
-		{ SE_MOVE_STEP, 0.30f, { SE_K "215_キャラの動き・つかまれる/足音_ふつう_候補1.wav", SE_K "215_キャラの動き・つかまれる/足音_ふつう_候補2.wav", SE_K "215_キャラの動き・つかまれる/足音_ふつう_候補3.wav", SE_K "215_キャラの動き・つかまれる/足音_ふつう_候補4.wav" } },
-		{ SE_MOVE_RECOVER, 0.60f, { SE_O "空気_長い.wav" }, 1.4f },
-		{ SE_MOVE_RESPAWN, 0.80f, { SE_K "209_キャラの基本の動き/復活_候補3.wav" } },
-		{ SE_MOVE_LIFT_START, 0.60f, { SE_O "空気_短い.wav" }, 0.8f },
-		{ SE_MOVE_LIFT_ARRIVE, 0.70f, { SE_K "215_キャラの動き・つかまれる/G_高所に着いた_候補1.wav" } },
-		{ SE_MOVE_PLATFORM_PASS, 0.40f, { SE_K "221_細かい仕上げの音/高台を通り抜けた_候補1.wav" } },
-		{ SE_HIT_LIGHT, 0.60f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_小_候補1.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_小_候補2.wav" } },
-		{ SE_HIT_MEDIUM, 0.70f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_中_候補1.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_中_候補2.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_中_候補3.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_中_候補4.wav" } },
-		{ SE_HIT_HEAVY, 0.85f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_大_候補2.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_大_候補3.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/被弾_大_候補4.wav" } },
-		{ SE_HIT_FINISH, 0.90f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/決め手_ドンッ_候補2.wav", SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/決め手_ドンッ_候補3.wav" } },
-		{ SE_HIT_LAUNCH, 0.50f, { SE_O "空気_長い.wav" }, 1.2f },
-		{ SE_HIT_WALL, 0.80f, { SE_K "215_キャラの動き・つかまれる/吹っ飛び中に壁にぶつかった_候補1.wav", SE_K "215_キャラの動き・つかまれる/吹っ飛び中に壁にぶつかった_候補3.wav" } },
-		{ SE_OUT_WALL, 0.90f, { SE_K "210_攻撃を受ける・吹っ飛ぶ・場外/DEADLINEを越えた_候補2.wav" } },
-		{ SE_OUT_FALL, 0.80f, { SE_O "空気_長い.wav" }, 0.8f },
-		{ SE_GRABBED, 0.70f, { SE_K "211_腕の当たりの音/触手_つかんだ_候補3.wav" } },
-		{ SE_ESCAPED, 0.70f, { SE_O "空気_短い.wav" }, 1.2f },
-		{ SE_STUN_ON, 0.70f, { SE_K "218_状態異常/しびれ_かかった_候補3.wav" } },
-		{ SE_STUN_OFF, 0.60f, { SE_K "218_状態異常/しびれ_解けた_候補1.wav" } },
-		{ SE_BURN_LOOP, 0.40f, { SE_K "218_状態異常/燃える_燃えている間（ループ）_候補1.wav", SE_K "218_状態異常/燃える_燃えている間（ループ）_候補2.wav" } },
-		{ SE_BURN_OFF, 0.60f, { SE_K "218_状態異常/燃える_消えた_候補3.wav" } },
-		{ SE_INVINCIBLE_END, 0.50f, { SE_K "221_細かい仕上げの音/無敵が切れた_候補2.wav" } },
-		{ SE_PERCENT_DANGER, 0.60f, { SE_K "221_細かい仕上げの音/パーセントが危ない_候補1.wav" } },
-		{ SE_LOCK_ON, 0.60f, { SE_K "220_結果画面・ロックオン・オンライン/ロックオンした_候補1.wav", SE_K "220_結果画面・ロックオン・オンライン/ロックオンした_候補3.wav" } },
-		{ SE_LOCK_OFF, 0.50f, { SE_K "220_結果画面・ロックオン・オンライン/ロックオンが外れた_候補1.wav", SE_K "220_結果画面・ロックオン・オンライン/ロックオンが外れた_候補2.wav" } },
-		{ SE_LOCK_CHANGE, 0.50f, { SE_K "221_細かい仕上げの音/狙う相手が変わった_候補1.wav" } },
-		{ SE_CAMERA_MODE, 0.50f, { SE_K "221_細かい仕上げの音/カメラを切り替えた_候補1.wav", SE_K "221_細かい仕上げの音/カメラを切り替えた_候補2.wav" } },
-		{ SE_CAPSULE_APPEAR, 0.60f, { SE_K "216_腕の共通/腕カプセルが出てきた_候補1.wav", SE_K "216_腕の共通/腕カプセルが出てきた_候補2.wav" } },
-		{ SE_CAPSULE_PICK, 0.80f, { SE_K "212_腕カプセルとパリィ/腕カプセルを拾った_候補2.wav", SE_K "212_腕カプセルとパリィ/腕カプセルを拾った_候補4.wav" } },
-		{ SE_ARM_LOW, 0.60f, { SE_K "216_腕の共通/耐久が残りわずか_候補1.wav" } },
-		{ SE_ARM_BARE, 0.70f, { SE_K "221_細かい仕上げの音/素手になった_候補1.wav", SE_K "221_細かい仕上げの音/素手になった_候補2.wav" } },
-		{ SE_ARM_CHARGED, 0.60f, { SE_K "216_腕の共通/ためが満ちた_候補2.wav", SE_K "216_腕の共通/ためが満ちた_候補3.wav" } },
-		{ SE_TENTACLE_REACH, 0.70f, { SE_O "触手_伸ばす (1).wav", SE_O "触手_伸ばす (2).wav", SE_O "触手_伸ばす (3).wav" } },
-		{ SE_TENTACLE_GRAB, 0.80f, { SE_K "211_腕の当たりの音/触手_つかんだ_候補3.wav" } },
-		{ SE_TENTACLE_THROW, 0.80f, { SE_O "風切り_重い (1).wav", SE_O "風切り_重い (2).wav", SE_O "風切り_重い (3).wav" } },
-		{ SE_TENTACLE_SPIN, 0.70f, { SE_O "風切り_重い (1).wav", SE_O "風切り_重い (2).wav", SE_O "風切り_重い (3).wav" }, 0.8f },
-		{ SE_TENTACLE_EMPTY, 0.50f, { SE_O "触手_戻す (1).wav", SE_O "触手_戻す (2).wav" } },
-		{ SE_TENTACLE_SQUEEZE, 0.55f, { SE_K "211_腕の当たりの音/触手_つかんだ_候補3.wav" }, 1.2f }, // 仮：つかんだ音を少し高く
-		{ SE_HAMMER_HIT, 0.85f, { SE_K "211_腕の当たりの音/ハンマー_単押しが当たった_候補3.wav" } },
-		{ SE_HAMMER_SWING, 0.70f, { SE_O "風切り_重い (1).wav", SE_O "風切り_重い (2).wav", SE_O "風切り_重い (3).wav" }, 0.7f },
-		{ SE_HAMMER_WAVE_HIT, 0.85f, { SE_K "217_腕ごとの残り/ハンマー_衝撃波が当たった_候補1.wav", SE_K "217_腕ごとの残り/ハンマー_衝撃波が当たった_候補3.wav" } },
-		{ SE_KNUCKLE_RUSH_HIT, 0.90f, { SE_K "211_腕の当たりの音/ナックル_突進が当たった_候補1.wav", SE_K "211_腕の当たりの音/ナックル_突進が当たった_候補3.wav" } },
-		{ SE_KNUCKLE_SWING, 0.60f, { SE_K "217_腕ごとの残り/ナックル_空振り_候補2.wav" } },
-		{ SE_KATANA_SWING2, 0.70f, { SE_K "217_腕ごとの残り/刀_2振り目_候補1.wav" } },
-		{ SE_KATANA_SWING3, 0.80f, { SE_K "217_腕ごとの残り/刀_3振り目_候補1.wav", SE_K "217_腕ごとの残り/刀_3振り目_候補3.wav" } },
-		{ SE_KATANA_ARRIVE, 0.80f, { SE_K "217_腕ごとの残り/刀_ワープで着いた_候補1.wav" } },
-		{ SE_LASER_HIT, 0.70f, { SE_K "211_腕の当たりの音/レーザー_単発が当たった_候補1.wav", SE_K "211_腕の当たりの音/レーザー_単発が当たった_候補2.wav" } },
-		{ SE_LASER_FULL, 0.70f, { SE_K "211_腕の当たりの音/レーザー_溜めが満ちた_候補2.wav", SE_K "211_腕の当たりの音/レーザー_溜めが満ちた_候補3.wav" } },
-		{ SE_LASER_PIERCE, 0.90f, { SE_K "211_腕の当たりの音/レーザー_砲が貫いた_候補2.wav" } },
-		{ SE_SPEAR_SWING, 0.60f, { SE_O "風切り_軽い (1).wav", SE_O "風切り_軽い (2).wav", SE_O "風切り_軽い (3).wav" }, 1.2f },
-		{ SE_FLAIL_HEAVY, 0.90f, { SE_K "211_腕の当たりの音/モーニングスター_重い衝撃_候補3.wav", SE_K "211_腕の当たりの音/モーニングスター_重い衝撃_候補4.wav" } },
-		{ SE_FLAIL_REWIND, 0.60f, { SE_K "217_腕ごとの残り/モーニングスター_鎖を巻き戻す_候補1.wav", SE_K "217_腕ごとの残り/モーニングスター_鎖を巻き戻す_候補2.wav", SE_K "217_腕ごとの残り/モーニングスター_鎖を巻き戻す_候補3.wav" } },
-		{ SE_MISSILE_EMPTY, 0.60f, { SE_K "221_細かい仕上げの音/ミサイル_撃つ相手がいない_候補1.wav", SE_K "221_細かい仕上げの音/ミサイル_撃つ相手がいない_候補2.wav" } },
-		{ SE_MISSILE_FLY, 0.25f, { SE_K "221_細かい仕上げの音/ミサイル_飛んでいる音（ループ）_候補3.wav" } },
-		{ SE_GIMMICK_PAD, 0.80f, { SE_O "ばね.wav" } },
-		{ SE_GIMMICK_BELT, 0.60f, { SE_O "空気_短い.wav" }, 0.9f },
-		{ SE_GIMMICK_PILLAR_CRACK, 0.80f, { SE_K "219_マップのギミックの残り/柱にヒビ_候補3.wav" } },
-		{ SE_GIMMICK_PILLAR_FALL, 1.00f, { SE_K "213_マップのギミック/柱が倒れた_候補1.wav", SE_K "213_マップのギミック/柱が倒れた_候補4.wav" } },
-		{ SE_GIMMICK_PILLAR_HIT, 0.85f, { SE_K "219_マップのギミックの残り/倒れた柱に当たった_候補1.wav" } },
+	// 名前と同じ WAV。2つ目からは _v2、_v3 ... を付ける。
+#define TOY(id, volume, count) { id, #id, volume, count }
+	constexpr SE_ENTRY SE_TABLE[] = {
+		TOY(SE_MENU_CURSOR, 0.6f, 1),
+		TOY(SE_MENU_DECIDE, 0.80f, 1),
+		TOY(SE_MENU_BACK, 0.8f, 1),
+		TOY(SE_ARM_BREAK, 1.0f, 5),
+		TOY(SE_ARM_HOLD, 0.6f, 1),
+		TOY(SE_ARM_GUARD, 0.9f, 1),
+		TOY(SE_TENTACLE_EXTEND, 0.7f, 1),
+		TOY(SE_TENTACLE_SWING, 0.8f, 3),
+		TOY(SE_TENTACLE_SWING_HIT, 0.9f, 3),
+		TOY(SE_TENTACLE_SLAM, 1.0f, 1),
+		TOY(SE_HAMMER_TAP, 0.75f, 1),
+		TOY(SE_HAMMER_HOLD, 1.25f, 1),
+		TOY(SE_KNUCKLE_TAP, 0.7f, 3),
+		TOY(SE_KNUCKLE_MISS, 0.7f, 1),
+		TOY(SE_KNUCKLE_HOLD, 1.25f, 1),
+		TOY(SE_KATANA_HIT, 0.9f, 1),
+		TOY(SE_KATANA_HIT2, 0.9f, 1),
+		TOY(SE_KATANA_MISS, 0.7f, 1),
+		TOY(SE_KATANA_DASH, 0.9f, 1),
+		TOY(SE_LASER_SHOT, 0.8f, 1),
+		TOY(SE_LASER_CHARGE, 0.7f, 1),
+		TOY(SE_LASER_CANNON, 1.5f, 1),
+		TOY(SE_SPEAR_THROW, 0.8f, 1),
+		TOY(SE_SPEAR_STAB, 1.0f, 1),
+		TOY(SE_SPEAR_PULL, 0.8f, 1),
+		TOY(SE_FLAIL_SPIN, 0.7f, 1),
+		TOY(SE_FLAIL_HIT, 1.0f, 1),
+		TOY(SE_FLAIL_CHAIN, 0.65f, 1),
+		TOY(SE_MISSILE_LOCK, 0.7f, 1),
+		TOY(SE_MISSILE_FIRE, 0.8f, 1),
+		TOY(SE_MISSILE_EXPLODE, 1.0f, 1),
+		TOY(SE_MENU_GAME_START, 0.80f, 1),
+		TOY(SE_MENU_JOIN, 0.70f, 1),
+		TOY(SE_MENU_ALL_READY, 0.80f, 1),
+		TOY(SE_MENU_MAP_DECIDED, 0.80f, 1),
+		TOY(SE_MENU_CHARACTER, 0.60f, 1),
+		TOY(SE_MENU_MAP, 0.60f, 1),
+		TOY(SE_MENU_PAUSE_OPEN, 0.70f, 1),
+		TOY(SE_MENU_PAUSE_CLOSE, 0.70f, 1),
+		TOY(SE_MENU_EDGE, 0.60f, 1),
+		TOY(SE_MENU_SAVED, 0.70f, 1),
+		TOY(SE_MENU_IP_TYPE, 0.50f, 1),
+		TOY(SE_MENU_IP_DELETE, 0.50f, 1),
+		TOY(SE_RESULT_RANK, 0.80f, 1),
+		TOY(SE_ONLINE_CONNECTED, 0.80f, 1),
+		TOY(SE_ONLINE_JOINED, 0.70f, 1),
+		TOY(SE_ONLINE_FAILED, 0.80f, 1),
+		TOY(SE_ONLINE_LOST, 0.80f, 1),
+		TOY(SE_MATCH_GO, 0.90f, 1),
+		TOY(SE_MATCH_TIME_WARN, 0.60f, 1),
+		TOY(SE_MATCH_TIME_UP, 0.90f, 1),
+		TOY(SE_MATCH_SCORE, 0.80f, 1),
+		TOY(SE_MATCH_LOSE, 0.80f, 1),
+		TOY(SE_MOVE_JUMP, 0.45f, 3),
+		TOY(SE_MOVE_AIR_JUMP, 0.50f, 1),
+		TOY(SE_MOVE_LAND, 0.50f, 3),
+		TOY(SE_MOVE_LAND_HEAVY, 0.70f, 3),
+		TOY(SE_MOVE_DASH, 0.50f, 1),
+		TOY(SE_MOVE_STEP, 0.30f, 5),
+		TOY(SE_MOVE_RECOVER, 0.60f, 1),
+		TOY(SE_MOVE_RESPAWN, 0.80f, 1),
+		TOY(SE_MOVE_LIFT_START, 0.60f, 1),
+		TOY(SE_MOVE_LIFT_ARRIVE, 0.70f, 1),
+		TOY(SE_MOVE_PLATFORM_PASS, 0.40f, 1),
+		TOY(SE_HIT_LIGHT, 0.60f, 5),
+		TOY(SE_HIT_MEDIUM, 0.70f, 3),
+		TOY(SE_HIT_HEAVY, 0.85f, 3),
+		TOY(SE_HIT_FINISH, 0.90f, 3),
+		TOY(SE_HIT_LAUNCH, 0.50f, 3),
+		TOY(SE_HIT_WALL, 0.80f, 3),
+		TOY(SE_OUT_WALL, 0.90f, 1),
+		TOY(SE_OUT_FALL, 0.80f, 1),
+		TOY(SE_GRABBED, 0.70f, 1),
+		TOY(SE_ESCAPED, 0.70f, 1),
+		TOY(SE_STUN_ON, 0.70f, 1),
+		TOY(SE_STUN_OFF, 0.60f, 1),
+		TOY(SE_BURN_LOOP, 0.40f, 1),
+		TOY(SE_BURN_OFF, 0.60f, 1),
+		TOY(SE_INVINCIBLE_END, 0.50f, 1),
+		TOY(SE_PERCENT_DANGER, 0.60f, 1),
+		TOY(SE_LOCK_ON, 0.60f, 1),
+		TOY(SE_LOCK_OFF, 0.50f, 1),
+		TOY(SE_LOCK_CHANGE, 0.50f, 1),
+		TOY(SE_CAMERA_MODE, 0.50f, 1),
+		TOY(SE_CAPSULE_APPEAR, 0.60f, 1),
+		TOY(SE_CAPSULE_PICK, 0.80f, 3),
+		TOY(SE_ARM_LOW, 0.60f, 1),
+		TOY(SE_ARM_BARE, 0.70f, 1),
+		TOY(SE_ARM_CHARGED, 0.60f, 1),
+		TOY(SE_TENTACLE_REACH, 0.70f, 1),
+		TOY(SE_TENTACLE_GRAB, 0.80f, 1),
+		TOY(SE_TENTACLE_THROW, 0.80f, 1),
+		TOY(SE_TENTACLE_SPIN, 0.70f, 1),
+		TOY(SE_TENTACLE_EMPTY, 0.50f, 1),
+		TOY(SE_TENTACLE_SQUEEZE, 0.55f, 1),
+		TOY(SE_HAMMER_HIT, 0.85f, 1),
+		TOY(SE_HAMMER_SWING, 0.70f, 3),
+		TOY(SE_HAMMER_WAVE_HIT, 0.85f, 1),
+		TOY(SE_KNUCKLE_RUSH_HIT, 0.90f, 1),
+		TOY(SE_KNUCKLE_SWING, 0.60f, 3),
+		TOY(SE_KATANA_SWING2, 0.70f, 3),
+		TOY(SE_KATANA_SWING3, 0.80f, 3),
+		TOY(SE_KATANA_ARRIVE, 0.80f, 1),
+		TOY(SE_LASER_HIT, 0.70f, 1),
+		TOY(SE_LASER_FULL, 0.70f, 1),
+		TOY(SE_LASER_PIERCE, 0.90f, 1),
+		TOY(SE_SPEAR_SWING, 0.60f, 3),
+		TOY(SE_FLAIL_HEAVY, 0.90f, 1),
+		TOY(SE_FLAIL_REWIND, 0.60f, 1),
+		TOY(SE_MISSILE_EMPTY, 0.60f, 1),
+		TOY(SE_MISSILE_FLY, 0.25f, 1),
+		TOY(SE_GIMMICK_PAD, 0.80f, 1),
+		TOY(SE_GIMMICK_BELT, 0.60f, 1),
+		TOY(SE_GIMMICK_PILLAR_CRACK, 0.80f, 1),
+		TOY(SE_GIMMICK_PILLAR_FALL, 1.00f, 1),
+		TOY(SE_GIMMICK_PILLAR_HIT, 0.85f, 1),
+		TOY(SE_MENU_INVALID, 0.7f, 1),
+		TOY(SE_MENU_COLOR, 0.7f, 1),
+		TOY(SE_MENU_READY, 0.7f, 1),
+		TOY(SE_MENU_OPTIONS_OPEN, 0.7f, 1),
+		TOY(SE_MENU_OPTIONS_CLOSE, 0.7f, 1),
+		TOY(SE_MENU_STICKER, 0.7f, 1),
+		TOY(SE_MENU_BOOT, 0.7f, 1),
+		TOY(SE_MATCH_THREE, 0.7f, 1),
+		TOY(SE_MATCH_TWO, 0.7f, 1),
+		TOY(SE_MATCH_ONE, 0.7f, 1),
+		TOY(SE_MATCH_CROWN, 0.7f, 1),
+		TOY(SE_MATCH_KO, 0.7f, 3),
+		TOY(SE_MATCH_DOUBLE, 0.7f, 1),
+		TOY(SE_MATCH_TRIPLE, 0.7f, 1),
+		TOY(SE_MATCH_MULTI, 0.7f, 1),
+		TOY(SE_MATCH_FINISH, 0.7f, 1),
+		TOY(SE_MATCH_VS, 0.7f, 1),
+		TOY(SE_RESULT_TALLY, 0.7f, 1),
+		TOY(SE_RESULT_FIRST, 0.7f, 1),
+		TOY(SE_RESULT_MEDAL, 0.7f, 1),
+		TOY(SE_RESULT_CONFETTI, 0.7f, 1),
+		TOY(SE_RESULT_POSE, 0.7f, 1),
+		TOY(SE_OUT_TOP, 0.7f, 1),
+		TOY(SE_TENTACLE_RETURN, 0.7f, 1),
+		TOY(SE_KNUCKLE_PIN, 0.7f, 1),
+		TOY(SE_LASER_CANCEL, 0.7f, 1),
+		TOY(SE_SPEAR_LEAP, 0.7f, 1),
+		TOY(SE_SPEAR_DIVE, 0.7f, 1),
+		TOY(SE_SPEAR_FALL, 0.7f, 1),
+		TOY(SE_SPEAR_SLAM, 0.7f, 1),
+		TOY(SE_SPEAR_STAB3, 0.7f, 1),
+		TOY(SE_FLAIL_STOP, 0.7f, 1),
+		TOY(SE_MISSILE_ARM, 0.7f, 1),
+		TOY(SE_MISSILE_LOCKED, 0.7f, 1),
+		TOY(SE_GIMMICK_BELT_HIT, 0.7f, 1),
+		TOY(SE_GIMMICK_PILLAR_WARN, 0.7f, 1),
+		TOY(SE_STUN_LOOP, 0.7f, 1),
+		TOY(SE_SLOW_ON, 0.7f, 1),
+		TOY(SE_SLOW_OFF, 0.7f, 1),
+		TOY(SE_THORN, 0.7f, 1),
+		TOY(SE_HIDE_ON, 0.7f, 1),
+		TOY(SE_HIDE_OFF, 0.7f, 1),
+		TOY(SE_STRONG_WARN, 0.7f, 1),
+		TOY(SE_STRONG_APPEAR, 0.7f, 1),
+		TOY(SE_STRONG_PICK, 0.7f, 1),
+		TOY(SE_STRONG_FIST, 0.7f, 1),
+		TOY(SE_STRONG_HIT, 0.7f, 1),
+		TOY(SE_STRONG_LEAP, 0.7f, 1),
+		TOY(SE_STRONG_DIVE, 0.7f, 1),
+		TOY(SE_STRONG_SLAM, 0.7f, 1),
+		TOY(SE_STRONG_WAVE, 0.7f, 1),
+		TOY(SE_STRONG_RETURN, 0.7f, 1),
+		TOY(SE_AMBIENT_ROOM, 0.22f, 1),
+		TOY(SE_AMBIENT_STATION, 0.22f, 1),
+		TOY(SE_AMBIENT_CITY, 0.22f, 1),
+		TOY(SE_AMBIENT_MARKET, 0.22f, 1),
+		TOY(SE_AMBIENT_ARENA, 0.22f, 1),
+		TOY(SE_AMBIENT_POST, 0.22f, 1),
+		TOY(SE_AMBIENT_ISLAND, 0.22f, 1),
+		TOY(SE_MOVE_STEP_DESK, 0.30f, 4),
+		TOY(SE_MOVE_STEP_BLOCK, 0.30f, 4),
+		TOY(SE_MOVE_STEP_PLASTIC, 0.30f, 4),
+		TOY(SE_MOVE_STEP_BOOK, 0.30f, 4),
+		TOY(SE_MOVE_STEP_CLOTH, 0.30f, 4),
+		TOY(SE_MOVE_STEP_RUBBER, 0.30f, 4),
+		TOY(SE_SPEAR_SWING2, 0.7f, 3),
+		TOY(SE_SPEAR_SWING3, 0.7f, 3),
+		TOY(SE_MENU_BATTLE_PREVIEW, 0.7f, 1),
+		TOY(SE_MENU_TUTORIAL, 0.7f, 1),
+		TOY(SE_MENU_LOAD, 0.7f, 1),
+		TOY(SE_MENU_DISCONNECT, 0.7f, 1),
+		TOY(SE_MENU_RECONNECT, 0.7f, 1),
+		TOY(SE_RESULT_SECOND, 0.7f, 1),
+		TOY(SE_RESULT_THIRD, 0.7f, 1),
+		TOY(SE_RESULT_FOURTH, 0.7f, 1),
+		TOY(SE_ARM_COMBINE, 0.7f, 1),
+		TOY(SE_MATCH_TICK3, 0.7f, 1),
+		TOY(SE_MATCH_TICK2, 0.7f, 1),
+		TOY(SE_MATCH_TICK1, 0.7f, 1),
+		TOY(SE_MENU_JOIN1, 0.7f, 1),
+		TOY(SE_MENU_JOIN2, 0.7f, 1),
+		TOY(SE_MENU_JOIN3, 0.7f, 1),
+		TOY(SE_MENU_JOIN4, 0.7f, 1),
+		TOY(SE_TENTACLE_EQUIP, 0.7f, 1),
+		TOY(SE_HAMMER_EQUIP, 0.7f, 1),
+		TOY(SE_KNUCKLE_EQUIP, 0.7f, 1),
+		TOY(SE_KATANA_EQUIP, 0.7f, 1),
+		TOY(SE_LASER_EQUIP, 0.7f, 1),
+		TOY(SE_SPEAR_EQUIP, 0.7f, 1),
+		TOY(SE_FLAIL_EQUIP, 0.7f, 1),
+		TOY(SE_MISSILE_EQUIP, 0.7f, 1),
 	};
-#undef SE_DIR
-#undef SE_O
-#undef SE_MENU
-#undef SE_ARM
-#undef SE_K
-
+#undef TOY
+	constexpr bool ValidTable()
+	{
+		for (int i = 0; i < SE_COUNT; ++i) {
+			if (SE_TABLE[i].Id != i || SE_TABLE[i].Count < 1 || SE_TABLE[i].Count > MAX_VARIANTS) return false;
+		}
+		return true;
+	}
+	static_assert(ValidTable(), "音の並びと候補数を確認してください");
 	static_assert(sizeof(SE_TABLE) / sizeof(SE_TABLE[0]) == SE_COUNT, "SE_TABLE に全部の SE_ID を1行ずつ書く");
 
 	/// 読み込んだ効果音（候補ごとの音の番号と、表の音量）
 	struct SE_LOADED
 	{
-		int Sounds[4] = { -1, -1, -1, -1 };
+		int Sounds[MAX_VARIANTS];
 		int Count = 0;
 		float Volume = 1.0f;
-		float Pitch = 1.0f;
 	};
 
 	SE_LOADED s_Loaded[SE_COUNT];
@@ -193,6 +260,29 @@ namespace
 	SE_VOLUME GetGenre(SE_ID id)
 	{
 		switch (id) {
+		case SE_MENU_INVALID:
+		case SE_MENU_COLOR:
+		case SE_MENU_READY:
+		case SE_MENU_OPTIONS_OPEN:
+		case SE_MENU_OPTIONS_CLOSE:
+		case SE_MENU_STICKER:
+		case SE_MENU_BOOT:
+		case SE_RESULT_TALLY:
+		case SE_RESULT_FIRST:
+		case SE_RESULT_MEDAL:
+		case SE_RESULT_CONFETTI:
+		case SE_RESULT_POSE:
+		case SE_MENU_TUTORIAL:
+		case SE_MENU_LOAD:
+		case SE_MENU_DISCONNECT:
+		case SE_MENU_RECONNECT:
+		case SE_RESULT_SECOND:
+		case SE_RESULT_THIRD:
+		case SE_RESULT_FOURTH:
+		case SE_MENU_JOIN1:
+		case SE_MENU_JOIN2:
+		case SE_MENU_JOIN3:
+		case SE_MENU_JOIN4:
 		case SE_MENU_CURSOR:
 		case SE_MENU_DECIDE:
 		case SE_MENU_BACK:
@@ -234,26 +324,116 @@ namespace
 		const float scale = GetGenreScale(id);
 		if (scale <= 0.0f) return -1; // 音量 0 のジャンルは鳴らさない
 		const int pick = loaded.Count == 1 ? 0 : static_cast<int>(s_Random() % static_cast<unsigned>(loaded.Count));
-		return SoundPlay(loaded.Sounds[pick], volume * scale, loaded.Pitch, panned, pan);
+		return SoundPlay(loaded.Sounds[pick], volume * scale, 1.0f, panned, pan);
+	}
+}
+
+namespace
+{
+	constexpr const char* SONGS[] = {
+		"assets/sounds/bgm/A_Open_Box.wav", "assets/sounds/bgm/B_Parade.wav", "assets/sounds/bgm/C_Pocket_Groove.wav"
+	};
+	constexpr int SONG_COUNT = sizeof(SONGS) / sizeof(SONGS[0]);
+	int s_Songs[SONG_COUNT];
+	int s_TitleVoice = -1;
+	int s_Song = -1;
+
+	void FileName(char (&name)[96], const SE_ENTRY& entry, int variant)
+	{
+		if (variant == 0) sprintf_s(name, "%s.wav", entry.Name);
+		else sprintf_s(name, "%s_v%d.wav", entry.Name, variant + 1);
 	}
 }
 
 void SeInitialize(void)
 {
+	s_TitleVoice = s_Song = -1;
+	for (int i = 0; i < SONG_COUNT; ++i) s_Songs[i] = SoundLoad(SONGS[i]);
 	for (const SE_ENTRY& entry : SE_TABLE) {
 		SE_LOADED& loaded = s_Loaded[entry.Id];
 		loaded = {};
 		loaded.Volume = entry.Volume;
-		loaded.Pitch = entry.Pitch;
-		for (const char* file : entry.Files) {
-			if (file == nullptr) continue;
-			const int sound = SoundLoad(file);
-			if (sound < 0) continue;
-			if (entry.TailSeconds > 0.0f) SoundShortenTail(sound, entry.TailSeconds, TAIL_FADE_SECONDS);
-			loaded.Sounds[loaded.Count++] = sound;
+		for (int i = 0; i < entry.Count; ++i) {
+			char name[96], path[160];
+			FileName(name, entry, i);
+			sprintf_s(path, "assets/sounds/se/Toybox/%s", name);
+			const int sound = SoundLoad(path);
+			if (sound >= 0) loaded.Sounds[loaded.Count++] = sound;
 		}
 	}
 }
+
+void SeUpdateTitle(bool title)
+{
+	if (!title) {
+		SoundStop(s_TitleVoice);
+		s_TitleVoice = s_Song = -1;
+		return;
+	}
+	if (SoundIsPlaying(s_TitleVoice) || (s_Song >= 0 && s_TitleVoice < 0)) return;
+	for (int n = 0; n < SONG_COUNT; ++n) {
+		s_Song = ToyNextSong(s_Song, SONG_COUNT);
+		s_TitleVoice = SoundPlayBackground(s_Songs[s_Song], 0.55f * GetGenreScale(SE_MENU_CURSOR), false);
+		if (s_TitleVoice >= 0) break;
+	}
+}
+
+int SeStartAmbient(SE_ID id)
+{
+	if (id < 0 || id >= SE_COUNT || !s_Loaded[id].Count) return -1;
+	return SoundPlayBackground(s_Loaded[id].Sounds[0], s_Loaded[id].Volume * GetGenreScale(id), true);
+}
+
+#ifdef _DEBUG
+namespace
+{
+	int s_PreviewIndex = 0;
+	int s_PreviewVoice = -1;
+	int PreviewCount()
+	{
+		int count = 0;
+		for (const auto& entry : SE_TABLE) count += entry.Count;
+		return count;
+	}
+	const SE_ENTRY& PreviewEntry(int& variant)
+	{
+		variant = s_PreviewIndex;
+		for (const auto& entry : SE_TABLE) {
+			if (variant < entry.Count) return entry;
+			variant -= entry.Count;
+		}
+		return SE_TABLE[0];
+	}
+}
+
+void SeStopPreview()
+{
+	SoundStop(s_PreviewVoice);
+	s_PreviewVoice = -1;
+}
+
+void SePreview(int offset)
+{
+	SeStopPreview();
+	const int count = PreviewCount();
+	s_PreviewIndex = (s_PreviewIndex + count + offset % count) % count;
+	int variant;
+	const SE_ENTRY& e = PreviewEntry(variant);
+	const auto& clip = s_Loaded[e.Id];
+	if (variant < clip.Count) s_PreviewVoice = SoundPlay(clip.Sounds[variant], GetGenreScale(e.Id) * e.Volume);
+}
+
+const char* SePreviewLabel()
+{
+	static char label[128];
+	char name[96];
+	int variant;
+	const SE_ENTRY& e = PreviewEntry(variant);
+	FileName(name, e, variant);
+	sprintf_s(label, "%d/%d  %s", s_PreviewIndex + 1, PreviewCount(), name);
+	return label;
+}
+#endif
 
 int SeGetVolumeLevel(SE_VOLUME volume)
 {
