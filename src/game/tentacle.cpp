@@ -398,7 +398,7 @@ void TentacleArm::Update(const ARM_INPUT& input)
 			// 投げると決めたら、すぐ離さずに振り回す（最後の締め付けと同じフレームでもよい）。
 			m_GrabStep = 2;
 			m_ComboTime = 0.0f;
-			PlaySe(SE_TENTACLE_SPIN); // つかんだ相手を振り回すのも、回転と同じ音
+			PlaySe(SE_TENTACLE_ACCEL); // つかんだ相手を振り回すのも、回転と同じ音
 		}
 		// 離す瞬間は、体のクリップの振り抜きを途中から続ける。
 		if (throwNow) m_ThrowClipElapsed = m_ComboTime - WINDUP_SECONDS;
@@ -437,7 +437,7 @@ void TentacleArm::Update(const ARM_INPUT& input)
 		else arm.Reset();
 	}
 	if (m_ReachPending && arm.GetState() == TENTACLE_IDLE) {
-		PlaySe(SE_TENTACLE_EMPTY);
+		PlaySe(SE_TENTACLE_LIMIT, 0.58f);
 		ConsumeDurability(GetCost(COST_ROW, ARM_COST_TAP_MISS));
 		m_ReachPending = false;
 	}

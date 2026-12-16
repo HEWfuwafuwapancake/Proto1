@@ -132,12 +132,14 @@ void LaserArm::Fire(LASER_FIRE fire)
 		StrikePillarsOnLine({ shoulder, m_BeamEnd, CANNON_RADIUS }, CANNON_DAMAGE, m_Direction);
 		GetFighters().ShowHitCapsule({ shoulder, m_BeamEnd, CANNON_RADIUS }); // 当たり判定の表示（見た目だけ）
 		m_BeamSeconds = CANNON_BEAM_SECONDS;
+		PlaySe(SE_LASER_PASS, 0.43f);
 		Rumble(CANNON_RUMBLE, CANNON_RUMBLE, CANNON_RUMBLE_SECONDS);
 		GetFighters().SpawnEffect(EFFECT_LASER_FLASH, GetMuzzle(), m_Direction);
 		GetFighters().AddShake(GetSlot(), CANNON_SHAKE);
 	}
 	m_BeamCannon = fire == LASER_FIRE_CANNON;
 	const bool cannon = fire == LASER_FIRE_CANNON;
+	if (cannon) PlaySe(SE_LASER_COOL, 0.5f);
 	PlaySe(cannon ? SE_LASER_CANNON : (m_ChargeSePlaying ? SE_LASER_CANCEL : SE_LASER_SHOT)); // 発射音は撃った腕で鳴らす（相手の側へは移さない）
 	ConsumeDurability(cannon ? CANNON_COST : GetCost(COST_ROW, hit ? ARM_COST_TAP_HIT : ARM_COST_TAP_MISS)); // 砲は当たっても外れても残りを全部使う
 }
@@ -164,6 +166,7 @@ void LaserArm::Update(const ARM_INPUT& input)
 		const VEC3 toAim = Vec3Sub(GetAimPoint(&target), GetShoulder());
 		if (Vec3Length(toAim) > 0.001f) m_Direction = Vec3Scale(toAim, 1.0f / Vec3Length(toAim));
 	}
+	if (m_BeamCannon && m_BeamSeconds > 0.0f && m_BeamSeconds <= dt) PlaySe(SE_LASER_FADE);
 	m_BeamSeconds = fmaxf(0.0f, m_BeamSeconds - dt);
 	m_GlowTime = m_Calc.IsCharging() ? m_GlowTime + dt : 0.0f;
 	// 溜めが満ちた瞬間に、砲口を一瞬強く光らせる（見た目だけ）。
@@ -176,6 +179,7 @@ void LaserArm::Update(const ARM_INPUT& input)
 	m_WasFull = full;
 	// 溜めの音は溜め始めに1回鳴らし、撃つ・やめたら止める。
 	if (m_Calc.IsCharging() && !m_ChargeSePlaying) m_ChargeSe.PlayAt(SE_LASER_CHARGE, GetShoulder(), GetSlot());
+	else if (full) m_ChargeSe.KeepAt(SE_LASER_SUSTAIN, GetShoulder(), GetSlot());
 	else if (m_Calc.IsCharging()) m_ChargeSe.MoveTo(GetShoulder()); // 動いても、溜めの音は腕についてくる
 	else if (m_ChargeSePlaying) m_ChargeSe.Stop();
 	m_ChargeSePlaying = m_Calc.IsCharging();

@@ -10,6 +10,8 @@ class ArmCapsule;
 class Camera;
 class Match;
 class Stage;
+class StrongestCapsule;
+class ArmManager;
 
 /// @brief 試合中の状態の変わり方から、効果音を鳴らす（GO!・残り時間・得点・ロックオン・状態異常・足音など）
 /// @details Game が毎フレームの最後に呼ぶ。前のフレームの状態を覚えておき、変わったことだけを見て鳴らす。
@@ -28,7 +30,7 @@ public:
 	/// @param capsules 腕カプセル
 	/// @param stage ステージ（高台の通り抜けに使う）
 	void Update(bool inMatch, const FighterManager& fighters, const Camera* cameras, const Match& match,
-		const ArmCapsule& capsules, const Stage& stage);
+		const ArmCapsule& capsules, const Stage& stage, const StrongestCapsule& strongest, const ArmManager* arms);
 
 private:
 	// 1人分の前のフレームの状態
@@ -42,6 +44,10 @@ private:
 		bool Hidden = false;
 		bool Burn = false;
 		bool Held = false;
+		bool Running = false;
+		float LastX = 0.0f;
+		float LastZ = 0.0f;
+		bool Plunging = false;
 		float Percent = 0.0f;
 		int Score = 0;
 		int Streak = 0;
@@ -55,6 +61,12 @@ private:
 	SLOT_STATE m_Slots[FIGHTER_COUNT];
 	unsigned m_Leaders = 0;
 	int m_Ambient = -1;
+	int m_Clock = -1;
+	int m_Accent = -1;
+	SeVoice m_Strong;
+	SeVoice m_Aura;
+	SeVoice m_Falling[FIGHTER_COUNT];
+	SeVoice m_Strain[FIGHTER_COUNT];
 	SeVoice m_StunSe[FIGHTER_COUNT];
 	SeVoice m_BurnSe[FIGHTER_COUNT]; // 燃えている間の音（くり返す）
 	bool m_CapsuleActive[ArmCapsuleCalc::CAPACITY] = {};

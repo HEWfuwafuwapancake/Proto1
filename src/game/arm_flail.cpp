@@ -180,7 +180,7 @@ void FlailArm::StepSpin(float dt)
 	}
 	if (hit) {
 		Rumble(HIT_RUMBLE_SMALL, HIT_RUMBLE_LARGE, SPIN_RUMBLE_SECONDS);
-		PlayHitSe(SE_FLAIL_HIT, hitTarget);
+		PlayHitSe(SE_FLAIL_LIGHT, hitTarget);
 	}
 }
 
@@ -197,7 +197,7 @@ void FlailArm::ThrowBall()
 	m_Spinning = false;
 	m_SpinSeconds = 0.0f;
 	m_SpinSe.Stop();
-	PlaySe(SE_FLAIL_CHAIN);
+	PlaySe(SE_FLAIL_CAST);
 }
 
 // 投げた鉄球を進め、行きで当たった相手を投げた向きへ飛ばす（同じ相手に1回。帰りは当たらずに戻るだけ）。
@@ -210,6 +210,7 @@ void FlailArm::StepBall(float dt)
 	// 行きから帰りに変わったら、鎖を巻き戻す音。
 	if (moving == FLAIL_OUT && m_Ball.GetState() == FLAIL_BACK) PlaySe(SE_FLAIL_REWIND);
 	if (moving == FLAIL_OUT) StrikeOut();
+	if (!m_Ball.IsFlying()) PlaySe(SE_FLAIL_CATCH);
 	if (!m_Ball.IsFlying() && !m_ThrowHit) {
 		ConsumeDurability(GetCost(COST_ROW, ARM_COST_HOLD_MISS));
 		m_ThrowHit = true;
@@ -238,7 +239,7 @@ void FlailArm::StrikeOut()
 	if (hit) {
 		Rumble(HIT_RUMBLE_SMALL, HIT_RUMBLE_LARGE, HIT_RUMBLE_SECONDS);
 		PlayHitSe(SE_FLAIL_HIT, hitTarget);
-		PlayHitSe(SE_FLAIL_HEAVY, hitTarget); // 行きの強い当たりは重い衝撃を重ねる
+		PlayHitSe(SE_FLAIL_CASTHIT, hitTarget); // 行きの強い当たりは重い衝撃を重ねる
 	}
 }
 
@@ -280,10 +281,13 @@ void FlailArm::Update(const ARM_INPUT& input)
 			PlaySe(SE_FLAIL_STOP);
 		}
 		else {
-			m_SpinSe.KeepAt(SE_FLAIL_SPIN, GetSpinCenter(), GetSlot()); // 鳴り終わったらもう一度鳴らす（動いたら音の場所もついてくる）
+			m_SpinSe.KeepAt(m_SpinSeconds >= SPIN_FULL_SECONDS ? SE_FLAIL_MAX : SE_FLAIL_ACCEL, GetSpinCenter(), GetSlot()); // 鳴り終わったらもう一度鳴らす（動いたら音の場所もついてくる）
 			const bool wasFull = m_SpinSeconds >= SPIN_FULL_SECONDS;
 			StepSpin(input.HoldStarted ? 0.0f : dt);
-			if (!wasFull && m_SpinSeconds >= SPIN_FULL_SECONDS) PlaySe(SE_ARM_CHARGED); // ためが満ちた
+			if (!wasFull && m_SpinSeconds >= SPIN_FULL_SECONDS) {
+				m_SpinSe.Stop();
+				PlaySe(SE_ARM_CHARGED);
+			}
 		}
 	}
 	StepBall(dt);

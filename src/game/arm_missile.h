@@ -64,6 +64,7 @@ private:
 	ArmPhaseCalc m_Phase;
 	ProjectileCalc m_Shots; // 撃った指と腕
 	bool m_ShotIsArm[PROJECTILE_MAX] = {}; // 弾が腕なら true（指なら false）
+	float m_WarnCooldown = 0.0f;
 	SeVoice m_FlySe; // 弾が飛んでいる間の音（くり返す。最初に見つけた弾についていく）
 	BLAST m_Blasts[BLAST_MAX] = {};
 	int m_FingersLeft = MISSILE_FINGER_COUNT; // 残っている指（小指から撃つ）

@@ -262,6 +262,7 @@ void StrongestArm::Slam(const VEC3& point)
 	GetFighters().SpawnEffect(EFFECT_DUST_RING_LARGE, point, { 0.0f, 1.0f, 0.0f });
 	GetFighters().AddShake(GetSlot(), SLAM_SHAKE);
 	PlaySe(SE_STRONG_SLAM);
+	PlaySe(SE_STRONG_QUAKE, 0.68f);
 	Rumble(HIT_RUMBLE, HIT_RUMBLE, HIT_RUMBLE_SECONDS);
 	m_State = State::SlamRecover;
 	m_Time = 0.0f;
@@ -298,14 +299,14 @@ void StrongestArm::Update(const ARM_INPUT& input)
 		if (input.Tap) {
 			m_State = State::Windup;
 			m_Time = 0.0f;
-			PlaySe(SE_ARM_HOLD);
+			PlaySe(SE_STRONG_GATE);
 		}
 		else if (input.HoldStarted) {
 			m_State = State::Charge;
 			m_Time = 0.0f;
 			m_LeapDirection = GetLeapAim();
 			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_LeapDirection, dt);
-			PlaySe(SE_ARM_HOLD);
+			PlaySe(SE_STRONG_MARK);
 		}
 		break;
 	case State::Windup:
@@ -318,7 +319,10 @@ void StrongestArm::Update(const ARM_INPUT& input)
 		break;
 	case State::FistRecover:
 		m_Time += dt;
-		if (m_Time >= FIST_RECOVER_SECONDS) m_State = State::Idle;
+		if (m_Time >= FIST_RECOVER_SECONDS) {
+			PlaySe(SE_STRONG_SEAL, 0.67f);
+			m_State = State::Idle;
+		}
 		break;
 	case State::Charge:
 		// 離すか、構え始めから2秒（長押しの共通の上限）で跳ぶ。押していないのに跳ばないまま終わったら、出さずにやめる。

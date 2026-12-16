@@ -490,7 +490,7 @@ void Game::Update()
 	}
 	else if (before.Scene == SCENE_SOUND) SeStopPreview();
 #endif
-	m_BattleSe.Update(scene == SCENE_MATCH || scene == SCENE_PAUSE, m_Fighters, m_Cameras, m_Match, m_ArmCapsule, m_Stage);
+	m_BattleSe.Update(scene == SCENE_MATCH || scene == SCENE_PAUSE, m_Fighters, m_Cameras, m_Match, m_ArmCapsule, m_Stage, m_StrongestCapsule, m_Arms);
 }
 
 void Game::UpdateSeListeners() const

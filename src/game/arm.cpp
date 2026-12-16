@@ -156,6 +156,7 @@ void ArmManager::ResetForRespawn()
 bool ArmManager::DropStrongest()
 {
 	if (m_Rule != GAME_RULE_GAME || (m_Types[0] != ARM_TYPE_STRONGEST && m_Types[1] != ARM_TYPE_STRONGEST)) return false;
+	PlayOwnSe(SE_STRONG_DEFEAT);
 	for (int hand = 0; hand < 2; ++hand) ChangeType(hand, ARM_TYPE_NONE);
 	return true;
 }
@@ -184,6 +185,8 @@ bool ArmManager::TryEquipPickup(ARM_TYPE type)
 	for (int hand = 0; hand < 2; ++hand) {
 		if (m_Types[hand] != ARM_TYPE_NONE) continue;
 		ChangeType(hand, type);
+		PlayOwnSe(hand == 0 ? SE_ARM_FIT_L : SE_ARM_FIT_R);
+		if (m_Types[1 - hand] != ARM_TYPE_NONE) PlayOwnSe(SE_ARM_PAIR);
 		m_Links.Fighters->SpawnEffect(EFFECT_SPARKLE, m_Links.Fighters->GetBodyPoint(m_Links.Slot, 0.6f), { 0.0f, 1.0f, 0.0f });
 		m_Links.Fighters->SpawnEffect(EFFECT_FEET_RING, m_Links.Fighters->GetBodyPoint(m_Links.Slot, 0.05f), { 0.0f, 1.0f, 0.0f }, &PICKUP_RING_COLOR);
 		return true;
@@ -249,6 +252,7 @@ void ArmManager::UpdateWearEffects(float dt)
 		if (!m_WearWarned[hand]) {
 			m_WearWarned[hand] = true;
 			PlayOwnSe(SE_ARM_LOW);
+			PlayOwnSe(SE_ARM_CREAK);
 		}
 		m_WearSeconds[hand] -= dt;
 		if (m_WearSeconds[hand] > 0.0f) continue;
@@ -268,7 +272,7 @@ void ArmManager::BreakExhaustedArm(int hand)
 		++m_BreakCounts[hand];
 		ChangeType(hand, ARM_TYPE_NONE);
 		PlayOwnSe(SE_ARM_BREAK);
-		PlayOwnSe(SE_ARM_BARE);
+		PlayOwnSe(SE_ARM_DEBRIS);
 	}
 }
 
@@ -336,6 +340,9 @@ void ArmManager::Update(bool playing)
 			}
 			else m_Presses[hand].Reset(pressed);
 			arm.Update(input);
+			if (wasActive != arm.IsActive() && SeIsListener(m_Links.Slot)) {
+				SePlay(arm.IsActive() ? SE_ARM_SET : SE_ARM_STOW, 0.26f);
+			}
 			if (finishingHold) m_Presses[hand].Reset(pressed);
 			if ((!wasActive && arm.IsActive()) || (!wasLocking && arm.LocksOtherHand())) {
 				m_LastActiveHand = hand;

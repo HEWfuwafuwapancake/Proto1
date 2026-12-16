@@ -148,7 +148,7 @@ void SpearArm::CheckThrust(bool entered)
 		if (m_UseConsumed) continue;
 		Consume(ARM_COST_TAP_HIT);
 		Rumble(HIT_RUMBLE, HIT_RUMBLE, HIT_RUMBLE_SECONDS);
-		PlayHitSe(m_Thrust.GetStage() == 2 ? SE_SPEAR_STAB3 : SE_SPEAR_STAB, i);
+		PlayHitSe(m_Thrust.GetStage() == 2 ? SE_SPEAR_STAB3 : m_Thrust.GetStage() == 1 ? SE_SPEAR_SECOND : SE_SPEAR_STAB, i);
 		firstHit = true;
 	}
 	if (entered && !firstHit) PlaySe(m_Thrust.GetStage() == 2 ? SE_SPEAR_SWING3 : m_Thrust.GetStage() == 1 ? SE_SPEAR_SWING2 : SE_SPEAR_SWING);
@@ -184,6 +184,7 @@ bool SpearArm::StepBodyMotion(PlayerBodyCalc& body, bool pressed, float dt)
 	if (m_FlightStep.Event != SPEAR_FLIGHT_EVENT::Moving || dt <= 0.0f) return true;
 	if (pressed && !m_Flight.Diving) {
 		SpearCalcStartDive(m_Flight);
+		PlaySe(SE_SPEAR_INHALE, 0.42f);
 		PlaySe(SE_SPEAR_DIVE, THRUST_SE_VOLUME);
 	}
 	m_Flight.Feet = { body.GetX(), body.GetY(), body.GetZ() };
@@ -243,7 +244,7 @@ void SpearArm::Update(const ARM_INPUT& input)
 			m_Charging = true;
 			m_Direction = GetFlightAim();
 			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_Direction, dt, FLIGHT_SPEED_SCALE);
-			PlaySe(SE_ARM_HOLD);
+			PlaySe(SE_SPEAR_AIM);
 		}
 		if (!GetPlayer().IsOnGround() || IsGuarding()) m_Thrust.BreakCombo();
 		const ARM_PHASE_STEP step = m_Thrust.Step(dt);

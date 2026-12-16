@@ -57,7 +57,7 @@ void ArmCapsule::Update(const FighterManager& fighters, ArmManager* arms, int re
 				SE_KATANA_EQUIP, SE_FLAIL_EQUIP, SE_SPEAR_EQUIP, SE_MISSILE_EQUIP
 			};
 			const auto& item = m_Calc.GetItems()[index];
-			SePlayAt(equip[item.Type], item.Position, slot);
+			SePlayAt(equip[item.Type], item.Position, slot, -1, 0.55f);
 			m_Calc.Remove(index);
 		}
 	}
