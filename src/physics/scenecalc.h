@@ -11,9 +11,10 @@
 /// @brief キャラ選択の画面で使うキャラ番号
 enum CHARACTER_TYPE
 {
-	CHARACTER_MEKA, ///< メカ
+	CHARACTER_RG11, ///< RG11
 	CHARACTER_MEKAGIRL, ///< MekaGirl
 	CHARACTER_GOTSUROBO, ///< ゴツロボ
+	CHARACTER_RG123, ///< RG123
 	CHARACTER_COUNT ///< キャラの数
 };
 
@@ -171,6 +172,10 @@ public:
 	SCENE_EVENT Step(const SCENE_INPUT& input, bool matchFinished);
 	/// @brief 今のシーンを取得する
 	SCENE GetScene() const { return m_Scene; }
+	/// @brief 表彰開始からのフレーム（終了後は表彰時間と同じ値）
+	int GetPodiumFrame() const { return m_PodiumFrame; }
+	/// @brief 表彰台の表示中かを取得する
+	bool IsPodium() const;
 	/// @brief キャラ選択の画面で試合のルールを切り替える（GAME と DEBUG を順に回す）
 	/// @param direction 切り替える向き（左 -1、右 +1、なし 0）
 	void CycleRule(int direction);
@@ -213,6 +218,7 @@ private:
 	bool m_MapReady = true; // 左右の弾きを次に受け付けるか（一度スティックを戻すまで次へ動かさない）
 	int m_LobbyMode = MODE_ITEM_SOLO; // 選んだ対戦方法（SOLO・LOCAL VS・HOST。キャラ選択から戻るときの行）
 	GAME_RULE m_Rule = GAME_RULE_GAME;
+	int m_PodiumFrame = 0;
 	SCENE m_Scene = SCENE_GAME_START;
 	SCENE m_OptionsReturn = SCENE_GAME_START;
 	int m_Cursor = RESULT_ITEM_RETRY;

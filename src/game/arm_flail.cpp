@@ -67,6 +67,16 @@ FlailArm::FlailArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	Reset();
 }
 
+void FlailArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color);
+	const VEC3 ball = Vec3Add(wrist, { 0.0f, -HANG_LENGTH * size, 0.0f });
+	DrawChain(wrist, ball, size);
+	DrawBall(ball, size);
+}
+
 // 鉄球の重い衝撃：火花（大）・重い土ぼこり・画ぶれ（plan/11 の 2-6。見た目だけ）
 void FlailArm::SpawnHeavyEffects(int target)
 {

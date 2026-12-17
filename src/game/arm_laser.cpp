@@ -61,6 +61,14 @@ LaserArm::LaserArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	Reset();
 }
 
+void LaserArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color, ARM_ROLL);
+	DrawAlong(m_BarrelModel, wrist, tip, BARREL_LENGTH, scale * BARREL_SIZE, color);
+}
+
 void LaserArm::Reset()
 {
 	m_Calc.Reset();

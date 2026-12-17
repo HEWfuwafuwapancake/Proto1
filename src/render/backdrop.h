@@ -28,4 +28,5 @@ void BackdropEnd(void);
 
 /// @brief ぼかした景色を画面いっぱいに貼る（深度テストを切り、ライトを消してから呼ぶ）
 /// @param tint 景色に掛ける色（RGBA。暗くしたり色を寄せたりする）
-void BackdropDraw(const XMFLOAT4& tint);
+/// @param lightBlur ぼかしの強さを設定する（true：弱い、false：通常）
+void BackdropDraw(const XMFLOAT4& tint, bool lightBlur = false);

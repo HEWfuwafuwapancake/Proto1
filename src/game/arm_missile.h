@@ -23,6 +23,8 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief 腕と残っている指を描画する（弾と爆発は DrawLeftover で描く）
 	void Draw() override;
+	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
+	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
 	/// @brief 撃つ動きをやめて指と腕を戻し、飛んでいる弾と爆発も消す
 	void Reset() override;
 	/// @brief 撃つ動きだけやめる（飛んでいる弾は残す）

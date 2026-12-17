@@ -64,6 +64,14 @@ HammerArm::HammerArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	Reset();
 }
 
+void HammerArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color);
+	DrawAlong(m_HeadModel, wrist, tip, HEAD_LENGTH, scale, color);
+}
+
 // 今の動作の、段階ごとの秒数の並びを返す。
 const float* HammerArm::GetSeconds() const
 {

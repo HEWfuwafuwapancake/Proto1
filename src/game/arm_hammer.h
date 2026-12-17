@@ -21,6 +21,8 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief 腕とハンマーを、ため・叩きに合わせて上下させて描画する
 	void Draw() override;
+	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
+	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
 	/// @brief 待機へ戻す（跳ねている途中なら、止めていた体の計算も戻す）
 	void Reset() override;
 	/// @brief 待機以外なら true を返す

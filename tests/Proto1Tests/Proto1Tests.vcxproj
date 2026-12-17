@@ -167,6 +167,7 @@
     <ClCompile Include="tentaclecalc_test.cpp" />
     <ClCompile Include="matchcalc_test.cpp" />
     <ClCompile Include="scenecalc_test.cpp" />
+    <ClCompile Include="podiumcalc_test.cpp" />
     <ClCompile Include="settingscalc_test.cpp" />
     <ClCompile Include="randomcalc_test.cpp" />
     <ClCompile Include="spawncalc_test.cpp" />
@@ -187,6 +188,7 @@
     <ClCompile Include="..\..\src\render\damagecolorcalc.cpp" />
     <ClCompile Include="..\..\src\render\kobannercalc.cpp" />
     <ClCompile Include="..\..\src\physics\scenecalc.cpp" />
+    <ClCompile Include="..\..\src\physics\podiumcalc.cpp" />
     <ClCompile Include="..\..\src\physics\settingscalc.cpp" />
     <ClCompile Include="..\..\src\physics\matchcalc.cpp" />
     <ClCompile Include="..\..\src\physics\tentaclecalc.cpp" />

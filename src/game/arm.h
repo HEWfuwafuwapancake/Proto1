@@ -72,6 +72,8 @@ public:
 	virtual void Update(const ARM_INPUT& input) = 0;
 	/// @brief 片手の腕を描画する
 	virtual void Draw() = 0;
+	/// @brief 表彰台の肩位置・腕と手先の向き・倍率で、装備本体だけを描く
+	virtual void DrawPodium(const VEC3&, const VEC3&, const VEC3&, float) const {}
 	/// @brief 待機に戻す（保持している敵はダメージなしで離す）
 	virtual void Reset() = 0;
 	/// @brief 吹っ飛びやしびれで動作を中断する（基本は待機に戻す）
@@ -382,6 +384,12 @@ public:
 	/// @param hand 左 0・右 1
 	/// @return 装備している種類。手が範囲外なら ARM_TYPE_COUNT
 	ARM_TYPE GetType(int hand) const;
+	/// @brief 結果用に現在の装備を参照する。腕本体の寿命は管理クラスと同じ。
+	const Arm* GetPodiumArm(int hand) const
+	{
+		const ARM_TYPE type = GetType(hand);
+		return type < ARM_TYPE_COUNT ? m_Arms[hand][type].get() : nullptr;
+	}
 	/// @brief 片手の残り耐久を取得する（無制限の段だけ -1、範囲外は 0）
 	int GetDurability(int hand) const;
 	/// @brief 残り耐久を0〜100へ収めて設定する（待機中のGAMEの腕が0なら素手になる）

@@ -70,6 +70,29 @@ static XMFLOAT3 ToFloat3(const VEC3& v)
 	return { v.X, v.Y, v.Z };
 }
 
+void MissileArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, float size) const
+{
+	const float scale = size;
+	const XMFLOAT4 color = GetColor(false);
+	ShapeDrawSphere(ToFloat3(shoulder), JOINT_RADIUS * scale, color);
+	const VEC3 elbow = Vec3Add(shoulder, Vec3Scale(dir, UPPER_LENGTH * scale));
+	const VEC3 wrist = Vec3Add(elbow, Vec3Scale(dir, FORE_LENGTH * scale));
+	ShapeDrawBoxAlong(ToFloat3(shoulder), ToFloat3(elbow), ARM_WIDTH * scale, ARM_WIDTH * scale, color);
+	ShapeDrawBoxAlong(ToFloat3(elbow), ToFloat3(wrist), ARM_WIDTH * scale, ARM_WIDTH * scale, color);
+	ShapeDrawSphere(ToFloat3(elbow), JOINT_RADIUS * scale, color);
+	ShapeDrawSphere(ToFloat3(wrist), JOINT_RADIUS * scale, color);
+	// 指は手首の先に横に並べる。
+	VEC3 side{ dir.Z, 0.0f, -dir.X };
+	const float sideLength = Vec3Length(side);
+	side = sideLength > 0.001f ? Vec3Scale(side, 1.0f / sideLength) : VEC3{ 1, 0, 0 };
+	const float handSide = GetHand() == 0 ? 1.0f : -1.0f; // 小指を体の外側に置く
+	for (int k = 0; k < MISSILE_FINGER_COUNT; ++k) {
+		const VEC3 base = Vec3Add(wrist, Vec3Scale(side, (k - 2) * FINGER_GAP * handSide * scale));
+		const VEC3 tip = Vec3Add(base, Vec3Scale(dir, FINGER_LENGTH * scale));
+		ShapeDrawBoxAlong(ToFloat3(base), ToFloat3(tip), FINGER_WIDTH * scale, FINGER_WIDTH * scale, color);
+	}
+}
+
 MissileArm::MissileArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 {
 	Reset();

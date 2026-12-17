@@ -1,5 +1,11 @@
 ﻿#include "physics/scenecalc.h"
 #include <math.h>
+#include "physics/podiumcalc.h"
+
+bool SceneCalc::IsPodium() const
+{
+	return m_Scene == SCENE_RESULT && m_PodiumFrame < PodiumCalc::FRAMES;
+}
 
 //------------------------------------------------------------------------------
 // 調整用の値
@@ -239,12 +245,20 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		// 時間切れになったら、ボタンを待たずにそのまま結果へ移る。
 		if (!matchFinished) return SCENE_EVENT_NONE;
 		m_Scene = SCENE_RESULT;
+		m_PodiumFrame = 0;
 		m_Cursor = RESULT_ITEM_RETRY;
 		// 入る前から倒している入力では選択を動かさず、一度戻すのを待つ。
 		m_MenuReady = fabsf(input.MoveY) < MENU_STICK_DEADZONE;
 		return SCENE_EVENT_SHOW_RESULT;
 	}
 
+	// Decide は押した瞬間だけ届く。スキップしたフレームでは再戦を選ばない。
+	if (IsPodium() && !input.Restart) {
+		m_PodiumFrame = input.Decide ? PodiumCalc::FRAMES : m_PodiumFrame + 1;
+		m_MenuReady = fabsf(input.MoveY) < MENU_STICK_DEADZONE;
+		return SCENE_EVENT_NONE;
+	}
+	if (m_PodiumFrame < PodiumCalc::FRAMES + PodiumCalc::SLIDE_FRAMES) ++m_PodiumFrame;
 	MoveCursor(input.MoveY, RESULT_ITEM_COUNT);
 	if (input.Restart || (input.Decide && m_Cursor == RESULT_ITEM_RETRY)) {
 		m_Scene = SCENE_MATCH;

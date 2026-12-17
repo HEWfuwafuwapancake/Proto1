@@ -573,7 +573,7 @@ Fighter& Arm::GetPlayer() const
 VEC3 Arm::GetShoulder() const
 {
 	// 攻撃の起点はキャラによらず従来のメカの肩を使う。
-	return GetShoulderAt(CHARACTER_DATA::Get(CHARACTER_MEKA).Shoulder);
+	return GetShoulderAt({ 0.29f, 1.30f, 0.0f });
 }
 
 void Arm::PlaySe(SE_ID id, float volume) const

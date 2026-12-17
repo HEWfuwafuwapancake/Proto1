@@ -223,6 +223,7 @@
     <ClCompile Include="src\game\match.cpp" />
     <ClCompile Include="src\physics\matchcalc.cpp" />
     <ClCompile Include="src\physics\scenecalc.cpp" />
+    <ClCompile Include="src\physics\podiumcalc.cpp" />
     <ClCompile Include="src\physics\settingscalc.cpp" />
     <ClCompile Include="src\physics\randomcalc.cpp" />
     <ClCompile Include="src\physics\spawncalc.cpp" />
@@ -340,6 +341,7 @@
     <ClInclude Include="src\game\match.h" />
     <ClInclude Include="src\physics\matchcalc.h" />
     <ClInclude Include="src\physics\scenecalc.h" />
+    <ClInclude Include="src\physics\podiumcalc.h" />
     <ClInclude Include="src\physics\settingscalc.h" />
     <ClInclude Include="src\physics\randomcalc.h" />
     <ClInclude Include="src\physics\spawncalc.h" />

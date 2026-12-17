@@ -23,6 +23,8 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief 腕・鎖・鉄球を描画する
 	void Draw() override;
+	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
+	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
 	/// @brief 振り・回し・投げた鉄球を全部やめて待機へ戻す
 	void Reset() override;
 	/// @brief 振り・回しをやめる（投げた鉄球は戻るまで進める）

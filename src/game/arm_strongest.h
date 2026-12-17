@@ -22,6 +22,8 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief 金色の仮の腕と、輪・巨大な腕・拳、着地予測、広がる衝撃波を描画する
 	void Draw() override;
+	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
+	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
 	/// @brief 広がっている衝撃波を描画する（持ち主が復活待ち・点滅中でも描く）
 	void DrawLeftover() override;
 	/// @brief 待機へ戻す（構えの途中なら拳を出さない。広がっている衝撃波も消す）

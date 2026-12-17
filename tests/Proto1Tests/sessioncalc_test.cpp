@@ -231,7 +231,7 @@ namespace Proto1Tests
 	{
 		SessionCalc host, guest;
 		constexpr uint32_t hostNonce = 0x12345678;
-		host.Initialize({ NET_MODE_HOST }, hostNonce, CHARACTER_MEKA, GAME_RULE_GAME);
+		host.Initialize({ NET_MODE_HOST }, hostNonce, CHARACTER_RG123, GAME_RULE_GAME);
 		guest.Initialize({ NET_MODE_JOIN }, 101, CHARACTER_MEKAGIRL, GAME_RULE_DEBUG);
 
 		const auto join = guest.MakeControl();
@@ -255,7 +255,7 @@ namespace Proto1Tests
 		host.Decide();
 		Deliver(guest, 0, host.MakeControl(slot));
 		EXPECT_TRUE(guest.IsRunning());
-		EXPECT_EQ(CHARACTER_MEKA, guest.GetCharacter(0));
+		EXPECT_EQ(CHARACTER_RG123, guest.GetCharacter(0));
 		EXPECT_EQ(CHARACTER_MEKAGIRL, guest.GetCharacter(slot));
 		EXPECT_EQ(GAME_RULE_GAME, guest.GetRule());
 		EXPECT_EQ(hostNonce, guest.GetSeed());

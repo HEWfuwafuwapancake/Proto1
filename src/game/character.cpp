@@ -1,12 +1,7 @@
 ﻿#include "game/character.h"
 
 // 調整用の値（肩は足元を基準にしたゲーム内の長さ）
-static constexpr CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
-	{ "MEKA", { "assets/models/meka_idle.fbx", "assets/models/meka_run.fbx",
-		"assets/models/meka_armL_forward.fbx", "assets/models/meka_armR_forward.fbx", nullptr, nullptr, nullptr, nullptr },
-		{ "joint2", { "joint2", "joint3", "joint4" } }, // joint1 が腰、joint2〜4 が背骨
-		54.7f, -2.9f, XM_PI, { 0.29f, 1.30f, 0.0f }, {}, 1.0f, 0.0f, 1.0f }, // 腕の骨はないので肩は固定
-	{ "MEKAGIRL", { "assets/models/mekagirl_idle.fbx", "assets/models/mekagirl_run.fbx",
+static constexpr CHARACTER_DATA MEKAGIRL_DATA = { "MEKAGIRL", { "assets/models/mekagirl_idle.fbx", "assets/models/mekagirl_run.fbx",
 		"assets/models/mekagirl_armL_forward.fbx", "assets/models/mekagirl_armR_forward.fbx",
 		"assets/models/mekagirl_run_back.fbx", "assets/models/mekagirl_jump.fbx",
 		"assets/models/mekagirl_fall.fbx", "assets/models/mekagirl_land.fbx",
@@ -38,7 +33,21 @@ static constexpr CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
 		{ "spine_01", { "spine_01", "spine_02", "chest" }, { "upperarm_l", "upperarm_r" } },
 		110.76f, 0.0f, XM_PI, { 0.22f, 1.28f, 0.0f },
 		{ { { "upperarm_l", "lowerarm_l", "hand_l", "hand_end_l" }, { "upperarm_r", "lowerarm_r", "hand_r", "hand_end_r" } } },
-		0.6f, 0.08f, 1.0f }, // 触腕は体に見合った大きさ。付け根は肩の骨より 0.08m 外（肩幅）
+		0.6f, 0.08f, 1.0f };
+
+// RG のモデルは Maya で共通の骨にスキンを移している。体と待機以外は同じ動きを使う。
+static CHARACTER_DATA MakeRG(const char* name, const char* idle, float outward)
+{
+	CHARACTER_DATA data = MEKAGIRL_DATA;
+	data.Name = name;
+	data.Paths[0] = idle;
+	data.ArmOutward = outward;
+	return data;
+}
+
+static const CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
+	MakeRG("RG11", "assets/models/rg11_idle.fbx", 0.17f),
+	MEKAGIRL_DATA,
 	{ "GOTSUROBO", { "assets/models/gotsurobo_idle.fbx", "assets/models/gotsurobo_run.fbx",
 		"assets/models/gotsurobo_armL_forward.fbx", "assets/models/gotsurobo_armR_forward.fbx",
 		"assets/models/gotsurobo_run_back.fbx", "assets/models/gotsurobo_jump.fbx",
@@ -72,6 +81,7 @@ static constexpr CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
 		112.8f, 0.0f, XM_PI, { 0.27f, 1.45f, 0.0f },
 		{ { { "JNT_upperarm_l", "JNT_lowerarm_l", "JNT_hand_l", "JNT_hand_end_l" }, { "JNT_upperarm_r", "JNT_lowerarm_r", "JNT_hand_r", "JNT_hand_end_r" } } },
 		0.8f, -0.04f, 1.15f }, // 体は一回り大きく、触腕も MekaGirl より太い。付け根は肩の飾りではなく、胴との間の関節
+	MakeRG("RG123", "assets/models/rg123_idle.fbx", 0.21f),
 };
 
 const CHARACTER_DATA& CHARACTER_DATA::Get(CHARACTER_TYPE character)

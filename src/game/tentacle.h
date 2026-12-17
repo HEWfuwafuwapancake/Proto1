@@ -27,6 +27,8 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief OBJ をつないで触腕を描く（読み込み失敗時は球）
 	void Draw() override;
+	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
+	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
 	/// @brief つかんでいる敵をダメージなしで離し、引っぱりと回転もやめて待機状態に戻す
 	void Reset() override;
 	/// @brief 攻撃を受けて止められたときに呼ぶ（つかんでいたら離して、つかみが外れたときの待ちを付ける）

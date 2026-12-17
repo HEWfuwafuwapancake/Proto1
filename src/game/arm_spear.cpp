@@ -62,6 +62,18 @@ SpearArm::SpearArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	Reset();
 }
 
+void SpearArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color);
+	const VEC3 end = Vec3Add(wrist, Vec3Scale(tip, SPEAR_FRONT * size));
+	const VEC3 head = Vec3Sub(end, Vec3Scale(tip, HEAD_LENGTH * size));
+	const VEC3 butt = Vec3Sub(wrist, Vec3Scale(tip, SPEAR_BACK * size));
+	ShapeDrawCylinder({ butt.X, butt.Y, butt.Z }, { head.X, head.Y, head.Z }, SHAFT_RADIUS * size, SHAFT_COLOR);
+	ShapeDrawCylinder({ head.X, head.Y, head.Z }, { end.X, end.Y, end.Z }, HEAD_RADIUS * size, HEAD_COLOR);
+}
+
 void SpearArm::Reset()
 {
 	if (m_Flying) Consume(ARM_COST_HOLD_MISS);
