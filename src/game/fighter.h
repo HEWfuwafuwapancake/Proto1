@@ -176,6 +176,10 @@ public:
 	bool Release(int holder);
 	/// @brief ダメージ%を足す（負のダメージは0）
 	void AddDamage(float damage);
+	/// @brief このフレームに受けたダメージの演出を1回だけ取り出す
+	bool TakeDamageEffect();
+	/// @brief 一時的な変色を除いた本人の色を取得する
+	XMFLOAT4 GetBaseColor() const;
 	/// @brief ダメージ%を減らす（0より下にしない。リペア）
 	void Heal(float amount);
 	/// @brief ダメージを足し、固定の上向き角度で吹っ飛ばす
@@ -237,6 +241,7 @@ private:
 	bool m_Boosted = false; // ダッシュ板で飛んでいる途中（着地したら吹っ飛びを終わらせる）
 	float m_InvincibleTime = 0.0f; // 復活後の無敵の残り秒数
 	int m_KoBy = -1; // 場外にした相手のスロット番号（復活待ちのカメラが映す。いなければ -1）
+	bool m_DamageEffectPending = false;
 	float m_Percent = 0.0f;
 	float m_DamageScale = 1.0f;
 	float m_KnockbackScale = 1.0f;

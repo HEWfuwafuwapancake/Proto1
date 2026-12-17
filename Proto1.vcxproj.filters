@@ -213,6 +213,9 @@
     <ClCompile Include="src\render\shape.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
+    <ClCompile Include="src\render\toyrender.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
     <ClCompile Include="src\render\model.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
@@ -413,6 +416,9 @@
     <ClInclude Include="src\render\shape.h">
       <Filter>src\render</Filter>
     </ClInclude>
+    <ClInclude Include="src\render\toyrender.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
     <ClInclude Include="src\render\model.h">
       <Filter>src\render</Filter>
     </ClInclude>
@@ -581,7 +587,13 @@
     <ClCompile Include="src\physics\particlecalc.cpp">
       <Filter>src\physics</Filter>
     </ClCompile>
+    <ClCompile Include="src\physics\toycalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
     <ClCompile Include="src\game\effect.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\game\toyeffect.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
     <ClCompile Include="src\game\hitboxview.cpp">
@@ -728,7 +740,13 @@
     <ClInclude Include="src\physics\particlecalc.h">
       <Filter>src\physics</Filter>
     </ClInclude>
+    <ClInclude Include="src\physics\toycalc.h">
+      <Filter>src\physics</Filter>
+    </ClInclude>
     <ClInclude Include="src\game\effect.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\toyeffect.h">
       <Filter>src\game</Filter>
     </ClInclude>
     <ClInclude Include="src\game\hitboxview.h">

@@ -79,6 +79,8 @@ void Shader_SetWorldMatrix(const DirectX::XMMATRIX& matrix);
 /// @brief ビュー行列を設定する（カメラの位置と向き）
 /// @param matrix ビュー行列
 void Shader_SetViewMatrix(const DirectX::XMMATRIX& matrix);
+/// @brief 現在のビュー行列・逆行列と投影倍率を取得する（画面に正対する板の描画用）
+void Shader_GetBillboardCamera(DirectX::XMMATRIX& view, DirectX::XMMATRIX& inverse, DirectX::XMFLOAT2& scale);
 
 /// @brief プロジェクション行列を設定する（遠近の付け方）
 /// @param matrix プロジェクション行列

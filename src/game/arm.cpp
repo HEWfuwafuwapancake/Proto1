@@ -237,6 +237,8 @@ void ArmManager::SpawnBreakEffects(int hand, const VEC3& direction)
 	const VEC3 shoulder = m_Arms[hand][m_Types[hand]]->GetDrawShoulder();
 	m_Links.Fighters->SpawnEffect(EFFECT_ARM_DEBRIS, shoulder, direction);
 	m_Links.Fighters->SpawnEffect(EFFECT_FLASH_WHITE, shoulder, { 0.0f, 1.0f, 0.0f });
+	const XMFLOAT4 color = ARM_THEME_COLORS[m_Types[hand]];
+	m_Links.Fighters->SpawnArmBreak(shoulder, { color.x, color.y, color.z, color.w });
 }
 
 void ArmManager::UpdateWearEffects(float dt)
