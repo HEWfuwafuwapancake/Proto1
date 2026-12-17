@@ -33,6 +33,7 @@ void BattleSe::Reset()
 	m_Aura.Stop();
 	m_Leaders = 0;
 	m_Started = false;
+	m_GoPlayed = false;
 	m_Remaining = -1;
 	m_Finished = false;
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
@@ -81,12 +82,15 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 		SePlay(cue);
 	}
 	m_Leaders = leaders;
+	if (!m_GoPlayed && match.GetSign() == MATCH_SIGN_GO) {
+		m_GoPlayed = true;
+		SePlay(SE_MATCH_GO);
+	}
 	if (!m_Started) {
 		// 始めのフレームは、今の状態を覚えるだけにする（得点・ロックオンなどを鳴らさない）。
 		m_Started = true;
 		if (!finished) {
 			m_Ambient = SeStartAmbient(AMBIENT[stage.GetMap()]);
-			SePlay(SE_MATCH_GO);
 		}
 		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 			const Fighter& fighter = fighters.GetFighter(slot);

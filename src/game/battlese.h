@@ -19,7 +19,7 @@ class ArmManager;
 class BattleSe
 {
 public:
-	/// @brief 試合を始めた・やり直したときに呼ぶ（次の Update で GO! を鳴らし、覚えている状態を今の状態にそろえる）
+	/// @brief 試合を始めた・やり直したときに呼ぶ（次の Update で覚えている状態を今の状態にそろえ、「はじめ！」の瞬間に GO! を鳴らす）
 	void Reset();
 
 	/// @brief 1フレーム分の変わり方を見て、効果音を鳴らす
@@ -70,7 +70,8 @@ private:
 	SeVoice m_StunSe[FIGHTER_COUNT];
 	SeVoice m_BurnSe[FIGHTER_COUNT]; // 燃えている間の音（くり返す）
 	bool m_CapsuleActive[ArmCapsuleCalc::CAPACITY] = {};
-	bool m_Started = false; // 試合を始めてから GO! を鳴らしたか
+	bool m_Started = false; // 試合を始めてから、環境音を鳴らして今の状態を覚えたか
+	bool m_GoPlayed = false; // 「はじめ！」の GO! を鳴らしたか
 	int m_Remaining = -1; // 前のフレームの残り秒数（表示の秒）
 	bool m_Finished = false; // 前のフレームで時間切れだったか
 };

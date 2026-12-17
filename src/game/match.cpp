@@ -17,9 +17,19 @@ static constexpr float GAME_MATCH_SECONDS = 180.0f;	// GAME の制限時間（�
 static constexpr float DEBUG_MATCH_SECONDS = 90.0f;	// DEBUG の制限時間（秒）
 
 
+void Match::Start(bool countdown)
+{
+	m_Match.Start(m_Rule == GAME_RULE_GAME ? GAME_MATCH_SECONDS : DEBUG_MATCH_SECONDS, GetTotalScore(), countdown);
+}
+
+void Match::SkipCountdown(void)
+{
+	Start(false);
+}
+
 void Match::Reset(void)
 {
-	m_Match.Start(m_Rule == GAME_RULE_GAME ? GAME_MATCH_SECONDS : DEBUG_MATCH_SECONDS, GetTotalScore());
+	Start(true);
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 		const int device = m_Fighters->GetFighter(slot).GetDevice();
 		PadRumble(device == VERSUS_DEVICE_COMBINED ? 0 : device, 0.0f, 0.0f, 0.0f);
@@ -40,6 +50,10 @@ void Match::Update(void)
 		hal::dout << "試合：得点 " << m_Match.GetScore() << std::endl;
 	}
 #endif
+	if (event == MATCH_EVENT_STARTED) {
+		// カウントダウン中から押しっぱなしのボタンでは攻撃を始めず、押し直すまで待つ。
+		for (int i = 0; i < FIGHTER_COUNT; ++i) m_Arms[i].Reset();
+	}
 	if (event == MATCH_EVENT_TIME_UP) {
 		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 			const int device = m_Fighters->GetFighter(slot).GetDevice();
