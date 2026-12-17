@@ -17,6 +17,7 @@
 // 画面の揺れ（画ぶれ。plan/11_エフェクトと手ごたえ の 1-3）
 static constexpr float SHAKE_DECAY = 2.5f;		// 1秒あたりに減らす揺れの強さ（強さ 1 で 0.4 秒）
 static constexpr float SHAKE_AMPLITUDE = 0.35f;	// 強さ 1 のときのいちばん大きいずれ（ワールドの長さ）
+static constexpr float CALM_SHAKE_SCALE = 0.2f;	// 「光と揺れをおさえる」のとき、揺れの強さに掛ける倍率
 static constexpr float FOLLOW_DISTANCE = 4.5f;					// 見ている点からカメラまでの距離
 static constexpr float TARGET_HEIGHT_RATE = 0.8f;					// 見ている点の高さ（プレイヤーの高さに対する割合。0.8 で頭のあたり）
 static constexpr float YAW_SMOOTH_TIME = 0.12f;						// 左右の角度が目標へ追いつくまでのおよその秒数
@@ -351,6 +352,11 @@ void Camera::SnapToPlayer(void)
 	m_AimZoom = 0.0f;
 	m_AimZoomVelocity = 0.0f;
 	PlaceCamera(0.0f, FOLLOW_DISTANCE, true);
+}
+
+void Camera::AddShake(float strength)
+{
+	m_Shake.Add(m_Calm ? strength * CALM_SHAKE_SCALE : strength);
 }
 
 void Camera::Reset(void)

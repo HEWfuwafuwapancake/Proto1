@@ -65,6 +65,7 @@ enum SCENE_EVENT
 	SCENE_EVENT_OPTIONS_SAVE, ///< 今のオプションの設定をファイルに保存する
 	SCENE_EVENT_CONTROL_GUIDE_CHANGE, ///< 試合中の操作一覧の表示（オフ・キーボード・パッド）を左右の入力方向へ変更する
 	SCENE_EVENT_TUTORIAL_LIMIT_CHANGE, ///< 終盤のチュートリアル再生上限（腕のチュートリアル映像）を左右の入力方向へ変更する
+	SCENE_EVENT_CALM_CHANGE, ///< 光と揺れをおさえる（オン・オフ）を切り替える
 };
 
 /// @brief 試合中に画面の右へ出す操作一覧の種類（オプションで選ぶ。この PC だけの設定）
@@ -93,6 +94,7 @@ enum OPTION_ITEM
 {
 	OPTION_ITEM_LOOK_SENSITIVITY = TUNING_ITEM_COUNT, ///< 視点感度（この PC だけの設定。通信では送らない）
 	OPTION_ITEM_CONTROL_GUIDE, ///< 試合中の操作一覧の表示（この PC だけの設定。通信では送らない）
+	OPTION_ITEM_CALM, ///< 光と揺れをおさえる（この PC だけの設定。通信では送らない）
 	OPTION_ITEM_TUTORIAL_LIMIT, ///< 終盤のチュートリアル再生上限（この PC だけの設定。通信では送らない）
 	OPTION_ITEM_SOUND, ///< ジャンルごとの音量の画面を開く（この PC だけの設定）
 	OPTION_ITEM_ARM_COSTS, ///< 耐久の減る量の表を開く

@@ -50,7 +50,12 @@ public:
 	void DrawBack(void) const;
 
 	/// @brief 手前のレイヤー（腕パネル・拾った／壊れた瞬間の演出）を描く（自分のビューポートで、Hud::Draw の後に呼ぶ）
-	void DrawFront(void) const;
+	/// @param centerBusy 画面の真ん中に、もっと大事な表示（自分の撃破の「たおした！+1」）が出ているか（true なら拾った腕の大きなアイコンを薄くする）
+	void DrawFront(bool centerBusy) const;
+
+	/// @brief 「光と揺れをおさえる」を設定する（true：枠の揺れと耐久わずかの点滅を止める、false：ふつうに出す）
+	/// @param calm おさえるか
+	void SetCalm(bool calm) { m_Calm = calm; }
 
 	/// @brief 上の真ん中の時計の台の四角を取得する（Hud が、頭の上の表示を重ねないために使う）
 	/// @param width 1280×720 の座標での画面の幅
@@ -60,7 +65,8 @@ public:
 private:
 	bool IsVisible(void) const; // 試合中と、試合中のメニューを開いている間だけ描く
 	void DrawArmPanel(int hand) const; // 左下・右下の腕パネル（腕ごとの色・アイコン・耐久の輪・名前・L / R）
-	void DrawEquipPop(int hand) const; // 腕を拾った瞬間、真ん中に大きく出したアイコンをパネルへ飛ばす
+	void DrawEquipPop(int hand, float dim) const; // 腕を拾った瞬間、真ん中に大きく出したアイコンをパネルへ飛ばす（dim は濃さの倍率）
+	void DrawLowWarning(int hand) const; // 耐久がわずかになった瞬間、画面の真ん中の下に「左の腕がこわれそう」を少しの間出す
 	void DrawArmBreak(int hand) const; // 腕が壊れた瞬間、パネルのアイコンを赤く震わせ、破片を飛ばす
 	XMFLOAT2 GetArmIconCenter(int hand) const; // 腕パネルのアイコンの中心（1280×720 の座標）
 	void LoadTutorialClips(void); // 腕のチュートリアル映像のシートと区切りを読む（ない・読めない腕は流さない）
@@ -92,6 +98,9 @@ private:
 	int m_LastBreakCounts[2] = {}; // 前のフレームの、腕が壊れた回数
 	float m_LastPercent = 0.0f; // 前のフレームの自分の %
 	float m_HitShake = 0.0f; // 当たって % が増えたときの、枠の揺れの残り（0〜1）
+	int m_LastDurabilities[2] = { -1, -1 }; // 前のフレームの左右の耐久（耐久のない腕・素手は -1）
+	float m_LowWarnings[2] = { -1.0f, -1.0f }; // 耐久がわずかになってからの秒数（知らせていなければ -1）
+	bool m_Calm = false; // 「光と揺れをおさえる」（オプション）
 	float m_Width = 1280.0f;	// この座標での画面の幅
 	float m_Height = 720.0f;	// この座標での画面の高さ
 	float m_Scale = 1.0f;		// この座標 → ビューポートのピクセルの倍率

@@ -51,8 +51,8 @@ static constexpr float FOOTER_Y = 670.0f; // 下の操作説明の帯
 static constexpr float CARD_TURN = -3.0f * PI / 180.0f; // 右の説明のカードの傾き
 static constexpr RECT2D INFO_CARD{ 760, 138, 450, 310 }; // 右の説明のカード
 static constexpr float OPTION_TOP = 116.0f;
-static constexpr float OPTION_GAP = 34.0f; // 16行が下の操作説明（FOOTER_Y）に重ならない間隔（116 ＋ 15 × 34 ＋ 31 ＝ 657）
-static constexpr float OPTION_HEIGHT = 31.0f;
+static constexpr float OPTION_GAP = 32.0f; // 17行が下の操作説明（FOOTER_Y）に重ならない間隔（116 ＋ 16 × 32 ＋ 29 ＝ 657）
+static constexpr float OPTION_HEIGHT = 29.0f;
 static constexpr const char* CONTROL_GUIDE_NAMES[CONTROL_GUIDE_COUNT] = { "オフ", "キーボード", "パッド" }; // 操作の表示の値
 static constexpr float OPTION_VALUE_X = 456.0f; // 設定の値を書く位置
 static constexpr float SOUND_TOP = 150.0f; // サウンドの画面の1行目
@@ -413,7 +413,8 @@ void CodexMenu::DrawTitle(const SceneCalc& scene, const std::array<CHARACTER_TYP
 	Band(640, 300, 190, bandAngle, LIME);
 	Band(640, 446, 46, bandAngle, PURPLE);
 	const float step = TextWidth(MARQUEE_TEXT, 19, TEXT2D_FONT_POP) + 40.0f;
-	const float scroll = std::fmod(seconds * MARQUEE_SPEED, step);
+	// 「光と揺れをおさえる」なら流さずに止めておく（動く文字は目で追いにくい）。
+	const float scroll = m_Calm ? 0.0f : std::fmod(seconds * MARQUEE_SPEED, step);
 	for (int i = -5; i <= 5; ++i) {
 		Word(MARQUEE_TEXT, 640 + i * step - scroll, 446 - 13, 19, WHITE, TEXT2D_FONT_POP, GLYPH_ALIGN_LEFT, { 640, 446, bandAngle });
 	}
@@ -500,7 +501,7 @@ void CodexMenu::DrawOptions(const SceneCalc& scene, const MATCH_TUNING& tuning, 
 			selected ? LIME : command ? PURPLE : WHITE, 3, selected ? 7.0f : 4.0f);
 		const XMFLOAT4 ink = command && !selected ? WHITE : INK;
 		const char* name = i < TUNING_ITEM_COUNT ? OPTION_NAMES[i] : i == OPTION_ITEM_LOOK_SENSITIVITY ? "視点感度"
-			: i == OPTION_ITEM_CONTROL_GUIDE ? "操作の表示" : i == OPTION_ITEM_TUTORIAL_LIMIT ? "終盤のチュートリアル再生上限" : i == OPTION_ITEM_SOUND ? "サウンド" : i == OPTION_ITEM_ARM_COSTS ? "腕の耐久の減る量"
+			: i == OPTION_ITEM_CONTROL_GUIDE ? "操作の表示" : i == OPTION_ITEM_CALM ? "光と揺れをおさえる" : i == OPTION_ITEM_TUTORIAL_LIMIT ? "終盤のチュートリアル再生上限" : i == OPTION_ITEM_SOUND ? "サウンド" : i == OPTION_ITEM_ARM_COSTS ? "腕の耐久の減る量"
 			: i == OPTION_ITEM_SAVE ? "保存する" : i == OPTION_ITEM_RESET ? "標準に戻す" : "戻る";
 		Word(name, x + 64, y + 7, 17, ink);
 		char value[80] = "";
@@ -509,6 +510,7 @@ void CodexMenu::DrawOptions(const SceneCalc& scene, const MATCH_TUNING& tuning, 
 		else if (i == OPTION_ITEM_SAVE) sprintf_s(value, saved ? "保存済み" : "未保存の変更あり");
 		else if (i == OPTION_ITEM_LOOK_SENSITIVITY) sprintf_s(value, "× %.2f", ActionGetLookSensitivity());
 		else if (i == OPTION_ITEM_CONTROL_GUIDE) sprintf_s(value, "%s", CONTROL_GUIDE_NAMES[controlGuide]);
+		else if (i == OPTION_ITEM_CALM) sprintf_s(value, "%s", m_Calm ? "オン" : "オフ");
 		else if (i == OPTION_ITEM_TUTORIAL_LIMIT) sprintf_s(value, "%d 回", tutorialLimit);
 		else if (i < TUNING_ITEM_COUNT) {
 			const auto item = static_cast<TUNING_ITEM>(i);
@@ -544,6 +546,8 @@ void CodexMenu::DrawOptions(const SceneCalc& scene, const MATCH_TUNING& tuning, 
 	}
 	else if (selected == OPTION_ITEM_CONTROL_GUIDE) InfoCard(INFO_CARD, "操作の表示",
 		"試合中、画面の右に操作の一覧を出します。", "キーボードかパッドのボタン名を選べます。", "この PC だけの設定で、すぐに効きます。");
+	else if (selected == OPTION_ITEM_CALM) InfoCard(INFO_CARD, "光と揺れをおさえる",
+		"画面が白く光る・集中線・画面の揺れを弱くし、", "点滅や文字の震えを止めます。まぶしいときに。", "この PC だけの設定で、すぐに効きます。");
 	else if (selected == OPTION_ITEM_TUTORIAL_LIMIT) {
 		InfoCard(INFO_CARD, "終盤のチュートリアル再生上限", "残り 60 秒から、同じ腕の使い方の映像を", "1試合で何回まで流すかです（最強アームは除く）。",
 			"この PC だけの設定で、次の試合から効きます。");

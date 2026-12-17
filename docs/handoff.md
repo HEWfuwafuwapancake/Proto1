@@ -3,11 +3,12 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」と同じ）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-17（Codex。SHOTA の PC、No.273 段階3完了）
+- 最終更新：2026-12-17（Claude。SHOTA の PC、No.278 見やすさの実装・PR）
 
 ## 1. 今の状態
 
 - **No.273 は段階3まで完了**。通信の版54。管理者指定で Notion は保留。次は No.274 の段階1。
+- **No.278 見やすさ（難読症・色弱・注視点）は実装済みで試遊待ち**（feature/accessibility）。ビルド（Debug / Release 警告0）・単体テスト（529件）・AI テストの画面（オプションの新しい行、「たおした数」「21m」「左」「右」、3P の水色）は確認済み。「たおした！+1」「1P が 3P をたおした」「ボタン連打！」「最大」「はなして発射！」「こわれた！」「左の腕がこわれそう」は画像では見ていない。
 
 - No.271 までの調整・演出・音は develop に入っていて、多くが管理者の試遊待ち（[tasks.md](tasks.md) の 🔄）。それぞれの試遊で確かめることと、管理者が判断することは [archive/handoff_2026-12.md](archive/handoff_2026-12.md) の各節にある。
 - 展示（試遊会）で見栄えのする演出を、下の5つ（No.272〜276）の順に作っている。どれも見た目・音の演出で、当たり判定や得点のルールは変えない。
@@ -36,6 +37,14 @@
 - ヒットストップ 20 フレームが長すぎないか（`fightermanager.cpp` の `HITSTOP` の最後の数）。
 - 決め手で場外になったときの太い光の柱・衝撃の輪が、遠くからでも見えるか（`effect.cpp` の No.272 の3行）。
 - 分割画面（2〜4人）で、お知らせ・「KO!」が小さすぎないか。
+
+### No.278 見やすさの試遊
+
+確かめること：
+- 日本語の文字の大きさ・位置が、ほかの表示と重ならないか（`hud.cpp` の `〇〇_TEXT_HEIGHT`・`KO_BANNER_TEXT_HEIGHT`、`visorhud.cpp` の `ARM_LOW_WARNING_〇〇`）。分割画面（4人）で読めるか（`SMALL_VIEW_SCALE`・`SMALL_VIEW_BOOST_MAX`）。
+- 新しい人の色（3P 水色、`fighter.cpp` の `PLAYER_COLORS`）とパッドのライトバーの見え方。ダメージで体が暗くなる強さ（`damagecolorcalc.cpp` の `TINT_MAX`、`fighter.cpp` の `DAMAGE_TINT_COLOR`）。
+- オプション「光と揺れをおさえる」をオンにしたときの光・揺れの強さ（`hud.cpp` の `CALM_FLASH_SCALE`、`camera.cpp` の `CALM_SHAKE_SCALE`）。
+- 管理者が判断すること：言葉の選び方（「たおした数」「ボタン連打！」など）。
 
 ### No.274 残り60秒のクライマックス演出
 

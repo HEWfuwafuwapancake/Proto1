@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 /// @file damagecolorcalc.h
-/// @brief ダメージ% から、% の数字の色・体の赤み・煙の段を決める計算（スマブラのように、たまるほど危なく見せる）
+/// @brief ダメージ% から、% の数字の色・体の暗さ・煙の段を決める計算（スマブラのように、たまるほど危なく見せる）
 /// @details DirectX と Windows を使わないので、単体テスト（tests/Proto1Tests）からそのまま使える。見た目だけで使う。
 
 /// @brief 色（0〜1）
@@ -24,7 +24,7 @@ enum DAMAGE_SMOKE
 /// @param percent ダメージ%
 DAMAGE_COLOR DamageColorCalcText(float percent);
 
-/// @brief 体の色に混ぜる赤の割合（0〜1）を求める（100% で少し、150% 以上ではっきり）
+/// @brief 体の色に混ぜる暗い色の割合（0〜1）を求める（100% で少し、150% 以上ではっきり）
 /// @param percent ダメージ%
 float DamageColorCalcBodyTint(float percent);
 

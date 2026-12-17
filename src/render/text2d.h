@@ -55,3 +55,13 @@ void Text2DFinalize(void);
 /// @param color 文字に掛ける色（RGBA）
 /// @param fullHeight 横幅を求めるときの高さ（縦だけつぶすときに指定。省略時は height）
 void Text2DDraw(int id, float x, float y, float height, GLYPH_ALIGN align, const XMFLOAT4& color, float fullHeight = 0.0f);
+
+/// @brief 文字画像を、まわりに黒い縁取りを付けて貼る（3D の画面の上でも文字の形が読めるようにする）
+/// @param id Text2DCreate で作った画像の番号
+/// @param x 横の揃えの基準
+/// @param y 上端
+/// @param height 描く高さ
+/// @param align 左・中央・右揃え
+/// @param color 文字に掛ける色（RGBA。縁取りの濃さもこの不透明度に合わせる）
+/// @param outline 縁取りの太さ（ピクセル）
+void Text2DDrawOutlined(int id, float x, float y, float height, GLYPH_ALIGN align, const XMFLOAT4& color, float outline);

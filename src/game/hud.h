@@ -52,11 +52,15 @@ public:
 	/// @param flash 足す強さ
 	void AddScreenFlash(const SCREEN_FLASH& flash);
 
-	/// @brief 起動・キャラ・モード・IP・ロビー・結果を画面全体に描く（全画面のビューポートに戻してから呼ぶ）
-	void DrawScene(const VersusCalc& participants, const NetSession& net, const SessionAddressCalc& address,
-		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
+	/// @brief 「光と揺れをおさえる」を設定する（true：画面の光・集中線を弱くし、点滅と文字の震えを止める、false：ふつうに出す）
+	/// @param calm おさえるか
+	void SetCalm(bool calm) { m_Calm = calm; }
 
-	/// @brief 試合中の操作一覧を画面全体の右端の真ん中に、薄く小さく描く（画面全体のビューポートで呼ぶ）
+	/// @brief 画面の真ん中に、自分の撃破の「たおした！+1」が出ているか（出ている間は、ほかの真ん中の演出を薄くする）
+	/// @return 出ていれば true
+	bool IsCenterBusy(void) const { return m_KoBanners.GetCount() > 0; }
+
+	/// @brief 試合中の操作一覧を画面全体の右端の真ん中に描く（画面全体のビューポートで呼ぶ）
 	/// @param guide 表示の種類（オフなら何も描かない）
 	void DrawControlGuide(CONTROL_GUIDE guide) const;
 
@@ -84,10 +88,9 @@ private:
 	void DrawReticle(void) const; // ハード（黄）・ソフト（緑）ロックで狙う相手を囲むかぎ括弧と距離、狙う相手がいなければ画面の真ん中の十字
 	void DrawChargeGauge(float centerX, float centerY) const; // レーザーを溜めている間、レティクルの周りに溜めの輪を出す
 	void DrawHoldGauges(void) const; // 長押しのため技を構えている手だけ、自分のキャラの横に括弧の形のためゲージ（色が水色 → 黄 → オレンジ、最大で赤く点滅）を出す
-	void DrawGrabPrompt(void) const; // つかまれている間は「MASH!」と抜けるまでのゲージ、つかんでいる間は「TAP! SQUEEZE」を出す
+	void DrawGrabPrompt(void) const; // つかまれている間は「ボタン連打！」と抜けるまでのゲージ、つかんでいる間は「TAP! SQUEEZE」を出す
 	void DrawStrongestArrow(void) const; // 最強カプセルが画面の外にあるときだけ、画面の端に金色の矢印と距離を出す
-	void DrawMenuItem(const char* text, float y, bool selected) const;
-	void DrawMenuHelp(float selectY, float decideY) const;
+	float GetTextBoost(void) const; // 分割画面で小さく映るとき、文字を大きくする倍率（1〜）
 	const Camera* m_Camera = nullptr;
 	const FighterManager* m_Fighters = nullptr;
 	const Match* m_Match = nullptr;
@@ -103,13 +106,14 @@ private:
 	SCREEN_FLASH m_Flash; // 画面に重ねている白い光・集中線の残り（0〜1）
 	void DrawScreenFlash(void) const; // 画面のふち・全体に白い光を重ね、集中線を描く
 	void DrawSpeedLines(void) const; // 画面のふちから真ん中へ向かう集中線（場外にした・された瞬間）
-	void UpdateKoNotices(float dt); // 撃破の記録を読み、自分が倒したら「KO!」、ほかはお知らせに足す
-	void DrawKoBanner(void) const; // 自分が場外にしたとき、真ん中に「KO!」「+1」と倒した相手を出し、KO 数へ飛ばす
-	void DrawKoNotices(void) const; // ほかの人の撃破を、時計の下に「1P KO 3P」と小さく出す
+	void UpdateKoNotices(float dt); // 撃破の記録を読み、自分が倒したら「たおした！+1」、ほかはお知らせに足す
+	void DrawKoBanner(void) const; // 自分が場外にしたとき、真ん中に「たおした！+1」と倒した相手を出し、KO 数へ飛ばす
+	void DrawKoNotices(void) const; // ほかの人の撃破を、時計の下に「1P が 3P をたおした」と小さく出す
 	KoNoticeCalc m_KoBanners; // 自分の撃破の「KO!」（Killer は自分）
 	KoNoticeCalc m_KoNotices; // ほかの人の撃破のお知らせ
 	int m_SeenKoRecords = 0; // 読んだ撃破の記録の数（FighterManager::GetKoRecordCount と比べる）
 	int m_Slot = 0;
+	bool m_Calm = false; // 「光と揺れをおさえる」（オプション）
 	float m_Width = 1280.0f;	// HUD の座標での画面の幅
 	float m_Height = 720.0f;	// HUD の座標での画面の高さ
 	float m_Scale = 1.0f;		// HUD の座標 → ビューポートのピクセルの倍率

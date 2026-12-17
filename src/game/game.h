@@ -76,6 +76,7 @@ private:
 	uint32_t GetSeed() const;
 	OPTION_SETTINGS GetOptionSettings() const; // 今のオプションの設定（試合の設定・耐久の表・視点感度・音量）
 	void LoadOptionSettings(); // 起動時に設定のファイルを読んで使う（なければはじめの値のまま）
+	void SetCalmEffects(bool calm); // 光と揺れをおさえるかを、カメラ・HUD・バイザー・メニューへ伝える
 	bool WriteOptionSettings(const OPTION_SETTINGS& settings) const; // 設定をファイルに書く（書けなければ false）
 
 	Stage m_Stage;
@@ -117,6 +118,7 @@ private:
 	bool m_TuningResetSe = false; // このフレームに「標準に戻す」を受け付けた（メニューの音を選ぶため）
 	CONTROL_GUIDE m_ControlGuide = CONTROL_GUIDE_OFF; // 試合中の操作一覧の表示（オプションで変える。この PC だけ）
 	int m_TutorialLateLimit = ArmTutorialRule::LATE_LIMIT_DEFAULT; // 終盤のチュートリアル再生上限（オプションで変える。この PC だけ）
+	bool m_CalmEffects = false; // 光と揺れをおさえる（オプションで変える。この PC だけ）
 	int m_DebugPercentStep = 0; // 試し打ちの F5 で次に相手へ入れる % の段
 	bool m_DebugCpuStopped = false; // 試し打ちの F7 で CPU を止めているか（オフラインだけ）
 	OPTION_SETTINGS m_SavedSettings; // ファイルに保存してある設定（保存していない変更があるかを見るため）

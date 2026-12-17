@@ -229,6 +229,16 @@ void Text2DDraw(int id, float x, float y, float height, GLYPH_ALIGN align, const
 	Text2DDrawQuad(id, QuadCalcRect({ x, y, width, height }), color);
 }
 
+void Text2DDrawOutlined(int id, float x, float y, float height, GLYPH_ALIGN align, const XMFLOAT4& color, float outline)
+{
+	// 8方向へずらした黒を先に描き、その上に文字を重ねる。
+	static constexpr float OUTLINE_ALPHA = 0.85f; // 縁取りの黒の濃さ（文字の不透明度に掛ける）
+	static constexpr float DIRECTIONS[8][2] = { { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 1, 0 }, { -1, 1 }, { 0, 1 }, { 1, 1 } };
+	const XMFLOAT4 shadow{ 0.0f, 0.0f, 0.0f, color.w * OUTLINE_ALPHA };
+	for (const auto& d : DIRECTIONS) Text2DDraw(id, x + d[0] * outline, y + d[1] * outline, height, align, shadow);
+	Text2DDraw(id, x, y, height, align, color);
+}
+
 void Text2DDrawQuad(int id, const QUAD2D& quad, const XMFLOAT4& color)
 {
 	Text2DDrawQuadUV(id, quad, color, { 0.0f, 0.0f, 1.0f, 1.0f });
