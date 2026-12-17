@@ -258,6 +258,7 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		m_MenuReady = fabsf(input.MoveY) < MENU_STICK_DEADZONE;
 		return SCENE_EVENT_NONE;
 	}
+	if (m_PodiumFrame < PodiumCalc::FRAMES + PodiumCalc::SLIDE_FRAMES) ++m_PodiumFrame;
 	MoveCursor(input.MoveY, RESULT_ITEM_COUNT);
 	if (input.Restart || (input.Decide && m_Cursor == RESULT_ITEM_RETRY)) {
 		m_Scene = SCENE_MATCH;

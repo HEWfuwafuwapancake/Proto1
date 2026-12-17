@@ -16,6 +16,28 @@ TEST(PodiumCalcTest, SoloAndSharedFirst)
 	EXPECT_NEAR(0.0f, p.Angle, 0.001f);
 }
 
+// CPUもリザルトと同じ順位で表彰し、ダミーは出さない。
+TEST(PodiumCalcTest, CpuWinnerAndHumanRunnerUp)
+{
+	VersusCalc v;
+	v.Reset();
+	v.SetSlotDevice(0, 0);
+	v.SetSlotDevice(2, VERSUS_DEVICE_CPU);
+	v.RecordAttack(2, 0);
+	v.RecordOut(0);
+	const PodiumCalc p(v, 60);
+	EXPECT_EQ(2, p.Count);
+	EXPECT_EQ(2, p.Places[0].Slot);
+	EXPECT_EQ(1, p.Places[0].Rank);
+	EXPECT_TRUE(p.Progress > 0 && p.Progress < 1);
+	EXPECT_TRUE(p.Distance > 0);
+	EXPECT_TRUE(p.Impact > 0);
+	EXPECT_EQ(0.0f, p.Overlay);
+	const PodiumCalc result(v, PodiumCalc::FRAMES + PodiumCalc::SLIDE_FRAMES);
+	EXPECT_EQ(1.0f, result.Overlay);
+	EXPECT_EQ(1.0f, result.Progress);
+}
+
 // 3P が優勝、1P が準優勝、2P と 4P が同率3位。単独4位は台に出さない。
 TEST(PodiumCalcTest, RankedSlotsAndSharedThird)
 {

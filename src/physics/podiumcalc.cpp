@@ -17,12 +17,18 @@ PodiumCalc::PodiumCalc(const VersusCalc& versus, int frame)
 		Places[Count++] = { slot, rank, 0, HEIGHTS[rank - 1] };
 	}
 	// 1位の組を中央へ。同順位の中では参加枠順を保つ。
-	const int left = (Count - winners + 1) / 2;
+	const int left = (Count - winners) / 2;
 	std::rotate(Places, Places + winners, Places + winners + left);
 	for (int i = 0; i < Count; ++i) Places[i].X = (i - (Count - 1) * 0.5f) * GAP;
 
 	Progress = std::min(1.0f, std::max(0.0f, (frame - INTRO) / static_cast<float>(MOVE)));
 	const float ease = Progress * Progress * (3.0f - 2.0f * Progress);
-	Angle = -0.36f * (1.0f - ease);
-	Distance = std::max(6.5f, Count * 2.65f) + 0.8f * (1.0f - ease);
+	// 腕を掲げる瞬間だけ寄ってから少し引き、結果の表示に合わせて余白を作る。
+	const float phase = (Progress - 0.52f) * 4.6f;
+	const float pulse = std::max(0.0f, 1.0f - phase * phase);
+	Impact = pulse * pulse;
+	const float slide = std::min(1.0f, std::max(0.0f, (frame - FRAMES) / static_cast<float>(SLIDE_FRAMES)));
+	Overlay = slide * (2.0f - slide);
+	Angle = -0.48f * (1.0f - ease);
+	Distance = std::max(6.6f, Count * 2.96f) + 1.3f * (1.0f - ease) - 0.46f * Impact + 1.0f * Overlay;
 }

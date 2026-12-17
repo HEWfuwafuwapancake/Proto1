@@ -177,7 +177,7 @@ void BackdropEnd(void)
 	g_Drawn = true;
 }
 
-void BackdropDraw(const XMFLOAT4& tint)
+void BackdropDraw(const XMFLOAT4& tint, bool lightBlur)
 {
 	if (!g_Drawn) return;
 	ID3D11DeviceContext* context = DirectXGetDeviceContext();
@@ -186,11 +186,12 @@ void BackdropDraw(const XMFLOAT4& tint)
 	context->PSSetSamplers(0, 1, &g_ClampSampler);
 	// 小さな段を少しずつずらして重ね、引き伸ばしたときの角ばりを消す（2枚目から 1/2・1/3・1/4 の濃さで重ねると平均になる）。
 	static constexpr float OFFSETS[4][2] = { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { -1.0f, 1.0f }, { 1.0f, 1.0f } };
-	const float width = static_cast<float>(SCREEN_WIDTH) + JITTER * 2.0f;
-	const float height = static_cast<float>(SCREEN_HEIGHT) + JITTER * 2.0f;
+	const float jitter = lightBlur ? 3.0f : JITTER;
+	const float width = static_cast<float>(SCREEN_WIDTH) + jitter * 2.0f;
+	const float height = static_cast<float>(SCREEN_HEIGHT) + jitter * 2.0f;
 	for (int i = 0; i < 4; ++i) {
 		const XMFLOAT4 color{ tint.x, tint.y, tint.z, tint.w / static_cast<float>(i + 1) };
-		DrawImage(g_Levels[DRAW_LEVEL].View, -JITTER + OFFSETS[i][0] * JITTER * 0.5f, -JITTER + OFFSETS[i][1] * JITTER * 0.5f,
+		DrawImage(g_Levels[lightBlur ? 1 : DRAW_LEVEL].View, -jitter + OFFSETS[i][0] * jitter * 0.5f, -jitter + OFFSETS[i][1] * jitter * 0.5f,
 			width, height, color);
 	}
 	context->PSSetSamplers(0, 1, &previous);

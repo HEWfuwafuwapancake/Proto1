@@ -18,6 +18,9 @@ struct PodiumCalc
 	int Count = 0; ///< 表彰する人数
 	float Angle = 0; ///< カメラの正面からの角度
 	float Distance = 0; ///< カメラから台までの距離
+	static constexpr int SLIDE_FRAMES = 15; ///< リザルトのせり上がり時間
+	float Overlay = 0; ///< 結果パネルの表示率
+	float Impact = 0; ///< 決めポーズでの光とカメラの寄り
 	float Progress = 0; ///< ポーズの進み具合（0～1）
 
 	/// @brief 確定した得点と表彰開始からのフレーム数から配置を求める

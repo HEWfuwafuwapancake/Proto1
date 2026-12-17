@@ -1,4 +1,5 @@
 ﻿#include "game/game.h"
+#include "physics/podiumcalc.h"
 #include "core/shader.h"
 #include "input/action.h"
 #include "input/keyboard.h"
@@ -819,7 +820,7 @@ void Game::UpdateFrame()
 		if (m_Match.IsPlaying()) m_Fighters.UpdateAnimation();
 	}
 	const SCENE_EVENT event = m_Scene.Step(input, m_Match.GetState() == MATCH_STATE_FINISHED);
-	if (m_Scene.IsPodium()) m_CodexMenu.UpdatePodium(m_Scene, m_Fighters.GetVersus(), m_LobbyCharacters, m_Arms);
+	if (m_Scene.GetScene() == SCENE_RESULT && m_Scene.GetPodiumFrame() <= PodiumCalc::FRAMES) m_CodexMenu.UpdatePodium(m_Scene, m_Fighters.GetVersus(), m_LobbyCharacters, m_Arms);
 	if (event == SCENE_EVENT_OPEN_MAP_SELECT) {
 		// キャラ選択で決まった参加者で体を作り、選んでいるマップを背景に映す。
 		ConfigurePlayers();
@@ -897,9 +898,9 @@ void Game::Draw() const
 			light.Enable = TRUE;
 			Shader_SetLight(light);
 			m_Stage.Draw();
-			if (scene == SCENE_MAP_SELECT) m_Gimmick.Draw(-1);
+			if (scene == SCENE_MAP_SELECT || scene == SCENE_RESULT) m_Gimmick.Draw(-1);
 			else {
-				// マップ選択では体が前の試合の位置に残っているので、地形だけを見せる。
+				// マップ選択と表彰台では、試合中の体と腕を背景に重ねない。
 				m_Fighters.Draw(-1);
 				for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
 			}
