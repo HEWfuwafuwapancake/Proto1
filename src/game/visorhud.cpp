@@ -46,13 +46,21 @@ static constexpr float ARM_NAME_HEIGHT = 26.0f;		// 腕の名前の高さ
 static constexpr float ARM_NAME_GAP = 12.0f;		// 輪の外側から名前まで
 static constexpr float ARM_NAME_RISE = 25.0f;		// 輪の中心から名前の上端までの高さ（耐久の数字はその下）
 static constexpr float ARM_NAME_TINT = 0.3f;		// 名前の白に腕の色を混ぜる割合
-static constexpr float ARM_HAND_DOT = 3.0f;			// 「L」「R」のドットの大きさ
-static constexpr float ARM_HAND_BOX = 26.0f;		// 「L」「R」の四角の大きさ
+static constexpr const char* ARM_HAND_TEXTS[2] = { "左", "右" };	// どちらの手のボタンか（英語の L・R は読みにくいので日本語）
+static constexpr float ARM_HAND_TEXT_HEIGHT = 26.0f;	// 「左」「右」の文字画像の高さ
+static constexpr float ARM_HAND_BOX = 26.0f;		// 「左」「右」の四角の大きさ
 static constexpr float ARM_USES_DIGIT_WIDTH = 8.0f;	// 耐久の数字の桁の幅（名前の下に出す）
 static constexpr float ARM_USES_GAP = 5.0f;			// 名前の下端から耐久の数字まで
 static constexpr float ARM_DURABILITY_MAX = 100.0f;
 static constexpr float ARM_LOW_DURABILITY = 25.0f;	// これ以下で輪を赤く点滅させる
-static constexpr float ARM_LOW_BLINK = 4.0f;		// 耐久わずかの点滅の回数（1秒あたり）
+static constexpr float ARM_LOW_BLINK = 2.5f;		// 耐久わずかの点滅の回数（1秒あたり。光過敏に配慮して 3 回より少なくする）
+static constexpr float ARM_LOW_CALM_MIX = 0.75f;	// 「光と揺れをおさえる」のとき、点滅させずに混ぜる赤の割合
+static constexpr const char* ARM_LOW_TEXTS[2] = { "左の腕がこわれそう", "右の腕がこわれそう" };	// 耐久わずかの知らせ
+static constexpr float ARM_LOW_WARNING_SECONDS = 1.6f;	// 知らせを出しておく秒数（最後の 0.3 秒で薄くする）
+static constexpr float ARM_LOW_WARNING_Y = 0.5f;	// 知らせの基準の高さ（画面の高さに対する割合。0.5 で真ん中＝レティクルのあたり）
+static constexpr float ARM_LOW_WARNING_OFFSET = 96.0f;	// 基準の高さから知らせの上端まで（下へ）
+static constexpr float ARM_LOW_WARNING_HEIGHT = 28.0f;	// 知らせの文字画像の高さ
+static constexpr float ARM_LOW_WARNING_LINE = 30.0f;	// 左右が同時に出たときの行の間隔
 static constexpr XMFLOAT4 ARM_LOW_COLOR{ 1.0f, 0.2f, 0.15f, 1.0f };	// 耐久わずか・壊れたときの色
 static constexpr float ARM_STRONGEST_PULSE = 2.0f;	// 最強アームの輪が明るくなる回数（1秒あたり）
 static constexpr float ARM_BARE_ALPHA = 0.45f;		// 素手のときのパネルの濃さ
@@ -77,6 +85,10 @@ static constexpr int ARM_BREAK_SHARDS = 10;			// 飛ばす破片の数
 static constexpr float ARM_BREAK_SPEED = 260.0f;	// 破片の速さ（ピクセル/秒）
 static constexpr float ARM_BREAK_GRAVITY = 700.0f;	// 破片が落ちる速さの増え方
 static constexpr float ARM_BREAK_SHARD_SIZE = 9.0f;	// 破片の大きさ
+static constexpr const char* ARM_BREAK_TEXT = "こわれた！";	// 壊れたときにパネルの上に出す文字
+static constexpr float ARM_BREAK_TEXT_HEIGHT = 26.0f;	// その文字画像の高さ
+static constexpr float EQUIP_POP_BUSY_DIM = 0.35f;	// 真ん中に「たおした！+1」が出ている間の、拾った腕のアイコンの濃さ
+static constexpr float TEXT_OUTLINE = 2.0f;			// 文字の縁取りの太さ
 
 // バイザーの枠
 static constexpr XMFLOAT4 VISOR_COLOR{ 0.35f, 0.85f, 1.0f, 0.6f };		// ふだんの枠の色（水色）
@@ -275,6 +287,10 @@ void VisorHud::Reset(void)
 	}
 	m_LastPercent = m_Fighters->GetPercent(m_Slot);
 	m_HitShake = 0.0f;
+	for (int hand = 0; hand < 2; ++hand) {
+		m_LastDurabilities[hand] = m_Arms->GetDurability(hand);
+		m_LowWarnings[hand] = -1.0f;
+	}
 	ResetTutorial();
 }
 
@@ -319,6 +335,15 @@ void VisorHud::Update(void)
 			m_ArmBreaks[hand] += dt;
 			if (m_ArmBreaks[hand] >= ARM_BREAK_SECONDS) m_ArmBreaks[hand] = -1.0f;
 		}
+		// 耐久がわずかになった瞬間（腕パネルは画面の隅なので、真ん中の近くにも少しの間知らせる）
+		const int durability = type == flip.Current ? m_Arms->GetDurability(hand) : -1;
+		if (durability >= 0 && durability <= ARM_LOW_DURABILITY && m_LastDurabilities[hand] > ARM_LOW_DURABILITY) m_LowWarnings[hand] = 0.0f;
+		else if (durability < 0) m_LowWarnings[hand] = -1.0f;
+		else if (m_LowWarnings[hand] >= 0.0f) {
+			m_LowWarnings[hand] += dt;
+			if (m_LowWarnings[hand] >= ARM_LOW_WARNING_SECONDS) m_LowWarnings[hand] = -1.0f;
+		}
+		m_LastDurabilities[hand] = durability;
 		if (type != flip.Current) {
 			// 途中でも、最後に装備していた腕から次の回転を始める。腕を拾ったら真ん中から飛ばす。
 			flip = { flip.Current, type, 0.0f, m_Arms->GetChangeDirection(hand) };
@@ -427,8 +452,9 @@ void VisorHud::DrawBack(void) const
 	const float danger = fminf(1.0f, m_Fighters->GetPercent(m_Slot) / VISOR_DANGER_PERCENT);
 	const XMFLOAT4 color = MixColor(VISOR_COLOR, VISOR_DANGER_COLOR, danger);
 	const float now = GameTimeGetElapsed();
-	const float jx = sinf(now * 90.0f) * VISOR_HIT_JITTER * m_HitShake;
-	const float jy = cosf(now * 70.0f) * VISOR_HIT_JITTER * m_HitShake * 0.6f;
+	const float shake = m_Calm ? 0.0f : m_HitShake; // 「光と揺れをおさえる」なら揺らさない
+	const float jx = sinf(now * 90.0f) * VISOR_HIT_JITTER * shake;
+	const float jy = cosf(now * 70.0f) * VISOR_HIT_JITTER * shake * 0.6f;
 	const float w = m_Width, h = m_Height, cx = w * 0.5f;
 	const XMFLOAT4 plateColor{ PLATE_COLOR.x, PLATE_COLOR.y, PLATE_COLOR.z, 0.45f };
 
@@ -506,7 +532,7 @@ void VisorHud::DrawBack(void) const
 	Shader_Set2DSize((float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
 }
 
-void VisorHud::DrawFront(void) const
+void VisorHud::DrawFront(bool centerBusy) const
 {
 	if (!IsVisible()) return;
 	Shader_Set2DSize(m_Width, m_Height);
@@ -517,7 +543,9 @@ void VisorHud::DrawFront(void) const
 	for (int hand = 0; hand < 2; ++hand) DrawTutorial(hand);
 	// 時間切れのおおいの上には、拾った瞬間の大きなアイコンは出さない。
 	if (m_Match->GetState() != MATCH_STATE_FINISHED) {
-		for (int hand = 0; hand < 2; ++hand) DrawEquipPop(hand);
+		// 自分の撃破の文字が真ん中にある間は、そちらを先に読めるよう拾った腕を薄くする。
+		for (int hand = 0; hand < 2; ++hand) DrawEquipPop(hand, centerBusy ? EQUIP_POP_BUSY_DIM : 1.0f);
+		for (int hand = 0; hand < 2; ++hand) DrawLowWarning(hand);
 	}
 	Shader_Set2DSize((float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
 }
@@ -558,7 +586,9 @@ void VisorHud::DrawArmPanel(int hand) const
 		float fill = 1.0f;
 		if (remaining >= 0) {
 			fill = fminf(1.0f, remaining / ARM_DURABILITY_MAX);
-			if (remaining <= ARM_LOW_DURABILITY) ring = MixColor(theme, ARM_LOW_COLOR, 0.5f + 0.5f * sinf(now * XM_2PI * ARM_LOW_BLINK));
+			if (remaining <= ARM_LOW_DURABILITY) {
+				ring = MixColor(theme, ARM_LOW_COLOR, m_Calm ? ARM_LOW_CALM_MIX : 0.5f + 0.5f * sinf(now * XM_2PI * ARM_LOW_BLINK));
+			}
 		}
 		else if (type == ARM_TYPE_STRONGEST) {
 			ring = MixColor(theme, WHITE, 0.35f + 0.35f * sinf(now * XM_2PI * ARM_STRONGEST_PULSE));
@@ -579,12 +609,12 @@ void VisorHud::DrawArmPanel(int hand) const
 		DrawRingArc(c.x, c.y, radius - 3.0f, radius, 0.0f, 1.0f, ARM_RING_SEGMENTS, FadeColor(theme, arrive));
 	}
 
-	// 輪の外側の上に「L」「R」（どちらの手のボタンか）
+	// 輪の外側の上に「左」「右」（どちらの手のボタンか）
 	const float boxX = c.x - side * ARM_RING_OUTER * 0.78f - ARM_HAND_BOX * 0.5f;
 	const float boxY = c.y - ARM_RING_OUTER * 0.78f - ARM_HAND_BOX * 0.5f;
 	Number2DDrawBox({ boxX, boxY, ARM_HAND_BOX, ARM_HAND_BOX }, FadeColor(bare ? WHITE : theme, 0.9f * alpha));
-	Number2DDrawText(hand == 0 ? "L" : "R", boxX + ARM_HAND_BOX * 0.5f, boxY + (ARM_HAND_BOX - ARM_HAND_DOT * 7.0f) * 0.5f,
-		ARM_HAND_DOT, GLYPH_ALIGN_CENTER, { PLATE_COLOR.x, PLATE_COLOR.y, PLATE_COLOR.z, alpha });
+	Text2DDraw(Text2DCreate(ARM_HAND_TEXTS[hand], TEXT2D_FONT_BOLD), boxX + ARM_HAND_BOX * 0.5f, boxY + (ARM_HAND_BOX - ARM_HAND_TEXT_HEIGHT) * 0.5f,
+		ARM_HAND_TEXT_HEIGHT, GLYPH_ALIGN_CENTER, { PLATE_COLOR.x, PLATE_COLOR.y, PLATE_COLOR.z, alpha });
 
 	// 名前（替わったときは前の名前から立方体を回すように替える）と、その下に耐久の数
 	const float textX = c.x + side * (ARM_RING_OUTER + ARM_NAME_GAP);
@@ -606,7 +636,7 @@ void VisorHud::DrawArmPanel(int hand) const
 }
 
 // 拾った腕のアイコンを、画面の真ん中（手の側へ少しずらす）に大きく出し、名前を見せてからパネルへ飛ばす。
-void VisorHud::DrawEquipPop(int hand) const
+void VisorHud::DrawEquipPop(int hand, float dim) const
 {
 	const float t = m_EquipPops[hand];
 	const ARM_TYPE type = m_ArmFlips[hand].Current;
@@ -615,11 +645,11 @@ void VisorHud::DrawEquipPop(int hand) const
 	const float startX = m_Width * 0.5f + (hand == 0 ? -EQUIP_POP_OFFSET_X : EQUIP_POP_OFFSET_X);
 	const float startY = m_Height * EQUIP_POP_Y;
 	const XMFLOAT2 end = GetArmIconCenter(hand);
-	float x = startX, y = startY, size = EQUIP_POP_SIZE, alpha = 1.0f, nameAlpha = 1.0f;
+	float x = startX, y = startY, size = EQUIP_POP_SIZE, alpha = dim, nameAlpha = dim;
 	if (t < EQUIP_POP_IN) {
 		const float k = t / EQUIP_POP_IN;
 		size *= 1.6f - 0.6f * k;
-		alpha = nameAlpha = k;
+		alpha = nameAlpha = k * dim;
 	}
 	else if (t > EQUIP_POP_HOLD) {
 		// だんだん速く、パネルの輪へ吸い込まれるように動かす。
@@ -628,12 +658,12 @@ void VisorHud::DrawEquipPop(int hand) const
 		x = startX + (end.x - startX) * k;
 		y = startY + (end.y - startY) * k;
 		size = EQUIP_POP_SIZE + (ARM_ICON_SIZE - EQUIP_POP_SIZE) * k;
-		nameAlpha = fmaxf(0.0f, 1.0f - k * 4.0f);
+		nameAlpha = fmaxf(0.0f, 1.0f - k * 4.0f) * dim;
 	}
 	if (t < EQUIP_POP_HOLD) {
 		const float k = t / EQUIP_POP_HOLD;
 		const float radius = EQUIP_POP_SIZE * (0.45f + 0.45f * k);
-		DrawRingArc(startX, startY, radius - 4.0f, radius, 0.0f, 1.0f, 48, FadeColor(theme, 0.8f * (1.0f - k)));
+		DrawRingArc(startX, startY, radius - 4.0f, radius, 0.0f, 1.0f, 48, FadeColor(theme, 0.8f * (1.0f - k) * dim));
 	}
 	DrawRingArc(x, y, 0.0f, size * 0.62f, 0.0f, 1.0f, ARM_RING_SEGMENTS, FadeColor(PLATE_COLOR, alpha));
 	DrawRingArc(x, y, size * 0.62f - 3.0f, size * 0.62f, 0.0f, 1.0f, ARM_RING_SEGMENTS, FadeColor(theme, alpha));
@@ -672,7 +702,19 @@ void VisorHud::DrawArmBreak(int hand) const
 		shards[i] = QuadCalcRotate(QuadCalcRect({ px - s * 0.5f, py - s * 0.5f, s, s }), px, py, t * 12.0f + i);
 	}
 	Number2DDrawQuads(shards, ARM_BREAK_SHARDS, FadeColor(ARM_THEME_COLORS[type], 1.0f - k));
-	Number2DDrawText("BREAK", c.x, c.y - ARM_RING_OUTER - 34.0f - 20.0f * k, ARM_HAND_DOT, GLYPH_ALIGN_CENTER, FadeColor(ARM_LOW_COLOR, 1.0f - k));
+	Text2DDrawOutlined(Text2DCreate(ARM_BREAK_TEXT, TEXT2D_FONT_BOLD), c.x, c.y - ARM_RING_OUTER - 34.0f - ARM_BREAK_TEXT_HEIGHT * 0.5f - 20.0f * k,
+		ARM_BREAK_TEXT_HEIGHT, GLYPH_ALIGN_CENTER, FadeColor(ARM_LOW_COLOR, 1.0f - k), TEXT_OUTLINE);
+}
+
+// 耐久がわずかになった瞬間、レティクルの下に「左の腕がこわれそう」を出し、最後に薄くして消す（左右が同時なら2行）。
+void VisorHud::DrawLowWarning(int hand) const
+{
+	const float t = m_LowWarnings[hand];
+	if (t < 0.0f) return;
+	const float alpha = fminf(1.0f, (ARM_LOW_WARNING_SECONDS - t) / 0.3f);
+	const float y = m_Height * ARM_LOW_WARNING_Y + ARM_LOW_WARNING_OFFSET + (hand == 1 && m_LowWarnings[0] >= 0.0f ? ARM_LOW_WARNING_LINE : 0.0f);
+	Text2DDrawOutlined(Text2DCreate(ARM_LOW_TEXTS[hand], TEXT2D_FONT_BOLD), m_Width * 0.5f, y, ARM_LOW_WARNING_HEIGHT, GLYPH_ALIGN_CENTER,
+		FadeColor(ARM_LOW_COLOR, alpha), TEXT_OUTLINE);
 }
 
 // 名前の板の先に、映像（上に腕の色の太い縁）と、板の端に重ねた単押し・長押しのボタンの絵を出す。

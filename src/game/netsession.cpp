@@ -225,11 +225,11 @@ std::string NetSession::GetCornerWarningText() const
 	if (!IsOnline()) return {};
 	std::ostringstream text;
 	if (m_Calc.GetDesyncFrame() >= 0) {
-		text << "DESYNC " << m_Calc.GetDesyncPeer() + 1 << "P FRAME " << m_Calc.GetDesyncFrame();
+		text << "同期ずれ：" << m_Calc.GetDesyncPeer() + 1 << "P（" << m_Calc.GetDesyncFrame() << " フレーム目）";
 	}
 	if (m_Calc.HasCompilerDifference()) {
 		if (m_Calc.GetDesyncFrame() >= 0) text << '\n';
-		text << "VS VERSION DIFFERS";
+		text << "相手と Visual Studio の版がちがいます";
 	}
 	return text.str();
 }

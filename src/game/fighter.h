@@ -42,7 +42,7 @@ public:
 	void SetCharacter(CHARACTER_TYPE character);
 	/// @brief 描画するキャラを取得する
 	CHARACTER_TYPE GetCharacter() const { return m_Character; }
-	/// @brief 人ごとの共通色を取得する（1P赤・2P青・3P緑・4P黄。範囲外は白）
+	/// @brief 人ごとの共通色を取得する（1P赤・2P青・3P水色・4P黄。範囲外は白）
 	static XMFLOAT4 GetPlayerColor(int slot);
 	/// @brief 最初の位置・0%・生存状態に戻す（機器の割り当てはそのまま）
 	void Reset();

@@ -16,9 +16,9 @@ namespace
 		{ 200.0f, { 0.6f, 0.05f, 0.05f } }, // 暗い赤
 	};
 	constexpr int TEXT_STOP_COUNT = sizeof(TEXT_STOPS) / sizeof(TEXT_STOPS[0]);
-	constexpr float TINT_START_PERCENT = 70.0f; // 体が赤くなり始める %
-	constexpr float TINT_FULL_PERCENT = 160.0f; // 体の赤みがいちばん強くなる %
-	constexpr float TINT_MAX = 0.55f; // 体の色に混ぜる赤のいちばん多い割合
+	constexpr float TINT_START_PERCENT = 70.0f; // 体が暗くなり始める %
+	constexpr float TINT_FULL_PERCENT = 160.0f; // 体の暗さがいちばん強くなる %
+	constexpr float TINT_MAX = 0.55f; // 体の色に混ぜる暗い色のいちばん多い割合（色は game/fighter の DAMAGE_TINT_COLOR）
 	constexpr float SMOKE_GRAY_PERCENT = 100.0f; // 灰色の煙が出始める %
 	constexpr float SMOKE_BLACK_PERCENT = 150.0f; // 黒い煙と火花になる %
 }

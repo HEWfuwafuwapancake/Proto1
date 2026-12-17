@@ -391,6 +391,7 @@ void Game::UpdateMenu()
 		ActionSetLookSensitivityLevel(ActionGetLookSensitivityDefaultLevel());
 		m_ControlGuide = CONTROL_GUIDE_OFF;
 		m_TutorialLateLimit = ArmTutorialRule::LATE_LIMIT_DEFAULT;
+		SetCalmEffects(false);
 		for (int i = 0; i < SE_VOLUME_COUNT; ++i) SeSetVolumeLevel(static_cast<SE_VOLUME>(i), SeGetVolumeDefaultLevel());
 	}
 	else if (event == SCENE_EVENT_OPTIONS_SAVE) {
@@ -413,6 +414,9 @@ void Game::UpdateMenu()
 	else if (event == SCENE_EVENT_CONTROL_GUIDE_CHANGE) {
 		// オフ・キーボード・パッドを左右で回す（端で止めずに一周する）。
 		m_ControlGuide = static_cast<CONTROL_GUIDE>((m_ControlGuide + input.CharacterDirection + CONTROL_GUIDE_COUNT) % CONTROL_GUIDE_COUNT);
+	}
+	else if (event == SCENE_EVENT_CALM_CHANGE) {
+		SetCalmEffects(!m_CalmEffects);
 	}
 	else if (event == SCENE_EVENT_TUTORIAL_LIMIT_CHANGE) {
 		// 0〜上限の回数で、端では止める。
@@ -537,6 +541,7 @@ OPTION_SETTINGS Game::GetOptionSettings() const
 	settings.LookSensitivityLevel = ActionGetLookSensitivityLevel();
 	settings.ControlGuide = m_ControlGuide;
 	settings.TutorialLateLimit = m_TutorialLateLimit;
+	settings.CalmEffects = m_CalmEffects;
 	for (int i = 0; i < SETTINGS_VOLUME_COUNT; ++i) settings.VolumeLevels[i] = SeGetVolumeLevel(static_cast<SE_VOLUME>(i));
 	return settings;
 }
@@ -555,10 +560,22 @@ void Game::LoadOptionSettings()
 		ActionSetLookSensitivityLevel(settings.LookSensitivityLevel);
 		m_ControlGuide = settings.ControlGuide;
 		m_TutorialLateLimit = settings.TutorialLateLimit;
+		SetCalmEffects(settings.CalmEffects);
 		for (int i = 0; i < SETTINGS_VOLUME_COUNT; ++i) SeSetVolumeLevel(static_cast<SE_VOLUME>(i), settings.VolumeLevels[i]);
 	}
 	// 範囲にそろえたあとの値を「保存済み」とする（ファイルがなければ、はじめの値が保存済み）。
 	m_SavedSettings = GetOptionSettings();
+}
+
+void Game::SetCalmEffects(bool calm)
+{
+	m_CalmEffects = calm;
+	for (int i = 0; i < FIGHTER_COUNT; ++i) {
+		m_Cameras[i].SetCalm(calm);
+		m_Huds[i].SetCalm(calm);
+		m_Visors[i].SetCalm(calm);
+	}
+	m_CodexMenu.SetCalm(calm);
 }
 
 bool Game::WriteOptionSettings(const OPTION_SETTINGS& settings) const
@@ -581,6 +598,7 @@ MENU_SE_STATE Game::GetMenuSeState() const
 	unsigned values = static_cast<unsigned>(ActionGetLookSensitivityLevel());
 	values = values * 31u + static_cast<unsigned>(m_ControlGuide);
 	values = values * 31u + static_cast<unsigned>(m_TutorialLateLimit);
+	values = values * 31u + (m_CalmEffects ? 1u : 0u);
 	for (int i = 0; i < SE_VOLUME_COUNT; ++i) values = values * 31u + static_cast<unsigned>(SeGetVolumeLevel(static_cast<SE_VOLUME>(i)));
 	for (uint8_t level : GetTuning().Levels) values = values * 31u + level;
 	for (const auto& row : m_ArmCosts.Values) {
@@ -979,13 +997,13 @@ void Game::Draw() const
 		if (filming) continue;
 		m_Visors[slot].DrawBack();
 		m_Huds[slot].Draw();
-		m_Visors[slot].DrawFront();
+		m_Visors[slot].DrawFront(m_Huds[slot].IsCenterBusy());
 	}
 #ifdef _DEBUG
 	if (m_Film.IsActive()) return; // 撮影モードは画面全体の UI も描かない
 #endif
 
-	// ---- 画面全体：3人のときの空き → タイトル・結果のおおい ----
+	// ---- 画面全体：3人のときの空き → 操作一覧 → 試合中のメニュー ----
 	SetViewport(0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
 	if (!m_Net.IsOnline() && m_HumanCount == 3) {
 		const VERSUS_VIEWPORT empty = GetViewport(3);
@@ -993,7 +1011,6 @@ void Game::Draw() const
 	}
 	// 操作一覧は分割画面でも画面全体の右に1回だけ出す（試合中だけ。ポーズ・時間切れでは出さない）。
 	if (scene == SCENE_MATCH && m_Match.IsPlaying()) m_Huds[0].DrawControlGuide(m_ControlGuide);
-	m_Huds[0].DrawScene(m_Participants, m_Net, m_JoinAddress, m_LobbyCharacters);
 	// 試合中のメニューは、止まった試合の画面の上に重ねる。
 	if (scene == SCENE_PAUSE) m_CodexMenu.DrawPause(m_Scene);
 	if (m_Fullscreen) m_Huds[0].DrawCornerWarning(m_Net);

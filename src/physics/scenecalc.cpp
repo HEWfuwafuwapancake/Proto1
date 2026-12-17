@@ -126,6 +126,7 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		else if (m_Cursor == OPTION_ITEM_LOOK_SENSITIVITY && input.CharacterDirection != 0) return SCENE_EVENT_LOOK_SENSITIVITY_CHANGE;
 		else if (m_Cursor == OPTION_ITEM_CONTROL_GUIDE && input.CharacterDirection != 0) return SCENE_EVENT_CONTROL_GUIDE_CHANGE;
 		else if (m_Cursor == OPTION_ITEM_TUTORIAL_LIMIT && input.CharacterDirection != 0) return SCENE_EVENT_TUTORIAL_LIMIT_CHANGE;
+		else if (m_Cursor == OPTION_ITEM_CALM && (input.CharacterDirection != 0 || input.Decide)) return SCENE_EVENT_CALM_CHANGE;
 		return SCENE_EVENT_NONE;
 	}
 	if (m_Scene == SCENE_ARM_COSTS) {

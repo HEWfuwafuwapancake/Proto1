@@ -283,6 +283,23 @@ namespace Proto1Tests
 		EXPECT_EQ(SCENE_EVENT_CONTROL_GUIDE_CHANGE, scene.Step({ false, false, 0, false, false, 1 }, false));
 	}
 
+	// オプションの「光と揺れをおさえる」の行で決定か左右を押すと、切り替えをゲーム側に伝える。
+	TEST(SceneCalcTest, Options_CalmChange)
+	{
+		SceneCalc scene;
+		scene.Start();
+		scene.Step({ false, false, -1 }, false);
+		scene.Step({ true, false, 0 }, false);
+		for (int i = 0; i < OPTION_ITEM_CALM; ++i) {
+			scene.Step({ false, false, 0 }, false);
+			scene.Step({ false, false, -1 }, false);
+		}
+		ASSERT_EQ(OPTION_ITEM_CALM, scene.GetCursor());
+		EXPECT_EQ(SCENE_EVENT_CALM_CHANGE, scene.Step({ false, false, 0, false, false, 1 }, false));
+		scene.Step({ false, false, 0 }, false);
+		EXPECT_EQ(SCENE_EVENT_CALM_CHANGE, scene.Step({ true, false, 0 }, false));
+	}
+
 	// オプションから耐久の減る量の表を開き、値の変更を伝えて、戻るとオプションの同じ行へ戻る。
 	TEST(SceneCalcTest, Options_ArmCostsChangeAndReturnToOptions)
 	{

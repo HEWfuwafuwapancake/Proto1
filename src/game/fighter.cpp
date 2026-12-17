@@ -49,9 +49,11 @@ static constexpr float LEAN_FORWARD = XMConvertToRadians(10.0f); // 全速で走
 static constexpr float LEAN_TURN = 0.06f; // 脚が 1 ラジアン／秒で回るときの内側への傾き（ラジアン）
 static constexpr float LEAN_SIDE_MAX = XMConvertToRadians(10.0f); // 内側への傾きの上限
 static constexpr float LEAN_RATE = 8.0f; // 傾きが目標へ近づく速さ（1秒あたりの割合）
+// 1P赤・2P青・3P水色・4P黄。赤と緑は色弱の人に見分けにくいので緑は使わない
+// （1型・2型・3型の色覚の見え方に直しても、どの2色も色差 ΔE が 40 以上離れる組）。
 static constexpr XMFLOAT4 PLAYER_COLORS[FIGHTER_COUNT] = {
-	{ 0.95f, 0.2f, 0.2f, 1.0f }, { 0.2f, 0.45f, 1.0f, 1.0f },
-	{ 0.2f, 0.85f, 0.3f, 1.0f }, { 1.0f, 0.85f, 0.15f, 1.0f }
+	{ 0.95f, 0.2f, 0.2f, 1.0f }, { 0.15f, 0.4f, 1.0f, 1.0f },
+	{ 0.4f, 0.95f, 1.0f, 1.0f }, { 1.0f, 0.9f, 0.2f, 1.0f }
 };
 static constexpr float TARGET_MARKER_RADIUS = 0.16f;
 static constexpr float TARGET_MARKER_HEIGHT = 0.2f;
@@ -70,8 +72,10 @@ static constexpr float STUN_SHAKE_WIDTH = 0.08f; // 体が左右に震える幅
 static constexpr float STUN_SHAKE_SPEED = 70.0f; // 震える速さ（ラジアン／秒。約 11 回／秒）
 static constexpr float HITSTOP_SHAKE_WIDTH = 0.12f; // ヒットストップ中に当てられた人が震える幅（描画だけ）
 static constexpr float HITSTOP_SHAKE_SPEED = 110.0f; // その速さ（ラジアン／秒）
-static constexpr XMFLOAT4 DAMAGE_TINT_COLOR{ 1.0f, 0.08f, 0.05f, 1.0f }; // % が高いほど体に混ぜる赤（描画だけ）
-static constexpr float DAMAGE_BLINK_AMOUNT = 0.2f; // 150% 以上で、赤みを点滅させて足す量
+// % が高いほど体に混ぜる、焦げたような暗い色（描画だけ）。赤にすると 1P の赤い体では変化が見えず、
+// 色弱の人にも分かりにくいので、色ではなく明るさで伝える。
+static constexpr XMFLOAT4 DAMAGE_TINT_COLOR{ 0.12f, 0.1f, 0.1f, 1.0f };
+static constexpr float DAMAGE_BLINK_AMOUNT = 0.2f; // 150% 以上で、暗さを点滅させて足す量
 static constexpr float DAMAGE_BLINK_SPEED = 10.0f; // その点滅の速さ（ラジアン／秒）
 // 動きのエフェクト（plan/11 の 2-4。見た目だけ）
 static constexpr float HEAVY_LAND_AIR_SECONDS = 0.9f; // これより長く宙にいてから着地したら「重い着地」（ふつうのジャンプは約 0.6 秒）
@@ -494,7 +498,7 @@ void Fighter::Draw(bool highlighted) const
 	// 人の体は吹っ飛び中・ターゲット中も本人の色を保つ。
 	const XMFLOAT4 base = IsHuman() ? GetPlayerColor(m_Slot)
 		: (m_Launched ? LAUNCHED_COLOR : (highlighted ? TARGET_COLOR : DUMMY_COLOR));
-	// % が高いほど体を赤くし、150% 以上ではうっすら点滅させる（plan/11 の 2-1b）。
+	// % が高いほど体を暗くし、150% 以上ではうっすら点滅させる（plan/11 の 2-1b。色弱でも分かるよう、色でなく明るさで見せる）。
 	float tint = DamageColorCalcBodyTint(m_Percent);
 	if (DamageColorCalcSmoke(m_Percent) == DAMAGE_SMOKE_BLACK) {
 		tint = fminf(1.0f, tint + DAMAGE_BLINK_AMOUNT * (0.5f + 0.5f * sinf(GameTimeGetElapsed() * DAMAGE_BLINK_SPEED)));

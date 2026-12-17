@@ -23,7 +23,14 @@
 //	調整用の値（位置・大きさはピクセル。画面は SCREEN_WIDTH × SCREEN_HEIGHT）
 //------------------------------------------------------------------------------
 static constexpr XMFLOAT4 TEXT_COLOR = { 1.0f, 1.0f, 1.0f, 1.0f };		// 文字の色（白）
-static constexpr XMFLOAT4 COVER_COLOR = { 0.0f, 0.0f, 0.0f, 0.6f };		// シーンのおおい（半透明の黒）
+// 試合中の文字（英語のドット文字は読みにくいので、日本語をメイリオの太字で出し、黒く縁取る）
+static constexpr float LABEL_OUTLINE = 2.0f;			// 文字の縁取りの太さ
+static constexpr float SMALL_VIEW_SCALE = 0.75f;		// 分割画面でこの倍率より小さく映るときは、文字を大きくして読める大きさを保つ
+static constexpr float SMALL_VIEW_BOOST_MAX = 1.4f;		// 分割画面で文字を大きくする、いちばん大きい倍率
+static constexpr const char* SCORE_LABEL = "たおした数";	// 左上の KO 数の見出し
+static constexpr float SCORE_LABEL_HEIGHT = 30.0f;		// 見出しの文字画像の高さ
+// 「光と揺れをおさえる」（オプション）がオンのときの強さ（光・集中線・揺れに掛ける）
+static constexpr float CALM_FLASH_SCALE = 0.25f;
 
 static constexpr float SECONDS_DIGIT_WIDTH = 40.0f;	// 残り秒数の桁の幅（高さはこの2倍）
 static constexpr float SECONDS_Y = 20.0f;			// 残り秒数の上端（横は画面の真ん中）
@@ -55,18 +62,20 @@ static constexpr KO_BANNER_PARAMS KO_BANNER = {
 	0.35f,	// KO 数へ飛んでいく秒数
 	0.35f,	// 飛び終わりの大きさ
 };
-static constexpr float KO_BANNER_DOT = 11.0f;		// 「KO!」のドットの大きさ（高さは 7 倍）
-static constexpr float KO_BANNER_Y = 0.3f;			// 「KO!」の真ん中の高さ（画面の高さに対する割合）
-static constexpr float KO_BANNER_PLUS_GAP = 0.6f;	// 「KO!」と「+1」の間（ドットの大きさに対する倍率の文字数）
+static constexpr const char* KO_BANNER_TEXT = "たおした！+1";	// 自分が場外にしたとき真ん中に出す文字
+static constexpr float KO_BANNER_TEXT_HEIGHT = 66.0f;	// その文字画像の高さ（ポップ体。出た瞬間は KO_BANNER の倍率で大きくなる）
+static constexpr float KO_BANNER_Y = 0.3f;			// 文字の真ん中の高さ（画面の高さに対する割合）
 static constexpr float KO_BANNER_TAG_WIDTH = 18.0f;	// 倒した相手の番号（「3P」）の桁の幅
-static constexpr XMFLOAT4 KO_BANNER_COLOR{ 1.0f, 0.88f, 0.2f, 1.0f };	// 「KO!」「+1」の色（金色）
+static constexpr XMFLOAT4 KO_BANNER_COLOR{ 1.0f, 0.88f, 0.2f, 1.0f };	// 「たおした！+1」の色（金色）
 static constexpr float KO_NOTICE_SECONDS = 2.2f;	// ほかの人の撃破のお知らせを出しておく秒数
 static constexpr float KO_NOTICE_FADE_SECONDS = 0.3f;	// お知らせが消えるときに薄くなる秒数
-static constexpr float KO_NOTICE_DOT = 3.0f;		// お知らせの「KO」のドットの大きさ
+static constexpr const char* KO_NOTICE_MIDDLE = "が";		// お知らせ「1P が 3P をたおした」の真ん中の言葉
+static constexpr const char* KO_NOTICE_END = "をたおした";	// お知らせの最後の言葉
+static constexpr float KO_NOTICE_TEXT_HEIGHT = 28.0f;	// お知らせの言葉の文字画像の高さ
 static constexpr float KO_NOTICE_TAG_WIDTH = 10.0f;	// お知らせの番号の桁の幅
 static constexpr float KO_NOTICE_GAP = 10.0f;		// 時計の下からお知らせまでの間
 static constexpr float KO_NOTICE_LINE = 28.0f;		// お知らせを縦に並べる間隔
-static constexpr float KO_NOTICE_WORD_GAP = 10.0f;	// 番号と「KO」の間
+static constexpr float KO_NOTICE_WORD_GAP = 6.0f;	// 番号と言葉の間
 static constexpr float SCORE_DIGIT_WIDTH = 28.0f;	// 左上のスコアの桁の幅
 static constexpr float SCORE_X = 36.0f;				// 左上のスコアの左端（バイザーの内側の細いかぎ（端から 20）から離す）
 static constexpr float SCORE_Y = 68.0f;				// KOの文字の下に置く
@@ -98,13 +107,13 @@ static constexpr const char* CONTROL_GUIDE_LINES[CONTROL_GUIDE_LINE_COUNT][3] = 
 	{ "腕を替える",		"Q / E ＋ 数字（DEBUG）",			"十字キー（DEBUG）" },
 	{ "メニュー",		"R",								"OPTIONS" },
 };
-static constexpr float CONTROL_GUIDE_TEXT = 13.0f;		// 文字の高さ
-static constexpr float CONTROL_GUIDE_LINE = 20.0f;		// 行の間隔
-static constexpr float CONTROL_GUIDE_WIDTH = 330.0f;	// 帯の幅
-static constexpr float CONTROL_GUIDE_NAME_WIDTH = 100.0f;	// 行動の名前の列の幅
+static constexpr float CONTROL_GUIDE_TEXT = 18.0f;		// 文字の高さ（読みやすさのため 16 以上にする）
+static constexpr float CONTROL_GUIDE_LINE = 26.0f;		// 行の間隔
+static constexpr float CONTROL_GUIDE_WIDTH = 400.0f;	// 帯の幅
+static constexpr float CONTROL_GUIDE_NAME_WIDTH = 120.0f;	// 行動の名前の列の幅
 static constexpr float CONTROL_GUIDE_PADDING = 10.0f;	// 帯の内側の余白
-static constexpr XMFLOAT4 CONTROL_GUIDE_COLOR{ 1.0f, 1.0f, 1.0f, 0.6f };		// 文字（白の不透明度 0.6）
-static constexpr XMFLOAT4 CONTROL_GUIDE_BACKGROUND{ 0.0f, 0.0f, 0.0f, 0.25f };	// 下の帯（黒の不透明度 0.25）
+static constexpr XMFLOAT4 CONTROL_GUIDE_COLOR{ 1.0f, 1.0f, 1.0f, 1.0f };		// 文字（白。薄くすると読みにくい）
+static constexpr XMFLOAT4 CONTROL_GUIDE_BACKGROUND{ 0.0f, 0.0f, 0.0f, 0.55f };	// 下の帯（黒の不透明度 0.55。後ろの 3D が透けても文字が読める濃さ）
 
 // レティクル（ロックオン中は相手を囲むかぎ括弧。色でハード・ソフトを分ける。狙う相手がいなければ画面の真ん中の十字）
 static constexpr XMFLOAT4 LOCK_RETICLE_COLOR{ 1.0f, 0.78f, 0.2f, 1.0f };	// ハードロックのかぎ括弧・文字の色（黄色）
@@ -114,7 +123,7 @@ static constexpr float LOCK_RETICLE_MIN_HALF = 16.0f;	// かぎ括弧の高さ�
 static constexpr float LOCK_RETICLE_MAX_HALF = 220.0f;	// かぎ括弧の高さの半分の最大（近い相手）
 static constexpr float LOCK_RETICLE_CORNER = 0.35f;		// 角の線の長さ（幅・高さの半分のうち短い方に対する割合）
 static constexpr float LOCK_RETICLE_THICKNESS = 3.0f;	// 角の線の太さ
-static constexpr float LOCK_TEXT_DOT = 2.5f;			// かぎ括弧の下の距離（「11M」）のドットの大きさ
+static constexpr float LOCK_TEXT_HEIGHT = 24.0f;		// かぎ括弧の下の距離（「11m」）の文字画像の高さ
 static constexpr float LOCK_TEXT_GAP = 6.0f;			// かぎ括弧の下端から文字までのすき間
 static constexpr XMFLOAT4 SOFT_RETICLE_COLOR{ 0.35f, 1.0f, 0.45f, 1.0f };	// ソフトロックのかぎ括弧・文字の色（緑）
 static constexpr XMFLOAT4 FREE_RETICLE_COLOR{ 0.2f, 0.9f, 1.0f, 1.0f };	// 狙う相手がいないときの十字の色（水色）
@@ -134,9 +143,10 @@ static constexpr float STRONGEST_ARROW_TOP = 145.0f;	// 矢印を出す、画面
 static constexpr float STRONGEST_ARROW_BOTTOM = 165.0f;	// 矢印を出す、画面の下の端からの距離（腕パネル・自分の % の上）
 static constexpr float STRONGEST_ARROW_LENGTH = 34.0f;	// 矢印の長さ
 static constexpr float STRONGEST_ARROW_WIDTH = 30.0f;	// 矢印の根元の幅
-static constexpr float STRONGEST_ARROW_TEXT_DOT = 3.0f;	// 距離の文字の点の大きさ
+static constexpr float STRONGEST_ARROW_TEXT_HEIGHT = 26.0f;	// 距離の文字画像の高さ
 static constexpr float STRONGEST_ARROW_CENTER_HEIGHT = 0.9f;	// 矢印が指す、カプセルの床からの高さ
-static constexpr float CHARGE_TEXT_DOT = 2.5f;			// 溜めきったときの「READY」のドットの大きさ
+static constexpr const char* CHARGE_TEXT = "はなして発射！";	// 溜めきったときに出す文字
+static constexpr float CHARGE_TEXT_HEIGHT = 26.0f;		// その文字画像の高さ
 // 長押しのため技のゲージ（ハンマー・ナックル・モーニングスター。レーザーは上の輪）。
 // 長押しでためている間だけ、自分のキャラの横に括弧の形の縦のゲージを出す（左手は左に「[」、右手は右に「]」）。下から上へ溜まる
 static constexpr float HOLD_GAUGE_SIDE = 0.45f;			// キャラの中心から括弧までの横の距離（キャラの画面の高さに対する割合）
@@ -158,17 +168,19 @@ static constexpr XMFLOAT4 HOLD_GAUGE_HIGH_COLOR{ 1.0f, 0.45f, 0.1f, 1.0f };	// �
 static constexpr XMFLOAT4 HOLD_GAUGE_FULL_COLOR{ 1.0f, 0.2f, 0.2f, 1.0f };	// 最大まで溜めたときの色（赤。白と交互に点滅）
 static constexpr XMFLOAT4 HOLD_GAUGE_FLASH_COLOR{ 1.0f, 1.0f, 1.0f, 1.0f };	// 最大のときに点滅する白
 static constexpr float HOLD_GAUGE_BLINK_HZ = 8.0f;		// 最大のときの点滅の速さ（1秒あたり）
-static constexpr float HOLD_GAUGE_TEXT_DOT = 3.0f;		// 最大のときの「MAX」のドットの大きさ
+static constexpr const char* HOLD_GAUGE_TEXT = "最大";	// 最大まで溜めたときに出す文字
+static constexpr float HOLD_GAUGE_TEXT_HEIGHT = 28.0f;	// その文字画像の高さ
 // つかみの連打の表示。つかまれた人には「MASH!」と抜けるまでのゲージを出す
 static constexpr float GRAB_PROMPT_Y = 150.0f;			// 画面の真ん中から文字の上端までの下への距離（ためゲージより下、自分の % より上）
-static constexpr float GRAB_PROMPT_DOT = 5.0f;			// 「MASH!」のドットの大きさ
+static constexpr const char* GRAB_PROMPT_TEXT = "ボタン連打！";	// つかまれている間に出す文字
+static constexpr float GRAB_PROMPT_HEIGHT = 46.0f;		// その文字画像の高さ
 static constexpr float GRAB_PROMPT_SHAKE = 3.0f;		// 「MASH!」を左右に震わせる幅
 static constexpr float GRAB_PROMPT_SHAKE_HZ = 25.0f;	// 震わせる速さ
 static constexpr float GRAB_GAUGE_WIDTH = 240.0f;		// 抜けるまでのゲージの長さ
 static constexpr float GRAB_GAUGE_HEIGHT = 12.0f;		// 抜けるまでのゲージの太さ
 static constexpr float GRAB_GAUGE_GAP = 10.0f;			// 文字とゲージの間
-static constexpr XMFLOAT4 GRAB_PROMPT_COLOR{ 1.0f, 0.35f, 0.3f, 1.0f };		// 「MASH!」の色（赤）
-static constexpr XMFLOAT4 GRAB_PROMPT_FLASH_COLOR{ 1.0f, 1.0f, 1.0f, 1.0f };	// 「MASH!」と交互に光る白
+static constexpr XMFLOAT4 GRAB_PROMPT_COLOR{ 1.0f, 0.35f, 0.3f, 1.0f };		// 「ボタン連打！」の色（赤）
+static constexpr XMFLOAT4 GRAB_PROMPT_FLASH_COLOR{ 1.0f, 1.0f, 1.0f, 1.0f };	// 「ボタン連打！」と交互に光る白
 static constexpr XMFLOAT4 GRAB_GAUGE_START_COLOR{ 1.0f, 0.3f, 0.25f, 1.0f };	// 抜け始めのゲージの色（赤）
 static constexpr XMFLOAT4 GRAB_GAUGE_END_COLOR{ 0.35f, 1.0f, 0.45f, 1.0f };	// もう少しで抜けるゲージの色（緑）
 static constexpr float FREE_RETICLE_DOT = 4.0f;			// 真ん中の点の大きさ
@@ -178,64 +190,32 @@ static constexpr float PERCENT_HEAD_OFFSET = 0.4f;	// 頭のてっぺんから�
 static constexpr float PERCENT_SIGN_GAP = 4.0f;		// 数字と「%」の間
 
 
-static constexpr float TITLE_DOT = 12.0f;			// 「PROTO」のドットの大きさ
-static constexpr float TITLE_Y = 80.0f;
-static constexpr float TITLE_PLAYERS_Y = 200.0f;
-static constexpr float TITLE_PLAYER_LINE = 48.0f;
-static constexpr float TITLE_PLAYER_X = 440.0f;
-static constexpr float TITLE_DEVICE_X = 540.0f;
-static constexpr float TITLE_DEVICE_NUMBER_X = 640.0f;
-static constexpr float TITLE_CHARACTER_X = 700.0f;
-static constexpr float TITLE_JOIN_Y = 415.0f;
-static constexpr float TITLE_START_Y = 455.0f;
-static constexpr float TITLE_EQUIP_Y = 497.0f;
-static constexpr float MODE_EQUIP_Y = 540.0f;
-static constexpr char TITLE_EQUIP_HELP[] = "EQUIP  DPAD LEFT RIGHT HAND / UP DOWN ARM";
-static constexpr float TITLE_MOVE_Y = 540.0f;
-static constexpr float TITLE_ARMS_Y = 580.0f;
-static constexpr float TITLE_JUMP_Y = 620.0f;
-static constexpr float RESULT_DOT = 10.0f;			// 「RESULT」のドットの大きさ
-static constexpr float RESULT_Y = 70.0f;
-static constexpr float RESULT_HEADER_Y = 175.0f;
-static constexpr float RESULT_ROWS_Y = 230.0f;
-static constexpr float RESULT_ROW_GAP = 48.0f;
-static constexpr float RESULT_RANK_X = 390.0f;
-static constexpr float RESULT_PLAYER_X = 640.0f;
-static constexpr float RESULT_KO_X = 890.0f;
-static constexpr float RESULT_DIGIT_WIDTH = 16.0f;
-static constexpr float RESULT_MENU_Y = 440.0f;
-static constexpr float RESULT_SELECT_Y = 610.0f;
-static constexpr float RESULT_DECIDE_Y = 655.0f;
-static constexpr float MENU_DOT = 7.0f;
-static constexpr float MENU_LINE_GAP = 75.0f;		// メニューの上端どうしの間隔
-static constexpr float MENU_HELP_DOT = 4.0f;
-static constexpr float MENU_HOVER_MARGIN_X = 20.0f;
-static constexpr float MENU_HOVER_MARGIN_Y = 8.0f;
-static constexpr XMFLOAT4 MENU_HOVER_COLOR = { 1.0f, 1.0f, 1.0f, 0.2f };
-static constexpr XMFLOAT4 MENU_SELECTED_COLOR = { 1.0f, 0.9f, 0.2f, 1.0f };
-static constexpr XMFLOAT4 MENU_TEXT_COLOR = { 0.7f, 0.7f, 0.7f, 1.0f };
-static constexpr float MODE_TITLE_Y = 45.0f;
-static constexpr float MODE_FIRST_Y = 160.0f;
-static constexpr float MODE_LINE = 72.0f;
-static constexpr float MENU_BACK_Y = 670.0f;
-static constexpr float ADDRESS_Y = 280.0f;
-static constexpr float ADDRESS_LEFT = 300.0f;
-static constexpr float ADDRESS_PART_WIDTH = 170.0f;
-static constexpr float ADDRESS_DOT = 7.0f;
-static constexpr float ADDRESS_HELP_Y = 440.0f;
-static constexpr float HOST_ADDRESS_Y = 105.0f;
-static constexpr float HOST_ADDRESS_LINE = 42.0f;
-static constexpr float HOST_ADDRESS_DOT = 5.0f;
-static constexpr float HOST_PLAYER_Y = 275.0f;
-static constexpr float HOST_PLAYER_LINE = 32.0f;
 
 static constexpr float WARNING_X = 12.0f; // 全画面の通信警告の左端
 static constexpr float WARNING_Y = 12.0f;
-static constexpr float WARNING_DOT = 3.0f;
+static constexpr float WARNING_TEXT_HEIGHT = 28.0f;	// 通信警告の文字画像の高さ
 static constexpr float WARNING_LINE = 30.0f;
 static constexpr float WARNING_PADDING = 6.0f;
-static constexpr XMFLOAT4 WARNING_COLOR = { 1.0f, 0.2f, 0.2f, 1.0f };
+static constexpr XMFLOAT4 WARNING_COLOR = { 1.0f, 0.45f, 0.4f, 1.0f };	// 黒の上で読める明るさの赤
 static constexpr XMFLOAT4 WARNING_BACKGROUND = { 0.0f, 0.0f, 0.0f, 0.85f };
+
+// 日本語の文字を、黒い縁取り付きで出す（y は上端）。
+static void DrawLabel(const char* text, float x, float y, float height, GLYPH_ALIGN align, const XMFLOAT4& color,
+	TEXT2D_FONT font = TEXT2D_FONT_BOLD)
+{
+	Text2DDrawOutlined(Text2DCreate(text, font), x, y, height, align, color, LABEL_OUTLINE);
+}
+
+// 日本語の文字の幅
+static float GetLabelWidth(const char* text, float height, TEXT2D_FONT font = TEXT2D_FONT_BOLD)
+{
+	return Text2DGetAspect(Text2DCreate(text, font)) * height;
+}
+
+float Hud::GetTextBoost(void) const
+{
+	return fminf(SMALL_VIEW_BOOST_MAX, fmaxf(1.0f, SMALL_VIEW_SCALE / m_Scale));
+}
 
 void Hud::DrawControlGuide(CONTROL_GUIDE guide) const
 {
@@ -261,10 +241,11 @@ void Hud::DrawCornerWarning(const NetSession& net) const
 	while (begin < warning.size()) {
 		const size_t end = warning.find('\n', begin);
 		const std::string line = warning.substr(begin, end == std::string::npos ? end : end - begin);
+		const int id = Text2DCreate(line.c_str(), TEXT2D_FONT_BOLD);
 		Number2DDrawBox({ WARNING_X - WARNING_PADDING, y - WARNING_PADDING,
-			GlyphCalcTextWidth(line.c_str(), WARNING_DOT) + WARNING_PADDING * 2.0f,
-			WARNING_DOT * 7.0f + WARNING_PADDING * 2.0f }, WARNING_BACKGROUND);
-		Number2DDrawText(line.c_str(), WARNING_X, y, WARNING_DOT, GLYPH_ALIGN_LEFT, WARNING_COLOR);
+			Text2DGetAspect(id) * WARNING_TEXT_HEIGHT + WARNING_PADDING * 2.0f,
+			WARNING_TEXT_HEIGHT + WARNING_PADDING * 2.0f }, WARNING_BACKGROUND);
+		Text2DDraw(id, WARNING_X, y, WARNING_TEXT_HEIGHT, GLYPH_ALIGN_LEFT, WARNING_COLOR);
 		if (end == std::string::npos) break;
 		begin = end + 1;
 		y += WARNING_LINE;
@@ -310,9 +291,11 @@ void Hud::DrawCrown(int slot, float x, float y, float height, GLYPH_ALIGN align)
 
 void Hud::AddScreenFlash(const SCREEN_FLASH& flash)
 {
-	m_Flash.Edge = fminf(1.0f, m_Flash.Edge + flash.Edge);
-	m_Flash.Full = fminf(1.0f, m_Flash.Full + flash.Full);
-	m_Flash.Lines = fminf(1.0f, m_Flash.Lines + flash.Lines);
+	// 「光と揺れをおさえる」がオンなら、光と集中線を弱くする（出たことは分かる強さは残す）。
+	const float scale = m_Calm ? CALM_FLASH_SCALE : 1.0f;
+	m_Flash.Edge = fminf(1.0f, m_Flash.Edge + flash.Edge * scale);
+	m_Flash.Full = fminf(1.0f, m_Flash.Full + flash.Full * scale);
+	m_Flash.Lines = fminf(1.0f, m_Flash.Lines + flash.Lines * scale);
 }
 
 // 決まった角度から少しずらした向きに、画面のふちから真ん中へ細く尖る線を並べる（毎回同じ並び。強さで長さと濃さが減る）。
@@ -380,7 +363,7 @@ float Hud::GetSelfTagRight(void) const
 
 float Hud::PushBelowTopHud(float centerX, float top) const
 {
-	const float scoreWidth = fmaxf(GlyphCalcTextWidth("KO", MENU_HELP_DOT), GlyphCalcNumberWidth(m_Fighters->GetScore(m_Slot), 1, SCORE_DIGIT_WIDTH));
+	const float scoreWidth = fmaxf(GetLabelWidth(SCORE_LABEL, SCORE_LABEL_HEIGHT), GlyphCalcNumberWidth(m_Fighters->GetScore(m_Slot), 1, SCORE_DIGIT_WIDTH));
 	const float tagLeft = GetSelfTagRight() - GetPlayerTagWidth(m_Slot, SELF_PERCENT_WIDTH);
 	const RECT2D blocks[] = {
 		VisorHud::GetClockRect(m_Width),
@@ -393,7 +376,7 @@ float Hud::PushBelowTopHud(float centerX, float top) const
 	// 時計の下に撃破のお知らせが出ている間は、その下へもずらす（幅は時計と同じとみなす）。
 	if (m_KoNotices.GetCount() > 0) {
 		const RECT2D clock = VisorHud::GetClockRect(m_Width);
-		const RECT2D notices{ clock.X, clock.Y + clock.Height, clock.Width, KO_NOTICE_GAP + KO_NOTICE_LINE * m_KoNotices.GetCount() };
+		const RECT2D notices{ clock.X, clock.Y + clock.Height, clock.Width, KO_NOTICE_GAP + KO_NOTICE_LINE * GetTextBoost() * m_KoNotices.GetCount() };
 		pushed = fmaxf(pushed, QuadCalcPushBelow(label, notices, HEAD_LABEL_GAP, HEAD_LABEL_SLOPE));
 	}
 	return pushed;
@@ -480,17 +463,12 @@ void Hud::DrawKoBanner(void) const
 		const float endX = SCORE_X + SCORE_DIGIT_WIDTH * 0.5f, endY = SCORE_Y + SCORE_DIGIT_WIDTH;
 		const float x = startX + (endX - startX) * pose.Fly;
 		const float y = startY + (endY - startY) * pose.Fly;
-		const float dot = KO_BANNER_DOT * pose.Scale;
+		const float height = KO_BANNER_TEXT_HEIGHT * pose.Scale;
 		const XMFLOAT4 color{ KO_BANNER_COLOR.x, KO_BANNER_COLOR.y, KO_BANNER_COLOR.z, KO_BANNER_COLOR.w * pose.Alpha };
-		// 「KO!」と「+1」を1行に並べ、行の真ん中を x にそろえる。
-		const float koWidth = GlyphCalcTextWidth("KO!", dot);
-		const float gap = dot * 6.0f * KO_BANNER_PLUS_GAP;
-		const float left = x - (koWidth + gap + GlyphCalcTextWidth("+1", dot)) * 0.5f;
-		const float top = y - dot * 3.5f;
-		Number2DDrawText("KO!", left, top, dot, GLYPH_ALIGN_LEFT, color);
-		Number2DDrawText("+1", left + koWidth + gap, top, dot, GLYPH_ALIGN_LEFT, color);
+		const float top = y - height * 0.5f;
+		DrawLabel(KO_BANNER_TEXT, x, top, height, GLYPH_ALIGN_CENTER, color, TEXT2D_FONT_POP);
 		// 倒した相手の番号は、真ん中にいる間だけ下に出す。
-		if (pose.Fly <= 0.0f) DrawPlayerTag(banner.Victim, x, top + dot * 9.0f, KO_BANNER_TAG_WIDTH * pose.Scale);
+		if (pose.Fly <= 0.0f) DrawPlayerTag(banner.Victim, x, top + height * 1.05f, KO_BANNER_TAG_WIDTH * pose.Scale);
 	}
 }
 
@@ -498,23 +476,30 @@ void Hud::DrawKoNotices(void) const
 {
 	const RECT2D clock = VisorHud::GetClockRect(m_Width);
 	const float centerX = m_Width * 0.5f;
-	const float tagHeight = KO_NOTICE_TAG_WIDTH * 2.0f;
+	// 分割画面で小さく映るときは、文字と番号を大きくする。
+	const float boost = GetTextBoost();
+	const float tagWidth = KO_NOTICE_TAG_WIDTH * boost, textHeight = KO_NOTICE_TEXT_HEIGHT * boost, gap = KO_NOTICE_WORD_GAP * boost;
+	const float tagHeight = tagWidth * 2.0f;
+	const float middleWidth = GetLabelWidth(KO_NOTICE_MIDDLE, textHeight), endWidth = GetLabelWidth(KO_NOTICE_END, textHeight);
 	for (int i = 0; i < m_KoNotices.GetCount(); ++i) {
 		const KO_NOTICE& notice = m_KoNotices.Get(i);
 		const float alpha = fminf(1.0f, (KO_NOTICE_SECONDS - notice.Age) / KO_NOTICE_FADE_SECONDS);
 		if (alpha <= 0.0f) continue;
-		// 「1P KO 3P」を1行に並べて、時計の下の真ん中にそろえる（新しいものが上）。
-		const float killerWidth = GetPlayerTagWidth(notice.Killer, KO_NOTICE_TAG_WIDTH);
-		const float koWidth = GlyphCalcTextWidth("KO", KO_NOTICE_DOT);
-		const float victimWidth = GetPlayerTagWidth(notice.Victim, KO_NOTICE_TAG_WIDTH);
-		const float width = killerWidth + koWidth + victimWidth + KO_NOTICE_WORD_GAP * 2.0f;
-		const float left = centerX - width * 0.5f;
-		const float y = clock.Y + clock.Height + KO_NOTICE_GAP + KO_NOTICE_LINE * i;
-		DrawPlayerTag(notice.Killer, left + killerWidth * 0.5f, y, KO_NOTICE_TAG_WIDTH, alpha);
+		// 「1P が 3P をたおした」を1行に並べて、時計の下の真ん中にそろえる（新しいものが上）。
+		const float killerWidth = GetPlayerTagWidth(notice.Killer, tagWidth);
+		const float victimWidth = GetPlayerTagWidth(notice.Victim, tagWidth);
+		const float width = killerWidth + middleWidth + victimWidth + endWidth + gap * 3.0f;
+		const float y = clock.Y + clock.Height + KO_NOTICE_GAP + KO_NOTICE_LINE * boost * i;
+		const float textY = y + (tagHeight - textHeight) * 0.5f;
 		const XMFLOAT4 color{ TEXT_COLOR.x, TEXT_COLOR.y, TEXT_COLOR.z, TEXT_COLOR.w * alpha };
-		Number2DDrawText("KO", left + killerWidth + KO_NOTICE_WORD_GAP, y + (tagHeight - KO_NOTICE_DOT * 7.0f) * 0.5f,
-			KO_NOTICE_DOT, GLYPH_ALIGN_LEFT, color);
-		DrawPlayerTag(notice.Victim, left + width - victimWidth * 0.5f, y, KO_NOTICE_TAG_WIDTH, alpha);
+		float x = centerX - width * 0.5f;
+		DrawPlayerTag(notice.Killer, x + killerWidth * 0.5f, y, tagWidth, alpha);
+		x += killerWidth + gap;
+		DrawLabel(KO_NOTICE_MIDDLE, x, textY, textHeight, GLYPH_ALIGN_LEFT, color);
+		x += middleWidth + gap;
+		DrawPlayerTag(notice.Victim, x + victimWidth * 0.5f, y, tagWidth, alpha);
+		x += victimWidth + gap;
+		DrawLabel(KO_NOTICE_END, x, textY, textHeight, GLYPH_ALIGN_LEFT, color);
 	}
 }
 
@@ -572,8 +557,8 @@ void Hud::DrawReticle(void) const
 		const XMFLOAT3 self = m_Fighters->GetFighter(m_Slot).GetPosition();
 		const float dx = body.Start.X - self.x, dy = bottom - self.y, dz = body.Start.Z - self.z;
 		char text[32];
-		snprintf(text, sizeof(text), "%dM", (int)(sqrtf(dx * dx + dy * dy + dz * dz) + 0.5f));
-		Number2DDrawText(text, left, lower + LOCK_TEXT_GAP, LOCK_TEXT_DOT, GLYPH_ALIGN_LEFT, lockColor);
+		snprintf(text, sizeof(text), "%dm", (int)(sqrtf(dx * dx + dy * dy + dz * dz) + 0.5f));
+		DrawLabel(text, left, lower + LOCK_TEXT_GAP, LOCK_TEXT_HEIGHT * GetTextBoost(), GLYPH_ALIGN_LEFT, lockColor);
 		DrawChargeGauge(centerX, centerY);
 		return;
 	}
@@ -607,7 +592,8 @@ void Hud::DrawChargeGauge(float centerX, float centerY) const
 	}
 	if (emptyCount > 0) Number2DDrawRects(empty, emptyCount, CHARGE_GAUGE_EMPTY_COLOR);
 	if (litCount > 0) Number2DDrawRects(lit, litCount, full ? CHARGE_GAUGE_FULL_COLOR : CHARGE_GAUGE_COLOR);
-	if (full) Number2DDrawText("READY", centerX, centerY + CHARGE_GAUGE_RADIUS + CHARGE_GAUGE_SIZE + LOCK_TEXT_GAP, CHARGE_TEXT_DOT, GLYPH_ALIGN_CENTER, CHARGE_GAUGE_FULL_COLOR);
+	if (full) DrawLabel(CHARGE_TEXT, centerX, centerY + CHARGE_GAUGE_RADIUS + CHARGE_GAUGE_SIZE + LOCK_TEXT_GAP,
+		CHARGE_TEXT_HEIGHT * GetTextBoost(), GLYPH_ALIGN_CENTER, CHARGE_GAUGE_FULL_COLOR);
 }
 
 // 2つの色の間を t（0〜1）で混ぜる。
@@ -617,9 +603,10 @@ static XMFLOAT4 MixColor(const XMFLOAT4& a, const XMFLOAT4& b, float t)
 }
 
 // ための割合の色：水色 → 黄色 → オレンジ。最大なら赤と白で点滅する。
-static XMFLOAT4 HoldGaugeColor(float ratio)
+static XMFLOAT4 HoldGaugeColor(float ratio, bool calm)
 {
 	if (ratio >= 1.0f) {
+		if (calm) return HOLD_GAUGE_FULL_COLOR; // 「光と揺れをおさえる」なら点滅させない（「最大」の文字で分かる）
 		const bool flash = fmodf(GameTimeGetElapsed() * HOLD_GAUGE_BLINK_HZ, 1.0f) < 0.5f;
 		return flash ? HOLD_GAUGE_FLASH_COLOR : HOLD_GAUGE_FULL_COLOR;
 	}
@@ -648,7 +635,7 @@ void Hud::DrawHoldGauges(void) const
 	for (int hand = 0; hand < 2; ++hand) {
 		const float ratio = m_Arms->GetHoldCharge(hand);
 		if (ratio < 0.0f) continue;
-		const XMFLOAT4 color = HoldGaugeColor(ratio);
+		const XMFLOAT4 color = HoldGaugeColor(ratio, m_Calm);
 		// 縦の棒の左端。左手はキャラの左、右手は右。
 		const float left = hand == 0 ? cx - side - w : cx + side;
 		// 上下の端から、キャラの側（内側）へ短い線を出して括弧の形にする。
@@ -668,8 +655,8 @@ void Hud::DrawHoldGauges(void) const
 			const float height = segment * part;
 			Number2DDrawBox({ left, y + segment - height, w, height }, color);
 		}
-		if (ratio >= 1.0f) Number2DDrawText("MAX", left + w * 0.5f, top - f - LOCK_TEXT_GAP - HOLD_GAUGE_TEXT_DOT * 7.0f,
-			HOLD_GAUGE_TEXT_DOT, GLYPH_ALIGN_CENTER, color);
+		if (ratio >= 1.0f) DrawLabel(HOLD_GAUGE_TEXT, left + w * 0.5f, top - f - LOCK_TEXT_GAP - HOLD_GAUGE_TEXT_HEIGHT,
+			HOLD_GAUGE_TEXT_HEIGHT, GLYPH_ALIGN_CENTER, color);
 	}
 }
 
@@ -680,10 +667,11 @@ void Hud::DrawGrabPrompt(void) const
 	const float now = GameTimeGetElapsed();
 	const float escape = m_Fighters->GetEscapeProgress(m_Slot);
 	if (escape >= 0.0f) {
-		const bool flash = fmodf(now * HOLD_GAUGE_BLINK_HZ, 1.0f) < 0.5f;
-		const float shake = sinf(now * GRAB_PROMPT_SHAKE_HZ * XM_2PI) * GRAB_PROMPT_SHAKE;
-		Number2DDrawText("MASH!", cx + shake, top, GRAB_PROMPT_DOT, GLYPH_ALIGN_CENTER, flash ? GRAB_PROMPT_FLASH_COLOR : GRAB_PROMPT_COLOR);
-		const float gaugeTop = top + GRAB_PROMPT_DOT * 7.0f + GRAB_GAUGE_GAP;
+		// 「光と揺れをおさえる」なら、文字を光らせず震わせない。
+		const bool flash = !m_Calm && fmodf(now * HOLD_GAUGE_BLINK_HZ, 1.0f) < 0.5f;
+		const float shake = m_Calm ? 0.0f : sinf(now * GRAB_PROMPT_SHAKE_HZ * XM_2PI) * GRAB_PROMPT_SHAKE;
+		DrawLabel(GRAB_PROMPT_TEXT, cx + shake, top, GRAB_PROMPT_HEIGHT, GLYPH_ALIGN_CENTER, flash ? GRAB_PROMPT_FLASH_COLOR : GRAB_PROMPT_COLOR);
+		const float gaugeTop = top + GRAB_PROMPT_HEIGHT + GRAB_GAUGE_GAP;
 		const float left = cx - GRAB_GAUGE_WIDTH * 0.5f, f = HOLD_GAUGE_FRAME;
 		Number2DDrawBox({ left - f, gaugeTop - f, GRAB_GAUGE_WIDTH + f * 2.0f, GRAB_GAUGE_HEIGHT + f * 2.0f }, HOLD_GAUGE_FRAME_COLOR);
 		Number2DDrawBox({ left, gaugeTop, GRAB_GAUGE_WIDTH, GRAB_GAUGE_HEIGHT }, HOLD_GAUGE_EMPTY_COLOR);
@@ -692,152 +680,11 @@ void Hud::DrawGrabPrompt(void) const
 	}
 }
 
-void Hud::DrawMenuItem(const char* text, float y, bool selected) const
-{
-	const float centerX = (float)SCREEN_WIDTH * 0.5f;
-	if (selected) {
-		const float width = GlyphCalcTextWidth(text, MENU_DOT);
-		Number2DDrawBox({ centerX - width * 0.5f - MENU_HOVER_MARGIN_X, y - MENU_HOVER_MARGIN_Y,
-			width + MENU_HOVER_MARGIN_X * 2.0f, MENU_DOT * 7.0f + MENU_HOVER_MARGIN_Y * 2.0f }, MENU_HOVER_COLOR);
-	}
-	Number2DDrawText(text, centerX, y, MENU_DOT, GLYPH_ALIGN_CENTER, selected ? MENU_SELECTED_COLOR : MENU_TEXT_COLOR);
-}
-
-void Hud::DrawMenuHelp(float selectY, float decideY) const
-{
-	const float centerX = (float)SCREEN_WIDTH * 0.5f;
-	Number2DDrawText("1P SELECT  STICK / W S", centerX, selectY, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-	Number2DDrawText("1P OK  O / ENTER", centerX, decideY, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-}
-
 void Hud::SetViewSize(float width, float height)
 {
 	m_Scale = fminf(width / (float)SCREEN_WIDTH, height / (float)SCREEN_HEIGHT);
 	m_Width = width / m_Scale;
 	m_Height = height / m_Scale;
-}
-
-void Hud::DrawScene(const VersusCalc& participants, const NetSession& net, const SessionAddressCalc& address,
-	const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const
-{
-	const float centerX = (float)SCREEN_WIDTH * 0.5f;
-	const SCENE scene = m_Scene->GetScene();
-	if (scene == SCENE_GAME_START || scene == SCENE_MODE_SELECT || scene == SCENE_JOIN_ADDRESS) {
-		Number2DDrawBox({ 0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT }, COVER_COLOR);
-		if (scene == SCENE_GAME_START) {
-			Number2DDrawText("PROTO", centerX, TITLE_Y, TITLE_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-			DrawMenuItem("GAME START", ADDRESS_Y, true);
-			Number2DDrawText("O / ENTER", centerX, ADDRESS_HELP_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-			return;
-		}
-		if (scene == SCENE_MODE_SELECT) {
-			Number2DDrawText("MODE SELECT", centerX, MODE_TITLE_Y, MENU_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-			const char* items[MODE_ITEM_COUNT] = { "SOLO", "LOCAL VS", "ONLINE HOST", "ONLINE JOIN", "BACK" };
-			for (int item = 0; item < MODE_ITEM_COUNT; ++item) {
-				DrawMenuItem(items[item], MODE_FIRST_Y + item * MODE_LINE, m_Scene->GetCursor() == item);
-			}
-			// 下の「BACK」と重ならないよう、タイトルの説明と同じ高さに置く。
-			if (m_Scene->GetRule() == GAME_RULE_DEBUG) {
-				Number2DDrawText(TITLE_EQUIP_HELP, centerX, MODE_EQUIP_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-			}
-			Number2DDrawText("SELECT  UP DOWN / W S / DPAD", centerX, TITLE_ARMS_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-			Number2DDrawText("OK  O / ENTER", centerX, TITLE_JUMP_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		}
-		else {
-			Number2DDrawText("ONLINE JOIN", centerX, MODE_TITLE_Y, MENU_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-			Number2DDrawText("HOST IP", centerX, MODE_FIRST_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-			for (int part = 0; part < 4; ++part) {
-				const float x = ADDRESS_LEFT + part * ADDRESS_PART_WIDTH;
-				const XMFLOAT4 color = part == address.GetCursor() ? MENU_SELECTED_COLOR : TEXT_COLOR;
-				if (part == address.GetCursor()) {
-					Number2DDrawBox({ x - MENU_HOVER_MARGIN_X, ADDRESS_Y - MENU_HOVER_MARGIN_Y,
-						ADDRESS_PART_WIDTH - MENU_HOVER_MARGIN_X, ADDRESS_DOT * 7.0f + MENU_HOVER_MARGIN_Y * 2.0f }, MENU_HOVER_COLOR);
-				}
-				Number2DDrawText(address.GetPart(part).c_str(), x, ADDRESS_Y, ADDRESS_DOT, GLYPH_ALIGN_LEFT, color);
-				if (part < 3) Number2DDrawText(".", x + ADDRESS_PART_WIDTH - MENU_HOVER_MARGIN_X,
-					ADDRESS_Y, ADDRESS_DOT, GLYPH_ALIGN_LEFT, TEXT_COLOR);
-			}
-			Number2DDrawText("KEY  0 1 2 3 4 5 6 7 8 9 .", centerX, ADDRESS_HELP_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-			Number2DDrawText("DPAD  LEFT RIGHT / UP DOWN", centerX, ADDRESS_HELP_Y + TITLE_PLAYER_LINE,
-				MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-			Number2DDrawText("BACKSPACE  DELETE / EMPTY BACK", centerX, TITLE_MOVE_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-			Number2DDrawText(address.IsValid() ? "JOIN  O / ENTER" : "ENTER IP  0 TO 255", centerX, RESULT_SELECT_Y,
-				MENU_HELP_DOT, GLYPH_ALIGN_CENTER, address.IsValid() ? MENU_SELECTED_COLOR : MENU_TEXT_COLOR);
-		}
-		Number2DDrawText(scene == SCENE_JOIN_ADDRESS ? "BACK  X" : "BACK  X / BACKSPACE",
-			centerX, MENU_BACK_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		return;
-	}
-
-	if (m_Scene->GetScene() == SCENE_TITLE) {
-		Number2DDrawBox({ 0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT }, COVER_COLOR);
-		Number2DDrawText(net.IsOnline() ? (net.IsHost() ? "ONLINE HOST" : "ONLINE JOIN") : "LOCAL VS",
-			centerX, MODE_TITLE_Y, MENU_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		if (net.IsHost()) {
-			// 複数の IPv4 は2列で大きく出す。LAN・仮想アダプターのどれを使うか選べる。
-			const std::string& addresses = net.GetAddresses();
-			size_t begin = 0;
-			int index = 0;
-			while (begin < addresses.size()) {
-				const size_t end = addresses.find(" / ", begin);
-				const std::string ip = addresses.substr(begin, end == std::string::npos ? end : end - begin);
-				Number2DDrawText(ip.c_str(), (float)SCREEN_WIDTH * (index % 2 == 0 ? 0.25f : 0.75f),
-					HOST_ADDRESS_Y + (index / 2) * HOST_ADDRESS_LINE, HOST_ADDRESS_DOT, GLYPH_ALIGN_CENTER, MENU_SELECTED_COLOR);
-				++index;
-				if (end == std::string::npos) break;
-				begin = end + 3;
-			}
-		}
-		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
-			const float y = net.IsHost() ? HOST_PLAYER_Y + slot * HOST_PLAYER_LINE : TITLE_PLAYERS_Y + slot * TITLE_PLAYER_LINE;
-			DrawPlayerTag(slot, TITLE_PLAYER_X, y, PLAYER_TAG_WIDTH);
-			const int device = participants.GetDevice(slot);
-			const XMFLOAT4 color = participants.IsHuman(slot) ? Fighter::GetPlayerColor(slot) : MENU_TEXT_COLOR;
-			const char* label = !participants.IsHuman(slot) ? "WAIT"
-				: (device == VERSUS_DEVICE_REMOTE ? "NET" : (device == ACTION_DEVICE_KEYBOARD ? "KEY" : "PAD"));
-			Number2DDrawText(label, TITLE_DEVICE_X, y, MENU_HELP_DOT, GLYPH_ALIGN_LEFT, color);
-			if (device >= 0 && device < ACTION_DEVICE_KEYBOARD) {
-				Number2DDrawNumber(device + 1, 1, TITLE_DEVICE_NUMBER_X, y, PLAYER_TAG_WIDTH, GLYPH_ALIGN_LEFT, color);
-			}
-			if (participants.IsHuman(slot) || (net.IsOnline() && (net.GetMask() & (1u << slot)))) {
-				Number2DDrawText(CHARACTER_DATA::Get(characters[slot]).Name, TITLE_CHARACTER_X, y,
-					MENU_HELP_DOT, GLYPH_ALIGN_LEFT, color);
-			}
-		}
-		Number2DDrawText("JOIN  O / ENTER", centerX, TITLE_JOIN_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		if (participants.GetHumanCount() > 0) {
-			Number2DDrawText("1P START  O / ENTER", centerX, TITLE_START_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		}
-		const GAME_RULE rule = net.IsOnline() ? net.GetRule() : m_Scene->GetRule();
-		if (rule == GAME_RULE_DEBUG) {
-			Number2DDrawText(TITLE_EQUIP_HELP, centerX, TITLE_EQUIP_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		}
-		Number2DDrawText(net.IsOnline() ? "MOVE  WASD / L STICK" : "CHARACTER  A D / DPAD LEFT RIGHT",
-			centerX, TITLE_MOVE_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		Number2DDrawText("ARMS  L1 R1 / CLICK", centerX, TITLE_ARMS_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		Number2DDrawText("JUMP  SPACE / X", centerX, TITLE_JUMP_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		Number2DDrawText("BACK  X / BACKSPACE", centerX, MENU_BACK_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		return;
-	}
-	if (m_Scene->GetScene() == SCENE_RESULT) {
-		Number2DDrawBox({ 0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT }, COVER_COLOR);
-		Number2DDrawText("RESULT", centerX, RESULT_Y, RESULT_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		Number2DDrawText("RANK", RESULT_RANK_X, RESULT_HEADER_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		Number2DDrawText("PLAYER", RESULT_PLAYER_X, RESULT_HEADER_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		Number2DDrawText("KO", RESULT_KO_X, RESULT_HEADER_Y, MENU_HELP_DOT, GLYPH_ALIGN_CENTER, TEXT_COLOR);
-		const VersusCalc& versus = m_Fighters->GetVersus();
-		for (int order = 0; order < versus.GetHumanCount(); ++order) {
-			const int slot = versus.GetRankedSlot(order);
-			const float y = RESULT_ROWS_Y + order * RESULT_ROW_GAP;
-			const XMFLOAT4 color = Fighter::GetPlayerColor(slot);
-			Number2DDrawNumber(versus.GetRank(slot), 1, RESULT_RANK_X, y, RESULT_DIGIT_WIDTH, GLYPH_ALIGN_CENTER, color);
-			DrawPlayerTag(slot, RESULT_PLAYER_X, y, RESULT_DIGIT_WIDTH);
-			Number2DDrawNumber(versus.GetScore(slot), 1, RESULT_KO_X, y, RESULT_DIGIT_WIDTH, GLYPH_ALIGN_CENTER, color);
-		}
-		DrawMenuItem("RETRY", RESULT_MENU_Y, m_Scene->GetCursor() == RESULT_ITEM_RETRY);
-		DrawMenuItem("TITLE", RESULT_MENU_Y + MENU_LINE_GAP, m_Scene->GetCursor() == RESULT_ITEM_TITLE);
-		DrawMenuHelp(RESULT_SELECT_Y, RESULT_DECIDE_Y);
-	}
 }
 
 void Hud::DrawStrongestArrow(void) const
@@ -886,9 +733,10 @@ void Hud::DrawStrongestArrow(void) const
 	const XMFLOAT3 self = m_Fighters->GetFighter(m_Slot).GetPosition();
 	const float dx = p.X - self.x, dy = p.Y - self.y, dz = p.Z - self.z;
 	char text[16];
-	snprintf(text, sizeof(text), "%dM", static_cast<int>(sqrtf(dx * dx + dy * dy + dz * dz) + 0.5f));
-	Number2DDrawText(text, x - dirX * STRONGEST_ARROW_LENGTH * 1.4f, y - dirY * STRONGEST_ARROW_LENGTH * 1.4f - STRONGEST_ARROW_TEXT_DOT * 3.5f,
-		STRONGEST_ARROW_TEXT_DOT, GLYPH_ALIGN_CENTER, STRONGEST_ARROW_COLOR);
+	snprintf(text, sizeof(text), "%dm", static_cast<int>(sqrtf(dx * dx + dy * dy + dz * dz) + 0.5f));
+	const float textHeight = STRONGEST_ARROW_TEXT_HEIGHT * GetTextBoost();
+	DrawLabel(text, x - dirX * STRONGEST_ARROW_LENGTH * 1.4f, y - dirY * STRONGEST_ARROW_LENGTH * 1.4f - textHeight * 0.5f,
+		textHeight, GLYPH_ALIGN_CENTER, STRONGEST_ARROW_COLOR);
 }
 
 void Hud::Draw(void) const
@@ -911,7 +759,7 @@ void Hud::Draw(void) const
 	}
 
 	// 時間切れになると、ボタンを待たずにすぐ結果へ移るので、時間切れだけの画面は出さない。
-	Number2DDrawText("KO", SCORE_X, HUD_LABEL_Y, MENU_HELP_DOT, GLYPH_ALIGN_LEFT, TEXT_COLOR);
+	DrawLabel(SCORE_LABEL, SCORE_X, HUD_LABEL_Y, SCORE_LABEL_HEIGHT, GLYPH_ALIGN_LEFT, TEXT_COLOR);
 	// 相手を場外にした（KO 数が増えた）瞬間は、数字を大きくして黄色く光らせる。
 	const XMFLOAT4 scoreColor = m_ScorePop > 0.0f ? SCORE_POP_COLOR : TEXT_COLOR;
 	Number2DDrawNumber(score, 1, SCORE_X, SCORE_Y, SCORE_DIGIT_WIDTH * (1.0f + SCORE_POP_SCALE * m_ScorePop), GLYPH_ALIGN_LEFT, scoreColor);

@@ -51,6 +51,9 @@ public:
 	/// @brief 試合中のメニュー（再開・ロビーへ・タイトルへ）を、止まった試合の画面の上に重ねて描く（全画面のビューポート・深度無効で呼ぶ）
 	/// @param scene 現在のメニューとカーソル
 	void DrawPause(const SceneCalc& scene) const;
+	/// @brief 「光と揺れをおさえる」を設定する（true：タイトルの流れる文字を止め、オプションの行に「オン」と出す、false：ふつうに出す）
+	/// @param calm おさえるか
+	void SetCalm(bool calm) { m_Calm = calm; }
 
 private:
 	float GetSeconds() const; // メニューを作ってからの秒数（背景のカメラ・帯の流れ・揺れに使う）
@@ -82,6 +85,7 @@ private:
 	std::chrono::steady_clock::time_point m_PreviewStart{};
 	std::chrono::steady_clock::time_point m_ChangeTime{}; // 画面か選んでいる項目が最後に変わった時刻
 	std::chrono::steady_clock::time_point m_LobbyStart{}; // キャラ選択の画面に入った時刻（キャラの回転をここから数える）
+	bool m_Calm = false; // 「光と揺れをおさえる」（オプション）
 	SCENE m_LastScene = SCENE_GAME_START; // 前のフレームの画面
 	int m_LastCursor = -1; // 前のフレームのカーソル
 	STAGE_MAP m_LastMap = STAGE_MAP_DEFAULT; // 前のフレームのマップ選択の選択
