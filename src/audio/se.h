@@ -96,7 +96,7 @@ enum SE_ID
 	SE_MOVE_LAND_HEAVY, ///< 高い所から着地した
 	SE_MOVE_DASH, ///< ダッシュした（地上・空中）
 	SE_MOVE_STEP, ///< 足音（走っている間）
-	SE_MOVE_RECOVER, ///< 場外から腕で戻った（斜め上への突進・上への跳ね）
+	SE_MOVE_RECOVER, ///< 場外から腕で戻った（斜め上への突進）
 	SE_MOVE_RESPAWN, ///< 復活した
 	SE_MOVE_LIFT_START, ///< Ｇで高所へ移りはじめた
 	SE_MOVE_LIFT_ARRIVE, ///< Ｇで高所に着いた
@@ -260,7 +260,7 @@ enum SE_ID
 	SE_TENTACLE_ACCEL, ///< 振り回しの加速
 	SE_TENTACLE_RECOIL, ///< 逃げられて縮む
 	SE_HAMMER_RAISE, ///< 大きく振りかぶる
-	SE_HAMMER_BOUNCE, ///< 空中攻撃の跳ね上がり
+	SE_HAMMER_BOUNCE, ///< 空中攻撃の跳ね上がり（No.284 で跳ねをなくし、今は鳴らさない）
 	SE_HAMMER_GROUND, ///< 地面を走る衝撃波
 	SE_HAMMER_TABLE, ///< 叩いた後の机の振動
 	SE_KNUCKLE_COIL, ///< バネを圧縮

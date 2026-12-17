@@ -16,7 +16,7 @@ static constexpr int CPU_CAPSULE_MAX = 16;
 enum CPU_RECOVERY
 {
 	CPU_RECOVERY_NONE, ///< 復帰に使わない
-	CPU_RECOVERY_TAP, ///< 空中で単押しする（ハンマーの跳ねなど）
+	CPU_RECOVERY_TAP, ///< 空中で単押しする（今は使う腕がない）
 	CPU_RECOVERY_HOLD, ///< 空中で長押しして離す（ナックルの突進など）
 };
 

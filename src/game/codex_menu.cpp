@@ -68,7 +68,7 @@ static constexpr float COST_LEFT = 40.0f; // 耐久の減る量の表の左端
 static constexpr float COST_TOP = 178.0f; // 表の1行目
 static constexpr float COST_GAP = 49.0f; // 表の行の間隔
 static constexpr float COST_LABEL_WIDTH = 170.0f; // 表の腕の名前の列の幅
-static constexpr float COST_CELL_WIDTH = 86.0f; // 表の数字の欄の幅
+static constexpr float COST_CELL_WIDTH = 107.0f; // 表の数字の欄の幅
 static constexpr float COST_ROW_WIDTH = 610.0f; // 表の行の帯の幅
 static constexpr float COST_SCROLL_WIDTH = 6.0f; // スクロールの位置の棒の幅
 static constexpr const char* MARQUEE_TEXT = "つかむ！ なげる！ ぶっ飛ばす！";
@@ -88,10 +88,10 @@ static constexpr const char* OPTION_HELP[][3] = {
 };
 static_assert(sizeof(OPTION_NAMES) / sizeof(OPTION_NAMES[0]) == TUNING_ITEM_COUNT, "OPTION_NAMES must match TUNING_ITEM");
 static_assert(sizeof(OPTION_HELP) / sizeof(OPTION_HELP[0]) == TUNING_ITEM_COUNT, "OPTION_HELP must match TUNING_ITEM");
-static constexpr const char* COST_COLUMNS[ARM_COST_ITEM_COUNT] = { "弱・当たり", "弱・外れ", "強・当たり", "強・外れ", "そのほか" };
+static constexpr const char* COST_COLUMNS[ARM_COST_ITEM_COUNT] = { "弱・当たり", "弱・外れ", "強・当たり", "強・外れ" };
 static constexpr const char* COST_ROWS[ARM_COST_ROW_COUNT] = { "触手", "ハンマー", "ナックル", "レーザー", "刀", "モーニングスター", "槍", "ミサイル" };
 static constexpr const char* COST_NOTES[ARM_COST_ROW_COUNT][2] = {
-	{ "弱：つかんだ・足場に付いた", "強：回転" }, { "強：衝撃波", "そのほか：空中の跳ね" }, { "強：突進（空中も同じ）", "" },
+	{ "弱：つかんだ・足場に付いた", "強：回転" }, { "強：衝撃波", "" }, { "強：突進（空中も同じ）", "" },
 	{ "弱：単発のレーザー銃", "強：溜めきった砲（貫通）" },
 	{ "強・外れ：飛んだ瞬間に減る", "当たれば強・当たりとの差を足す" }, { "弱：扇　強：投げた鉄球", "回している間は減らない" },
 	{ "弱：連撃の1段ごと", "強：急降下の範囲攻撃" },
