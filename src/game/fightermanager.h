@@ -2,6 +2,7 @@
 
 #include "game/fighter.h"
 #include "game/effect.h"
+#include "game/toyeffect.h"
 #include "game/hitboxview.h"
 #include "physics/scenecalc.h"
 #include "physics/spawncalc.h"
@@ -31,7 +32,8 @@ public:
 	/// @param stage 浮島と場外の線を読むステージ
 	/// @param participants 参加者
 	/// @param effects 当たりの火花などを出すエフェクトの管理（腕からも SpawnEffect で使う）
-	void Initialize(const Stage& stage, const VersusCalc& participants, EffectManager& effects);
+	/// @param toys 被弾・場外・腕破壊・撃墜の図形演出
+	void Initialize(const Stage& stage, const VersusCalc& participants, EffectManager& effects, ToyEffectManager& toys);
 	/// @brief 参加者・KO数・順位の計算結果を読み取る
 	const VersusCalc& GetVersus() const { return m_Versus; }
 	/// @brief 人のスロットにカメラと腕をつなぐ（どちらのResetより前でもよい）
@@ -143,6 +145,10 @@ public:
 	/// @param direction 向き（火花の飛ぶ向きなど）
 	/// @param tint 粒の色を変えるとき、その色（nullptr なら表の色）
 	void SpawnEffect(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint = nullptr);
+	/// @brief 壊れた腕の位置にその腕の色で□を出す
+	void SpawnArmBreak(const VEC3& position, const PARTICLE_COLOR& color);
+	/// @brief 全員の腕の更新後に、同じフレームの被弾を1人1回にまとめる
+	void FlushDamageEffects();
 	/// @brief 当たり判定を見せる部品をつなぐ（Game が持つ。腕からの ShowHit〇〇 をここへ渡す）
 	/// @param view 当たり判定を見せる部品
 	void BindHitboxView(HitboxView& view) { m_HitboxView = &view; }
@@ -188,6 +194,7 @@ public:
 private:
 	bool CanAttack(int index, int attacker);
 	HitboxView* m_HitboxView = nullptr; // 当たり判定の表示（Game が持つ。見た目だけ）
+	ToyEffectManager* m_Toys = nullptr; // Game が持つ図形演出
 	EffectManager* m_Effects = nullptr; // 当たりの火花などを出すエフェクトの管理（Game が持つ）
 	float m_SmokeSeconds[FIGHTER_COUNT] = {}; // % の煙を次に出すまでの秒数（見た目だけ）
 	int m_SmokeCount[FIGHTER_COUNT] = {}; // % の煙を出した回数（何回かに1回火花も出す）
@@ -203,6 +210,7 @@ private:
 	void SpawnHitEffects(int index, int attacker, const VEC3& direction, int frames);
 	void UpdateDamageEffects(int index, float dt); // % が高い人から煙と火花を出す（見た目だけ）
 	void SpawnMoveEffects(int index); // 跳んだ・着地した・ダッシュした瞬間の土ぼこりや輪（見た目だけ）
+	PARTICLE_COLOR GetToyColor(int index) const; // ダミーも体の基本色で描く
 	PARTICLE_COLOR GetEffectColor(int index) const; // その人の色（光の柱などに使う）
 	EscapeCalc m_Escapes[FIGHTER_COUNT];
 	SkinnedModel m_Models[CHARACTER_COUNT];

@@ -30,6 +30,8 @@ static LIGHT g_Light = {};	// 最後に設定したライト（Shader_SetLightEn
 static ID3D11Buffer* g_pLightBuffer = nullptr;		// b4
 static ID3D11Buffer* g_pSkinnedBoneBuffer = nullptr;	// b5
 static ID3D11Buffer* g_pFogBuffer = nullptr;		// b6
+static XMFLOAT4X4 g_View{}, g_InverseView{};
+static XMFLOAT2 g_ProjectionScale{};
 static XMFLOAT3 g_Eye = {};	// 最後に設定したビュー行列のカメラの位置（霧の距離を測る）
 
 // b6 に送る霧（shaderCommon.hlsli の FogBuffer と並びを合わせる）
@@ -241,12 +243,23 @@ void Shader_SetViewMatrix(const DirectX::XMMATRIX& matrix)
 {
 	SetMatrixBuffer(g_pViewBuffer, matrix);
 	// ビュー行列の逆行列の平行移動が、カメラの位置
-	XMStoreFloat3(&g_Eye, XMMatrixInverse(nullptr, matrix).r[3]);
+	const XMMATRIX inverse = XMMatrixInverse(nullptr, matrix);
+	XMStoreFloat4x4(&g_View, matrix);
+	XMStoreFloat4x4(&g_InverseView, inverse);
+	XMStoreFloat3(&g_Eye, inverse.r[3]);
+}
+
+void Shader_GetBillboardCamera(XMMATRIX& view, XMMATRIX& inverse, XMFLOAT2& scale)
+{
+	view = XMLoadFloat4x4(&g_View);
+	inverse = XMLoadFloat4x4(&g_InverseView);
+	scale = g_ProjectionScale;
 }
 
 void Shader_SetProjectionMatrix(const DirectX::XMMATRIX& matrix)
 {
 	SetMatrixBuffer(g_pProjectionBuffer, matrix);
+	g_ProjectionScale = { XMVectorGetX(matrix.r[0]), XMVectorGetY(matrix.r[1]) };
 }
 
 void Shader_Set2DMatrix()

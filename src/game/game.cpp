@@ -52,7 +52,8 @@ bool Game::Initialize(const NET_OPTIONS& options)
 	m_LobbyCharacters.fill(CHARACTER_DEFAULT);
 	m_Fighters.LoadModels();
 	m_Effects.Initialize();
-	m_Fighters.Initialize(m_Stage, m_Participants, m_Effects);
+	m_Toys.Initialize();
+	m_Fighters.Initialize(m_Stage, m_Participants, m_Effects, m_Toys);
 	m_HitboxView.Initialize();
 	m_Fighters.BindHitboxView(m_HitboxView);
 	m_ArmCapsule.Initialize(m_Stage);
@@ -97,6 +98,7 @@ void Game::Finalize()
 	m_StrongestCapsule.Finalize();
 	m_Fighters.Finalize();
 	m_Effects.Finalize();
+	m_Toys.Finalize();
 	m_RingOutWall.Finalize();
 	m_Stage.Finalize();
 }
@@ -112,7 +114,7 @@ void Game::ConfigurePlayers()
 			if (m_Participants.IsCpu(slot)) roster.SetSlotDevice(slot, VERSUS_DEVICE_CPU);
 		}
 	}
-	m_Fighters.Initialize(m_Stage, roster, m_Effects);
+	m_Fighters.Initialize(m_Stage, roster, m_Effects, m_Toys);
 	m_HumanCount = 0;
 	m_FightingCount = 0;
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
@@ -276,6 +278,7 @@ void Game::Restart(bool retry)
 	for (int k = 0; k < m_FightingCount; ++k) m_Arms[m_Fighting[k]].ResetForMatch(rule, tuning);
 	m_Fighters.Reset();
 	m_Effects.Reset();
+	m_Toys.Reset();
 	m_HitboxView.Reset();
 	m_Gimmick.Reset();
 	if (rule == GAME_RULE_GAME) m_ArmCapsule.Reset(m_MatchSeed ^ CAPSULE_SEED_MASK);
@@ -816,7 +819,9 @@ void Game::UpdateFrame()
 			m_Huds[slot].AddScreenFlash(m_Fighters.TakeScreenFlash(slot));
 		}
 		m_HitboxView.Update();
+		m_Fighters.FlushDamageEffects();
 		m_Effects.Update();
+		m_Toys.Update(m_Fighters);
 		if (m_Match.IsPlaying()) m_Fighters.UpdateAnimation();
 	}
 	const SCENE_EVENT event = m_Scene.Step(input, m_Match.GetState() == MATCH_STATE_FINISHED);
@@ -962,6 +967,7 @@ void Game::Draw() const
 		m_Fighters.Draw(filming ? -1 : camera.GetTarget());
 		for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
 		m_Effects.Draw(); // 半透明の粒は、不透明な物のあとに描く
+		m_Toys.Draw();
 
 		// ---- 2D描画（UI）：3Dの上に重ねるので最後に描く ----
 		SetDepthEnable(false);
