@@ -59,14 +59,10 @@ void ToyRenderer::Draw(const ToyBursts& bursts) const
 			if (center.z <= 0.0f) continue;
 			float scale = 1.0f;
 			if (kind == TOY_OUT) {
-				// 場外位置が画面を越えても消えた側の縁に大きな×を残す。
+				// 場外位置を動かさず、距離に応じて大きさだけを調整する。
 				const float halfW = center.z / projection.x, halfH = center.z / projection.y;
 				const float span = fminf(halfW, halfH);
 				scale = fminf(span * 0.17f, fmaxf(1.0f, span * 0.095f));
-				const float ratio = fmaxf(1.0f, fmaxf(fabsf(center.x) / (halfW - scale * 2.1f),
-					fabsf(center.y) / (halfH - scale * 2.1f)));
-				center.x /= ratio;
-				center.y /= ratio;
 			}
 			for (int i = 0; i < ToyCalcCount(burst.Kind); ++i) {
 				const TOY_POSE pose = ToyCalcPose(burst.Kind, i, burst.Age);
@@ -98,12 +94,11 @@ void ToyRenderer::Draw(const ToyBursts& bursts) const
 	const UINT stride = sizeof(VERTEX_3D), offset = 0;
 	context->IASetVertexBuffers(0, 1, &m_ToyVertices, &stride, &offset);
 	context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	// 全図形を手前の物体で隠す。半透明の図形自身は深度を書き込まない。
+	context->OMSetDepthStencilState(m_ReadDepth, 0);
 	int start = 0;
 	for (int kind = 0; kind < TOY_COUNT; ++kind) {
 		if (!counts[kind]) continue;
-		// 場外の×だけは浮島や壁に隠さない。
-		if (kind == TOY_OUT) SetDepthEnable(false);
-		else context->OMSetDepthStencilState(m_ReadDepth, 0);
 		context->PSSetShaderResources(0, 1, &m_ToyTextures[kind]);
 		context->Draw(counts[kind], start);
 		start += counts[kind];
