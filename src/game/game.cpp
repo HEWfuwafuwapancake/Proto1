@@ -290,7 +290,7 @@ void Game::Restart(bool retry)
 		if (m_Fighters.GetFighter(slot).IsCpu()) m_Cpus[slot].Reset(m_MatchSeed, slot, m_Participants.GetCpuLevel(slot));
 	}
 	m_Match.Reset();
-	m_BattleSe.Reset(); // 次のフレームで環境音を、「はじめ！」の瞬間に GO! を鳴らす
+	m_BattleSe.Reset(); // 次のフレームで環境音を、カウントダウンの合図に合わせて 3・2・1・GO! を鳴らす
 	// 腕のチュートリアル映像の、この試合の記録（流した回数・押した記録）を消す。
 	for (int k = 0; k < m_HumanCount; ++k) {
 		m_Visors[m_Humans[k]].SetTutorialLateLimit(m_TutorialLateLimit);
