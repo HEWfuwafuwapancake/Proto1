@@ -157,6 +157,22 @@ int StageCalcFindRegion(const STAGE& stage, float x, float z);
 /// @return 区画の番号（床がなければ -1）
 int StageCalcFindFloor(const STAGE& stage, float x, float y, float z);
 
+/// @brief 立って乗った体を、自動で移動させる床の種類
+enum STAGE_MOVER
+{
+	STAGE_MOVER_NONE,	///< ふつうの床（移動させない。床がない所も同じ）
+	STAGE_MOVER_BELT,	///< ダッシュ板（Z の中央向きに飛ばす）
+	STAGE_MOVER_PAD,	///< ジャンプ台（真上へ打ち上げる）
+};
+
+/// @brief 足元が、立って乗った体を移動させる床かを調べる（再使用を待っているジャンプ台も含む。場所だけを見る）
+/// @details 仕掛け（game/mapgimmick）と、着地の衝撃波を出してよいか（Arm::CanEmitLandingWave）の両方が使う。
+///          移動させる床を増やすときは、ここに種類を足せば、着地の衝撃波も同じ決まりになる
+/// @param stage ステージ
+/// @param feet 足元の位置
+/// @return 床の種類（移動させない床なら STAGE_MOVER_NONE）
+STAGE_MOVER StageCalcFindMover(const STAGE& stage, const VEC3& feet);
+
 /// @brief その場所が区画の範囲（回転・円・四隅の切り落としを含む）の中か調べる（高さは見ない）
 /// @param region 区画
 /// @param x 調べる場所の X
