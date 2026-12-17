@@ -30,7 +30,7 @@ static constexpr HITSTOP_PARAMS HITSTOP = {
 	6.0f,	// 「中」になるダメージ%（刀・ハンマーの単押し・ナックルの3段目など）
 	11.0f,	// 「強」になるダメージ%（刀の突き・居合、ハンマーの空中・衝撃波、レーザーの砲）
 	24.0f,	// 吹っ飛ぶ速さがこれ以上なら「決め手」（100% でハンマー・砲を受けたくらい）
-	3, 6, 10, 14,	// 弱・中・強・決め手で止めるフレーム数
+	3, 6, 10, 20,	// 弱・中・強・決め手で止めるフレーム数（決め手は No.272 で 14 → 20）
 };
 // 画面の揺れ（当てた人・当てられた人の画面だけ。強さ 0〜1）
 static constexpr float SHAKE_MEDIUM = 0.3f;		// 「中」の当たり
@@ -58,6 +58,11 @@ static constexpr float SHAKE_WALL_HIT = 0.3f;		// そのときの画面の揺れ
 static constexpr float DUST_HEIGHT = 0.05f;		// 足元の土ぼこりを出す高さ（背の高さに対する割合）
 static constexpr float AIR_RING_HEIGHT = 0.1f;		// 空中ジャンプの輪を出す高さ
 static constexpr float AIR_DASH_HEIGHT = 0.5f;		// 空中ダッシュの輪を出す高さ
+// 撃破時のフィニッシュ演出（No.272。描画だけ）
+static constexpr float KO_FULL_FLASH = 0.6f;		// 相手を場外にした・された瞬間の、画面全体の白い光
+static constexpr float KO_FULL_FLASH_FINISH = 1.0f;	// 決め手で場外にしたときの、画面全体の白い光
+static constexpr float KO_LINES = 1.0f;			// そのときの集中線の強さ
+static constexpr float FINISH_TRAIL_RATE = 0.4f;	// 決め手で吹っ飛んでいる間、煙の尾を出す間隔にかける倍率（小さいほど濃い）
 
 void FighterManager::LoadModels()
 {
@@ -120,8 +125,10 @@ void FighterManager::Reset()
 		m_Fighters[i].Reset();
 		m_PendingShake[i] = 0.0f;
 		m_PendingFlash[i] = {};
+		m_FinishLaunched[i] = false;
 		m_Escapes[i].Reset();
 	}
+	m_KoRecordCount = 0;
 }
 
 void FighterManager::Update()
@@ -146,6 +153,21 @@ void FighterManager::Update()
 			SePlayAt(exitSound, exitPoint, i, last);
 			if (last < 0 && SeIsListener(i)) SePlay(SE_MATCH_SELF);
 			else SePlayAt(exitSound == SE_OUT_TOP ? SE_OUT_STAR : SE_OUT_PIECES, exitPoint, i, last, 0.5f);
+			// 決め手の当たりで飛んで場外になったら、太く高い光の柱と大きな衝撃の輪を重ねる（No.272）。
+			const bool finish = m_FinishLaunched[i];
+			m_FinishLaunched[i] = false;
+			if (finish) {
+				SpawnEffect(EFFECT_PILLAR_FINISH, exitPoint, { 0.0f, 1.0f, 0.0f }, &color);
+				SpawnEffect(EFFECT_FINISH_RING, exitPoint, { 0.0f, 1.0f, 0.0f }, &color);
+			}
+			// 相手に場外にされたときは、場外にした人・された人の画面を白く光らせて集中線を出し、HUD の「KO!」へ記録を渡す。
+			if (last >= 0) {
+				const SCREEN_FLASH flash{ 0.0f, finish ? KO_FULL_FLASH_FINISH : KO_FULL_FLASH, KO_LINES };
+				AddScreenFlash(i, flash);
+				AddScreenFlash(last, flash);
+				m_KoRecords[m_KoRecordCount % KO_RECORD_KEEP] = { last, i, finish };
+				++m_KoRecordCount;
+			}
 			m_Versus.RecordOut(i);
 		}
 		else if (event == DUMMY_EVENT_RESPAWN && m_Rule == GAME_RULE_GAME) RespawnAtSafePoint(i);
@@ -388,11 +410,19 @@ void FighterManager::UpdateDamageEffects(int index, float dt)
 {
 	// 強く吹っ飛んでいる間は、体の後ろに煙の尾を残す（% が高いほど濃く）。
 	const Fighter& fighter = m_Fighters[index];
+	// 決め手で飛んでいる印は、着地したら（吹っ飛びが終わったら）消す。
+	if (!fighter.IsActive() || !fighter.IsLaunched()) m_FinishLaunched[index] = false;
 	if (fighter.IsActive() && fighter.IsLaunched() && fighter.GetSpeed() > TRAIL_SPEED) {
 		m_TrailSeconds[index] -= dt;
 		if (m_TrailSeconds[index] <= 0.0f) {
 			m_TrailSeconds[index] = fighter.GetPercent() >= 100.0f ? TRAIL_SECONDS * 0.5f : TRAIL_SECONDS;
-			SpawnEffect(EFFECT_TRAIL_SMOKE, GetBodyPoint(index, HIT_EFFECT_HEIGHT), { 0.0f, 1.0f, 0.0f });
+			const VEC3 point = GetBodyPoint(index, HIT_EFFECT_HEIGHT);
+			SpawnEffect(EFFECT_TRAIL_SMOKE, point, { 0.0f, 1.0f, 0.0f });
+			// 決め手で飛んでいる間は、尾を濃くして金色の火花も散らす（No.272）。
+			if (m_FinishLaunched[index]) {
+				m_TrailSeconds[index] *= FINISH_TRAIL_RATE;
+				SpawnEffect(EFFECT_FINISH_TRAIL, point, { 0.0f, 1.0f, 0.0f });
+			}
 		}
 	}
 	else m_TrailSeconds[index] = 0.0f;
@@ -448,6 +478,7 @@ void FighterManager::AddScreenFlash(int index, const SCREEN_FLASH& flash)
 	if (index < 0 || index >= FIGHTER_COUNT) return;
 	m_PendingFlash[index].Edge = fminf(1.0f, m_PendingFlash[index].Edge + flash.Edge);
 	m_PendingFlash[index].Full = fminf(1.0f, m_PendingFlash[index].Full + flash.Full);
+	m_PendingFlash[index].Lines = fminf(1.0f, m_PendingFlash[index].Lines + flash.Lines);
 }
 
 SCREEN_FLASH FighterManager::TakeScreenFlash(int index)
@@ -576,6 +607,8 @@ bool FighterManager::Launch(int index, int attacker, const VEC3& direction, floa
 	if (held) m_Fighters[index].AddDamage(damage);
 	else speed = m_Fighters[index].Launch(direction, damage, power, maxHitstun, baseScale);
 	const int frames = HitstopCalcFrames(damage, speed, HITSTOP);
+	// 決め手で吹っ飛んだかを覚える（場外になったときの演出に使う。弱い当たりで飛ばし直されたら消える）。
+	if (!held) m_FinishLaunched[index] = frames >= HITSTOP.FinishFrames;
 	StartHitstop(index, frames + (held ? 0 : extraVictimHitstop), true);
 	StartHitstop(attacker, frames, false);
 	const float shake = frames >= HITSTOP.FinishFrames ? SHAKE_FINISH : frames >= HITSTOP.HeavyFrames ? SHAKE_HEAVY

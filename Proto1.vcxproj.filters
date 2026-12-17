@@ -587,6 +587,9 @@
     <ClCompile Include="src\render\damagecolorcalc.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
+    <ClCompile Include="src\render\kobannercalc.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
     <ClInclude Include="src\game\tentacle.h">
       <Filter>src\game</Filter>
     </ClInclude>
@@ -726,6 +729,9 @@
       <Filter>src\game</Filter>
     </ClInclude>
     <ClInclude Include="src\render\damagecolorcalc.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\kobannercalc.h">
       <Filter>src\render</Filter>
     </ClInclude>
   </ItemGroup>
