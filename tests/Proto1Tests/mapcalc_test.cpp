@@ -108,6 +108,30 @@ namespace Proto1Tests
 		EXPECT_EQ(STAGE_STOP_X | STAGE_STOP_Z, StageCalcMoveBody(market, 3.0f, -4.0f, 7.0f, 0.6f, 0.0f, false, x, z));
 	}
 
+	// 触手でつかんだ相手を離す場所：壁（西の集配棟。x = -14 から西、高さ 6）の手前で止め、壁の中や向こう側には置かない。
+	TEST(MapCalcTest, SweepBody_StopsBeforeWall)
+	{
+		STAGE post = Build(STAGE_MAP_POST_OFFICE);
+		// 壁から少し離れて持つ：体の半径の分だけ手前で止まる。
+		VEC3 safe = StageCalcSweepBody(post, { -12.8f, 0.0f, 0.0f }, { -14.3f, 1.3f, 0.0f });
+		EXPECT_NEAR(-13.5f, safe.X, 0.06f);
+		EXPECT_FLOAT_EQ(1.3f, safe.Y);
+		// 止めた場所から壁へ投げても、壁で止まる（埋まっていれば素通しになる）。
+		float x = 0.0f, z = 0.0f;
+		EXPECT_NE(0, StageCalcMoveBody(post, safe.X, safe.Y, safe.Z, -0.3f, 0.0f, false, x, z));
+		// 壁にぴったり付いて持つ：つかんでいる人の場所で離す。
+		safe = StageCalcSweepBody(post, { -13.49f, 0.0f, 0.0f }, { -14.99f, 1.3f, 0.0f });
+		EXPECT_NEAR(-13.49f, safe.X, 0.001f);
+		// 壁のない向きと、足より低い仕分け台（高さ 1.2）の上は、そのままの場所で離す。
+		EXPECT_FLOAT_EQ(-11.3f, StageCalcSweepBody(post, { -12.8f, 0.0f, 0.0f }, { -11.3f, 1.3f, 0.0f }).X);
+		EXPECT_FLOAT_EQ(7.5f, StageCalcSweepBody(post, { 9.0f, 0.0f, 0.0f }, { 7.5f, 1.3f, 0.0f }).X);
+		// 薄い壁の向こう側の空いた場所にいても、手前へ戻す。
+		for (int i = 0; i < post.RegionCount; ++i) {
+			if (post.Regions[i].Surface == STAGE_SURFACE_ROOF && post.Regions[i].MaxX == -14.0f) post.Regions[i].MinX = -14.2f;
+		}
+		EXPECT_NEAR(-13.5f, StageCalcSweepBody(post, { -13.4f, 0.0f, 0.0f }, { -14.9f, 1.3f, 0.0f }).X, 0.11f);
+	}
+
 	// 押し合い・触手で引っぱられるなどで仕分け台の中（上面より下）に入った体は、台をすり抜けて落ちず、台の上面へ押し上げる。
 	TEST(MapCalcTest, BodyInsideCenterTable_IsPushedUpInsteadOfFallingThrough)
 	{

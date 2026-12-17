@@ -215,6 +215,14 @@ STAGE_FEET StageCalcFeet(const STAGE& stage, float x, float y, float z, float& g
 int StageCalcMoveBody(const STAGE& stage, float x, float y, float z, float dx, float dz, bool onGround,
 	float& outX, float& outZ);
 
+/// @brief 体を from から to へ横に少しずつ動かし、壁に当たる直前の場所を求める（触手でつかんだ相手を壁の中で離さないように）
+/// @details 高さはずっと to の高さで調べる。壁とみなすのは、空中で動く体（StageCalcMoveBody）と同じ。地形のないステージは to のまま
+/// @param stage ステージ
+/// @param from 調べ始める足元（つかんでいる人の場所。体が壁に入っていない所）
+/// @param to 行き先の足元（つかまれている人の場所）
+/// @return 途中で壁に当たらなければ to、当たればその直前の場所（from の横の位置から動けなければ、from の真上か真下の to の高さ）
+VEC3 StageCalcSweepBody(const STAGE& stage, const VEC3& from, const VEC3& to);
+
 /// @brief 足場のふちにいる体を、足元の円が床から外れるまで横へ押し出す（体の円が足場の横に食い込んだまま落ちないように）
 /// @details 近い距離から順に、決まった向きの順で探す（乱数は使わない）。押し出した先は壁にも当たらない
 /// @param stage ステージ

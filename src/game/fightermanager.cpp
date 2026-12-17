@@ -23,6 +23,7 @@ static constexpr VEC3 ISLAND_RESPAWN_OFFSETS[] = {
 	{ 11.0f, 0.0f, -11.0f }, { 11.0f, 0.0f, 11.0f },
 };
 static constexpr int ISLAND_RESPAWN_COUNT = sizeof(ISLAND_RESPAWN_OFFSETS) / sizeof(ISLAND_RESPAWN_OFFSETS[0]);
+static constexpr float HELD_WALL_CHECK_DISTANCE = 3.0f; // つかんだ人からの横の距離がこれ以内なら、離すときに間の壁を調べる（持つ所は約1.5m先）
 static constexpr float SPAWN_SAFE_DISTANCE = 10.0f;
 // ヒットストップ（当てた人と当てられた人だけ止める。plan/11_エフェクトと手ごたえ の 1-2）
 static constexpr HITSTOP_PARAMS HITSTOP = {
@@ -232,6 +233,7 @@ void FighterManager::UpdateEscape()
 		if (!m_Escapes[i].Step(presses, sqrtf(move.X * move.X + move.Y * move.Y), fighter.GetPercent())) continue;
 		for (int holder = 0; holder < FIGHTER_COUNT; ++holder) {
 			if (fighter.IsHeldBy(holder)) {
+				KeepHeldOutOfWall(i);
 				fighter.Release(holder); // ダメージも吹っ飛びも足さず、その場で離す。
 				SePlayAt(SE_TENTACLE_RECOIL, GetBodyPoint(i, HIT_EFFECT_HEIGHT), i, holder, 0.53f);
 				SePlayAt(SE_ESCAPED, GetBodyPoint(i, HIT_EFFECT_HEIGHT), i, holder);
@@ -565,9 +567,24 @@ void FighterManager::MoveHeld(int index, int holder, const VEC3& center)
 	m_Fighters[index].MoveHeld(holder, center);
 }
 
+// つかまれている人は地形を見ずに腕の先へ置かれるので、壁の中で離すと壁を通り抜けて飛ぶ（または壁の上へ上がる）。
+// つかみが外れる直前に、つかんでいる人の側から見て壁に当たる手前へ戻す。
+void FighterManager::KeepHeldOutOfWall(int index)
+{
+	const int holder = m_Fighters[index].GetHolder();
+	if (!IsActive(index) || !IsActive(holder)) return;
+	const XMFLOAT3 from = m_Fighters[holder].GetPosition(), to = m_Fighters[index].GetPosition();
+	const float dx = to.x - from.x, dz = to.z - from.z;
+	// 引き寄せている途中や、つかんだ人が復活した直後は離れているので、遠くから引き戻さない。
+	if (dx * dx + dz * dz > HELD_WALL_CHECK_DISTANCE * HELD_WALL_CHECK_DISTANCE) return;
+	const VEC3 safe = StageCalcSweepBody(m_Stage->GetStage(), { from.x, from.y, from.z }, { to.x, to.y, to.z });
+	m_Fighters[index].SetPosition({ safe.X, safe.Y, safe.Z });
+}
+
 void FighterManager::Release(int index, int holder, bool throwTarget, const VEC3& direction, float damage, float power)
 {
 	if (!IsHeldBy(index, holder)) return;
+	KeepHeldOutOfWall(index);
 	m_Fighters[index].Release(holder);
 	if (throwTarget) Launch(index, holder, direction, damage, power);
 }
@@ -618,6 +635,7 @@ bool FighterManager::AddDamage(int index, int attacker, float damage)
 void FighterManager::Hit(int index, int attacker, const XMFLOAT3& direction, float damage, float power)
 {
 	if (!CanAttack(index, attacker)) return;
+	KeepHeldOutOfWall(index);
 	m_Fighters[index].Hit({ direction.x, direction.y, direction.z }, damage, power);
 	m_Versus.RecordAttack(attacker, index);
 }
@@ -631,7 +649,10 @@ bool FighterManager::Launch(int index, int attacker, const VEC3& direction, floa
 	const bool held = m_Fighters[index].IsHeld() && power <= 0.0f;
 	float speed = 0.0f;
 	if (held) m_Fighters[index].AddDamage(damage);
-	else speed = m_Fighters[index].Launch(direction, damage, power, maxHitstun, baseScale);
+	else {
+		KeepHeldOutOfWall(index);
+		speed = m_Fighters[index].Launch(direction, damage, power, maxHitstun, baseScale);
+	}
 	const int frames = HitstopCalcFrames(damage, speed, HITSTOP);
 	// 決め手で吹っ飛んだかを覚える（場外になったときの演出に使う。弱い当たりで飛ばし直されたら消える）。
 	if (!held) m_FinishLaunched[index] = frames >= HITSTOP.FinishFrames;
