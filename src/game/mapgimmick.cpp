@@ -13,7 +13,6 @@
 static constexpr float BOOST_SPEED = 20.0f;			// ダッシュ板が中央へ飛ばす水平の速さ（1秒に進む距離）
 static constexpr float BOOST_UP_SPEED = 9.0f;		// ダッシュ板が飛ばす上向きの速さ
 static constexpr float PAD_RISE_HEIGHT = 21.0f;		// ジャンプ台で、乗った高さから上がる高さ（屋上へ届く）
-static constexpr float PAD_REACH = 0.3f;			// ジャンプ台の上面から、足がこれ以内なら乗っている
 static constexpr int PAD_COOLDOWN_FRAMES = 48;		// 同じ人がまたジャンプ台で打ち上げられるまでの更新の数（0.8秒）
 static constexpr float PILLAR_SHAKE = 0.5f;			// 柱が倒れ終わったとき、すぐ近くの人の画面を揺らす強さ
 static constexpr float PILLAR_SHAKE_RANGE = 14.0f;	// 揺れが届く距離（遠いほど弱く）
@@ -155,11 +154,7 @@ void MapGimmick::UpdateBelts()
 		bool onBelt = false;
 		const XMFLOAT3 p = fighter.GetPosition();
 		if (fighter.IsActive() && fighter.IsOnGround() && !fighter.IsHeld() && !fighter.IsPulled()) {
-			const int region = StageCalcFindFloor(stage, p.x, p.y, p.z);
-			for (int i = 0; i < stage.BeltCount && region >= 0 && stage.Regions[region].Surface == STAGE_SURFACE_FLOOR; ++i) {
-				const STAGE_BELT& belt = stage.Belts[i];
-				if (p.x >= belt.MinX && p.x <= belt.MaxX && p.z >= belt.MinZ && p.z <= belt.MaxZ) onBelt = true;
-			}
+			onBelt = StageCalcFindMover(stage, { p.x, p.y, p.z }) == STAGE_MOVER_BELT;
 		}
 		if (onBelt && !m_OnBelt[slot]) {
 			fighter.Boost({ 0.0f, BOOST_UP_SPEED, (p.z > 0.0f ? -1.0f : 1.0f) * BOOST_SPEED });
@@ -178,9 +173,7 @@ void MapGimmick::UpdatePads()
 		Fighter& fighter = m_Fighters->GetFighter(slot);
 		if (m_Frame < m_PadReadyFrame[slot] || !fighter.IsActive() || !fighter.IsOnGround() || fighter.IsHeld() || fighter.IsPulled()) continue;
 		const XMFLOAT3 p = fighter.GetPosition();
-		const int region = StageCalcFindFloor(stage, p.x, p.y, p.z);
-		if (region < 0 || stage.Regions[region].Surface != STAGE_SURFACE_PAD
-			|| fabsf(p.y - StageCalcRegionHeight(stage.Regions[region], p.x, p.z)) > PAD_REACH) continue;
+		if (StageCalcFindMover(stage, { p.x, p.y, p.z }) != STAGE_MOVER_PAD) continue;
 		fighter.Boost({ 0.0f, upSpeed, 0.0f });
 		m_PadReadyFrame[slot] = m_Frame + PAD_COOLDOWN_FRAMES;
 		SePlayAt(SE_GIMMICK_PAD, { p.x, p.y, p.z }, slot);

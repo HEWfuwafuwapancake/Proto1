@@ -147,6 +147,14 @@ public:
 	void SpawnEffect(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint = nullptr);
 	/// @brief 壊れた腕の位置にその腕の色で□を出す
 	void SpawnArmBreak(const VEC3& position, const PARTICLE_COLOR& color);
+	/// @brief 地面から上へ瞬間的に散る□を出す（見た目だけ。当たりはない）
+	/// @param position 出す地面の位置
+	/// @param color □の色
+	void SpawnToyDust(const VEC3& position, const PARTICLE_COLOR& color);
+	/// @brief 地面の円周（半径 TOY_DUST_RING_RADIUS）から上へ瞬間的に散る□を出す（見た目だけ。当たりはない）
+	/// @param center 円の中心の地面の位置
+	/// @param color □の色
+	void SpawnToyDustRing(const VEC3& center, const PARTICLE_COLOR& color);
 	/// @brief 全員の腕の更新後に、同じフレームの被弾を1人1回にまとめる
 	void FlushDamageEffects();
 	/// @brief 当たり判定を見せる部品をつなぐ（Game が持つ。腕からの ShowHit〇〇 をここへ渡す）

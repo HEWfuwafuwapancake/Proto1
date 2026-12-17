@@ -319,3 +319,12 @@ VEC3 CameraCalcShakeOffset(float strength, float time, float amplitude)
 		scale * (sinf(time * 67.0f + 2.5f) * 0.7f + sinf(time * 89.0f + 0.4f) * 0.3f),
 	};
 }
+
+VEC3 CameraCalcSwayOffset(float rest, float total, float amplitude)
+{
+	if (rest <= 0.0f || total <= 0.0f) return {};
+	// 横へ1往復する間に、上下は少し早く小さく動く。船の上のように、切り返しのゆるい波だけにする。
+	const float angle = 6.2831853f * (1.0f - fminf(1.0f, rest / total));
+	const float swell = amplitude * sinf(angle * 0.5f);
+	return { swell * sinf(angle), swell * 0.5f * sinf(angle * 1.5f), 0.0f };
+}

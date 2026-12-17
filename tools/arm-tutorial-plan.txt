@@ -107,6 +107,6 @@ hold_shots = 18-84
 setup = target=3.5;percent=40;azimuth=80;elevation=24;distance=7;ahead=2;height=1.2
 tap_keys = 0:tap
 tap_shots = 0-48
-hold_setup = target=21;percent=40;azimuth=85;elevation=28;distance=17;ahead=11;height=2
-hold_keys = 0:down 30:up
+hold_setup = target=12;percent=40;azimuth=85;elevation=20;distance=13;ahead=8.8;height=3.2
+hold_keys = 0:down 42:up
 hold_shots = 18-120
