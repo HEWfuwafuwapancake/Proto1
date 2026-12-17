@@ -89,6 +89,10 @@ namespace
 		// ★ の仕上げ（plan/11 の 2-6）
 		{ 10, EFFECT_SPREAD_RING, 0.0f, 3.0f, 3.0f, 0.0f, 8.0f, 0.15f, 0.15f, 0.05f, 0.02f, RING_COLOR, RING_END_COLOR, PARTICLE_SHAPE_SPHERE }, // 拳の先の輪
 		{ 6, EFFECT_SPREAD_CONE, PI * 0.3f, 1.5f, 3.5f, -1.0f, 3.0f, 0.3f, 0.5f, 0.1f, 0.3f, { 0.7f, 0.7f, 0.7f, 0.5f }, { 0.6f, 0.6f, 0.6f, 0.0f }, PARTICLE_SHAPE_SPHERE }, // 撃った煙
+		// No.272 撃破時のフィニッシュ演出
+		{ 72, EFFECT_SPREAD_COLUMN, 0.0f, 6.0f, 14.0f, 0.0f, 0.8f, 0.7f, 1.2f, 0.4f, 0.08f, PILLAR_COLOR, { 1.0f, 1.0f, 1.0f, 0.0f }, PARTICLE_SHAPE_SPHERE, 14.0f, 1.3f }, // 決め手の光の柱
+		{ 40, EFFECT_SPREAD_RING, 0.0f, 20.0f, 20.0f, 0.0f, 3.0f, 0.5f, 0.5f, 0.35f, 0.08f, PILLAR_COLOR, { 1.0f, 1.0f, 1.0f, 0.0f }, PARTICLE_SHAPE_SPHERE }, // 決め手の衝撃の輪
+		{ 3, EFFECT_SPREAD_CONE, PI, 2.0f, 5.0f, 4.0f, 3.0f, 0.2f, 0.35f, 0.1f, 0.0f, { 1.0f, 0.9f, 0.45f, 1.0f }, { 1.0f, 0.5f, 0.1f, 0.0f }, PARTICLE_SHAPE_SPHERE }, // 決め手の吹っ飛びの火花
 	};
 	constexpr uint32_t EFFECT_SEED = 20261127u; // 粒のばらつき専用の乱数の種
 

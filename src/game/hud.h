@@ -7,6 +7,7 @@
 #include "physics/scenecalc.h"
 #include "physics/versuscalc.h"
 #include "render/glyphcalc.h"
+#include "render/kobannercalc.h"
 #include <array>
 
 class Camera;
@@ -63,7 +64,7 @@ public:
 	void DrawCornerWarning(const NetSession& net) const;
 
 private:
-	void DrawPlayerTag(int slot, float centerX, float y, float digitWidth) const;
+	void DrawPlayerTag(int slot, float centerX, float y, float digitWidth, float alpha = 1.0f) const;
 	void DrawPercent(float percent, float centerX, float y, float digitWidth, float pop) const;
 	/// @brief 相手の頭の上に縦に並べる表示（下から %・番号・王冠）の位置（1280×720 の座標）
 	struct HEAD_LABEL
@@ -99,8 +100,15 @@ private:
 	float m_PercentPops[FIGHTER_COUNT] = {}; // % の数字の弾みの残り（0〜1）
 	int m_LastScore = 0; // 前のフレームの自分の KO 数（増えたら数字を弾ませる）
 	float m_ScorePop = 0.0f; // KO 数の弾みの残り（0〜1）
-	SCREEN_FLASH m_Flash; // 画面に重ねている白い光の残り（0〜1）
-	void DrawScreenFlash(void) const; // 画面のふち・全体に白い光を重ねる
+	SCREEN_FLASH m_Flash; // 画面に重ねている白い光・集中線の残り（0〜1）
+	void DrawScreenFlash(void) const; // 画面のふち・全体に白い光を重ね、集中線を描く
+	void DrawSpeedLines(void) const; // 画面のふちから真ん中へ向かう集中線（場外にした・された瞬間）
+	void UpdateKoNotices(float dt); // 撃破の記録を読み、自分が倒したら「KO!」、ほかはお知らせに足す
+	void DrawKoBanner(void) const; // 自分が場外にしたとき、真ん中に「KO!」「+1」と倒した相手を出し、KO 数へ飛ばす
+	void DrawKoNotices(void) const; // ほかの人の撃破を、時計の下に「1P KO 3P」と小さく出す
+	KoNoticeCalc m_KoBanners; // 自分の撃破の「KO!」（Killer は自分）
+	KoNoticeCalc m_KoNotices; // ほかの人の撃破のお知らせ
+	int m_SeenKoRecords = 0; // 読んだ撃破の記録の数（FighterManager::GetKoRecordCount と比べる）
 	int m_Slot = 0;
 	float m_Width = 1280.0f;	// HUD の座標での画面の幅
 	float m_Height = 720.0f;	// HUD の座標での画面の高さ

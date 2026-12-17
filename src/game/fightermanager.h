@@ -8,6 +8,17 @@
 #include "physics/escapecalc.h"
 #include "physics/tuningcalc.h"
 
+/// @brief 1回の撃破（攻撃した人がいる場外）の記録（HUD の「KO!」とお知らせに使う。見た目だけ）
+struct KO_RECORD
+{
+	int Killer = -1;		///< 場外にした人のスロット番号（0〜3）
+	int Victim = -1;		///< 場外になった人のスロット番号（0〜3）
+	bool Finish = false;	///< 決め手の当たりで吹っ飛んで場外になったか（true：決め手、false：ふつう）
+};
+
+/// @brief 覚えておく撃破の記録の数（これより古いものは上書きする）
+static constexpr int KO_RECORD_KEEP = 8;
+
 /// @brief 4体の寿命・体当たり・攻撃と保持・KOの記録を管理する
 class FighterManager
 {
@@ -168,6 +179,11 @@ public:
 	bool IsHidden(int index) const;
 	/// @brief 保持されていない体を指定速度で押し出し、攻撃者を記録する（%は変えない）
 	void Push(int index, int attacker, const VEC3& velocity);
+	/// @brief Reset からの撃破の数を取得する（HUD はこの数が増えたら、増えた分の記録を読む）
+	int GetKoRecordCount() const { return m_KoRecordCount; }
+	/// @brief 撃破の記録を取得する
+	/// @param number Reset からの何番目か（0〜GetKoRecordCount()-1。新しい KO_RECORD_KEEP 件だけ正しい）
+	const KO_RECORD& GetKoRecord(int number) const { return m_KoRecords[number % KO_RECORD_KEEP]; }
 
 private:
 	bool CanAttack(int index, int attacker);
@@ -176,6 +192,9 @@ private:
 	float m_SmokeSeconds[FIGHTER_COUNT] = {}; // % の煙を次に出すまでの秒数（見た目だけ）
 	int m_SmokeCount[FIGHTER_COUNT] = {}; // % の煙を出した回数（何回かに1回火花も出す）
 	float m_TrailSeconds[FIGHTER_COUNT] = {}; // 吹っ飛び中の煙の尾を次に出すまでの秒数（見た目だけ）
+	bool m_FinishLaunched[FIGHTER_COUNT] = {}; // 決め手の当たりで吹っ飛んでいる最中か（見た目だけ。着地・場外で消す）
+	KO_RECORD m_KoRecords[KO_RECORD_KEEP] = {}; // 撃破の記録（番号 % KO_RECORD_KEEP の所に入れる）
+	int m_KoRecordCount = 0; // Reset からの撃破の数
 	SCREEN_FLASH m_PendingFlash[FIGHTER_COUNT] = {}; // HUD へ渡す前の画面の光（描画だけ）
 	float m_PendingShake[FIGHTER_COUNT] = {}; // カメラへ渡す前の画面の揺れ（描画だけ。通信の確かめに入れない）
 	void PushBodies();

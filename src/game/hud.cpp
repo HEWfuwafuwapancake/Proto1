@@ -38,10 +38,35 @@ static constexpr float SCORE_POP_SCALE = 0.8f;		// 弾み 1 で KO 数を大き�
 static constexpr XMFLOAT4 SCORE_POP_COLOR{ 1.0f, 0.9f, 0.25f, 1.0f };	// 弾んでいる間の KO 数の色
 // 画面に重ねる白い光（plan/11 の 2-1・2-5。描画だけ）
 static constexpr float EDGE_FLASH_SECONDS = 0.2f;	// 強い当たりの、ふちの光が消えるまでの秒数
-static constexpr float FULL_FLASH_SECONDS = 0.15f;	// 全体の光が消えるまでの秒数（今は全体を光らせる技がない）
+static constexpr float FULL_FLASH_SECONDS = 0.25f;	// 全体の光が消えるまでの秒数（場外にした・された瞬間）
 static constexpr float EDGE_FLASH_THICKNESS = 36.0f;	// ふちの光の太さ（外側の帯。内側にその半分の帯を重ねて、外ほど濃くする）
 static constexpr float EDGE_FLASH_ALPHA = 0.55f;	// 強さ 1 のときの、ふちの光の濃さ
 static constexpr float FULL_FLASH_ALPHA = 0.45f;	// 強さ 1 のときの、全体の光の濃さ
+// 撃破時のフィニッシュ演出（No.272。描画だけ）
+static constexpr float SPEED_LINES_SECONDS = 0.45f;	// 集中線が消えるまでの秒数
+static constexpr int SPEED_LINE_COUNT = 40;			// 集中線の本数
+static constexpr float SPEED_LINE_WIDTH = 14.0f;	// 集中線の、画面のふちでの太さ
+static constexpr float SPEED_LINE_LENGTH = 0.42f;	// 強さ 1 での長さ（画面の真ん中からふちまでの長さに対する割合）
+static constexpr float SPEED_LINE_ALPHA = 0.75f;	// 強さ 1 での濃さ
+static constexpr KO_BANNER_PARAMS KO_BANNER = {
+	0.15f,	// 大きく出てから縮むまでの秒数
+	2.2f,	// 出た瞬間の大きさ
+	0.7f,	// 真ん中で止まっている秒数
+	0.35f,	// KO 数へ飛んでいく秒数
+	0.35f,	// 飛び終わりの大きさ
+};
+static constexpr float KO_BANNER_DOT = 11.0f;		// 「KO!」のドットの大きさ（高さは 7 倍）
+static constexpr float KO_BANNER_Y = 0.3f;			// 「KO!」の真ん中の高さ（画面の高さに対する割合）
+static constexpr float KO_BANNER_PLUS_GAP = 0.6f;	// 「KO!」と「+1」の間（ドットの大きさに対する倍率の文字数）
+static constexpr float KO_BANNER_TAG_WIDTH = 18.0f;	// 倒した相手の番号（「3P」）の桁の幅
+static constexpr XMFLOAT4 KO_BANNER_COLOR{ 1.0f, 0.88f, 0.2f, 1.0f };	// 「KO!」「+1」の色（金色）
+static constexpr float KO_NOTICE_SECONDS = 2.2f;	// ほかの人の撃破のお知らせを出しておく秒数
+static constexpr float KO_NOTICE_FADE_SECONDS = 0.3f;	// お知らせが消えるときに薄くなる秒数
+static constexpr float KO_NOTICE_DOT = 3.0f;		// お知らせの「KO」のドットの大きさ
+static constexpr float KO_NOTICE_TAG_WIDTH = 10.0f;	// お知らせの番号の桁の幅
+static constexpr float KO_NOTICE_GAP = 10.0f;		// 時計の下からお知らせまでの間
+static constexpr float KO_NOTICE_LINE = 28.0f;		// お知らせを縦に並べる間隔
+static constexpr float KO_NOTICE_WORD_GAP = 10.0f;	// 番号と「KO」の間
 static constexpr float SCORE_DIGIT_WIDTH = 28.0f;	// 左上のスコアの桁の幅
 static constexpr float SCORE_X = 36.0f;				// 左上のスコアの左端（バイザーの内側の細いかぎ（端から 20）から離す）
 static constexpr float SCORE_Y = 68.0f;				// KOの文字の下に置く
@@ -254,12 +279,13 @@ static float GetPlayerTagWidth(int slot, float digitWidth)
 }
 
 // 人の番号は7セグの数字とPを組み合わせる（文字の2〜4を新しく作らない）。
-void Hud::DrawPlayerTag(int slot, float centerX, float y, float digitWidth) const
+void Hud::DrawPlayerTag(int slot, float centerX, float y, float digitWidth, float alpha) const
 {
 	const float dot = digitWidth * 2.0f / 7.0f;
 	const float numberWidth = GlyphCalcNumberWidth(slot + 1, 1, digitWidth);
 	const float left = centerX - GetPlayerTagWidth(slot, digitWidth) * 0.5f;
-	const XMFLOAT4 color = Fighter::GetPlayerColor(slot);
+	XMFLOAT4 color = Fighter::GetPlayerColor(slot);
+	color.w *= alpha;
 	Number2DDrawNumber(slot + 1, 1, left, y, digitWidth, GLYPH_ALIGN_LEFT, color);
 	Number2DDrawText("P", left + numberWidth + PLAYER_TAG_GAP, y, dot, GLYPH_ALIGN_LEFT, color);
 }
@@ -286,11 +312,37 @@ void Hud::AddScreenFlash(const SCREEN_FLASH& flash)
 {
 	m_Flash.Edge = fminf(1.0f, m_Flash.Edge + flash.Edge);
 	m_Flash.Full = fminf(1.0f, m_Flash.Full + flash.Full);
+	m_Flash.Lines = fminf(1.0f, m_Flash.Lines + flash.Lines);
+}
+
+// 決まった角度から少しずらした向きに、画面のふちから真ん中へ細く尖る線を並べる（毎回同じ並び。強さで長さと濃さが減る）。
+void Hud::DrawSpeedLines(void) const
+{
+	if (m_Flash.Lines <= 0.0f) return;
+	const float centerX = m_Width * 0.5f, centerY = m_Height * 0.5f;
+	const float reach = sqrtf(centerX * centerX + centerY * centerY); // 真ん中から角までの長さ（ふちの外から描き始める）
+	const XMFLOAT4 color{ 1.0f, 1.0f, 1.0f, SPEED_LINE_ALPHA * m_Flash.Lines };
+	for (int i = 0; i < SPEED_LINE_COUNT; ++i) {
+		// 角度・長さを線ごとに少しばらつかせる（番号から作る決まった値）。
+		const float jitter = static_cast<float>((i * 37 + 11) % 17) / 16.0f; // 0〜1
+		const float angle = (static_cast<float>(i) + jitter * 0.6f) * (6.2831853f / SPEED_LINE_COUNT);
+		const float dirX = cosf(angle), dirY = sinf(angle);
+		const float length = reach * SPEED_LINE_LENGTH * (0.6f + 0.4f * jitter) * m_Flash.Lines;
+		const float baseX = centerX + dirX * reach, baseY = centerY + dirY * reach;
+		const float tipX = centerX + dirX * (reach - length), tipY = centerY + dirY * (reach - length);
+		const float sideX = -dirY * SPEED_LINE_WIDTH * 0.5f, sideY = dirX * SPEED_LINE_WIDTH * 0.5f;
+		// 裏向きの面は描かれないので、角の並びを逆にしたものも描く（最強カプセルの矢印と同じ）。
+		const QUAD2D line{ { baseX + sideX, tipX, baseX - sideX, tipX }, { baseY + sideY, tipY, baseY - sideY, tipY } };
+		const QUAD2D reversed{ { baseX - sideX, tipX, baseX + sideX, tipX }, { baseY - sideY, tipY, baseY + sideY, tipY } };
+		Number2DDrawQuad(line, color);
+		Number2DDrawQuad(reversed, color);
+	}
 }
 
 void Hud::DrawScreenFlash(void) const
 {
 	if (m_Flash.Full > 0.0f) Number2DDrawBox({ 0.0f, 0.0f, m_Width, m_Height }, { 1.0f, 1.0f, 1.0f, FULL_FLASH_ALPHA * m_Flash.Full });
+	DrawSpeedLines();
 	if (m_Flash.Edge <= 0.0f) return;
 	// 外側の太い帯と内側の細い帯を重ね、ふちほど濃く見せる。
 	for (int layer = 0; layer < 2; ++layer) {
@@ -338,6 +390,12 @@ float Hud::PushBelowTopHud(float centerX, float top) const
 	const RECT2D label{ centerX - HEAD_LABEL_WIDTH * 0.5f, top, HEAD_LABEL_WIDTH, 0.0f };
 	float pushed = top;
 	for (const RECT2D& block : blocks) pushed = fmaxf(pushed, QuadCalcPushBelow(label, block, HEAD_LABEL_GAP, HEAD_LABEL_SLOPE));
+	// 時計の下に撃破のお知らせが出ている間は、その下へもずらす（幅は時計と同じとみなす）。
+	if (m_KoNotices.GetCount() > 0) {
+		const RECT2D clock = VisorHud::GetClockRect(m_Width);
+		const RECT2D notices{ clock.X, clock.Y + clock.Height, clock.Width, KO_NOTICE_GAP + KO_NOTICE_LINE * m_KoNotices.GetCount() };
+		pushed = fmaxf(pushed, QuadCalcPushBelow(label, notices, HEAD_LABEL_GAP, HEAD_LABEL_SLOPE));
+	}
 	return pushed;
 }
 
@@ -385,6 +443,79 @@ void Hud::DrawFighterPercent(int index) const
 void Hud::Reset(void)
 {
 	m_Flash = {};
+	m_KoBanners.Reset();
+	m_KoNotices.Reset();
+	m_SeenKoRecords = m_Fighters != nullptr ? m_Fighters->GetKoRecordCount() : 0;
+}
+
+void Hud::UpdateKoNotices(float dt)
+{
+	m_KoBanners.Update(dt, KoBannerCalcLife(KO_BANNER));
+	m_KoNotices.Update(dt, KO_NOTICE_SECONDS);
+	const int count = m_Fighters->GetKoRecordCount();
+	if (count < m_SeenKoRecords) {
+		// 試合をやり直した（記録が数え直しになった）。前の試合の表示も消す。
+		m_SeenKoRecords = 0;
+		m_KoBanners.Reset();
+		m_KoNotices.Reset();
+	}
+	// 1フレームで覚えきれないほど増えていたら、新しい分だけ読む。
+	if (count - m_SeenKoRecords > KO_RECORD_KEEP) m_SeenKoRecords = count - KO_RECORD_KEEP;
+	for (; m_SeenKoRecords < count; ++m_SeenKoRecords) {
+		const KO_RECORD& record = m_Fighters->GetKoRecord(m_SeenKoRecords);
+		if (record.Killer == m_Slot) m_KoBanners.Add(record.Killer, record.Victim);
+		else m_KoNotices.Add(record.Killer, record.Victim);
+	}
+}
+
+void Hud::DrawKoBanner(void) const
+{
+	// 古いものから描き、新しい「KO!」を上に重ねる。
+	for (int i = m_KoBanners.GetCount() - 1; i >= 0; --i) {
+		const KO_NOTICE& banner = m_KoBanners.Get(i);
+		const KO_BANNER_POSE pose = KoBannerCalcPose(banner.Age, KO_BANNER);
+		if (pose.Alpha <= 0.0f) continue;
+		// 真ん中から、左上の KO 数の数字の所へ飛ばす。
+		const float startX = m_Width * 0.5f, startY = m_Height * KO_BANNER_Y;
+		const float endX = SCORE_X + SCORE_DIGIT_WIDTH * 0.5f, endY = SCORE_Y + SCORE_DIGIT_WIDTH;
+		const float x = startX + (endX - startX) * pose.Fly;
+		const float y = startY + (endY - startY) * pose.Fly;
+		const float dot = KO_BANNER_DOT * pose.Scale;
+		const XMFLOAT4 color{ KO_BANNER_COLOR.x, KO_BANNER_COLOR.y, KO_BANNER_COLOR.z, KO_BANNER_COLOR.w * pose.Alpha };
+		// 「KO!」と「+1」を1行に並べ、行の真ん中を x にそろえる。
+		const float koWidth = GlyphCalcTextWidth("KO!", dot);
+		const float gap = dot * 6.0f * KO_BANNER_PLUS_GAP;
+		const float left = x - (koWidth + gap + GlyphCalcTextWidth("+1", dot)) * 0.5f;
+		const float top = y - dot * 3.5f;
+		Number2DDrawText("KO!", left, top, dot, GLYPH_ALIGN_LEFT, color);
+		Number2DDrawText("+1", left + koWidth + gap, top, dot, GLYPH_ALIGN_LEFT, color);
+		// 倒した相手の番号は、真ん中にいる間だけ下に出す。
+		if (pose.Fly <= 0.0f) DrawPlayerTag(banner.Victim, x, top + dot * 9.0f, KO_BANNER_TAG_WIDTH * pose.Scale);
+	}
+}
+
+void Hud::DrawKoNotices(void) const
+{
+	const RECT2D clock = VisorHud::GetClockRect(m_Width);
+	const float centerX = m_Width * 0.5f;
+	const float tagHeight = KO_NOTICE_TAG_WIDTH * 2.0f;
+	for (int i = 0; i < m_KoNotices.GetCount(); ++i) {
+		const KO_NOTICE& notice = m_KoNotices.Get(i);
+		const float alpha = fminf(1.0f, (KO_NOTICE_SECONDS - notice.Age) / KO_NOTICE_FADE_SECONDS);
+		if (alpha <= 0.0f) continue;
+		// 「1P KO 3P」を1行に並べて、時計の下の真ん中にそろえる（新しいものが上）。
+		const float killerWidth = GetPlayerTagWidth(notice.Killer, KO_NOTICE_TAG_WIDTH);
+		const float koWidth = GlyphCalcTextWidth("KO", KO_NOTICE_DOT);
+		const float victimWidth = GetPlayerTagWidth(notice.Victim, KO_NOTICE_TAG_WIDTH);
+		const float width = killerWidth + koWidth + victimWidth + KO_NOTICE_WORD_GAP * 2.0f;
+		const float left = centerX - width * 0.5f;
+		const float y = clock.Y + clock.Height + KO_NOTICE_GAP + KO_NOTICE_LINE * i;
+		DrawPlayerTag(notice.Killer, left + killerWidth * 0.5f, y, KO_NOTICE_TAG_WIDTH, alpha);
+		const XMFLOAT4 color{ TEXT_COLOR.x, TEXT_COLOR.y, TEXT_COLOR.z, TEXT_COLOR.w * alpha };
+		Number2DDrawText("KO", left + killerWidth + KO_NOTICE_WORD_GAP, y + (tagHeight - KO_NOTICE_DOT * 7.0f) * 0.5f,
+			KO_NOTICE_DOT, GLYPH_ALIGN_LEFT, color);
+		DrawPlayerTag(notice.Victim, left + width - victimWidth * 0.5f, y, KO_NOTICE_TAG_WIDTH, alpha);
+	}
 }
 
 void Hud::Update(void)
@@ -402,6 +533,8 @@ void Hud::Update(void)
 	m_LastScore = score;
 	m_Flash.Edge = fmaxf(0.0f, m_Flash.Edge - dt / EDGE_FLASH_SECONDS);
 	m_Flash.Full = fmaxf(0.0f, m_Flash.Full - dt / FULL_FLASH_SECONDS);
+	m_Flash.Lines = fmaxf(0.0f, m_Flash.Lines - dt / SPEED_LINES_SECONDS);
+	UpdateKoNotices(dt);
 }
 
 // ハードロック・ソフトロックで狙っている相手の体をかぎ括弧で囲み、下に距離を出す（ハードは黄色、ソフトは緑。状態の名前は出さない）。
@@ -792,6 +925,9 @@ void Hud::Draw(void) const
 
 	// 残り秒数（時間切れでも 0 のまま、おおいの上に出す）
 	Number2DDrawNumber(m_Match->GetRemainingSeconds(), 1, centerX, SECONDS_Y, SECONDS_DIGIT_WIDTH, GLYPH_ALIGN_CENTER, TEXT_COLOR);
+	// 撃破の「KO!」とお知らせは、ほかの表示の上に重ねる（No.272）。
+	DrawKoNotices();
+	DrawKoBanner();
 	Shader_Set2DSize((float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
 }
 
