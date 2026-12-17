@@ -24,19 +24,6 @@ static constexpr XMFLOAT4 WHITE{ 1.0f, 1.0f, 1.0f, 1.0f };
 static constexpr XMFLOAT4 PLATE_COLOR{ 0.02f, 0.05f, 0.1f, 0.72f };	// 板・輪の中の色（暗い青の半透明）
 static constexpr XMFLOAT4 SELECTED_COLOR{ 1.0f, 0.9f, 0.2f, 1.0f };	// DEBUG で選んでいる手の輪の色（メニューの選択と同じ黄色）
 
-// 腕ごとの色（アイコン・耐久の輪・下の線に使う。並びは ARM_TYPE と同じ）
-static constexpr XMFLOAT4 ARM_THEME_COLORS[ARM_TYPE_COUNT] = {
-	{ 0.85f, 0.45f, 1.0f, 1.0f },	// 触手（紫）
-	{ 1.0f, 0.6f, 0.15f, 1.0f },	// ハンマー（橙）
-	{ 1.0f, 0.32f, 0.3f, 1.0f },	// ナックル（赤）
-	{ 0.3f, 0.92f, 1.0f, 1.0f },	// レーザー（水色）
-	{ 0.85f, 0.92f, 1.0f, 1.0f },	// 刀（白銀）
-	{ 0.6f, 1.0f, 0.3f, 1.0f },		// モーニングスター（黄緑）
-	{ 0.4f, 0.58f, 1.0f, 1.0f },	// 槍（青）
-	{ 1.0f, 0.45f, 0.72f, 1.0f },	// ミサイル（桃）
-	{ 1.0f, 0.82f, 0.22f, 1.0f },	// 最強アーム（金）
-	{ 0.55f, 0.55f, 0.6f, 1.0f },	// 素手（灰）
-};
 // アイコンの画像（並びは ARM_TYPE と同じ。素手は出さない）。形は tools/make_arm_icons.py で作る
 static constexpr const char* ARM_ICON_FILES[ARM_TYPE_COUNT] = {
 	"assets/textures/ui/arm_tentacle.png", "assets/textures/ui/arm_hammer.png", "assets/textures/ui/arm_knuckle.png",

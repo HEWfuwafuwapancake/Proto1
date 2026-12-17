@@ -232,13 +232,16 @@
     <ClCompile Include="src\physics\escapecalc.cpp" />
     <ClCompile Include="src\physics\hitstopcalc.cpp" />
     <ClCompile Include="src\physics\particlecalc.cpp" />
+    <ClCompile Include="src\physics\toycalc.cpp" />
     <ClCompile Include="src\game\effect.cpp" />
+    <ClCompile Include="src\game\toyeffect.cpp" />
     <ClCompile Include="src\game\hitboxview.cpp" />
     <ClCompile Include="src\render\damagecolorcalc.cpp" />
     <ClCompile Include="src\render\kobannercalc.cpp" />
     <ClCompile Include="src\game\character.cpp" />
     <ClCompile Include="src\game\fighter.cpp" />
     <ClCompile Include="src\render\shape.cpp" />
+    <ClCompile Include="src\render\toyrender.cpp" />
     <ClCompile Include="src\render\model.cpp" />
     <ClCompile Include="src\render\texture.cpp" />
     <ClCompile Include="src\render\objcalc.cpp" />
@@ -350,7 +353,9 @@
     <ClInclude Include="src\physics\escapecalc.h" />
     <ClInclude Include="src\physics\hitstopcalc.h" />
     <ClInclude Include="src\physics\particlecalc.h" />
+    <ClInclude Include="src\physics\toycalc.h" />
     <ClInclude Include="src\game\effect.h" />
+    <ClInclude Include="src\game\toyeffect.h" />
     <ClInclude Include="src\game\hitboxview.h" />
     <ClInclude Include="src\render\damagecolorcalc.h" />
     <ClInclude Include="src\render\kobannercalc.h" />
@@ -358,6 +363,7 @@
     <ClInclude Include="src\game\character.h" />
     <ClInclude Include="src\game\fighter.h" />
     <ClInclude Include="src\render\shape.h" />
+    <ClInclude Include="src\render\toyrender.h" />
     <ClInclude Include="src\render\model.h" />
     <ClInclude Include="src\render\texture.h" />
     <ClInclude Include="src\render\objcalc.h" />

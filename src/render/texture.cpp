@@ -4,7 +4,7 @@
 #include <vector>
 
 // WIC の画像デコーダーから、B・G・R・A の画素を取り出してテクスチャにする。
-static ID3D11ShaderResourceView* CreateFromDecoder(IWICImagingFactory* factory, IWICBitmapDecoder* decoder)
+static ID3D11ShaderResourceView* CreateFromDecoder(IWICImagingFactory* factory, IWICBitmapDecoder* decoder, bool redMask = false)
 {
 	ID3D11ShaderResourceView* view = nullptr;
 	IWICBitmapFrameDecode* frame = nullptr;
@@ -20,7 +20,16 @@ static ID3D11ShaderResourceView* CreateFromDecoder(IWICImagingFactory* factory, 
 		&& height <= D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION) {
 		std::vector<BYTE> pixels(static_cast<size_t>(width) * height * 4);
 		if (SUCCEEDED(converter->CopyPixels(nullptr, width * 4, static_cast<UINT>(pixels.size()), pixels.data())))
+		{
+			if (redMask) {
+				for (size_t i = 0; i < pixels.size(); i += 4) {
+					// 完全透明な縁も白くして、縮小時の黒いにじみを防ぐ。
+					const BYTE shade = pixels[i + 3] ? pixels[i + 2] : 255;
+					pixels[i] = pixels[i + 1] = pixels[i + 2] = shade;
+				}
+			}
 			view = TextureCreateBGRA(pixels.data(), width, height);
+		}
 	}
 	SAFE_RELEASE(converter);
 	SAFE_RELEASE(frame);
@@ -35,7 +44,7 @@ static IWICImagingFactory* CreateFactory(void)
 	return factory;
 }
 
-ID3D11ShaderResourceView* TextureLoadFromFile(const char* path)
+ID3D11ShaderResourceView* TextureLoadFromFile(const char* path, bool redMask)
 {
 	if (!path) return nullptr;
 	const int length = MultiByteToWideChar(CP_ACP, 0, path, -1, nullptr, 0);
@@ -48,7 +57,7 @@ ID3D11ShaderResourceView* TextureLoadFromFile(const char* path)
 	IWICBitmapDecoder* decoder = nullptr;
 	if (SUCCEEDED(factory->CreateDecoderFromFilename(widePath.data(), nullptr, GENERIC_READ,
 		WICDecodeMetadataCacheOnDemand, &decoder)))
-		view = CreateFromDecoder(factory, decoder);
+		view = CreateFromDecoder(factory, decoder, redMask);
 	SAFE_RELEASE(decoder);
 	SAFE_RELEASE(factory);
 	return view;

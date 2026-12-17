@@ -77,10 +77,11 @@ void FighterManager::Finalize()
 	for (SkinnedModel& model : m_Models) model.Finalize();
 }
 
-void FighterManager::Initialize(const Stage& stage, const VersusCalc& participants, EffectManager& effects)
+void FighterManager::Initialize(const Stage& stage, const VersusCalc& participants, EffectManager& effects, ToyEffectManager& toys)
 {
 	m_Stage = &stage;
 	m_Effects = &effects;
+	m_Toys = &toys;
 	m_Versus = participants;
 	m_Versus.ResetMatch();
 	const STAGE& platform = stage.GetStage();
@@ -147,6 +148,7 @@ void FighterManager::Update()
 			const PARTICLE_COLOR color = GetEffectColor(i);
 			SpawnEffect(shake == SHAKE_RING_OUT_FALL ? EFFECT_PILLAR_FALL : EFFECT_PILLAR_WALL, m_Fighters[i].GetOutPosition(), { 0.0f, 1.0f, 0.0f }, &color);
 			const VEC3& exitPoint = m_Fighters[i].GetOutPosition();
+			if (m_Toys) m_Toys->Spawn(TOY_OUT, exitPoint, GetToyColor(i));
 			const SE_ID exitSound = StageCalcIsTopOut(m_Stage->GetStage(), exitPoint.Y) ? SE_OUT_TOP :
 				(shake == SHAKE_RING_OUT_FALL ? SE_OUT_FALL : SE_OUT_WALL);
 			const int last = m_Versus.GetLastAttacker(i);
@@ -168,7 +170,11 @@ void FighterManager::Update()
 				m_KoRecords[m_KoRecordCount % KO_RECORD_KEEP] = { last, i, finish };
 				++m_KoRecordCount;
 			}
+			const int before = m_Versus.GetScore(last);
 			m_Versus.RecordOut(i);
+			if (m_Toys && IsActive(last) && m_Versus.GetScore(last) > before) {
+				m_Toys->Spawn(TOY_SCORE, GetBodyPoint(last, 1.25f), GetToyColor(last), last);
+			}
 		}
 		else if (event == DUMMY_EVENT_RESPAWN && m_Rule == GAME_RULE_GAME) RespawnAtSafePoint(i);
 		if (event == DUMMY_EVENT_RESPAWN) {
@@ -363,6 +369,20 @@ void FighterManager::SpawnEffect(EFFECT_ID id, const VEC3& position, const VEC3&
 	if (m_Effects != nullptr) m_Effects->Spawn(id, position, direction, tint);
 }
 
+void FighterManager::SpawnArmBreak(const VEC3& position, const PARTICLE_COLOR& color)
+{
+	if (m_Toys) m_Toys->Spawn(TOY_BREAK, position, color);
+}
+
+void FighterManager::FlushDamageEffects()
+{
+	for (int i = 0; i < FIGHTER_COUNT; ++i) {
+		if (m_Fighters[i].TakeDamageEffect() && IsActive(i) && m_Toys) {
+			m_Toys->Spawn(TOY_DAMAGE, GetBodyPoint(i, HIT_EFFECT_HEIGHT), GetToyColor(i));
+		}
+	}
+}
+
 VEC3 FighterManager::GetBodyPoint(int index, float heightRate) const
 {
 	const XMFLOAT3 feet = m_Fighters[index].GetPosition();
@@ -372,6 +392,12 @@ VEC3 FighterManager::GetBodyPoint(int index, float heightRate) const
 PARTICLE_COLOR FighterManager::GetEffectColor(int index) const
 {
 	const XMFLOAT4 color = Fighter::GetPlayerColor(index);
+	return { color.x, color.y, color.z, color.w };
+}
+
+PARTICLE_COLOR FighterManager::GetToyColor(int index) const
+{
+	const XMFLOAT4 color = m_Fighters[index].GetBaseColor();
 	return { color.x, color.y, color.z, color.w };
 }
 

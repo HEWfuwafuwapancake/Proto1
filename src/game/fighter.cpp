@@ -138,6 +138,7 @@ void Fighter::PlaceAt(const VEC3& feet, float yaw)
 	m_Body.SetPosition(feet);
 	m_Body.SetOnGround(true);
 	m_Percent = 0.0f;
+	m_DamageEffectPending = false;
 	m_Yaw = yaw;
 	m_Launched = false;
 	m_Boosted = false;
@@ -750,7 +751,22 @@ bool Fighter::Release(int holder)
 void Fighter::AddDamage(float damage)
 {
 	const float held = m_StrongestHeld ? STRONGEST_HELD_DAMAGE_SCALE : 1.0f;
-	if (IsActive()) m_Percent = KnockbackCalcAddDamage(m_Percent, damage * m_DamageScale * held);
+	if (!IsActive()) return;
+	const float amount = damage * m_DamageScale * held;
+	if (amount > 0.0f) m_DamageEffectPending = true;
+	m_Percent = KnockbackCalcAddDamage(m_Percent, amount);
+}
+
+bool Fighter::TakeDamageEffect()
+{
+	const bool pending = m_DamageEffectPending;
+	m_DamageEffectPending = false;
+	return pending;
+}
+
+XMFLOAT4 Fighter::GetBaseColor() const
+{
+	return IsHuman() ? GetPlayerColor(m_Slot) : DUMMY_COLOR;
 }
 
 void Fighter::Heal(float amount)
