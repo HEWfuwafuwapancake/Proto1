@@ -101,6 +101,14 @@ StrongestArm::StrongestArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	Reset();
 }
 
+void StrongestArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, float size) const
+{
+	const VEC3 wrist = Vec3Add(shoulder, Vec3Scale(dir, ARM_LENGTH * size));
+	ShapeDrawCylinder(ToFloat3(shoulder), ToFloat3(wrist), 0.08f * size, GOLD);
+	const float width = FIST_BOX * size;
+	ShapeDrawBox(ToFloat3(wrist), { width, width, width }, GOLD_CORE);
+}
+
 void StrongestArm::StopMotion()
 {
 	m_State = State::Idle;

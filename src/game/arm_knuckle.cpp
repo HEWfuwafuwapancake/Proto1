@@ -59,6 +59,14 @@ KnuckleArm::KnuckleArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	Reset();
 }
 
+void KnuckleArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color);
+	DrawAlong(m_FistModel, wrist, dir, FIST_LENGTH, scale * FIST_SIZE, color);
+}
+
 // 空中の突進で止めていた体の計算を、ふつうに戻す。
 void KnuckleArm::StopAirRush()
 {

@@ -819,6 +819,7 @@ void Game::UpdateFrame()
 		if (m_Match.IsPlaying()) m_Fighters.UpdateAnimation();
 	}
 	const SCENE_EVENT event = m_Scene.Step(input, m_Match.GetState() == MATCH_STATE_FINISHED);
+	if (m_Scene.IsPodium()) m_CodexMenu.UpdatePodium(m_Scene, m_Fighters.GetVersus(), m_LobbyCharacters, m_Arms);
 	if (event == SCENE_EVENT_OPEN_MAP_SELECT) {
 		// キャラ選択で決まった参加者で体を作り、選んでいるマップを背景に映す。
 		ConfigurePlayers();

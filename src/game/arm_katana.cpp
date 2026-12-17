@@ -140,6 +140,17 @@ KatanaArm::KatanaArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	Reset();
 }
 
+void KatanaArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color);
+	const VEC3 grip = DrawAlong(m_FistModel, wrist, dir, FIST_LENGTH, scale * FIST_SIZE, color);
+	const VEC3 guard = Vec3Add(grip, Vec3Scale(tip, GRIP_HALF * scale));
+	DrawAlong(m_GripModel, guard, tip, BLADE_LENGTH, scale, GRIP_COLOR);
+	DrawAlong(m_SheathModel, guard, tip, BLADE_LENGTH, scale, SHEATH_COLOR);
+}
+
 void KatanaArm::CancelMotion()
 {
 	if (!m_Phase.IsIdle() && !m_IaiConsumed) ConsumeDurability(GetCost(COST_ROW, ARM_COST_TAP_MISS));

@@ -71,10 +71,31 @@ namespace Proto1Tests
 		ASSERT_EQ(STAGE_MAP_POST_OFFICE, scene.GetMap());
 		EXPECT_EQ((int)SCENE_EVENT_START_MATCH, (int)scene.Step({ true, false, 0 }, false));
 		scene.Step({ true, false, 0 }, true);
+		scene.Step({ true, false, 0 }, true); // 表彰をスキップ
 		EXPECT_EQ((int)SCENE_EVENT_START_MATCH, (int)scene.Step({ true, false, 0 }, true));
 		EXPECT_EQ(STAGE_MAP_POST_OFFICE, scene.GetMap());
 	}
 
+	TEST(SceneCalcTest, PodiumEndsAutomaticallyAndSkipDoesNotRetry)
+	{
+		SceneCalc scene;
+		scene.Start(true);
+		StartMatch(scene);
+		scene.Step({}, true);
+		for (int i = 0; i < 150; ++i) {
+			EXPECT_TRUE(scene.IsPodium());
+			scene.Step({}, true);
+		}
+		EXPECT_FALSE(scene.IsPodium());
+		EXPECT_EQ(SCENE_EVENT_START_MATCH, scene.Step({ true }, true));
+		scene.Step({}, true);
+		EXPECT_TRUE(scene.IsPodium());
+		EXPECT_EQ(SCENE_EVENT_NONE, scene.Step({ true }, true));
+		EXPECT_FALSE(scene.IsPodium());
+		EXPECT_EQ(SCENE_RESULT, scene.GetScene());
+	}
+
+	// 時間切れはボタンを待たずに結果へ進む。
 	TEST(SceneCalcTest, Match_TimeUpShowsResultWithoutDecide)
 	{
 		SceneCalc scene;
@@ -96,6 +117,7 @@ namespace Proto1Tests
 		EXPECT_EQ((int)SCENE_EVENT_START_MATCH, (int)scene.Step({ true, true, 0 }, true));
 		EXPECT_EQ((int)SCENE_MATCH, (int)scene.GetScene());
 		scene.Step({ true, false, 0 }, true);
+		scene.Step({ true, false, 0 }, true); // 表彰をスキップ
 		scene.Step({ false, false, -1 }, true); // キャラ選択へを選んでいてもやり直せる
 		EXPECT_EQ((int)SCENE_EVENT_START_MATCH, (int)scene.Step({ false, true, 0 }, true));
 		EXPECT_EQ((int)SCENE_MATCH, (int)scene.GetScene());
@@ -108,15 +130,18 @@ namespace Proto1Tests
 		scene.Start(true);
 		StartMatch(scene);
 		scene.Step({ true, false, 0 }, true);
+		scene.Step({ true, false, 0 }, true); // 表彰をスキップ
 		EXPECT_EQ((int)SCENE_EVENT_START_MATCH, (int)scene.Step({ true, false, 0 }, true));
 		EXPECT_EQ((int)SCENE_MATCH, (int)scene.GetScene());
 		scene.Step({ true, false, 0 }, true);
+		scene.Step({ true, false, 0 }, true); // 表彰をスキップ
 		scene.Step({ false, false, -1 }, true);
 		EXPECT_EQ((int)RESULT_ITEM_CHARACTER, scene.GetCursor());
 		EXPECT_EQ((int)SCENE_EVENT_BACK_LOBBY, (int)scene.Step({ true, false, 0 }, true));
 		EXPECT_EQ((int)SCENE_TITLE, (int)scene.GetScene());
 		StartMatch(scene);
 		scene.Step({ true, false, 0 }, true);
+		scene.Step({ true, false, 0 }, true); // 表彰をスキップ
 		for (int i = 0; i < 2; ++i) {
 			scene.Step({ false, false, 0 }, true);
 			scene.Step({ false, false, -1 }, true);
@@ -132,6 +157,7 @@ namespace Proto1Tests
 		scene.Start(true);
 		StartMatch(scene);
 		scene.Step({ true, false, -1 }, true); // 入る前から倒している
+		scene.Step({ true, false, -1 }, true); // 表彰をスキップ
 		scene.Step({ false, false, -1 }, true);
 		EXPECT_EQ((int)RESULT_ITEM_RETRY, scene.GetCursor());
 		scene.Step({ false, false, 0 }, true);
@@ -159,6 +185,7 @@ namespace Proto1Tests
 		EXPECT_EQ(SCENE_EVENT_OPEN_MAP_SELECT, scene.Step({ true, false, 0 }, false));
 		EXPECT_EQ(SCENE_EVENT_START_MATCH, scene.Step({ true, false, 0 }, false));
 		scene.Step({ true, false, 0 }, true);
+		scene.Step({ true, false, 0 }, true); // 表彰をスキップ
 		for (int i = 0; i < 2; ++i) {
 			scene.Step({ false, false, 0 }, true);
 			scene.Step({ false, false, -1 }, true);
@@ -180,6 +207,7 @@ namespace Proto1Tests
 		ASSERT_EQ(SCENE_EVENT_OPEN_MAP_SELECT, scene.Step({ true, false, 0 }, false));
 		ASSERT_EQ(SCENE_EVENT_START_MATCH, scene.Step({ true, false, 0 }, false));
 		ASSERT_EQ(SCENE_EVENT_SHOW_RESULT, scene.Step({ true, false, 0 }, true));
+		scene.Step({ true, false, 0 }, true); // 表彰をスキップ
 		EXPECT_EQ(SCENE_EVENT_START_MATCH, scene.Step({ true, false, 0 }, true));
 		EXPECT_EQ(GAME_RULE_DEBUG, scene.GetRule());
 	}

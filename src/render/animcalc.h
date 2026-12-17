@@ -63,6 +63,8 @@ enum class SKINNED_CLIP
 	AirDash, ///< 空中のダッシュ（ループしない。ファイルがなければ落下）
 	SideDashLeft, ///< 左への横ダッシュ（ループしない。ファイルがなければ走り）
 	SideDashRight, ///< 右への横ダッシュ（ループしない。ファイルがなければ走り）
+	Victory, ///< 表彰台の勝利ポーズ
+	RunnerUp, ///< 表彰台の落胆と顔上げ
 	Count ///< クリップの数
 };
 

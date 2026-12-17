@@ -1,5 +1,8 @@
 ﻿#include "game/codex_menu.h"
 #include "physics/armtutorialcalc.h"
+#include "game/arm.h"
+#include "render/shape.h"
+#include "physics/podiumcalc.h"
 #include "game/netsession.h"
 #include "game/character.h"
 #include "game/fighter.h"
@@ -263,7 +266,15 @@ void CodexMenu::Initialize()
 	for (int i = 0; i < CHARACTER_COUNT; ++i) {
 		const auto& character = CHARACTER_DATA::Get(static_cast<CHARACTER_TYPE>(i));
 		std::array<const char*, static_cast<size_t>(SKINNED_CLIP::Count)> paths{};
-		// Load が必須とする待機・走り・左右腕だけ。攻撃の任意クリップは読まない。
+		// 通常のプレビューと表彰台でモデルを共有する。
+		static constexpr const char* podiumFiles[CHARACTER_COUNT][2] = {
+			{ "assets/models/rg11_victory.fbx", "assets/models/rg11_runnerup.fbx" },
+			{ "assets/models/mekagirl_victory.fbx", "assets/models/mekagirl_runnerup.fbx" },
+			{ "assets/models/gotsurobo_victory.fbx", "assets/models/gotsurobo_runnerup.fbx" },
+			{ "assets/models/rg123_victory.fbx", "assets/models/rg123_runnerup.fbx" },
+		};
+		paths[static_cast<size_t>(SKINNED_CLIP::Victory)] = podiumFiles[i][0];
+		paths[static_cast<size_t>(SKINNED_CLIP::RunnerUp)] = podiumFiles[i][1];
 		for (size_t clip = 0; clip < 4; ++clip) paths[clip] = character.Paths[clip];
 		if (m_PreviewModels[i].Load(paths, character.Bones)) m_PreviewModels[i].Reset(m_PreviewPoses[i]);
 	}
@@ -283,6 +294,8 @@ void CodexMenu::Finalize()
 {
 	for (auto& model : m_PreviewModels) model.Finalize();
 	for (auto& pose : m_PreviewPoses) pose = {};
+	for (auto& pose : m_PodiumPoses) pose = {};
+	for (auto& pair : m_PodiumArms) for (auto& arm : pair) arm = nullptr;
 	BackdropFinalize();
 }
 
@@ -759,6 +772,116 @@ void CodexMenu::DrawLobby(const SceneCalc& scene, const VersusCalc& participants
 		: "左スティック / W A S D  選ぶ（1P）   十字キー / ←→  キャラ・ルール・CPU の強さ   Enter / ○  参加・準備OK・開始   Backspace / ×  取り消し・戻る");
 }
 
+void CodexMenu::UpdatePodium(const SceneCalc& scene, const VersusCalc& participants,
+	const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters, const ArmManager* arms)
+{
+	const PodiumCalc podium(participants, scene.GetPodiumFrame());
+	for (int i = 0; i < podium.Count; ++i) {
+		const auto& place = podium.Places[i];
+		const int slot = place.Slot;
+		auto& pose = m_PodiumPoses[slot];
+		const auto& model = m_PreviewModels[characters[slot]];
+		if (scene.GetPodiumFrame() == 0) {
+			for (int hand = 0; hand < 2; ++hand) m_PodiumArms[slot][hand] = arms[slot].GetPodiumArm(hand);
+			if (model.IsLoaded()) model.Reset(pose);
+		}
+		SKINNED_REQUEST request{};
+		request.Clip = place.Rank == 1 ? SKINNED_CLIP::Victory : SKINNED_CLIP::RunnerUp;
+		// Maya の30fps、27フレームで止めて、最後の静止区間を保つ。
+		request.ClipTime = podium.Progress * 0.9f;
+		model.Update(pose, request, 1.0f / 60.0f, 0.0f);
+	}
+}
+
+void CodexMenu::DrawPodium(const SceneCalc& scene, const VersusCalc& participants,
+	const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const
+{
+	const PodiumCalc podium(participants, scene.GetPodiumFrame());
+	const float distance = podium.Distance;
+	const XMMATRIX view = XMMatrixLookAtLH(XMVectorSet(distance * sinf(podium.Angle), 3.1f,
+		distance * cosf(podium.Angle), 1), XMVectorSet(0, 2.0f, 0, 1), XMVectorSet(0, 1, 0, 0));
+	const XMMATRIX projection = XMMatrixPerspectiveFovLH(XMConvertToRadians(45.0f), 16.0f / 9.0f, 0.1f, 40.0f);
+	const XMMATRIX vp = view * projection;
+	const XMFLOAT4 medals[] = { { 1, 0.67f, 0.08f, 1 }, { 0.69f, 0.82f, 0.98f, 1 }, { 0.91f, 0.39f, 0.17f, 1 } };
+	Number2DDrawBox({ 0, 0, 1280, 720 }, { 0.09f, 0.04f, 0.2f, 0.68f });
+	Shader_SetViewMatrix(view);
+	Shader_SetProjectionMatrix(projection);
+	SetDepthEnable(true);
+	LIGHT light{};
+	light.Enable = TRUE;
+	light.Direction = { 0.4f, -1.0f, -0.8f, 0 };
+	light.Diffuse = { 0.9f, 0.85f, 0.8f, 1 };
+	light.Ambient = { 0.48f, 0.45f, 0.55f, 1 };
+	for (int i = 0; i < podium.Count; ++i) {
+		const auto& place = podium.Places[i];
+		const int slot = place.Slot;
+		const bool first = place.Rank == 1;
+		const float x = -place.X; // +Z から見るので画面の右が -X
+		const float y = place.Height;
+		const float glow = first ? 0.25f * fminf(1.0f, scene.GetPodiumFrame() / 36.0f) : 0.0f;
+		light.Ambient = { 0.43f + glow, 0.4f + glow, 0.48f, 1 };
+		Shader_SetLight(light);
+		ShapeDrawBox({ x, y * 0.5f, 0 }, { 3.36f, y, 1.9f }, medals[place.Rank - 1]);
+		ShapeDrawBox({ x, y - 0.1f, 0 }, { 3.44f, 0.09f, 1.96f }, INK);
+		const auto character = characters[slot];
+		const auto& data = CHARACTER_DATA::Get(character);
+		const auto& model = m_PreviewModels[character];
+		if (!model.IsLoaded()) continue;
+		const auto& pose = m_PodiumPoses[slot];
+		const float scale = 1.8f * data.BodyScale / data.ModelHeight;
+		const float turn = first ? 0.0f : (x > 0 ? -0.45f : 0.45f) * podium.Progress;
+		const XMMATRIX world = XMMatrixScaling(scale, scale, scale) * XMMatrixRotationY(data.ModelYaw + turn)
+			* XMMatrixTranslation(x, y - data.ModelFootY * scale, 0);
+		model.Draw(pose, world, WHITE);
+		if (!first) continue;
+		for (int hand = 0; hand < 2; ++hand) {
+			const Arm* arm = m_PodiumArms[slot][hand];
+			if (!arm) continue;
+			const float side = hand == 0 ? -1.0f : 1.0f;
+			// 骨が取得できなかった場合だけ肩から斜め下に構える。
+			VEC3 shoulder{ x + side * data.Shoulder.X, y + data.Shoulder.Y, data.Shoulder.Z };
+			VEC3 dir{ side * 0.6f, -0.8f, 0 };
+			VEC3 tip = dir;
+			const auto& chain = data.ArmChains[hand];
+			if (chain[0]) {
+				XMVECTOR points[4];
+				bool valid = true;
+				for (int j = 0; j < 4; ++j) {
+					ANIM_VEC3 p{};
+					if (!model.GetNodePosition(pose, model.FindNode(chain[j]), p)) { valid = false; break; }
+					points[j] = XMVector3TransformCoord(XMVectorSet(p.X, p.Y, p.Z, 1), world);
+				}
+				if (valid) {
+					XMFLOAT3 s, d, t;
+					XMStoreFloat3(&s, points[0]);
+					XMStoreFloat3(&d, XMVector3Normalize(XMVectorSubtract(points[2], points[0])));
+					XMStoreFloat3(&t, XMVector3Normalize(XMVectorSubtract(points[3], points[2])));
+					shoulder = { s.x + side * data.ArmOutward, s.y, s.z };
+					dir = { d.x, d.y, d.z };
+					tip = { t.x, t.y, t.z };
+				}
+			}
+			// 長い装備も自分の台の幅に収める。
+			arm->DrawPodium(shoulder, dir, tip, fminf(data.ArmScale, 0.56f));
+		}
+	}
+	SetDepthEnable(false);
+	light.Enable = FALSE;
+	Shader_SetLight(light);
+	Shader_Begin();
+	Shader_Set2DMatrix();
+	for (int i = 0; i < podium.Count; ++i) {
+		const auto& place = podium.Places[i];
+		XMFLOAT3 screen;
+		XMStoreFloat3(&screen, XMVector3TransformCoord(XMVectorSet(-place.X, place.Height * 0.45f, 0.96f, 1), vp));
+		char label[32];
+		sprintf_s(label, "%d%s   /   %dP", place.Rank, place.Rank == 1 ? "st" : place.Rank == 2 ? "nd" : "rd", place.Slot + 1);
+		Shout(label, (screen.x + 1) * 640, (1 - screen.y) * 360 - 16, 30, WHITE, 3, 2, GLYPH_ALIGN_CENTER);
+	}
+	Shout("VICTORY", 640, 22, 54, LIME, 5, 4, GLYPH_ALIGN_CENTER);
+	Word("1P  SKIP   O / ENTER", 1240, 672, 18, WHITE, TEXT2D_FONT_BOLD, GLYPH_ALIGN_RIGHT);
+}
+
 void CodexMenu::DrawResult(const SceneCalc& scene, const VersusCalc& participants,
 	const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const
 {
@@ -967,7 +1090,10 @@ void CodexMenu::Draw(const SceneCalc& scene, const VersusCalc& participants, con
 	case SCENE_ARM_COSTS: DrawArmCosts(scene, costs); break;
 	case SCENE_SOUND: DrawSound(scene); break;
 	case SCENE_TITLE: DrawLobby(scene, participants, net, characters); break;
-	case SCENE_RESULT: DrawResult(scene, participants, characters); break;
+	case SCENE_RESULT:
+		if (scene.IsPodium()) DrawPodium(scene, participants, characters);
+		else DrawResult(scene, participants, characters);
+		break;
 	case SCENE_GAME_START: DrawTitle(scene, characters); break;
 	case SCENE_MODE_SELECT: DrawModeSelect(scene); break;
 	case SCENE_JOIN_ADDRESS: DrawJoinAddress(address); break;

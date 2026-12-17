@@ -128,6 +128,16 @@ VEC3 TentacleArm::GetMountOffset() const
 	return MOUNT_OFFSET;
 }
 
+void TentacleArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	VEC3 end = DrawAlong(m_BaseModel, shoulder, dir, BASE_LENGTH, scale, color);
+	for (int i = 0; i < BONE_IDLE_SEGMENTS; ++i)
+		end = DrawAlong(m_SegmentModel, end, dir, SEGMENT_LENGTH, scale, color);
+	DrawAlong(m_TipModel, end, tip, TIP_LENGTH, scale, color);
+}
+
 VEC3 TentacleArm::HoldPosition(float side, float forward, float height) const
 {
 	const XMFLOAT3 p = GetPlayer().GetPosition();

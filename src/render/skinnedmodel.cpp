@@ -27,6 +27,7 @@ static SKINNED_CLIP FallbackClip(SKINNED_CLIP clip)
 	if (clip == SKINNED_CLIP::HitFlinch || clip == SKINNED_CLIP::HitLaunched || clip == SKINNED_CLIP::HitHeld) {
 		return SKINNED_CLIP::Fall;
 	}
+	if (clip == SKINNED_CLIP::Victory || clip == SKINNED_CLIP::RunnerUp) return SKINNED_CLIP::Idle;
 	if (clip == SKINNED_CLIP::HitStun) return SKINNED_CLIP::Idle;
 	if (clip == SKINNED_CLIP::AirDash) return SKINNED_CLIP::Fall;
 	if (AnimCalcIsAttackClip(clip)) {

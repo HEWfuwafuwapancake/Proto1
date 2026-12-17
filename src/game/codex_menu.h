@@ -10,6 +10,8 @@
 #include <array>
 #include <chrono>
 
+class Arm;
+class ArmManager;
 class NetSession;
 class SessionAddressCalc;
 
@@ -25,6 +27,9 @@ public:
 	/// @brief 画面や選んでいる項目が変わった時刻を覚える（選んだボタンが弾む動きに使う。毎フレーム呼ぶ）
 	/// @param scene 現在のメニューとカーソル
 	void Update(const SceneCalc& scene);
+	/// @brief 表彰開始時の装備を覚え、参加枠ごとの表彰ポーズを更新する
+	void UpdatePodium(const SceneCalc& scene, const VersusCalc& participants,
+		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters, const ArmManager* arms);
 	/// @brief 背景用に、ステージのまわりを斜め上からゆっくり回るカメラの行列をシェーダーに設定する
 	/// @details BackdropBegin のあと、ステージなどの3Dを描く前に呼ぶ
 	/// @param stage 見るステージ（浮島の中心と大きさから、回る中心と距離を決める）
@@ -64,12 +69,16 @@ private:
 	void DrawArmCosts(const SceneCalc& scene, const ARM_COST_TABLE& costs) const;
 	void DrawLobby(const SceneCalc& scene, const VersusCalc& participants, const NetSession& net,
 		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
+	void DrawPodium(const SceneCalc& scene, const VersusCalc& participants,
+		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
 	void DrawResult(const SceneCalc& scene, const VersusCalc& participants,
 		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
 	void DrawMapSelect(const SceneCalc& scene, const NetSession& net, float sizeScale) const;
 	void DrawMiniMap(STAGE_MAP map, const RECT2D& area) const;
 	std::array<SkinnedModel, CHARACTER_COUNT> m_PreviewModels;
 	std::array<SKINNED_POSE, CHARACTER_COUNT> m_PreviewPoses;
+	std::array<SKINNED_POSE, FIGHTER_COUNT> m_PodiumPoses;
+	const Arm* m_PodiumArms[FIGHTER_COUNT][2]{};
 	std::chrono::steady_clock::time_point m_PreviewStart{};
 	std::chrono::steady_clock::time_point m_ChangeTime{}; // 画面か選んでいる項目が最後に変わった時刻
 	std::chrono::steady_clock::time_point m_LobbyStart{}; // キャラ選択の画面に入った時刻（キャラの回転をここから数える）
