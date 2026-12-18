@@ -63,6 +63,7 @@ public:
 
 private:
 	void UpdateFrame();
+	void FinishFrame(int32_t onlineFrame);
 	MENU_SE_STATE GetMenuSeState() const;
 	void UpdateSeListeners() const;
 	void Restart(bool retry);

@@ -47,6 +47,8 @@ public:
 
 	/// @brief 試合中の自分の画面の HUD を描く（自分のビューポートで、深度テストを切りライトを消してから呼ぶ）
 	void Draw(void) const;
+	/// @brief 最強カプセルの初登場中に時計と案内を描く
+	static void DrawIntro(int seconds, int frame);
 
 	/// @brief 画面に重ねる白い光を足す（強い当たりのふち。描画だけ）
 	/// @param flash 足す強さ
