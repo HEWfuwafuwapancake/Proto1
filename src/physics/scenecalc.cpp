@@ -166,7 +166,6 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		if (!input.Decide) return SCENE_EVENT_NONE;
 		switch (m_Cursor) {
 		case MODE_ITEM_SOLO:
-		case MODE_ITEM_LOCAL:
 			// ルールはキャラ選択の画面で選ぶ。
 			m_LobbyMode = m_Cursor;
 			m_Scene = SCENE_TITLE;

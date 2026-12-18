@@ -81,7 +81,6 @@ enum CONTROL_GUIDE
 enum MODE_ITEM
 {
 	MODE_ITEM_SOLO, ///< 決定した機器だけでキャラ選択へ進む
-	MODE_ITEM_LOCAL, ///< この PC で参加を募るキャラ選択へ進む
 	MODE_ITEM_HOST, ///< オンラインのホストを開いてキャラ選択（ロビー）へ進む
 	MODE_ITEM_JOIN, ///< 参加先の IP を入力する
 	MODE_ITEM_OPTIONS, ///< 次の試合の設定を開く
@@ -186,7 +185,7 @@ public:
 	int GetCursor() const { return m_Cursor; }
 	/// @brief 耐久の減る量の表で、いちばん上に見せる行（ARM_COST_ROW）を取得する
 	int GetCostScrollTop() const { return m_CostScrollTop; }
-	/// @brief キャラ選択に、決定した機器のほかは参加できないか取得する（true：SOLO、false：LOCAL VS・オンライン）
+	/// @brief キャラ選択に、決定した機器のほかは参加できないか取得する（true：SOLO、false：オンライン）
 	bool IsSolo() const { return !m_Online && m_LobbyMode == MODE_ITEM_SOLO; }
 	/// @brief キャラ選択で選んでいる試合のルールを取得する
 	GAME_RULE GetRule() const { return m_Rule; }
@@ -218,7 +217,7 @@ private:
 	void MoveCursor(float moveY, int count);
 	STAGE_MAP m_Map = STAGE_MAP_DEFAULT; // マップ選択で選んだマップ
 	bool m_MapReady = true; // 左右の弾きを次に受け付けるか（一度スティックを戻すまで次へ動かさない）
-	int m_LobbyMode = MODE_ITEM_SOLO; // 選んだ対戦方法（SOLO・LOCAL VS・HOST。キャラ選択から戻るときの行）
+	int m_LobbyMode = MODE_ITEM_SOLO; // 選んだ対戦方法（SOLO・HOST。キャラ選択から戻るときの行）
 	GAME_RULE m_Rule = GAME_RULE_GAME;
 	int m_PodiumFrame = 0;
 	SCENE m_Scene = SCENE_GAME_START;

@@ -73,7 +73,6 @@ private:
 	void ConfigurePlayers();
 	void UpdatePadLights() const;
 	void UpdateDebugDummies();
-	VERSUS_VIEWPORT GetViewport(int index) const;
 	GAME_RULE GetRule() const;
 	uint32_t GetSeed() const;
 	OPTION_SETTINGS GetOptionSettings() const; // 今のオプションの設定（試合の設定・耐久の表・視点感度・音量）

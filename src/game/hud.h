@@ -92,7 +92,6 @@ private:
 	void DrawHoldGauges(void) const; // 長押しのため技を構えている手だけ、自分のキャラの横に括弧の形のためゲージ（色が水色 → 黄 → オレンジ、最大で赤く点滅）を出す
 	void DrawGrabPrompt(void) const; // つかまれている間は「ボタン連打！」と抜けるまでのゲージ、つかんでいる間は「TAP! SQUEEZE」を出す
 	void DrawStrongestArrow(void) const; // 最強カプセルが画面の外にあるときだけ、画面の端に金色の矢印と距離を出す
-	float GetTextBoost(void) const; // 分割画面で小さく映るとき、文字を大きくする倍率（1〜）
 	const Camera* m_Camera = nullptr;
 	const FighterManager* m_Fighters = nullptr;
 	const Match* m_Match = nullptr;
