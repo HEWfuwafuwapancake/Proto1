@@ -49,6 +49,8 @@ public:
 	void Draw(void) const;
 	/// @brief 最強カプセルの初登場中に時計と案内を描く
 	static void DrawIntro(int seconds, int frame);
+	/// @brief デモの終了操作を画面左下に案内する
+	static void DrawDemoGuide();
 
 	/// @brief 画面に重ねる白い光を足す（強い当たりのふち。描画だけ）
 	/// @param flash 足す強さ

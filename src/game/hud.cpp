@@ -795,3 +795,9 @@ void Hud::DrawIntro(int seconds, int frame)
 			GLYPH_ALIGN_CENTER, { 1.0f, 0.86f, 0.32f, 1.0f }, TEXT2D_FONT_POP);
 	}
 }
+
+void Hud::DrawDemoGuide()
+{
+	Number2DDrawBox({ 22, 646, 464, 50 }, { 0.04f, 0.02f, 0.12f, 0.86f });
+	DrawLabel("デモ対戦中　ボタンでタイトルへ", 254, 653, 30, GLYPH_ALIGN_CENTER, { 1.0f, 0.94f, 0.35f, 1 });
+}

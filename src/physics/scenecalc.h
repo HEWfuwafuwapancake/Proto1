@@ -162,6 +162,12 @@ class SceneCalc
 public:
 	/// @brief 起動画面を設定する（true：オンラインのロビー、false：GAME START）
 	void Start(bool online = false);
+	/// @brief タイトルと展示試合で呼ぶ。開始・終了したフレームだけ true を返す
+	/// @param input 操作の有無（true：操作あり、false：操作なし）
+	/// @param finished デモの終了判定（true：時間切れ、false：それ以外）
+	bool StepDemo(bool input, bool finished);
+	/// @brief 展示用の CPU 戦を流しているか
+	bool IsDemo() const { return m_Demo; }
 	/// @brief 接続成功後、オンラインのロビーを表示する
 	void OpenLobby();
 	/// @brief オフラインのモード選択へ戻す（切断・参加拒否にも使う）
@@ -226,4 +232,7 @@ private:
 	int m_CostScrollTop = 0; // 耐久の減る量の表のスクロール（いちばん上に見せる行）
 	bool m_MenuReady = true;
 	bool m_Online = false;
+	bool m_Demo = false;
+	int m_IdleFrames = 0;
+	STAGE_MAP m_NextDemoMap = STAGE_MAP_POST_OFFICE;
 };
