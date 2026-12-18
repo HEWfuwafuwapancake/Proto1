@@ -942,6 +942,35 @@ void CodexMenu::DrawResult(const SceneCalc& scene, const VersusCalc& participant
 		sprintf_s(label, "%d", participants.GetScore(slot));
 		Word(label, x + width - 24, top + 80, 32, LIME, TEXT2D_FONT_POP, GLYPH_ALIGN_RIGHT);
 	}
+	// 勝敗の見出しの下。台の順位表示を隠さないよう右から入れる。記録のある賞だけを中央に並べる。
+	static constexpr const char* names[AWARD_COUNT] = { "最多撃破", "最長ふっとばし", "最多アーム取得" };
+	char winners[AWARD_COUNT][32]{};
+	int records[AWARD_COUNT]{};
+	int shown = 0;
+	for (int a = 0; a < AWARD_COUNT; ++a) {
+		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
+			const int value = participants.GetAward((MATCH_AWARD)a, slot);
+			if (!value) continue;
+			if (!records[a]) ++shown;
+			char player[8];
+			sprintf_s(player, "%s%dP", records[a] ? " " : "", slot + 1);
+			strcat_s(winners[a], player);
+			records[a] = value;
+		}
+	}
+	float left = 640.0f - shown * 200.0f + (1.0f - slide) * 1280.0f;
+	for (int a = 0; a < AWARD_COUNT; ++a) {
+		if (!records[a]) continue;
+		const float top = 82.0f;
+		Bar({ left + 5, top, 387, 48 }, 0.08f, INK, 2, 3);
+		Word(names[a], left + 18, top + 11, 22, LIME, TEXT2D_FONT_POP);
+		Word(winners[a], left + 232, top + 11, 21, WHITE, TEXT2D_FONT_BOLD, GLYPH_ALIGN_CENTER);
+		char value[32];
+		if (a == AWARD_DISTANCE) sprintf_s(value, "%d.%dm", records[a] / 10, records[a] % 10);
+		else sprintf_s(value, "%d回", records[a]);
+		Word(value, left + 378, top + 11, 21, LIME, TEXT2D_FONT_BOLD, GLYPH_ALIGN_RIGHT);
+		left += 400;
+	}
 	const char* items[] = { "もう一度", "キャラ選択へ", "メニューへ" };
 	for (int i = 0; i < RESULT_ITEM_COUNT; ++i)
 		Button(items[i], "", scene.GetCursor() == i, i == RESULT_ITEM_TITLE, 944, y + i * 51,

@@ -283,3 +283,31 @@ namespace Proto1Tests
 		EXPECT_TRUE(upper.Y >= BODY_HEIGHT);
 	}
 }
+
+// 同点は全員。最長距離は追撃で区切り、復活・自力移動を含めない。再試合で全賞を消す。
+TEST(VersusCalcTest, MatchAwards)
+{
+	VersusCalc v;
+	v.Reset();
+	v.AssignDevice(0);
+	v.SetSlotDevice(1, VERSUS_DEVICE_CPU);
+	v.RecordPickup(0);
+	v.RecordPickup(1);
+	v.BeginFlight(0, 2, {});
+	v.TrackFlight(2, { 3, 4, 0 }, true);
+	v.BeginFlight(1, 2, { 3, 4, 0 });
+	v.TrackFlight(2, { 3, 4, 2 }, false);
+	v.TrackFlight(2, { 3, 4, 20 }, false);
+	v.RecordAttack(1, 2);
+	v.RecordOut(2);
+	EXPECT_EQ(1, v.GetAward(AWARD_KO, 1));
+	EXPECT_EQ(0, v.GetAward(AWARD_KO, 0));
+	EXPECT_EQ(50, v.GetAward(AWARD_DISTANCE, 0));
+	EXPECT_EQ(0, v.GetAward(AWARD_DISTANCE, 1));
+	EXPECT_EQ(1, v.GetAward(AWARD_PICKUP, 0));
+	EXPECT_EQ(1, v.GetAward(AWARD_PICKUP, 1));
+	v.ResetMatch();
+	EXPECT_EQ(0, v.GetAward(AWARD_KO, 1));
+	EXPECT_EQ(0, v.GetAward(AWARD_DISTANCE, 0));
+	EXPECT_EQ(0, v.GetAward(AWARD_PICKUP, 1));
+}

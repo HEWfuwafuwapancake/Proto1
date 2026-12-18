@@ -79,6 +79,7 @@ void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int re
 		fighters.SpawnEffect(EFFECT_PILLAR_RESPAWN, { p.X, p.Y + BEAM_HEIGHT, p.Z }, { 0.0f, -1.0f, 0.0f }, &GOLD_TINT);
 		SePlay(SE_STRONG_PICK, 0.6f);
 		SePlay(SE_STRONG_TRANSFORM);
+		fighters.RecordPickup(slot);
 		m_Calc.Take();
 		return;
 	}

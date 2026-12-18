@@ -46,6 +46,8 @@ void VersusCalc::ResetMatch()
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		m_LastAttackers[i] = -1;
 		m_Scores[i] = 0;
+		m_Pickups[i] = m_Distance[i] = 0;
+		m_Launcher[i] = -1;
 	}
 }
 
@@ -235,4 +237,37 @@ int VersusCalc::GetRankedSlot(int index) const
 		if (order == index) return slot;
 	}
 	return -1;
+}
+
+void VersusCalc::RecordPickup(int slot)
+{
+	if (IsHuman(slot)) ++m_Pickups[slot];
+}
+
+void VersusCalc::BeginFlight(int attacker, int target, const VEC3& feet)
+{
+	if (!IsOpponent(attacker, target)) return;
+	// 炎の継続ダメージなどで KO の持ち主が替わっても、飛ばした人の記録は保つ。
+	m_Launcher[target] = attacker;
+	m_LaunchFeet[target] = feet;
+}
+
+void VersusCalc::TrackFlight(int target, const VEC3& feet, bool flying)
+{
+	if (target < 0 || target >= FIGHTER_COUNT) return;
+	const int slot = m_Launcher[target];
+	if (slot < 0) return;
+	const int distance = (int)roundf(Vec3Length(Vec3Sub(feet, m_LaunchFeet[target])) * 10.0f);
+	if (distance > m_Distance[slot]) m_Distance[slot] = distance;
+	if (!flying) m_Launcher[target] = -1;
+}
+
+int VersusCalc::GetAward(MATCH_AWARD award, int slot) const
+{
+	if (!IsHuman(slot)) return 0;
+	const int* values = award == AWARD_KO ? m_Scores : award == AWARD_DISTANCE ? m_Distance : m_Pickups;
+	for (int other = 0; other < FIGHTER_COUNT; ++other) {
+		if (IsHuman(other) && values[other] > values[slot]) return 0;
+	}
+	return values[slot];
 }
