@@ -36,6 +36,8 @@ public:
 	void Initialize(const Stage& stage, const VersusCalc& participants, EffectManager& effects, ToyEffectManager& toys);
 	/// @brief 参加者・KO数・順位の計算結果を読み取る
 	const VersusCalc& GetVersus() const { return m_Versus; }
+	/// @brief 表彰用にカプセル取得を1回記録する
+	void RecordPickup(int slot) { m_Versus.RecordPickup(slot); }
 	/// @brief 人のスロットにカメラと腕をつなぐ（どちらのResetより前でもよい）
 	void BindPlayer(int slot, const Camera& camera, const ArmManager& arms);
 	/// @brief 試合のルール・復活先を選ぶ乱数の種・攻撃と配置の設定を渡す
