@@ -654,6 +654,11 @@ void Game::UpdateFrame()
 		return;
 	}
 	bool start = false;
+	// オンラインでは TakeFrame が成功したときだけ初登場を進める。
+	const auto intro = [&]() {
+		return oldScene == SCENE_MATCH && GetRule() == GAME_RULE_GAME && m_Match.IsPlaying()
+			&& m_StrongestCapsule.StepIntro(m_Match.GetRemainingSeconds());
+	};
 	int32_t onlineFrame = -1;
 	if (m_Net.IsOnline()) {
 		m_Net.Update(); // 入力待ちでも受信・再送・機器選択を続ける。
@@ -691,6 +696,10 @@ void Game::UpdateFrame()
 		LOCKSTEP_FRAME frame;
 		if (!m_Net.TakeFrame(frame)) return; // ゲームの計算・前入力・カメラは進めない。
 		onlineFrame = frame.Number;
+		if (intro()) {
+			FinishFrame(onlineFrame);
+			return;
+		}
 		start = oldScene == SCENE_TITLE;
 		if (start) {
 			for (auto& value : m_Inputs) value = {};
@@ -702,6 +711,7 @@ void Game::UpdateFrame()
 		}
 	}
 	else {
+		if (intro()) return;
 		// キャラ選択：決定で参加 → 準備OK → 全員が準備OKなら 1P で開始。戻るで準備OKの取り消し → 参加をやめる。
 		// 1P は左スティック（上でルールの行、左右で横に並んだカード）で選び、十字キーでルール・ダミーや CPU のキャラと強さも変える。
 		// 同一フレームの参加は機器番号順。
@@ -886,6 +896,11 @@ void Game::UpdateFrame()
 		m_Huds[m_Humans[k]].Update();
 		m_Visors[m_Humans[k]].Update();
 	}
+	FinishFrame(onlineFrame);
+}
+
+void Game::FinishFrame(int32_t onlineFrame)
+{
 	if (onlineFrame >= 0 && (onlineFrame + 1) % LOCKSTEP_CHECKSUM_INTERVAL == 0) {
 		LOCKSTEP_STATE states[FIGHTER_COUNT];
 		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
@@ -939,6 +954,24 @@ void Game::Draw() const
 			SettingsCalcEquals(GetOptionSettings(), m_SavedSettings), m_ControlGuide, m_TutorialLateLimit);
 		// 接続の問題はウィンドウ表示中にも読めるよう、メニューの上へ出す。
 		m_Huds[0].DrawCornerWarning(m_Net);
+		return;
+	}
+	if (scene == SCENE_MATCH && m_StrongestCapsule.GetIntroFrame()) {
+		SetViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+		const VEC3 p = m_StrongestCapsule.GetPosition();
+		const XMVECTOR target = XMVectorSet(p.X, p.Y + 0.85f, p.Z, 1);
+		const XMVECTOR eye = XMVectorAdd(target, XMVectorSet(2.4f, 2.5f, -4.0f, 0));
+		Shader_SetViewMatrix(XMMatrixLookAtLH(eye, target, XMVectorSet(0, 1, 0, 0)));
+		Shader_SetProjectionMatrix(XMMatrixPerspectiveFovLH(XM_PIDIV4, (float)SCREEN_WIDTH / SCREEN_HEIGHT, 0.05f, 300.0f));
+		SetDepthEnable(true);
+		light.Enable = TRUE;
+		Shader_SetLight(light);
+		m_Stage.Draw();
+		SetDepthEnable(false);
+		m_StrongestCapsule.DrawIntro(m_CalmEffects);
+		light.Enable = FALSE;
+		Shader_SetLight(light);
+		Hud::DrawIntro(m_Match.GetRemainingSeconds(), m_StrongestCapsule.GetIntroFrame());
 		return;
 	}
 	const bool drawCapsules = GetRule() == GAME_RULE_GAME && (scene == SCENE_MATCH || scene == SCENE_RESULT);

@@ -794,3 +794,13 @@ void Hud::Initialize(const Camera& camera, const FighterManager& fighters, int s
 	m_CrownImage = Text2DLoadImage(CROWN_IMAGE_FILE); // 4つの HUD で同じ画像を使う（解放は Text2DFinalize）
 	Reset();
 }
+
+void Hud::DrawIntro(int seconds, int frame)
+{
+	const float x = SCREEN_WIDTH * 0.5f;
+	Number2DDrawNumber(seconds, 1, x, SECONDS_Y, SECONDS_DIGIT_WIDTH, GLYPH_ALIGN_CENTER, TEXT_COLOR);
+	if (frame > StrongestCapsule::GROW_FRAMES) {
+		DrawLabel("最強アーム出現！", x, SCREEN_HEIGHT * 0.73f, KO_BANNER_TEXT_HEIGHT,
+			GLYPH_ALIGN_CENTER, { 1.0f, 0.86f, 0.32f, 1.0f }, TEXT2D_FONT_POP);
+	}
+}

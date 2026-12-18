@@ -119,6 +119,7 @@ VEC3 StrongestCalcSpawnPoint(const STAGE& stage)
 
 void StrongestCapsuleCalc::Reset()
 {
+	m_IntroFrame = 0;
 	m_Position = {};
 	m_Active = false;
 }
@@ -133,8 +134,15 @@ bool StrongestCapsuleCalc::Step(const STAGE& stage, int remainingSeconds, bool h
 
 bool StrongestCapsuleCalc::IsTouching(const CAPSULE& body) const
 {
-	if (!m_Active) return false;
+	if (!m_Active || GetIntroFrame()) return false;
 	VEC3 center = m_Position;
 	center.Y += PICKUP_CENTER_HEIGHT;
 	return CollisionSphereCapsule({ center, PICKUP_RADIUS }, body).Hit;
+}
+
+bool StrongestCapsuleCalc::StepIntro(const STAGE& stage, int remainingSeconds)
+{
+	if (m_IntroFrame > INTRO_FRAMES) return false;
+	if (m_IntroFrame == 0 && !Step(stage, remainingSeconds, false)) return false;
+	return ++m_IntroFrame <= INTRO_FRAMES;
 }
