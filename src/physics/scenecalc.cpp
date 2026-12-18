@@ -10,11 +10,14 @@ bool SceneCalc::IsPodium() const
 //------------------------------------------------------------------------------
 // 調整用の値
 //------------------------------------------------------------------------------
+static constexpr int DEMO_IDLE_FRAMES = 30 * 60; // タイトルの待ち時間
 static constexpr float MENU_STICK_THRESHOLD = 0.6f; // 弾きとして受け付ける大きさ
 static constexpr float MENU_STICK_DEADZONE = 0.3f; // 次の弾きの前に戻す範囲
 
 void SceneCalc::Start(bool online)
 {
+	m_Demo = false;
+	m_IdleFrames = 0;
 	m_LobbyMode = MODE_ITEM_SOLO;
 	m_Rule = online ? GAME_RULE_DEBUG : GAME_RULE_GAME;
 	m_Scene = online ? SCENE_TITLE : SCENE_GAME_START;
@@ -274,4 +277,27 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		return SCENE_EVENT_BACK_TITLE;
 	}
 	return SCENE_EVENT_NONE;
+}
+
+bool SceneCalc::StepDemo(bool input, bool finished)
+{
+	if (m_Demo) {
+		if (!input && !finished) return false;
+		Start(false);
+		m_MenuReady = false; // 戻るために倒したスティックでは選択を動かさない
+		return true;
+	}
+	if (input || m_Online || m_Scene != SCENE_GAME_START) {
+		m_IdleFrames = 0;
+		return false;
+	}
+	if (++m_IdleFrames < DEMO_IDLE_FRAMES) return false;
+	m_IdleFrames = 0;
+	m_Demo = true;
+	m_Rule = GAME_RULE_GAME;
+	m_Map = m_NextDemoMap;
+	m_NextDemoMap = MapCalcCycle(m_Map, 1);
+	if (m_NextDemoMap == STAGE_MAP_ISLAND) m_NextDemoMap = STAGE_MAP_POST_OFFICE;
+	m_Scene = SCENE_MATCH;
+	return true;
 }

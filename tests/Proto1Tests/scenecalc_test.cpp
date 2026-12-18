@@ -435,3 +435,28 @@ namespace Proto1Tests
 		EXPECT_EQ((int)SCENE_RESULT, (int)finished.GetScene());
 	}
 }
+
+// タイトルで30秒連続で放置したときだけ開始。操作や試合終了で戻り、次は別のマップ。
+TEST(SceneCalcTest, AttractDemo)
+{
+	SceneCalc scene;
+	scene.Start();
+	for (int i = 0; i < 1799; ++i) EXPECT_FALSE(scene.StepDemo(false, false));
+	EXPECT_FALSE(scene.StepDemo(true, false));
+	for (int i = 0; i < 1799; ++i) EXPECT_FALSE(scene.StepDemo(false, false));
+	EXPECT_TRUE(scene.StepDemo(false, false));
+	EXPECT_TRUE(scene.IsDemo());
+	EXPECT_EQ(SCENE_MATCH, scene.GetScene());
+	const auto map = scene.GetMap();
+	EXPECT_TRUE(scene.StepDemo(true, false));
+	EXPECT_EQ(SCENE_GAME_START, scene.GetScene());
+	for (int i = 0; i < 1800; ++i) scene.StepDemo(false, false);
+	EXPECT_TRUE(scene.IsDemo());
+	EXPECT_NE(map, scene.GetMap());
+	EXPECT_TRUE(scene.StepDemo(false, true));
+	EXPECT_FALSE(scene.IsDemo());
+	EXPECT_EQ(SCENE_GAME_START, scene.GetScene());
+	scene.ShowModes();
+	for (int i = 0; i < 1800; ++i) scene.StepDemo(false, false);
+	EXPECT_EQ(SCENE_MODE_SELECT, scene.GetScene());
+}
