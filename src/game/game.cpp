@@ -19,7 +19,6 @@
 #endif
 
 // 調整用の値
-static constexpr XMFLOAT4 EMPTY_VIEW_COLOR = { 0.0f, 0.0f, 0.0f, 1.0f };	// 3人のときの空いた画面（黒）
 static constexpr uint32_t MATCH_SEED_STEP = 0x9e3779b9u;	// やり直すたびに試合の種へ足す値
 static constexpr uint32_t MATCH_ROUND_STEP = 0xc2b2ae35u;	// メニューやロビーから始め直すたびに種へ足す値
 static constexpr uint32_t CAPSULE_SEED_MASK = 0x85ebca6bu;	// 復活先とは別の乱数列にする
@@ -33,11 +32,6 @@ static constexpr float DEBUG_DUMMY_SPACING = 1.5f;	// 呼んだダミーどう�
 // Ｇで動いている間も残す入力（メニュー・カメラの操作）。ほかの移動・攻撃などは使わない。
 static constexpr uint32_t LIFT_KEPT_BUTTONS = (1u << ACTION_RESTART) | (1u << ACTION_RUMBLE_TOGGLE) | (1u << ACTION_DECIDE)
 	| (1u << ACTION_TARGET_LEFT) | (1u << ACTION_TARGET_RIGHT);
-
-VERSUS_VIEWPORT Game::GetViewport(int index) const
-{
-	return VersusCalcViewport(m_Net.IsOnline() ? 1 : m_HumanCount, index, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
-}
 
 bool Game::Initialize(const NET_OPTIONS& options)
 {
@@ -133,11 +127,8 @@ void Game::ConfigurePlayers()
 	}
 	for (int k = 0; k < m_HumanCount; ++k) {
 		const int slot = m_Humans[k];
-		const VERSUS_VIEWPORT view = GetViewport(k);
-		m_Cameras[slot].SetViewSize(view.Width, view.Height);
-		m_Cameras[slot].Reset();
-		m_Huds[slot].SetViewSize(view.Width, view.Height);
-		m_Visors[slot].SetViewSize(view.Width, view.Height);
+		m_Huds[slot].SetViewSize(SCREEN_WIDTH, SCREEN_HEIGHT);
+		m_Visors[slot].SetViewSize(SCREEN_WIDTH, SCREEN_HEIGHT);
 	}
 	if (m_HumanCount == 0) {
 		// 未参加のタイトルは1つのカメラで初期配置を映す。
@@ -712,9 +703,8 @@ void Game::UpdateFrame()
 	}
 	else {
 		if (intro()) return;
-		// キャラ選択：決定で参加 → 準備OK → 全員が準備OKなら 1P で開始。戻るで準備OKの取り消し → 参加をやめる。
+		// ひとりで遊ぶ：選んだ機器の決定で準備OK → 開始。戻るで取り消す。
 		// 1P は左スティック（上でルールの行、左右で横に並んだカード）で選び、十字キーでルール・ダミーや CPU のキャラと強さも変える。
-		// 同一フレームの参加は機器番号順。
 		bool back = false;
 		for (int device = 0; device < ACTION_DEVICE_COUNT; ++device) {
 			const PLAYER_INPUT current = ActionGetPlayerInput(device);
@@ -739,8 +729,8 @@ void Game::UpdateFrame()
 					// 準備OKにした人は、取り消すまでキャラを変えない。
 					m_LobbyCharacters[slot] = SceneCalc::CycleCharacter(m_LobbyCharacters[slot], menu.CharacterDirection);
 				}
-				if (decide && (focus == slot || slot < 0)) {
-					if (m_Participants.LobbyDecide(device, !m_Scene.IsSolo()) == VERSUS_LOBBY_DECIDE_START) start = true;
+				if (decide && slot == 0 && focus == slot) {
+					if (m_Participants.LobbyDecide(device) == VERSUS_LOBBY_DECIDE_START) start = true;
 				}
 				else if (!decide && menu.Back && m_Participants.LobbyCancel(device) == VERSUS_LOBBY_CANCEL_BACK) back = true;
 			}
@@ -976,73 +966,58 @@ void Game::Draw() const
 	}
 	const bool drawCapsules = GetRule() == GAME_RULE_GAME && (scene == SCENE_MATCH || scene == SCENE_RESULT);
 
-	// 人ごとに「ビューポート → そのカメラ → 3D → その人の HUD」の順に描く。
-	const int viewCount = m_Net.IsOnline() ? 1 : (m_HumanCount > 0 ? m_HumanCount : 1);
-	for (int k = 0; k < viewCount; ++k) {
-		const int slot = m_Net.IsOnline() && m_HumanCount > 0 ? m_Net.GetLocalSlot() : (m_HumanCount > 0 ? m_Humans[k] : 0);
-		const Camera& camera = m_Cameras[slot];
-		const VERSUS_VIEWPORT view = GetViewport(k);
-		SetViewport(view.X, view.Y, view.Width, view.Height);
-		bool filming = false;
+	// 全員の計算は続け、この PC の視点だけを描く。
+	const int slot = m_Net.IsOnline() ? m_Net.GetLocalSlot() : 0;
+	const Camera& camera = m_Cameras[slot];
+	SetViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+	bool filming = false;
 #ifdef _DEBUG
-		filming = m_Film.IsActive(); // 撮影モード：決めた位置のカメラで描き、場外の帯と UI は描かない
+	filming = m_Film.IsActive(); // 撮影モード：決めた位置のカメラで描き、場外の帯と UI は描かない
 #endif
 
-		// ---- 3D描画 ----
-		SetDepthEnable(true);
-		camera.Draw();
+	// ---- 3D描画 ----
+	SetDepthEnable(true);
+	camera.Draw();
 #ifdef _DEBUG
-		if (filming) m_Film.SetCamera(view.Width / view.Height);
+	if (filming) m_Film.SetCamera((float)SCREEN_WIDTH / SCREEN_HEIGHT);
 #endif
-		light.Enable = TRUE;
-		Shader_SetLight(light);
+	light.Enable = TRUE;
+	Shader_SetLight(light);
 
-		m_Stage.Draw();
+	m_Stage.Draw();
 #ifdef _DEBUG
-		if (filming) m_Film.DrawFloorGrid();
+	if (filming) m_Film.DrawFloorGrid();
 #endif
-		// 場外の壁の帯は、ほかの物と同じく奥行きを比べて描く（景観・地形・柱の奥なら隠れる）。
-		if (!filming) {
-			// 復活を待っている人（場外になった人）の場所の壁を、RING OUT! にする。
-			VEC3 outs[FIGHTER_COUNT];
-			int outCount = 0;
-			for (int j = 0; j < m_FightingCount; ++j) {
-				const Fighter& fighter = m_Fighters.GetFighter(m_Fighting[j]);
-				if (!fighter.IsActive()) outs[outCount++] = fighter.GetOutPosition();
-			}
-			m_RingOutWall.Draw(m_Stage.GetStage(), outs, outCount);
+	// 場外の壁の帯は、ほかの物と同じく奥行きを比べて描く（景観・地形・柱の奥なら隠れる）。
+	if (!filming) {
+		// 復活を待っている人（場外になった人）の場所の壁を、RING OUT! にする。
+		VEC3 outs[FIGHTER_COUNT];
+		int outCount = 0;
+		for (int j = 0; j < m_FightingCount; ++j) {
+			const Fighter& fighter = m_Fighters.GetFighter(m_Fighting[j]);
+			if (!fighter.IsActive()) outs[outCount++] = fighter.GetOutPosition();
 		}
-		m_Gimmick.Draw(m_HumanCount > 0 ? slot : -1);
-		if (drawCapsules) m_ArmCapsule.Draw();
-		if (drawCapsules) m_StrongestCapsule.Draw();
-		m_Fighters.Draw(filming ? -1 : camera.GetTarget());
-		for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
-		m_Effects.Draw(); // 半透明の粒は、不透明な物のあとに描く
-		m_Toys.Draw();
-
-		// ---- 2D描画（UI）：3Dの上に重ねるので最後に描く ----
-		SetDepthEnable(false);
-		light.Enable = FALSE;
-		Shader_SetLight(light);
-
-		if (!m_Net.IsOnline()) m_HitboxView.Draw(m_Fighters); // 当たり判定は、奥行きを比べずに全部の上へ重ねる（F8）
-		// UI は奥から：バイザーの枠 → 今の HUD → 腕パネルと演出
-		if (filming) continue;
-		m_Visors[slot].DrawBack();
-		m_Huds[slot].Draw();
-		m_Visors[slot].DrawFront(m_Huds[slot].IsCenterBusy());
+		m_RingOutWall.Draw(m_Stage.GetStage(), outs, outCount);
 	}
-#ifdef _DEBUG
-	if (m_Film.IsActive()) return; // 撮影モードは画面全体の UI も描かない
-#endif
+	m_Gimmick.Draw(m_HumanCount > 0 ? slot : -1);
+	if (drawCapsules) m_ArmCapsule.Draw();
+	if (drawCapsules) m_StrongestCapsule.Draw();
+	m_Fighters.Draw(filming ? -1 : camera.GetTarget());
+	for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
+	m_Effects.Draw(); // 半透明の粒は、不透明な物のあとに描く
+	m_Toys.Draw();
 
-	// ---- 画面全体：3人のときの空き → 操作一覧 → 試合中のメニュー ----
-	SetViewport(0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
-	if (!m_Net.IsOnline() && m_HumanCount == 3) {
-		const VERSUS_VIEWPORT empty = GetViewport(3);
-		Number2DDrawBox({ empty.X, empty.Y, empty.Width, empty.Height }, EMPTY_VIEW_COLOR);
-	}
-	// 操作一覧は分割画面でも画面全体の右に1回だけ出す（試合中だけ。ポーズ・時間切れでは出さない）。
+	// ---- 2D描画（UI）：3Dの上に重ねるので最後に描く ----
+	SetDepthEnable(false);
+	light.Enable = FALSE;
+	Shader_SetLight(light);
+
+	if (!m_Net.IsOnline()) m_HitboxView.Draw(m_Fighters); // 当たり判定は、奥行きを比べずに全部の上へ重ねる（F8）
+	// UI は奥から：バイザーの枠 → 今の HUD → 腕パネルと演出
+	if (filming) return;
+	m_Visors[slot].DrawBack();
+	m_Huds[slot].Draw();
+	m_Visors[slot].DrawFront(m_Huds[slot].IsCenterBusy());
 	if (scene == SCENE_MATCH && m_Match.IsPlaying()) m_Huds[0].DrawControlGuide(m_ControlGuide);
 	// 試合中のメニューは、止まった試合の画面の上に重ねる。
 	if (scene == SCENE_PAUSE) m_CodexMenu.DrawPause(m_Scene);

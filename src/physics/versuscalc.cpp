@@ -49,14 +49,11 @@ void VersusCalc::ResetMatch()
 	}
 }
 
-VERSUS_LOBBY_DECIDE VersusCalc::LobbyDecide(int device, bool canJoin)
+VERSUS_LOBBY_DECIDE VersusCalc::LobbyDecide(int device)
 {
 	if (device < 0 || device > 4) return VERSUS_LOBBY_DECIDE_NONE;
 	const int slot = FindSlot(device);
-	if (slot < 0) {
-		if (!canJoin) return VERSUS_LOBBY_DECIDE_NONE;
-		return AssignDevice(device) >= 0 ? VERSUS_LOBBY_DECIDE_JOIN : VERSUS_LOBBY_DECIDE_NONE;
-	}
+	if (slot < 0) return VERSUS_LOBBY_DECIDE_NONE;
 	if (!m_Ready[slot]) {
 		m_Ready[slot] = true;
 		return VERSUS_LOBBY_DECIDE_READY;
@@ -238,18 +235,4 @@ int VersusCalc::GetRankedSlot(int index) const
 		if (order == index) return slot;
 	}
 	return -1;
-}
-
-VERSUS_VIEWPORT VersusCalcViewport(int humanCount, int index, float screenWidth, float screenHeight)
-{
-	if (humanCount <= 1 || humanCount > FIGHTER_COUNT || index < 0 || index >= FIGHTER_COUNT) {
-		return { 0.0f, 0.0f, screenWidth, screenHeight };
-	}
-	const float halfWidth = screenWidth * 0.5f;
-	if (humanCount == 2) {
-		if (index >= 2) return { 0.0f, 0.0f, screenWidth, screenHeight };
-		return { halfWidth * (float)index, 0.0f, halfWidth, screenHeight };
-	}
-	const float halfHeight = screenHeight * 0.5f;
-	return { halfWidth * (float)(index % 2), halfHeight * (float)(index / 2), halfWidth, halfHeight };
 }

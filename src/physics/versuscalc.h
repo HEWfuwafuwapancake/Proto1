@@ -29,26 +29,10 @@ enum VERSUS_CPU_LEVEL
 /// @return 重なりを解いたらtrue（ダミーどうしは動かさない）
 bool VersusCalcPushBodies(VEC3& first, VEC3& second, bool firstHuman, bool secondHuman, float radius, float height);
 
-/// @brief 画面の中の1人分の描画範囲（ピクセル。左上が原点）
-struct VERSUS_VIEWPORT
-{
-	float X; ///< 左端
-	float Y; ///< 上端
-	float Width; ///< 幅
-	float Height; ///< 高さ
-};
-
-/// @brief 人数に合わせた、画面の順で index 番目の人の描画範囲を取得する
-/// @details 1人は全画面、2人は左右に2分割、3〜4人は4分割（左上・右上・左下・右下の順）。人数・番号が範囲外なら全画面
-/// @param humanCount 人の数（1〜4）
-/// @param index 画面の順の番号（0〜humanCount-1。3人のときの空きは index 3 で取れる）
-VERSUS_VIEWPORT VersusCalcViewport(int humanCount, int index, float screenWidth, float screenHeight);
-
 /// @brief キャラ選択の画面で決定を押した結果
 enum VERSUS_LOBBY_DECIDE
 {
 	VERSUS_LOBBY_DECIDE_NONE, ///< 何も起きない（満員・無効な機器・1P 以外が全員の準備OKのあとに押した）
-	VERSUS_LOBBY_DECIDE_JOIN, ///< 空いている枠に参加した
 	VERSUS_LOBBY_DECIDE_READY, ///< 準備OKにした
 	VERSUS_LOBBY_DECIDE_START, ///< 全員が準備OKで、1P が押したので試合を始める
 };
@@ -73,10 +57,9 @@ public:
 	void Reset();
 	/// @brief 参加者を保ったまま攻撃記録とKO数を消す（RETRY用）
 	void ResetMatch();
-	/// @brief キャラ選択の画面で決定を押す（参加 → 準備OK → 全員が準備OKなら 1P で開始）
+	/// @brief キャラ選択の画面で決定を押す（準備OK → 全員が準備OKなら 1P で開始）
 	/// @param device 決定を押した機器（パッド0〜3、キーボード4）
-	/// @param canJoin 参加していない機器の参加を設定する（true：空いている枠に入れる、false：入れない。SOLO）
-	VERSUS_LOBBY_DECIDE LobbyDecide(int device, bool canJoin);
+	VERSUS_LOBBY_DECIDE LobbyDecide(int device);
 	/// @brief キャラ選択の画面で戻るを押す（準備OKの取り消し → 参加をやめる。1P は前の画面へ戻る）
 	/// @param device 戻るを押した機器（パッド0〜3、キーボード4）
 	VERSUS_LOBBY_CANCEL LobbyCancel(int device);

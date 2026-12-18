@@ -9,22 +9,22 @@ namespace Proto1Tests
 	static constexpr float BODY_RADIUS = 0.5f;
 	static constexpr float BODY_HEIGHT = 1.8f;
 
-	// キャラ選択：決定で参加 → 準備OK。全員が準備OKのときだけ 1P の決定で開始し、1P 以外の決定では始めない。
+	// キャラ選択：決定で準備OK。全員が準備OKのときだけ 1P の決定で開始し、1P 以外の決定では始めない。
 	TEST(VersusCalcTest, Lobby_JoinReadyAndOnlyFirstPlayerStartsWhenAllReady)
 	{
 		VersusCalc versus;
 		versus.Reset();
-		EXPECT_EQ(VERSUS_LOBBY_DECIDE_JOIN, versus.LobbyDecide(4, true));
-		EXPECT_EQ(VERSUS_LOBBY_DECIDE_JOIN, versus.LobbyDecide(2, true));
+		versus.AssignDevice(4);
+		versus.AssignDevice(2);
 		EXPECT_EQ(4, versus.GetDevice(0));
 		EXPECT_EQ(2, versus.GetDevice(1));
-		EXPECT_EQ(VERSUS_LOBBY_DECIDE_READY, versus.LobbyDecide(4, true));
+		EXPECT_EQ(VERSUS_LOBBY_DECIDE_READY, versus.LobbyDecide(4));
 		EXPECT_FALSE(versus.IsAllReady());
-		EXPECT_EQ(VERSUS_LOBBY_DECIDE_NONE, versus.LobbyDecide(4, true)); // 2P がまだ
-		EXPECT_EQ(VERSUS_LOBBY_DECIDE_READY, versus.LobbyDecide(2, true));
+		EXPECT_EQ(VERSUS_LOBBY_DECIDE_NONE, versus.LobbyDecide(4)); // 2P がまだ
+		EXPECT_EQ(VERSUS_LOBBY_DECIDE_READY, versus.LobbyDecide(2));
 		EXPECT_TRUE(versus.IsAllReady());
-		EXPECT_EQ(VERSUS_LOBBY_DECIDE_NONE, versus.LobbyDecide(2, true));
-		EXPECT_EQ(VERSUS_LOBBY_DECIDE_START, versus.LobbyDecide(4, true));
+		EXPECT_EQ(VERSUS_LOBBY_DECIDE_NONE, versus.LobbyDecide(2));
+		EXPECT_EQ(VERSUS_LOBBY_DECIDE_START, versus.LobbyDecide(4));
 	}
 
 	// SOLO では、決定した機器のほかは参加できない。
@@ -33,10 +33,10 @@ namespace Proto1Tests
 		VersusCalc versus;
 		versus.Reset();
 		versus.AssignDevice(0);
-		EXPECT_EQ(VERSUS_LOBBY_DECIDE_NONE, versus.LobbyDecide(4, false));
+		EXPECT_EQ(VERSUS_LOBBY_DECIDE_NONE, versus.LobbyDecide(4));
 		EXPECT_EQ(1, versus.GetHumanCount());
-		EXPECT_EQ(VERSUS_LOBBY_DECIDE_READY, versus.LobbyDecide(0, false));
-		EXPECT_EQ(VERSUS_LOBBY_DECIDE_START, versus.LobbyDecide(0, false));
+		EXPECT_EQ(VERSUS_LOBBY_DECIDE_READY, versus.LobbyDecide(0));
+		EXPECT_EQ(VERSUS_LOBBY_DECIDE_START, versus.LobbyDecide(0));
 	}
 
 	// 戻る：準備OKの取り消し → 2P〜4P は参加をやめる。準備OKでない 1P は前の画面へ戻る。
@@ -44,9 +44,9 @@ namespace Proto1Tests
 	{
 		VersusCalc versus;
 		versus.Reset();
-		versus.LobbyDecide(4, true);
-		versus.LobbyDecide(1, true);
-		versus.LobbyDecide(1, true);
+		versus.AssignDevice(4);
+		versus.AssignDevice(1);
+		versus.LobbyDecide(1);
 		EXPECT_TRUE(versus.IsReady(1));
 		EXPECT_EQ(VERSUS_LOBBY_CANCEL_UNREADY, versus.LobbyCancel(1));
 		EXPECT_FALSE(versus.IsReady(1));
@@ -62,8 +62,8 @@ namespace Proto1Tests
 	{
 		VersusCalc versus;
 		versus.Reset();
-		versus.LobbyDecide(3, true);
-		versus.LobbyDecide(3, true);
+		versus.AssignDevice(3);
+		versus.LobbyDecide(3);
 		versus.ClearReady();
 		EXPECT_EQ(3, versus.GetDevice(0));
 		EXPECT_FALSE(versus.IsReady(0));
@@ -281,32 +281,5 @@ namespace Proto1Tests
 		EXPECT_TRUE(VersusCalcPushBodies(lower, upper, true, true, BODY_RADIUS, BODY_HEIGHT));
 		EXPECT_NEAR(0.0f, lower.Y, VERSUS_EPSILON);
 		EXPECT_TRUE(upper.Y >= BODY_HEIGHT);
-	}
-
-	// 1人は全画面、2人は右半分が2人目。
-	TEST(VersusCalcTest, Viewport_OneFullTwoSideBySide)
-	{
-		const VERSUS_VIEWPORT one = VersusCalcViewport(1, 0, 1280.0f, 720.0f);
-		EXPECT_EQ(0.0f, one.X);
-		EXPECT_EQ(1280.0f, one.Width);
-		EXPECT_EQ(720.0f, one.Height);
-		const VERSUS_VIEWPORT second = VersusCalcViewport(2, 1, 1280.0f, 720.0f);
-		EXPECT_EQ(640.0f, second.X);
-		EXPECT_EQ(0.0f, second.Y);
-		EXPECT_EQ(640.0f, second.Width);
-		EXPECT_EQ(720.0f, second.Height);
-	}
-
-	// 3〜4人は4分割で、左上・右上・左下・右下の順。
-	TEST(VersusCalcTest, Viewport_FourQuarters)
-	{
-		const VERSUS_VIEWPORT third = VersusCalcViewport(4, 2, 1280.0f, 720.0f);
-		EXPECT_EQ(0.0f, third.X);
-		EXPECT_EQ(360.0f, third.Y);
-		const VERSUS_VIEWPORT fourth = VersusCalcViewport(3, 3, 1280.0f, 720.0f);
-		EXPECT_EQ(640.0f, fourth.X);
-		EXPECT_EQ(360.0f, fourth.Y);
-		EXPECT_EQ(640.0f, fourth.Width);
-		EXPECT_EQ(360.0f, fourth.Height);
 	}
 }

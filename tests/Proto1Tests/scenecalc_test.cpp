@@ -212,18 +212,18 @@ namespace Proto1Tests
 		EXPECT_EQ(GAME_RULE_DEBUG, scene.GetRule());
 	}
 
-	// LOCAL VS はすぐキャラ選択へ。キャラ選択から戻ると対戦方法の同じ行、さらに戻ると GAME START。
-	TEST(SceneCalcTest, Modes_LocalLobbyBackToModesAndGameStart)
+	// SOLO はすぐキャラ選択へ。キャラ選択から戻ると対戦方法の同じ行、さらに戻ると GAME START。
+	TEST(SceneCalcTest, Modes_SoloLobbyBackToModesAndGameStart)
 	{
 		SceneCalc scene;
 		scene.ShowModes();
-		SelectMode(scene, MODE_ITEM_LOCAL);
+		SelectMode(scene, MODE_ITEM_SOLO);
 		scene.Step({ true, false, 0 }, false);
 		EXPECT_EQ((int)SCENE_TITLE, (int)scene.GetScene());
-		EXPECT_FALSE(scene.IsSolo());
+		EXPECT_TRUE(scene.IsSolo());
 		EXPECT_EQ((int)SCENE_EVENT_BACK_MENU, (int)scene.Step({ false, false, 0, true }, false));
 		EXPECT_EQ((int)SCENE_MODE_SELECT, (int)scene.GetScene());
-		EXPECT_EQ(MODE_ITEM_LOCAL, scene.GetCursor());
+		EXPECT_EQ(MODE_ITEM_SOLO, scene.GetCursor());
 		scene.Step({ false, false, 0, true }, false);
 		EXPECT_EQ((int)SCENE_GAME_START, (int)scene.GetScene());
 	}

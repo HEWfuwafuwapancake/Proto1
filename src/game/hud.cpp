@@ -25,8 +25,6 @@
 static constexpr XMFLOAT4 TEXT_COLOR = { 1.0f, 1.0f, 1.0f, 1.0f };		// 文字の色（白）
 // 試合中の文字（英語のドット文字は読みにくいので、日本語をメイリオの太字で出し、黒く縁取る）
 static constexpr float LABEL_OUTLINE = 2.0f;			// 文字の縁取りの太さ
-static constexpr float SMALL_VIEW_SCALE = 0.75f;		// 分割画面でこの倍率より小さく映るときは、文字を大きくして読める大きさを保つ
-static constexpr float SMALL_VIEW_BOOST_MAX = 1.4f;		// 分割画面で文字を大きくする、いちばん大きい倍率
 static constexpr const char* SCORE_LABEL = "たおした数";	// 左上の KO 数の見出し
 static constexpr float SCORE_LABEL_HEIGHT = 30.0f;		// 見出しの文字画像の高さ
 // 「光と揺れをおさえる」（オプション）がオンのときの強さ（光・集中線・揺れに掛ける）
@@ -212,11 +210,6 @@ static float GetLabelWidth(const char* text, float height, TEXT2D_FONT font = TE
 	return Text2DGetAspect(Text2DCreate(text, font)) * height;
 }
 
-float Hud::GetTextBoost(void) const
-{
-	return fminf(SMALL_VIEW_BOOST_MAX, fmaxf(1.0f, SMALL_VIEW_SCALE / m_Scale));
-}
-
 void Hud::DrawControlGuide(CONTROL_GUIDE guide) const
 {
 	if (guide != CONTROL_GUIDE_KEYBOARD && guide != CONTROL_GUIDE_PAD) return;
@@ -376,7 +369,7 @@ float Hud::PushBelowTopHud(float centerX, float top) const
 	// 時計の下に撃破のお知らせが出ている間は、その下へもずらす（幅は時計と同じとみなす）。
 	if (m_KoNotices.GetCount() > 0) {
 		const RECT2D clock = VisorHud::GetClockRect(m_Width);
-		const RECT2D notices{ clock.X, clock.Y + clock.Height, clock.Width, KO_NOTICE_GAP + KO_NOTICE_LINE * GetTextBoost() * m_KoNotices.GetCount() };
+		const RECT2D notices{ clock.X, clock.Y + clock.Height, clock.Width, KO_NOTICE_GAP + KO_NOTICE_LINE * m_KoNotices.GetCount() };
 		pushed = fmaxf(pushed, QuadCalcPushBelow(label, notices, HEAD_LABEL_GAP, HEAD_LABEL_SLOPE));
 	}
 	return pushed;
@@ -476,9 +469,7 @@ void Hud::DrawKoNotices(void) const
 {
 	const RECT2D clock = VisorHud::GetClockRect(m_Width);
 	const float centerX = m_Width * 0.5f;
-	// 分割画面で小さく映るときは、文字と番号を大きくする。
-	const float boost = GetTextBoost();
-	const float tagWidth = KO_NOTICE_TAG_WIDTH * boost, textHeight = KO_NOTICE_TEXT_HEIGHT * boost, gap = KO_NOTICE_WORD_GAP * boost;
+	const float tagWidth = KO_NOTICE_TAG_WIDTH, textHeight = KO_NOTICE_TEXT_HEIGHT, gap = KO_NOTICE_WORD_GAP;
 	const float tagHeight = tagWidth * 2.0f;
 	const float middleWidth = GetLabelWidth(KO_NOTICE_MIDDLE, textHeight), endWidth = GetLabelWidth(KO_NOTICE_END, textHeight);
 	for (int i = 0; i < m_KoNotices.GetCount(); ++i) {
@@ -489,7 +480,7 @@ void Hud::DrawKoNotices(void) const
 		const float killerWidth = GetPlayerTagWidth(notice.Killer, tagWidth);
 		const float victimWidth = GetPlayerTagWidth(notice.Victim, tagWidth);
 		const float width = killerWidth + middleWidth + victimWidth + endWidth + gap * 3.0f;
-		const float y = clock.Y + clock.Height + KO_NOTICE_GAP + KO_NOTICE_LINE * boost * i;
+		const float y = clock.Y + clock.Height + KO_NOTICE_GAP + KO_NOTICE_LINE * i;
 		const float textY = y + (tagHeight - textHeight) * 0.5f;
 		const XMFLOAT4 color{ TEXT_COLOR.x, TEXT_COLOR.y, TEXT_COLOR.z, TEXT_COLOR.w * alpha };
 		float x = centerX - width * 0.5f;
@@ -558,7 +549,7 @@ void Hud::DrawReticle(void) const
 		const float dx = body.Start.X - self.x, dy = bottom - self.y, dz = body.Start.Z - self.z;
 		char text[32];
 		snprintf(text, sizeof(text), "%dm", (int)(sqrtf(dx * dx + dy * dy + dz * dz) + 0.5f));
-		DrawLabel(text, left, lower + LOCK_TEXT_GAP, LOCK_TEXT_HEIGHT * GetTextBoost(), GLYPH_ALIGN_LEFT, lockColor);
+		DrawLabel(text, left, lower + LOCK_TEXT_GAP, LOCK_TEXT_HEIGHT, GLYPH_ALIGN_LEFT, lockColor);
 		DrawChargeGauge(centerX, centerY);
 		return;
 	}
@@ -593,7 +584,7 @@ void Hud::DrawChargeGauge(float centerX, float centerY) const
 	if (emptyCount > 0) Number2DDrawRects(empty, emptyCount, CHARGE_GAUGE_EMPTY_COLOR);
 	if (litCount > 0) Number2DDrawRects(lit, litCount, full ? CHARGE_GAUGE_FULL_COLOR : CHARGE_GAUGE_COLOR);
 	if (full) DrawLabel(CHARGE_TEXT, centerX, centerY + CHARGE_GAUGE_RADIUS + CHARGE_GAUGE_SIZE + LOCK_TEXT_GAP,
-		CHARGE_TEXT_HEIGHT * GetTextBoost(), GLYPH_ALIGN_CENTER, CHARGE_GAUGE_FULL_COLOR);
+		CHARGE_TEXT_HEIGHT, GLYPH_ALIGN_CENTER, CHARGE_GAUGE_FULL_COLOR);
 }
 
 // 2つの色の間を t（0〜1）で混ぜる。
@@ -734,7 +725,7 @@ void Hud::DrawStrongestArrow(void) const
 	const float dx = p.X - self.x, dy = p.Y - self.y, dz = p.Z - self.z;
 	char text[16];
 	snprintf(text, sizeof(text), "%dm", static_cast<int>(sqrtf(dx * dx + dy * dy + dz * dz) + 0.5f));
-	const float textHeight = STRONGEST_ARROW_TEXT_HEIGHT * GetTextBoost();
+	const float textHeight = STRONGEST_ARROW_TEXT_HEIGHT;
 	DrawLabel(text, x - dirX * STRONGEST_ARROW_LENGTH * 1.4f, y - dirY * STRONGEST_ARROW_LENGTH * 1.4f - textHeight * 0.5f,
 		textHeight, GLYPH_ALIGN_CENTER, STRONGEST_ARROW_COLOR);
 }
