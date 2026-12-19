@@ -537,7 +537,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 			break;
 		}
 		KeyboardOnKeyDown((int)wParam, (lParam & (1LL << 30)) != 0);
-		if (wParam == VK_ESCAPE)
+		if (wParam == VK_ESCAPE && !g_Game.IsDemo())
 		{
 			SendMessage(hWnd, WM_CLOSE, 0, 0);
 		}

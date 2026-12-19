@@ -47,6 +47,10 @@ public:
 
 	/// @brief 試合中の自分の画面の HUD を描く（自分のビューポートで、深度テストを切りライトを消してから呼ぶ）
 	void Draw(void) const;
+	/// @brief 最強カプセルの初登場中に時計と案内を描く
+	static void DrawIntro(int seconds, int frame);
+	/// @brief デモの終了操作を画面左下に案内する
+	static void DrawDemoGuide();
 
 	/// @brief 画面に重ねる白い光を足す（強い当たりのふち。描画だけ）
 	/// @param flash 足す強さ
@@ -90,7 +94,6 @@ private:
 	void DrawHoldGauges(void) const; // 長押しのため技を構えている手だけ、自分のキャラの横に括弧の形のためゲージ（色が水色 → 黄 → オレンジ、最大で赤く点滅）を出す
 	void DrawGrabPrompt(void) const; // つかまれている間は「ボタン連打！」と抜けるまでのゲージ、つかんでいる間は「TAP! SQUEEZE」を出す
 	void DrawStrongestArrow(void) const; // 最強カプセルが画面の外にあるときだけ、画面の端に金色の矢印と距離を出す
-	float GetTextBoost(void) const; // 分割画面で小さく映るとき、文字を大きくする倍率（1〜）
 	const Camera* m_Camera = nullptr;
 	const FighterManager* m_Fighters = nullptr;
 	const Match* m_Match = nullptr;

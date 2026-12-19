@@ -46,17 +46,16 @@ void VersusCalc::ResetMatch()
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		m_LastAttackers[i] = -1;
 		m_Scores[i] = 0;
+		m_Pickups[i] = m_Distance[i] = 0;
+		m_Launcher[i] = -1;
 	}
 }
 
-VERSUS_LOBBY_DECIDE VersusCalc::LobbyDecide(int device, bool canJoin)
+VERSUS_LOBBY_DECIDE VersusCalc::LobbyDecide(int device)
 {
 	if (device < 0 || device > 4) return VERSUS_LOBBY_DECIDE_NONE;
 	const int slot = FindSlot(device);
-	if (slot < 0) {
-		if (!canJoin) return VERSUS_LOBBY_DECIDE_NONE;
-		return AssignDevice(device) >= 0 ? VERSUS_LOBBY_DECIDE_JOIN : VERSUS_LOBBY_DECIDE_NONE;
-	}
+	if (slot < 0) return VERSUS_LOBBY_DECIDE_NONE;
 	if (!m_Ready[slot]) {
 		m_Ready[slot] = true;
 		return VERSUS_LOBBY_DECIDE_READY;
@@ -240,16 +239,35 @@ int VersusCalc::GetRankedSlot(int index) const
 	return -1;
 }
 
-VERSUS_VIEWPORT VersusCalcViewport(int humanCount, int index, float screenWidth, float screenHeight)
+void VersusCalc::RecordPickup(int slot)
 {
-	if (humanCount <= 1 || humanCount > FIGHTER_COUNT || index < 0 || index >= FIGHTER_COUNT) {
-		return { 0.0f, 0.0f, screenWidth, screenHeight };
+	if (IsHuman(slot)) ++m_Pickups[slot];
+}
+
+void VersusCalc::BeginFlight(int attacker, int target, const VEC3& feet)
+{
+	if (!IsOpponent(attacker, target)) return;
+	// 炎の継続ダメージなどで KO の持ち主が替わっても、飛ばした人の記録は保つ。
+	m_Launcher[target] = attacker;
+	m_LaunchFeet[target] = feet;
+}
+
+void VersusCalc::TrackFlight(int target, const VEC3& feet, bool flying)
+{
+	if (target < 0 || target >= FIGHTER_COUNT) return;
+	const int slot = m_Launcher[target];
+	if (slot < 0) return;
+	const int distance = (int)roundf(Vec3Length(Vec3Sub(feet, m_LaunchFeet[target])) * 10.0f);
+	if (distance > m_Distance[slot]) m_Distance[slot] = distance;
+	if (!flying) m_Launcher[target] = -1;
+}
+
+int VersusCalc::GetAward(MATCH_AWARD award, int slot) const
+{
+	if (!IsHuman(slot)) return 0;
+	const int* values = award == AWARD_KO ? m_Scores : award == AWARD_DISTANCE ? m_Distance : m_Pickups;
+	for (int other = 0; other < FIGHTER_COUNT; ++other) {
+		if (IsHuman(other) && values[other] > values[slot]) return 0;
 	}
-	const float halfWidth = screenWidth * 0.5f;
-	if (humanCount == 2) {
-		if (index >= 2) return { 0.0f, 0.0f, screenWidth, screenHeight };
-		return { halfWidth * (float)index, 0.0f, halfWidth, screenHeight };
-	}
-	const float halfHeight = screenHeight * 0.5f;
-	return { halfWidth * (float)(index % 2), halfHeight * (float)(index / 2), halfWidth, halfHeight };
+	return values[slot];
 }

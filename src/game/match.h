@@ -25,7 +25,8 @@ public:
 	void SetRule(GAME_RULE rule) { m_Rule = rule; }
 
 	/// @brief 状態を最初に戻し、開始のカウントダウンから始める（参照はそのまま）
-	void Reset(void);
+	/// @param demo 展示試合の時間を使うか（true：75秒、false：通常の制限時間）
+	void Reset(bool demo = false);
 
 	/// @brief 開始のカウントダウンを飛ばして、すぐに試合中にする（腕の撮影用）
 	void SkipCountdown(void);
@@ -60,6 +61,7 @@ private:
 	int GetTotalScore() const;
 	void Start(bool countdown); // 今のルールの制限時間で始める
 	GAME_RULE m_Rule = GAME_RULE_DEBUG;
+	bool m_Demo = false; // 展示試合の時間を使うか
 	MatchCalc m_Match = {};
 	const FighterManager* m_Fighters = nullptr;
 	ArmManager* m_Arms = nullptr;

@@ -212,18 +212,18 @@ namespace Proto1Tests
 		EXPECT_EQ(GAME_RULE_DEBUG, scene.GetRule());
 	}
 
-	// LOCAL VS はすぐキャラ選択へ。キャラ選択から戻ると対戦方法の同じ行、さらに戻ると GAME START。
-	TEST(SceneCalcTest, Modes_LocalLobbyBackToModesAndGameStart)
+	// SOLO はすぐキャラ選択へ。キャラ選択から戻ると対戦方法の同じ行、さらに戻ると GAME START。
+	TEST(SceneCalcTest, Modes_SoloLobbyBackToModesAndGameStart)
 	{
 		SceneCalc scene;
 		scene.ShowModes();
-		SelectMode(scene, MODE_ITEM_LOCAL);
+		SelectMode(scene, MODE_ITEM_SOLO);
 		scene.Step({ true, false, 0 }, false);
 		EXPECT_EQ((int)SCENE_TITLE, (int)scene.GetScene());
-		EXPECT_FALSE(scene.IsSolo());
+		EXPECT_TRUE(scene.IsSolo());
 		EXPECT_EQ((int)SCENE_EVENT_BACK_MENU, (int)scene.Step({ false, false, 0, true }, false));
 		EXPECT_EQ((int)SCENE_MODE_SELECT, (int)scene.GetScene());
-		EXPECT_EQ(MODE_ITEM_LOCAL, scene.GetCursor());
+		EXPECT_EQ(MODE_ITEM_SOLO, scene.GetCursor());
 		scene.Step({ false, false, 0, true }, false);
 		EXPECT_EQ((int)SCENE_GAME_START, (int)scene.GetScene());
 	}
@@ -434,4 +434,29 @@ namespace Proto1Tests
 		finished.Step(pause, true); // 時間切れではメニューを開かず結果へ
 		EXPECT_EQ((int)SCENE_RESULT, (int)finished.GetScene());
 	}
+}
+
+// タイトルで30秒連続で放置したときだけ開始。操作や試合終了で戻り、次は別のマップ。
+TEST(SceneCalcTest, AttractDemo)
+{
+	SceneCalc scene;
+	scene.Start();
+	for (int i = 0; i < 1799; ++i) EXPECT_FALSE(scene.StepDemo(false, false));
+	EXPECT_FALSE(scene.StepDemo(true, false));
+	for (int i = 0; i < 1799; ++i) EXPECT_FALSE(scene.StepDemo(false, false));
+	EXPECT_TRUE(scene.StepDemo(false, false));
+	EXPECT_TRUE(scene.IsDemo());
+	EXPECT_EQ(SCENE_MATCH, scene.GetScene());
+	const auto map = scene.GetMap();
+	EXPECT_TRUE(scene.StepDemo(true, false));
+	EXPECT_EQ(SCENE_GAME_START, scene.GetScene());
+	for (int i = 0; i < 1800; ++i) scene.StepDemo(false, false);
+	EXPECT_TRUE(scene.IsDemo());
+	EXPECT_NE(map, scene.GetMap());
+	EXPECT_TRUE(scene.StepDemo(false, true));
+	EXPECT_FALSE(scene.IsDemo());
+	EXPECT_EQ(SCENE_GAME_START, scene.GetScene());
+	scene.ShowModes();
+	for (int i = 0; i < 1800; ++i) scene.StepDemo(false, false);
+	EXPECT_EQ(SCENE_MODE_SELECT, scene.GetScene());
 }

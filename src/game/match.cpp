@@ -15,11 +15,12 @@
 ------------------------------------------------------------------------------*/
 static constexpr float GAME_MATCH_SECONDS = 180.0f;	// GAME の制限時間（秒）
 static constexpr float DEBUG_MATCH_SECONDS = 90.0f;	// DEBUG の制限時間（秒）
+static constexpr float DEMO_SECONDS = 75.0f; // 開始15秒で最強カプセルを見せる
 
 
 void Match::Start(bool countdown)
 {
-	m_Match.Start(m_Rule == GAME_RULE_GAME ? GAME_MATCH_SECONDS : DEBUG_MATCH_SECONDS, GetTotalScore(), countdown);
+	m_Match.Start(m_Demo ? DEMO_SECONDS : (m_Rule == GAME_RULE_GAME ? GAME_MATCH_SECONDS : DEBUG_MATCH_SECONDS), GetTotalScore(), countdown);
 }
 
 void Match::SkipCountdown(void)
@@ -27,8 +28,9 @@ void Match::SkipCountdown(void)
 	Start(false);
 }
 
-void Match::Reset(void)
+void Match::Reset(bool demo)
 {
+	m_Demo = demo;
 	Start(true);
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 		const int device = m_Fighters->GetFighter(slot).GetDevice();
