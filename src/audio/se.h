@@ -162,9 +162,9 @@ enum SE_ID
 	SE_MENU_OPTIONS_CLOSE, ///< 設定を閉じる
 	SE_MENU_STICKER, ///< シールの画面遷移
 	SE_MENU_BOOT, ///< 箱が開く
-	SE_MATCH_THREE, ///< 3
-	SE_MATCH_TWO, ///< 2
-	SE_MATCH_ONE, ///< 1
+	SE_MATCH_THREE, ///< 開始のカウントダウンの「3」
+	SE_MATCH_TWO, ///< 開始のカウントダウンの「2」
+	SE_MATCH_ONE, ///< 開始のカウントダウンの「1」
 	SE_MATCH_CROWN, ///< 首位交代
 	SE_MATCH_KO, ///< 撃破
 	SE_MATCH_DOUBLE, ///< 連続撃破2

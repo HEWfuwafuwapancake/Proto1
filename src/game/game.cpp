@@ -227,6 +227,7 @@ bool Game::StartArmFilm(const std::string& setup, std::string& error)
 	m_Scene.DebugStartMatch(GAME_RULE_DEBUG, STAGE_MAP_ISLAND);
 	ConfigurePlayers();
 	Restart(false);
+	m_Match.SkipCountdown(); // 撮影の手順は、始めてすぐ動ける前提で書いてある
 	m_Stage.DebugSetFlatFloor(ArmFilm::FLOOR_HALF_SIZE);
 
 	const ARM_FILM_SETUP& film = m_Film.GetSetup();
@@ -282,7 +283,7 @@ void Game::Restart(bool retry)
 		if (m_Fighters.GetFighter(slot).IsCpu()) m_Cpus[slot].Reset(m_MatchSeed, slot, m_Participants.GetCpuLevel(slot));
 	}
 	m_Match.Reset(IsDemo());
-	m_BattleSe.Reset(); // 次のフレームで GO! を鳴らす
+	m_BattleSe.Reset(); // 次のフレームで環境音を、カウントダウンの合図に合わせて 3・2・1・GO! を鳴らす
 	// 腕のチュートリアル映像の、この試合の記録（流した回数・押した記録）を消す。
 	for (int k = 0; k < m_HumanCount; ++k) {
 		m_Visors[m_Humans[k]].SetTutorialLateLimit(m_TutorialLateLimit);
@@ -905,7 +906,8 @@ void Game::UpdateFrame()
 		m_Fighters.FlushDamageEffects();
 		m_Effects.Update();
 		m_Toys.Update(m_Fighters);
-		if (m_Match.IsPlaying()) m_Fighters.UpdateAnimation();
+		// 開始のカウントダウン中は、体を動かさずに立ちのアニメだけ進める。
+		if (m_Match.GetState() != MATCH_STATE_FINISHED) m_Fighters.UpdateAnimation();
 	}
 	const SCENE_EVENT event = m_Scene.Step(input, m_Match.GetState() == MATCH_STATE_FINISHED);
 	if (m_Scene.GetScene() == SCENE_RESULT && m_Scene.GetPodiumFrame() <= PodiumCalc::FRAMES) m_CodexMenu.UpdatePodium(m_Scene, m_Fighters.GetVersus(), m_LobbyCharacters, m_Arms);
@@ -1093,7 +1095,8 @@ void Game::Draw() const
 	m_Visors[slot].DrawBack();
 	m_Huds[slot].Draw();
 	m_Visors[slot].DrawFront(m_Huds[slot].IsCenterBusy());
-	if (scene == SCENE_MATCH && m_Match.IsPlaying()) m_Huds[0].DrawControlGuide(m_ControlGuide);
+	// 操作一覧は開始のカウントダウンと試合中だけ出す（ポーズ・時間切れでは出さない）。
+	if (scene == SCENE_MATCH && m_Match.GetState() != MATCH_STATE_FINISHED) m_Huds[0].DrawControlGuide(m_ControlGuide);
 	// 試合中のメニューは、止まった試合の画面の上に重ねる。
 	if (scene == SCENE_PAUSE) m_CodexMenu.DrawPause(m_Scene);
 	if (m_Fullscreen) m_Huds[0].DrawCornerWarning(m_Net);
