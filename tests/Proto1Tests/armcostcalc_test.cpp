@@ -17,17 +17,14 @@ TEST(ArmCostCalcTest, DefaultMatchesPlan)
 	EXPECT_EQ(6, table.Values[ARM_COST_ROW_SPEAR][ARM_COST_TAP_MISS]);
 	EXPECT_EQ(50, table.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_HIT]);
 	EXPECT_EQ(12, table.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_MISS]);
-	EXPECT_FALSE(ArmCostCalcIsUsed(ARM_COST_ROW_TENTACLE, ARM_COST_EXTRA));
-	EXPECT_EQ(0, table.Values[ARM_COST_ROW_TENTACLE][ARM_COST_EXTRA]);
 }
 
-// ナックルの空中の突進は地上と同じ欄を使い、レーザーもそのほかの欄はない。レーザーの砲は残りを全部使うので強の欄もない。
-TEST(ArmCostCalcTest, KnuckleAndLaserHaveNoExtraCost)
+// レーザーの砲は残りを全部使うので、強の欄はない（減る量も0）。
+TEST(ArmCostCalcTest, LaserHasNoHoldCost)
 {
-	EXPECT_FALSE(ArmCostCalcIsUsed(ARM_COST_ROW_LASER, ARM_COST_EXTRA));
 	EXPECT_FALSE(ArmCostCalcIsUsed(ARM_COST_ROW_LASER, ARM_COST_HOLD_HIT));
 	EXPECT_FALSE(ArmCostCalcIsUsed(ARM_COST_ROW_LASER, ARM_COST_HOLD_MISS));
-	EXPECT_FALSE(ArmCostCalcIsUsed(ARM_COST_ROW_KNUCKLE, ARM_COST_EXTRA));
+	EXPECT_EQ(0, ArmCostCalcDefault().Values[ARM_COST_ROW_LASER][ARM_COST_HOLD_HIT]);
 }
 
 // 書き換えは0〜100に収まり、腕にない欄は変わらない。
@@ -38,11 +35,11 @@ TEST(ArmCostCalcTest, SetClampsAndSkipsUnusedCells)
 	EXPECT_EQ(20, table.Values[ARM_COST_ROW_KNUCKLE][ARM_COST_TAP_MISS]);
 	ArmCostCalcSet(table, ARM_COST_ROW_KNUCKLE, ARM_COST_TAP_MISS, 250);
 	EXPECT_EQ(100, table.Values[ARM_COST_ROW_KNUCKLE][ARM_COST_TAP_MISS]);
-	ArmCostCalcSet(table, ARM_COST_ROW_TENTACLE, ARM_COST_EXTRA, 30);
-	EXPECT_EQ(0, table.Values[ARM_COST_ROW_TENTACLE][ARM_COST_EXTRA]);
+	ArmCostCalcSet(table, ARM_COST_ROW_LASER, ARM_COST_HOLD_HIT, 30);
+	EXPECT_EQ(0, table.Values[ARM_COST_ROW_LASER][ARM_COST_HOLD_HIT]);
 }
 
-// オプションの画面で並べる欄は、使う欄だけを行・列の順に数える（触手のそのほかは飛ばす）。
+// オプションの画面で並べる欄は、使う欄だけを行・列の順に数える（レーザーの強などは飛ばす）。
 TEST(ArmCostCalcTest, UsedCellsSkipUnusedInRowOrder)
 {
 	int row = -1, item = -1;
