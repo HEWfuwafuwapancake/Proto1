@@ -33,7 +33,7 @@ void Cpu::Reset(uint32_t seed, int slot, int level)
 }
 
 PLAYER_INPUT Cpu::Update(const Stage& stage, const FighterManager& fighters, const ArmManager& arms,
-	const Camera& camera, const ArmCapsule& capsules, GAME_RULE rule)
+	const Camera& camera, const ArmCapsule& capsules, GAME_RULE rule, const VEC3* prize)
 {
 	const Fighter& self = fighters.GetFighter(m_Slot);
 	if (!self.IsActive()) {
@@ -74,6 +74,11 @@ PLAYER_INPUT Cpu::Update(const Stage& stage, const FighterManager& fighters, con
 	for (const ARM_CAPSULE_ITEM& item : capsules.GetItems()) {
 		if (!item.Active || view.CapsuleCount >= CPU_CAPSULE_MAX) continue;
 		view.Capsules[view.CapsuleCount++] = item.Position;
+	}
+	if (prize) {
+		view.WantsArm = true;
+		view.Capsules[0] = *prize;
+		view.CapsuleCount = 1;
 	}
 	view.Stage = stage.GetStage();
 	return m_Calc.Step(view);

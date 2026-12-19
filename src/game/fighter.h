@@ -156,6 +156,8 @@ public:
 	void StartHitstop(int frames, bool shake);
 	/// @brief 吹っ飛ばされている途中か取得する
 	bool IsLaunched() const { return m_Launched; }
+	/// @brief ダッシュ板などの移動を除き、攻撃で吹っ飛んでいるか
+	bool IsKnockedBack() const { return m_Launched && !m_Boosted && IsActive(); }
 	/// @brief 浮島に立っているか取得する
 	bool IsOnGround() const { return m_Body.GetOnGround(); }
 	/// @brief 人か CPU が操作する体か取得する（腕・カメラを持つ。ダミーは false）

@@ -121,14 +121,13 @@ static constexpr const char* MAP_HELP[STAGE_MAP_COUNT][3] = {
 };
 static constexpr const char* CPU_LEVEL_NAMES[VERSUS_CPU_LEVEL_COUNT] = { "ダミー", "CPU よわい", "CPU ふつう", "CPU つよい" };
 static constexpr const char* MODE_NAMES[] = {
-	"ひとりで遊ぶ", "この PC で対戦", "オンラインを開催", "オンラインに参加", "オプション", "タイトルへ戻る"
+	"ひとりで遊ぶ", "オンラインを開催", "オンラインに参加", "オプション", "タイトルへ戻る"
 };
 static constexpr const char* MODE_SUBTITLES[] = {
-	"CPU・ダミーと", "最大 4 人", "参加者を待つ", "IP を入力", "遊び心地", "最初の画面"
+	"CPU・ダミーと", "参加者を待つ", "IP を入力", "遊び心地", "最初の画面"
 };
 static constexpr const char* MODE_HELP[][3] = {
 	{ "決定した機器を 1P にして遊びます。", "空いている枠は CPU（強さ3段）かダミー。", "キャラ選択で 1P が選べます。" },
-	{ "キャラ選択でパッドやキーボードから参加。", "人数に合わせて画面を分割します。", "全員が準備OKなら 1P の決定で開始。" },
 	{ "この PC をホストにして待機します。", "表示された IP を相手に伝えます。", "離れた相手とは Tailscale で接続。" },
 	{ "ホストの IPv4 アドレスを入力します。", "接続後はロビーで参加を待ちます。", "ホストと同じ版のゲームを使います。" },
 	{ "試合の遊び心地を調整できます。", "変更は次の試合から適用されます。", "オンラインはホストの設定を使用。" },
@@ -452,8 +451,8 @@ void CodexMenu::DrawModeSelect(const SceneCalc& scene) const
 	Header("あそびかた", "MODE SELECT");
 	Bar({ 1010, 34, 220, 36 }, SLANT, WHITE, 3, 5);
 	Word("STEP 1 / 2  キャラへ", 1120, 41, 15, INK, TEXT2D_FONT_BOLD, GLYPH_ALIGN_CENTER);
-	static constexpr float WIDTHS[MODE_ITEM_COUNT] = { 560, 560, 540, 520, 440, 420 };
-	float y = 124.0f;
+	static constexpr float WIDTHS[MODE_ITEM_COUNT] = { 560, 540, 520, 440, 420 };
+	float y = 160.0f;
 	for (int i = 0; i < MODE_ITEM_COUNT; ++i) {
 		const bool settings = i >= MODE_ITEM_OPTIONS; // オプション・戻るは小さな紫のボタン
 		const float height = settings ? 54.0f : 66.0f;
@@ -726,7 +725,6 @@ void CodexMenu::DrawLobby(const SceneCalc& scene, const VersusCalc& participants
 			Word(CHARACTER_DATA::Get(characters[slot]).Name, x + LOBBY_CARD_WIDTH * 0.5f, LOBBY_CARD_TOP + 382, 22, MUTED,
 				TEXT2D_FONT_POP, GLYPH_ALIGN_CENTER);
 			if (focus == slot) Word("十字キー  ←→ キャラ   ↑↓ 強さ", x + 6, LOBBY_STATUS_Y, 15, INK);
-			else if (!scene.IsSolo()) Word("Enter / ○ で参加", x + 6, LOBBY_STATUS_Y, 15, INK);
 			continue;
 		}
 		DrawCharacterPreview(characters[slot], preview, yaw, PREVIEW_VIEW_HEIGHT);
@@ -752,7 +750,7 @@ void CodexMenu::DrawLobby(const SceneCalc& scene, const VersusCalc& participants
 			TEXT2D_FONT_POP, GLYPH_ALIGN_CENTER, { 640, LOBBY_BANNER_Y + 26, angle });
 	}
 	else {
-		Word(online ? "全員が ○ で準備OKになると、ホストが始められます。" : "参加した全員が準備OKになると、1P が始められます。",
+		Word(online ? "全員が ○ で準備OKになると、ホストが始められます。" : "1P が準備OKにして、もう一度決定で始めます。",
 			LOBBY_CARD_LEFT, LOBBY_BANNER_Y + 16, 16, INK);
 		if (net.IsHost()) {
 			// 相手に伝えるアドレスは、帯の右に1行で出す。
@@ -762,7 +760,7 @@ void CodexMenu::DrawLobby(const SceneCalc& scene, const VersusCalc& participants
 		}
 	}
 	Footer(online ? "左スティック / W S  ルール（ホスト）   十字キー / ←→  キャラ・ルール   Enter / ○  準備OK・ホストが開始   ×  戻る"
-		: "左スティック / W A S D  選ぶ（1P）   十字キー / ←→  キャラ・ルール・CPU の強さ   Enter / ○  参加・準備OK・開始   Backspace / ×  取り消し・戻る");
+		: "左スティック / W A S D  選ぶ（1P）   十字キー / ←→  キャラ・ルール・CPU の強さ   Enter / ○  準備OK・開始   Backspace / ×  取り消し・戻る");
 }
 
 void CodexMenu::UpdatePodium(const SceneCalc& scene, const VersusCalc& participants,
@@ -943,6 +941,35 @@ void CodexMenu::DrawResult(const SceneCalc& scene, const VersusCalc& participant
 		Word("KO", x + 18, top + 91, 20, WHITE, TEXT2D_FONT_POP);
 		sprintf_s(label, "%d", participants.GetScore(slot));
 		Word(label, x + width - 24, top + 80, 32, LIME, TEXT2D_FONT_POP, GLYPH_ALIGN_RIGHT);
+	}
+	// 勝敗の見出しの下。台の順位表示を隠さないよう右から入れる。記録のある賞だけを中央に並べる。
+	static constexpr const char* names[AWARD_COUNT] = { "最多撃破", "最長ふっとばし", "最多アーム取得" };
+	char winners[AWARD_COUNT][32]{};
+	int records[AWARD_COUNT]{};
+	int shown = 0;
+	for (int a = 0; a < AWARD_COUNT; ++a) {
+		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
+			const int value = participants.GetAward((MATCH_AWARD)a, slot);
+			if (!value) continue;
+			if (!records[a]) ++shown;
+			char player[8];
+			sprintf_s(player, "%s%dP", records[a] ? " " : "", slot + 1);
+			strcat_s(winners[a], player);
+			records[a] = value;
+		}
+	}
+	float left = 640.0f - shown * 200.0f + (1.0f - slide) * 1280.0f;
+	for (int a = 0; a < AWARD_COUNT; ++a) {
+		if (!records[a]) continue;
+		const float top = 82.0f;
+		Bar({ left + 5, top, 387, 48 }, 0.08f, INK, 2, 3);
+		Word(names[a], left + 18, top + 11, 22, LIME, TEXT2D_FONT_POP);
+		Word(winners[a], left + 232, top + 11, 21, WHITE, TEXT2D_FONT_BOLD, GLYPH_ALIGN_CENTER);
+		char value[32];
+		if (a == AWARD_DISTANCE) sprintf_s(value, "%d.%dm", records[a] / 10, records[a] % 10);
+		else sprintf_s(value, "%d回", records[a]);
+		Word(value, left + 378, top + 11, 21, LIME, TEXT2D_FONT_BOLD, GLYPH_ALIGN_RIGHT);
+		left += 400;
 	}
 	const char* items[] = { "もう一度", "キャラ選択へ", "メニューへ" };
 	for (int i = 0; i < RESULT_ITEM_COUNT; ++i)
