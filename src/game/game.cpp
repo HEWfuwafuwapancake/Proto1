@@ -63,9 +63,9 @@ bool Game::Initialize(const NET_OPTIONS& options)
 	m_Gimmick.Initialize(m_Stage, m_Fighters, m_Arms);
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		m_Huds[i].Initialize(m_Cameras[i], m_Fighters, i, m_Match, m_Scene, m_Arms);
-		m_Huds[i].BindStrongestCapsule(m_StrongestCapsule);
 		m_Visors[i].Initialize(m_Fighters, i, m_Arms[i], m_Match, m_Scene);
 	}
+	m_CapsuleGuide.Initialize(m_Stage, m_Fighters, m_Arms, m_Cameras, m_ArmCapsule, m_StrongestCapsule);
 	ConfigurePlayers();
 	m_CodexMenu.Initialize();
 	LoadOptionSettings(); // ホストを開くときに保存した試合の設定を渡すので、通信より先に読む
@@ -90,6 +90,7 @@ void Game::Finalize()
 		m_Arms[i].Finalize();
 		m_Cameras[i].Finalize();
 	}
+	m_CapsuleGuide.Finalize();
 	m_ArmCapsule.Finalize();
 	m_StrongestCapsule.Finalize();
 	m_Fighters.Finalize();
@@ -276,6 +277,7 @@ void Game::Restart(bool retry)
 	m_Gimmick.Reset();
 	if (rule == GAME_RULE_GAME) m_ArmCapsule.Reset(m_MatchSeed ^ CAPSULE_SEED_MASK);
 	m_StrongestCapsule.Reset();
+	m_CapsuleGuide.Reset();
 	for (int k = 0; k < m_FightingCount; ++k) m_Cameras[m_Fighting[k]].Reset();
 	for (int k = 0; k < m_FightingCount; ++k) {
 		const int slot = m_Fighting[k];
@@ -570,6 +572,7 @@ void Game::SetCalmEffects(bool calm)
 		m_Visors[i].SetCalm(calm);
 	}
 	m_CodexMenu.SetCalm(calm);
+	m_CapsuleGuide.SetCalm(calm);
 }
 
 bool Game::WriteOptionSettings(const OPTION_SETTINGS& settings) const
@@ -636,6 +639,11 @@ static bool HasDemoInput()
 		}
 	}
 	return false;
+}
+
+int Game::GetViewSlot() const
+{
+	return m_Net.IsOnline() ? m_Net.GetLocalSlot() : (IsDemo() ? m_DemoSlot : 0);
 }
 
 void Game::UpdateDemoCamera()
@@ -955,6 +963,8 @@ void Game::UpdateFrame()
 		for (auto& hud : m_Huds) hud.Update();
 		UpdateDemoCamera();
 	}
+	// 展示デモは遊んでいる人がいないので、床の矢印は出さない。
+	if (m_Scene.GetScene() == SCENE_MATCH && GetRule() == GAME_RULE_GAME && m_Match.IsPlaying()) m_CapsuleGuide.Update(GetViewSlot(), !IsDemo());
 	FinishFrame(onlineFrame);
 }
 
@@ -1037,7 +1047,8 @@ void Game::Draw() const
 	const bool drawCapsules = GetRule() == GAME_RULE_GAME && (scene == SCENE_MATCH || scene == SCENE_RESULT);
 
 	// 全員の計算は続け、この PC の視点だけを描く。
-	const int slot = m_Net.IsOnline() ? m_Net.GetLocalSlot() : (IsDemo() ? m_DemoSlot : 0);
+	const int slot = GetViewSlot();
+	const bool drawGuide = drawCapsules && m_Match.IsPlaying(); // 案内は試合中だけ（ポーズ中はカプセルも描かない）
 	const Camera& camera = m_Cameras[slot];
 	SetViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 	bool filming = false;
@@ -1071,6 +1082,7 @@ void Game::Draw() const
 	}
 	m_Gimmick.Draw(m_HumanCount > 0 ? slot : -1);
 	if (drawCapsules) m_ArmCapsule.Draw();
+	if (drawGuide && !filming) m_CapsuleGuide.DrawFloor(); // 奥行きを書かないので、あとから描く体・腕・光の柱が上に重なる
 	if (drawCapsules) m_StrongestCapsule.Draw();
 	m_Fighters.Draw(filming ? -1 : camera.GetTarget());
 	for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
@@ -1086,11 +1098,13 @@ void Game::Draw() const
 	// UI は奥から：バイザーの枠 → 今の HUD → 腕パネルと演出
 	if (filming) return;
 	if (IsDemo()) {
+		if (drawGuide) m_CapsuleGuide.DrawHud(m_Huds[slot].IsCenterBusy());
 		m_Huds[slot].Draw();
 		Hud::DrawDemoGuide();
 		return;
 	}
 	m_Visors[slot].DrawBack();
+	if (drawGuide) m_CapsuleGuide.DrawHud(m_Huds[slot].IsCenterBusy());
 	m_Huds[slot].Draw();
 	m_Visors[slot].DrawFront(m_Huds[slot].IsCenterBusy());
 	if (scene == SCENE_MATCH && m_Match.IsPlaying()) m_Huds[0].DrawControlGuide(m_ControlGuide);

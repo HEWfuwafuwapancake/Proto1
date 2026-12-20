@@ -459,3 +459,5 @@ private:
 
 /// @brief 腕の日本語名を取得する（範囲外は「不明」）
 const char* ArmGetName(ARM_TYPE type);
+/// @brief 腕のアイコンの画像のパスを取得する（素手・範囲外は nullptr）
+const char* ArmGetIconFile(ARM_TYPE type);

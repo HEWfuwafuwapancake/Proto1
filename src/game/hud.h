@@ -15,7 +15,6 @@ class FighterManager;
 class Match;
 class NetSession;
 class SessionAddressCalc;
-class StrongestCapsule;
 
 /// @file hud.h
 /// @brief シーンごとの画面表示（タイトル・試合の HUD・結果のメニュー）
@@ -29,10 +28,6 @@ public:
 
 	/// @brief 全スロット分の腕・自分のカメラと試合への参照を受け取り、操作一覧の文字画像を用意する（DX11 の初期化後）
 	void Initialize(const Camera& camera, const FighterManager& fighters, int slot, const Match& match, const SceneCalc& scene, const ArmManager* arms);
-
-	/// @brief 画面の外にあるときに矢印を出す、最強カプセルへの参照を受け取る
-	/// @param capsule 最強カプセル
-	void BindStrongestCapsule(const StrongestCapsule& capsule) { m_StrongestCapsule = &capsule; }
 
 	/// @brief 状態を最初に戻す（参照はそのまま）
 	void Reset(void);
@@ -93,13 +88,11 @@ private:
 	void DrawChargeGauge(float centerX, float centerY) const; // レーザーを溜めている間、レティクルの周りに溜めの輪を出す
 	void DrawHoldGauges(void) const; // 長押しのため技を構えている手だけ、自分のキャラの横に括弧の形のためゲージ（色が水色 → 黄 → オレンジ、最大で赤く点滅）を出す
 	void DrawGrabPrompt(void) const; // つかまれている間は「ボタン連打！」と抜けるまでのゲージ、つかんでいる間は「TAP! SQUEEZE」を出す
-	void DrawStrongestArrow(void) const; // 最強カプセルが画面の外にあるときだけ、画面の端に金色の矢印と距離を出す
 	const Camera* m_Camera = nullptr;
 	const FighterManager* m_Fighters = nullptr;
 	const Match* m_Match = nullptr;
 	const SceneCalc* m_Scene = nullptr;
 	const ArmManager* m_Arms = nullptr;
-	const StrongestCapsule* m_StrongestCapsule = nullptr; // 画面の外のとき矢印を出す最強カプセル
 	int m_GuideTexts[7][3] = {}; // 操作一覧の文字画像（hud.cpp の CONTROL_GUIDE_LINES と同じ並び）
 	int m_CrownImage = -1; // 1位の王冠の画像（Text2D の番号。読めなければ -1）
 	float m_LastPercents[FIGHTER_COUNT] = {}; // 前のフレームの % （増えたら数字を弾ませる）

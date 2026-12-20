@@ -8,6 +8,7 @@
 #include "game/arm.h"
 #include "game/armcapsule.h"
 #include "game/strongestcapsule.h"
+#include "game/capsuleguide.h"
 #include "game/match.h"
 #include "game/hud.h"
 #include "game/visorhud.h"
@@ -80,6 +81,7 @@ private:
 	void UpdatePadLights() const;
 	void UpdateDebugDummies();
 	GAME_RULE GetRule() const;
+	int GetViewSlot() const; // この PC の画面に映すスロット（オンラインは自分、展示デモは映している CPU）
 	uint32_t GetSeed() const;
 	OPTION_SETTINGS GetOptionSettings() const; // 今のオプションの設定（試合の設定・耐久の表・視点感度・音量）
 	void LoadOptionSettings(); // 起動時に設定のファイルを読んで使う（なければはじめの値のまま）
@@ -97,6 +99,7 @@ private:
 	FighterManager m_Fighters;
 	ArmCapsule m_ArmCapsule;
 	StrongestCapsule m_StrongestCapsule; // GAME の残り60秒から1つだけ出る最強アームのカプセル（持ち主がやられたら出直す）
+	CapsuleGuide m_CapsuleGuide; // この PC の画面に出す、腕カプセルへの案内
 	MapGimmick m_Gimmick; // 対戦マップのＧ・ダッシュ板
 	std::array<CHARACTER_TYPE, FIGHTER_COUNT> m_LobbyCharacters{};
 	// カメラ・腕・HUD はスロット番号で持つ。使うのは人のスロットだけ。

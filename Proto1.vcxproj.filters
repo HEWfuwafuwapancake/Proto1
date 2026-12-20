@@ -587,6 +587,12 @@
     <ClCompile Include="src\physics\particlecalc.cpp">
       <Filter>src\physics</Filter>
     </ClCompile>
+    <ClCompile Include="src\physics\capsuleguidecalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="src\game\capsuleguide.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
     <ClCompile Include="src\physics\toycalc.cpp">
       <Filter>src\physics</Filter>
     </ClCompile>
@@ -739,6 +745,12 @@
     </ClInclude>
     <ClInclude Include="src\physics\particlecalc.h">
       <Filter>src\physics</Filter>
+    </ClInclude>
+    <ClInclude Include="src\physics\capsuleguidecalc.h">
+      <Filter>src\physics</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\capsuleguide.h">
+      <Filter>src\game</Filter>
     </ClInclude>
     <ClInclude Include="src\physics\toycalc.h">
       <Filter>src\physics</Filter>
