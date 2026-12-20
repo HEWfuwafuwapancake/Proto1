@@ -29,26 +29,10 @@ enum VERSUS_CPU_LEVEL
 /// @return 重なりを解いたらtrue（ダミーどうしは動かさない）
 bool VersusCalcPushBodies(VEC3& first, VEC3& second, bool firstHuman, bool secondHuman, float radius, float height);
 
-/// @brief 画面の中の1人分の描画範囲（ピクセル。左上が原点）
-struct VERSUS_VIEWPORT
-{
-	float X; ///< 左端
-	float Y; ///< 上端
-	float Width; ///< 幅
-	float Height; ///< 高さ
-};
-
-/// @brief 人数に合わせた、画面の順で index 番目の人の描画範囲を取得する
-/// @details 1人は全画面、2人は左右に2分割、3〜4人は4分割（左上・右上・左下・右下の順）。人数・番号が範囲外なら全画面
-/// @param humanCount 人の数（1〜4）
-/// @param index 画面の順の番号（0〜humanCount-1。3人のときの空きは index 3 で取れる）
-VERSUS_VIEWPORT VersusCalcViewport(int humanCount, int index, float screenWidth, float screenHeight);
-
 /// @brief キャラ選択の画面で決定を押した結果
 enum VERSUS_LOBBY_DECIDE
 {
 	VERSUS_LOBBY_DECIDE_NONE, ///< 何も起きない（満員・無効な機器・1P 以外が全員の準備OKのあとに押した）
-	VERSUS_LOBBY_DECIDE_JOIN, ///< 空いている枠に参加した
 	VERSUS_LOBBY_DECIDE_READY, ///< 準備OKにした
 	VERSUS_LOBBY_DECIDE_START, ///< 全員が準備OKで、1P が押したので試合を始める
 };
@@ -65,6 +49,15 @@ enum VERSUS_LOBBY_CANCEL
 /// @brief キャラ選択で 1P がルールの行を選んでいるときの、選択位置の値（0〜3 はそのスロットのカード）
 static constexpr int VERSUS_LOBBY_FOCUS_RULE = -1;
 
+/// @brief 個人表彰の種類（距離は表示と同じ0.1m単位で同点を判定）
+enum MATCH_AWARD
+{
+	AWARD_KO, ///< たおした数
+	AWARD_DISTANCE, ///< 1回で飛ばした最長距離
+	AWARD_PICKUP, ///< 拾ったカプセル数
+	AWARD_COUNT ///< 賞の種類数
+};
+
 /// @brief スロットへの機器の割り当てと、最後の攻撃者・KO得点を計算する（DirectXなし）
 class VersusCalc
 {
@@ -73,10 +66,9 @@ public:
 	void Reset();
 	/// @brief 参加者を保ったまま攻撃記録とKO数を消す（RETRY用）
 	void ResetMatch();
-	/// @brief キャラ選択の画面で決定を押す（参加 → 準備OK → 全員が準備OKなら 1P で開始）
+	/// @brief キャラ選択の画面で決定を押す（準備OK → 全員が準備OKなら 1P で開始）
 	/// @param device 決定を押した機器（パッド0〜3、キーボード4）
-	/// @param canJoin 参加していない機器の参加を設定する（true：空いている枠に入れる、false：入れない。SOLO）
-	VERSUS_LOBBY_DECIDE LobbyDecide(int device, bool canJoin);
+	VERSUS_LOBBY_DECIDE LobbyDecide(int device);
 	/// @brief キャラ選択の画面で戻るを押す（準備OKの取り消し → 参加をやめる。1P は前の画面へ戻る）
 	/// @param device 戻るを押した機器（パッド0〜3、キーボード4）
 	VERSUS_LOBBY_CANCEL LobbyCancel(int device);
@@ -120,6 +112,14 @@ public:
 	void RecordAttack(int attacker, int target);
 	/// @brief 場外になった体の最後の攻撃者が人なら+1し、その体の攻撃記録を消す
 	void RecordOut(int target);
+	/// @brief 通常・最強を問わず取得成功1回を数える
+	void RecordPickup(int slot);
+	/// @brief 飛ばした相手と吹っ飛び開始時の足元を記録する
+	void BeginFlight(int attacker, int target, const VEC3& feet);
+	/// @brief 開始点からの直線距離で記録を更新する（flying が true：継続、false：今回で終了）
+	void TrackFlight(int target, const VEC3& feet, bool flying);
+	/// @brief 受賞者の記録を返す（同点は全員、受賞なしは0）
+	int GetAward(MATCH_AWARD award, int slot) const;
 	/// @brief スロットのKO数を取得する（範囲外は0）
 	int GetScore(int slot) const;
 	/// @brief 人のKO順位を取得する（1から。同点は同順位。ダミー・範囲外は0）
@@ -139,4 +139,8 @@ private:
 	bool m_FocusReady = true; // スティックを一度戻したか（倒しっぱなしで動き続けない）
 	int m_LastAttackers[FIGHTER_COUNT] = { -1, -1, -1, -1 };
 	int m_Scores[FIGHTER_COUNT] = {};
+	int m_Pickups[FIGHTER_COUNT] = {};
+	int m_Distance[FIGHTER_COUNT] = {};
+	int m_Launcher[FIGHTER_COUNT] = { -1, -1, -1, -1 };
+	VEC3 m_LaunchFeet[FIGHTER_COUNT] = {};
 };
