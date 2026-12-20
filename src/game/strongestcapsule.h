@@ -28,6 +28,14 @@ public:
 	void Update(FighterManager& fighters, ArmManager* arms, int remainingSeconds);
 	/// @brief 出ていれば、白金色のカプセル・太い枠・上へ伸びる光を描く
 	void Draw() const;
+	/// @brief 初出現を進め、試合を止める間だけ true を返す
+	bool StepIntro(int seconds);
+	/// @brief 初出現のコマ番号（通常時は0）
+	int GetIntroFrame() const { return m_Calc.GetIntroFrame(); }
+	/// @brief 柱と拡大が終わるコマ
+	static constexpr int GROW_FRAMES = 18;
+	/// @brief 初出現を描く（calm が true：光を抑える、false：通常）
+	void DrawIntro(bool calm) const;
 	/// @brief 拾えるカプセルが出ているなら true を返す
 	bool IsActive() const { return m_Calc.IsActive(); }
 	/// @brief カプセルの置き場所（床の上面の点）を取得する

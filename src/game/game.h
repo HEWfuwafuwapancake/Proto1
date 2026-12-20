@@ -52,6 +52,8 @@ public:
 	/// @brief 試合中（時間切れの画面も含む）で、このPCのキーボードで遊んでいる人がいるか（マウスで視界を回すためにカーソルを取ってよいか）
 	/// @return 試合中で、キーボード（パッド0と合わせた1人用も含む）の人がいれば true
 	bool IsKeyboardInMatch() const;
+	/// @brief 展示中は Esc も終了確認を開かずタイトルに戻す
+	bool IsDemo() const { return m_Scene.IsDemo(); }
 #ifdef _DEBUG
 	/// @brief 腕のチュートリアル映像の撮影モードで始める（Debug だけ。Initialize のあとに呼ぶ）
 	/// @details メニューを飛ばし、平らな床で DEBUG の試合を始める。1P（キーボード）の右手に腕を付け、前にダミーを置く。
@@ -63,6 +65,11 @@ public:
 
 private:
 	void UpdateFrame();
+	void UpdateDemoCamera();
+	int m_DemoSlot = 0;
+	int m_DemoKoCount = 0;
+	int m_DemoViewFrames = 0;
+	void FinishFrame(int32_t onlineFrame);
 	MENU_SE_STATE GetMenuSeState() const;
 	void UpdateSeListeners() const;
 	void Restart(bool retry);
@@ -72,7 +79,6 @@ private:
 	void ConfigurePlayers();
 	void UpdatePadLights() const;
 	void UpdateDebugDummies();
-	VERSUS_VIEWPORT GetViewport(int index) const;
 	GAME_RULE GetRule() const;
 	uint32_t GetSeed() const;
 	OPTION_SETTINGS GetOptionSettings() const; // 今のオプションの設定（試合の設定・耐久の表・視点感度・音量）

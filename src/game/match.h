@@ -24,7 +24,8 @@ public:
 	void SetRule(GAME_RULE rule) { m_Rule = rule; }
 
 	/// @brief 状態を最初に戻す（参照はそのまま）
-	void Reset(void);
+	/// @param demo 展示試合の時間を使うか（true：75秒、false：通常の制限時間）
+	void Reset(bool demo = false);
 
 	/// @brief 試合の終了処理（今は何もしない）
 	void Finalize(void);
