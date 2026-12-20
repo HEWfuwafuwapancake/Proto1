@@ -162,6 +162,12 @@ class StrongestCapsuleCalc
 public:
 	/// @brief 残り何秒になったら出すか
 	static constexpr int SPAWN_REMAINING_SECONDS = 60;
+	/// @brief 初出現だけ試合を止める。同期したフレームごとに呼び、停止中は true を返す
+	bool StepIntro(const STAGE& stage, int remainingSeconds);
+	/// @brief 初出現中のコマ番号（通常時は0）
+	int GetIntroFrame() const { return m_IntroFrame <= INTRO_FRAMES ? m_IntroFrame : 0; }
+	/// @brief 試合を止める長さ（60fps）
+	static constexpr int INTRO_FRAMES = 90;
 	/// @brief 試合の始めに、まだ出していない状態へ戻す
 	void Reset();
 	/// @brief 残り60秒からは、カプセルが出ておらず、誰も最強アームを持っていなければ出す（いつも1個だけ）
@@ -182,6 +188,7 @@ public:
 	const VEC3& GetPosition() const { return m_Position; }
 
 private:
+	int m_IntroFrame = 0;
 	VEC3 m_Position{};
 	bool m_Active = false;
 };

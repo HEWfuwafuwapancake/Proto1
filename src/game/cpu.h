@@ -26,9 +26,10 @@ public:
 	/// @param camera 自分のカメラ（移動の向き・ロックの相手・ソフトかハードか）
 	/// @param capsules 腕カプセル
 	/// @param rule 試合のルール（GAME ならカプセルを拾いに行く）
+	/// @param prize 展示試合で優先する最強カプセルの位置（通常は nullptr）
 	/// @return 人のパッドと同じ形の入力
 	PLAYER_INPUT Update(const Stage& stage, const FighterManager& fighters, const ArmManager& arms,
-		const Camera& camera, const ArmCapsule& capsules, GAME_RULE rule);
+		const Camera& camera, const ArmCapsule& capsules, GAME_RULE rule, const VEC3* prize);
 
 private:
 	CpuCalc m_Calc;

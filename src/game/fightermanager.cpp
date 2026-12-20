@@ -137,7 +137,12 @@ void FighterManager::Update()
 	const float dt = GameTimeGetDeltaTime();
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const bool wasInvincible = m_Fighters[i].IsInvincible();
+		const bool flying = m_Fighters[i].IsKnockedBack();
 		const DUMMY_EVENT event = m_Fighters[i].Update(m_Cameras[i], m_Arms[i]);
+		if (flying) {
+			const VEC3 feet = event == DUMMY_EVENT_OUT ? m_Fighters[i].GetOutPosition() : GetBodyPoint(i, 0);
+			m_Versus.TrackFlight(i, feet, m_Fighters[i].IsKnockedBack());
+		}
 		if (event == DUMMY_EVENT_OUT) {
 			// 得点を数えると最後の攻撃者が消えるので、その前に場外にした相手を覚える（復活待ちのカメラが映す）。
 			m_Fighters[i].SetKoBy(m_Versus.GetLastAttacker(i));
@@ -630,6 +635,7 @@ void FighterManager::Hit(int index, int attacker, const XMFLOAT3& direction, flo
 {
 	if (!CanAttack(index, attacker)) return;
 	m_Fighters[index].Hit({ direction.x, direction.y, direction.z }, damage, power);
+	m_Versus.BeginFlight(attacker, index, GetBodyPoint(index, 0));
 	m_Versus.RecordAttack(attacker, index);
 }
 
@@ -645,7 +651,10 @@ bool FighterManager::Launch(int index, int attacker, const VEC3& direction, floa
 	else speed = m_Fighters[index].Launch(direction, damage, power, maxHitstun, baseScale);
 	const int frames = HitstopCalcFrames(damage, speed, HITSTOP);
 	// 決め手で吹っ飛んだかを覚える（場外になったときの演出に使う。弱い当たりで飛ばし直されたら消える）。
-	if (!held) m_FinishLaunched[index] = frames >= HITSTOP.FinishFrames;
+	if (!held) {
+		m_Versus.BeginFlight(attacker, index, GetBodyPoint(index, 0));
+		m_FinishLaunched[index] = frames >= HITSTOP.FinishFrames;
+	}
 	StartHitstop(index, frames + (held ? 0 : extraVictimHitstop), true);
 	StartHitstop(attacker, frames, false);
 	const float shake = frames >= HITSTOP.FinishFrames ? SHAKE_FINISH : frames >= HITSTOP.HeavyFrames ? SHAKE_HEAVY
@@ -666,5 +675,6 @@ void FighterManager::Push(int index, int attacker, const VEC3& velocity)
 {
 	if (!CanAttack(index, attacker) || m_Fighters[index].IsHeld()) return;
 	m_Fighters[index].Push(velocity);
+	m_Versus.BeginFlight(attacker, index, GetBodyPoint(index, 0));
 	m_Versus.RecordAttack(attacker, index);
 }

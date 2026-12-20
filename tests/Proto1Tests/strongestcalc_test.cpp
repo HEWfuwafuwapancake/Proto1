@@ -195,3 +195,25 @@ TEST(StrongestCalcTest, CapsuleSpawnsAtSixtySecondsAndAfterDrop)
 	EXPECT_TRUE(calc.Step(stage, 9, false));
 	EXPECT_TRUE(calc.IsActive());
 }
+
+// 初回の90コマは中央にいても拾えない。再出現では止まらず、再試合ではまた止まる。
+TEST(StrongestCalcTest, IntroOnlyOnFirstSpawn)
+{
+	StrongestCapsuleCalc calc;
+	STAGE stage{};
+	EXPECT_FALSE(calc.StepIntro(stage, 61));
+	const CAPSULE body = MakeBody(0, 0, 0);
+	for (int i = 1; i <= 90; ++i) {
+		EXPECT_TRUE(calc.StepIntro(stage, 60));
+		EXPECT_EQ(i, calc.GetIntroFrame());
+		EXPECT_FALSE(calc.IsTouching(body));
+	}
+	EXPECT_FALSE(calc.StepIntro(stage, 60));
+	EXPECT_TRUE(calc.IsTouching(body));
+	calc.Take();
+	EXPECT_FALSE(calc.StepIntro(stage, 40));
+	EXPECT_TRUE(calc.Step(stage, 40, false));
+	EXPECT_TRUE(calc.IsTouching(body));
+	calc.Reset();
+	EXPECT_TRUE(calc.StepIntro(stage, 60));
+}

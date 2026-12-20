@@ -42,7 +42,7 @@ void ArmCapsule::Finalize()
 	m_Stage = nullptr;
 }
 
-void ArmCapsule::Update(const FighterManager& fighters, ArmManager* arms, int remainingSeconds)
+void ArmCapsule::Update(FighterManager& fighters, ArmManager* arms, int remainingSeconds)
 {
 	// 最強カプセルが出る残り時間からは、最強アームにすぐやられても腕を拾い直せるよう、出る速さを上げる。
 	const bool strongestPhase = remainingSeconds <= StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS;
@@ -58,6 +58,7 @@ void ArmCapsule::Update(const FighterManager& fighters, ArmManager* arms, int re
 			};
 			const auto& item = m_Calc.GetItems()[index];
 			SePlayAt(equip[item.Type], item.Position, slot, -1, 0.55f);
+			fighters.RecordPickup(slot);
 			m_Calc.Remove(index);
 		}
 	}
