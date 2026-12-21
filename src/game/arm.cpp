@@ -300,6 +300,18 @@ bool ArmManager::StepBodyMotion(PlayerBodyCalc& body, const Fighter& player, flo
 	return false;
 }
 
+ARM_RECOVERY ArmManager::GetRecovery() const
+{
+	const ARM_RECOVERY left = m_Arms[0][m_Types[0]]->GetRecovery();
+	const ARM_RECOVERY right = m_Arms[1][m_Types[1]]->GetRecovery();
+	return left.Rest > right.Rest ? left : right;
+}
+
+bool ArmManager::ReplacesLandingDust() const
+{
+	return m_Arms[0][m_Types[0]]->ReplacesLandingDust() || m_Arms[1][m_Types[1]]->ReplacesLandingDust();
+}
+
 void ArmManager::Update(bool playing)
 {
 	const Fighter& player = m_Links.Fighters->GetFighter(m_Links.Slot);
@@ -373,6 +385,20 @@ void ArmManager::Draw(void) const
 	// 復活後の無敵中は、体と同じく点滅させる。
 	if (m_Links.Fighters->GetFighter(m_Links.Slot).IsBlinkHidden()) return;
 	for (int hand = 0; hand < 2; ++hand) m_Arms[hand][m_Types[hand]]->Draw();
+}
+
+void ArmManager::DrawFading() const
+{
+	if (!m_Links.Fighters->IsActive(m_Links.Slot)) return;
+	// 復活後の無敵中は、体と同じく点滅させる。
+	if (m_Links.Fighters->GetFighter(m_Links.Slot).IsBlinkHidden()) return;
+	for (int hand = 0; hand < 2; ++hand) m_Arms[hand][m_Types[hand]]->DrawFading();
+}
+
+void ArmManager::DrawGuide() const
+{
+	if (!m_Links.Fighters->IsActive(m_Links.Slot)) return;
+	for (int hand = 0; hand < 2; ++hand) m_Arms[hand][m_Types[hand]]->DrawGuide();
 }
 
 bool ArmManager::IsActive(void) const
@@ -582,6 +608,18 @@ const MATCH_TUNING& Arm::GetTuning() const
 Fighter& Arm::GetPlayer() const
 {
 	return GetFighters().GetFighter(GetSlot());
+}
+
+bool Arm::IsOffStage() const
+{
+	const XMFLOAT3 feet = GetPlayer().GetPosition();
+	const STAGE& stage = GetStage().GetStage();
+	return feet.y < stage.TopY || !StageCalcIsOnPlatform(stage, feet.x, feet.z);
+}
+
+bool Arm::CanEmitLandingWave(const VEC3& feet) const
+{
+	return StageCalcFindMover(GetStage().GetStage(), feet) == STAGE_MOVER_NONE;
 }
 
 VEC3 Arm::GetShoulder() const

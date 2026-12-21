@@ -70,6 +70,8 @@ static constexpr XMFLOAT4 STATUS_COLORS[STATUS_COUNT] = {
 // しびれ中の見た目（描画だけ。当たり判定・攻撃の起点は動かさない）
 static constexpr float STUN_SHAKE_WIDTH = 0.08f; // 体が左右に震える幅
 static constexpr float STUN_SHAKE_SPEED = 70.0f; // 震える速さ（ラジアン／秒。約 11 回／秒）
+static constexpr float RECOVERY_SWAY_WIDTH = 0.11f; // 大きな技の後隙の間、体が左右に揺れる幅（描画だけ）
+static constexpr float RECOVERY_SWAY_COUNT = 10.0f; // 後隙の間に左右へ往復する回数
 static constexpr float HITSTOP_SHAKE_WIDTH = 0.12f; // ヒットストップ中に当てられた人が震える幅（描画だけ）
 static constexpr float HITSTOP_SHAKE_SPEED = 110.0f; // その速さ（ラジアン／秒）
 // % が高いほど体に混ぜる、焦げたような暗い色（描画だけ）。赤にすると 1P の赤い体では変化が見えず、
@@ -81,6 +83,7 @@ static constexpr float DAMAGE_BLINK_SPEED = 10.0f; // その点滅の速さ（�
 static constexpr float HEAVY_LAND_AIR_SECONDS = 0.9f; // これより長く宙にいてから着地したら「重い着地」（ふつうのジャンプは約 0.6 秒）
 static constexpr float GHOST_SECONDS = 0.18f; // ダッシュの残像が消えるまでの秒数
 static constexpr int GHOST_EVERY_FRAMES = 3; // ダッシュ中に残像を置く間隔（フレーム）
+static constexpr float GUIDE_GHOST_BRIGHT = 2.2f; // 技の案内で見せる薄い姿の明るさの倍率（陰でも見えるように）
 static constexpr float GHOST_ALPHA = 0.35f; // 置いたときの残像の濃さ
 static constexpr float WALL_HIT_SPEED = 8.0f; // 吹っ飛び中にこれより速く横へ飛んでいて
 static constexpr float WALL_HIT_KEEP = 0.35f; // 1フレームで横の速さがこの割合より下に落ちたら「壁にぶつかった」
@@ -398,6 +401,9 @@ void Fighter::UpdateFacing(const Camera& camera, const ArmManager& arms, const F
 
 void Fighter::UpdateAnimation(const ArmManager* arms, float dt)
 {
+	// 大きな技の後隙の間は、動けないことが全員に分かるよう、その場で左右に揺らす。
+	const ARM_RECOVERY recovery = arms ? arms->GetRecovery() : ARM_RECOVERY{};
+	m_RecoverySway = recovery.Rest > 0.0f ? sinf(XM_2PI * RECOVERY_SWAY_COUNT * (1.0f - recovery.Rest / recovery.Total)) * RECOVERY_SWAY_WIDTH : 0.0f;
 	if (!IsActive() || !m_Models[m_Character].IsLoaded()) return;
 	if (m_Respawned) m_Motion.Reset(m_Yaw);
 	MOTION_PARAMS params;
@@ -534,6 +540,24 @@ void Fighter::Draw(bool highlighted) const
 	}
 }
 
+void Fighter::DrawGhosts(const VEC3* feet, int count, float yaw, const ARM_BODY_CLIP& clip, int hand, float alpha) const
+{
+	const XMFLOAT4 base = GetPlayerColor(m_Slot);
+	const XMFLOAT4 color{ base.x * GUIDE_GHOST_BRIGHT, base.y * GUIDE_GHOST_BRIGHT, base.z * GUIDE_GHOST_BRIGHT, alpha };
+	const SkinnedModel& model = m_Models[m_Character];
+	SKINNED_POSE pose;
+	SKINNED_REQUEST request;
+	request.Upper = AnimCalcAttackClip(clip.Kind, hand);
+	request.UpperTime = clip.Time;
+	request.UpperFull = clip.FullBody;
+	if (model.IsLoaded()) model.Update(pose, request, 1.0f, 0.0f); // つなぎの時間を過ぎた姿勢にする
+	for (int i = count - 1; i >= 0; --i) {
+		const XMFLOAT3 at{ feet[i].X, feet[i].Y, feet[i].Z };
+		if (model.IsLoaded()) model.Draw(pose, GetModelBase() * XMMatrixRotationY(yaw) * XMMatrixTranslation(at.x, at.y, at.z), color);
+		else ShapeDrawCapsule(at, BODY_RADIUS, BODY_HEIGHT, color);
+	}
+}
+
 float Fighter::GetSpeed() const
 {
 	return sqrtf(m_Body.GetVelocityX() * m_Body.GetVelocityX() + m_Body.GetVelocityY() * m_Body.GetVelocityY()
@@ -555,28 +579,33 @@ void Fighter::UpdateGhosts(float dt)
 	m_GhostNext = (m_GhostNext + 1) % 3;
 }
 
-XMMATRIX Fighter::GetModelWorld() const
+// モデルをゲームの大きさ・前向き・足元が原点の形にそろえる行列。
+XMMATRIX Fighter::GetModelBase() const
 {
 	const CHARACTER_DATA& character = CHARACTER_DATA::Get(m_Character);
 	const float scale = BODY_HEIGHT / character.ModelHeight * character.BodyScale;
+	return XMMatrixScaling(scale, scale, scale) * XMMatrixRotationY(character.ModelYaw)
+		* XMMatrixTranslation(0.0f, -character.ModelFootY * scale, 0.0f);
+}
+
+XMMATRIX Fighter::GetModelWorld() const
+{
 	const XMFLOAT3 p = GetPosition();
 	const XMFLOAT3 shake = GetStunShake();
 	// 足元を中心に、前後・左右へ傾けてから脚の向きへ回す（上半身は骨のねじれで狙いの向きになる）。
 	// RotationZ はプラスで左へ傾くので、右へ傾く値の符号を変えて渡す。
-	return XMMatrixScaling(scale, scale, scale) * XMMatrixRotationY(character.ModelYaw)
-		* XMMatrixTranslation(0.0f, -character.ModelFootY * scale, 0.0f)
-		* XMMatrixRotationX(m_Motion.GetLeanPitch()) * XMMatrixRotationZ(-m_Motion.GetLeanRoll())
+	return GetModelBase() * XMMatrixRotationX(m_Motion.GetLeanPitch()) * XMMatrixRotationZ(-m_Motion.GetLeanRoll())
 		* XMMatrixRotationY(m_Motion.GetLegYaw()) * XMMatrixTranslation(p.x + shake.x, p.y, p.z + shake.z);
 }
 
-// ヒットストップで当てられた人と、しびれ中だけ、体を左右（体の向きに対して横）に細かく震わせるずれ。描画だけで使う。
+// ヒットストップで当てられた人・しびれ中・大きな技の後隙の間だけ、体を左右（体の向きに対して横）に揺らすずれ。描画だけで使う。
 XMFLOAT3 Fighter::GetStunShake() const
 {
 	if (m_HitstopShake && (m_Frozen || m_Hitstop.GetFrames() > 0)) {
 		const float side = sinf(GameTimeGetElapsed() * HITSTOP_SHAKE_SPEED) * HITSTOP_SHAKE_WIDTH;
 		return { cosf(m_Yaw) * side, 0.0f, -sinf(m_Yaw) * side };
 	}
-	if (!m_Status.IsActive(STATUS_STUN)) return { 0.0f, 0.0f, 0.0f };
+	if (!m_Status.IsActive(STATUS_STUN)) return { cosf(m_Yaw) * m_RecoverySway, 0.0f, -sinf(m_Yaw) * m_RecoverySway };
 	const float side = sinf(GameTimeGetElapsed() * STUN_SHAKE_SPEED) * STUN_SHAKE_WIDTH;
 	return { cosf(m_Yaw) * side, 0.0f, -sinf(m_Yaw) * side };
 }

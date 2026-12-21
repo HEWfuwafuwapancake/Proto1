@@ -65,6 +65,16 @@ static constexpr float KO_BANNER_TEXT_HEIGHT = 66.0f;	// その文字画像の�
 static constexpr float KO_BANNER_Y = 0.3f;			// 文字の真ん中の高さ（画面の高さに対する割合）
 static constexpr float KO_BANNER_TAG_WIDTH = 18.0f;	// 倒した相手の番号（「3P」）の桁の幅
 static constexpr XMFLOAT4 KO_BANNER_COLOR{ 1.0f, 0.88f, 0.2f, 1.0f };	// 「たおした！+1」の色（金色）
+// 試合の始めのカウントダウン（No.285。時間の進み方は physics/matchcalc）
+static constexpr const char* COUNTDOWN_GUIDE_TEXT = "まわりのみんなをふっとばせ！";	// 「はじめ！」の前まで出し続ける案内
+static constexpr float COUNTDOWN_GUIDE_HEIGHT = 60.0f;	// 案内の文字画像の高さ
+static constexpr float COUNTDOWN_GUIDE_Y = 0.27f;		// 案内の真ん中の高さ（画面の高さに対する割合）
+static constexpr float COUNTDOWN_NUMBER_HEIGHT = 200.0f;	// 「3」「2」「1」の文字画像の高さ
+static constexpr const char* COUNTDOWN_GO_TEXT = "はじめ！";	// 試合が始まった瞬間から出す文字
+static constexpr float COUNTDOWN_GO_HEIGHT = 150.0f;	// その文字画像の高さ
+static constexpr float COUNTDOWN_Y = 0.5f;				// 数字と「はじめ！」の真ん中の高さ（画面の高さに対する割合）
+static constexpr float COUNTDOWN_OUTLINE = 5.0f;		// 数字と「はじめ！」の縁取りの太さ（大きい文字なので太くする）
+static constexpr XMFLOAT4 COUNTDOWN_COLOR{ 1.0f, 0.88f, 0.2f, 1.0f };	// 数字と「はじめ！」の色（金色）
 static constexpr float KO_NOTICE_SECONDS = 2.2f;	// ほかの人の撃破のお知らせを出しておく秒数
 static constexpr float KO_NOTICE_FADE_SECONDS = 0.3f;	// お知らせが消えるときに薄くなる秒数
 static constexpr const char* KO_NOTICE_MIDDLE = "が";		// お知らせ「1P が 3P をたおした」の真ん中の言葉
@@ -436,6 +446,23 @@ void Hud::UpdateKoNotices(float dt)
 	}
 }
 
+void Hud::DrawCountdown(void) const
+{
+	const MATCH_SIGN sign = m_Match->GetSign();
+	if (sign == MATCH_SIGN_NONE) return;
+	const float centerX = m_Width * 0.5f;
+	const bool go = sign == MATCH_SIGN_GO;
+	if (!go) {
+		DrawLabel(COUNTDOWN_GUIDE_TEXT, centerX, m_Height * COUNTDOWN_GUIDE_Y - COUNTDOWN_GUIDE_HEIGHT * 0.5f,
+			COUNTDOWN_GUIDE_HEIGHT, GLYPH_ALIGN_CENTER, TEXT_COLOR, TEXT2D_FONT_POP);
+	}
+	const char* text = go ? COUNTDOWN_GO_TEXT : sign == MATCH_SIGN_3 ? "3" : sign == MATCH_SIGN_2 ? "2" : sign == MATCH_SIGN_1 ? "1" : nullptr;
+	if (text == nullptr) return; // 始めの1秒は案内だけ
+	const float height = go ? COUNTDOWN_GO_HEIGHT : COUNTDOWN_NUMBER_HEIGHT;
+	Text2DDrawOutlined(Text2DCreate(text, TEXT2D_FONT_POP), centerX, m_Height * COUNTDOWN_Y - height * 0.5f, height,
+		GLYPH_ALIGN_CENTER, COUNTDOWN_COLOR, COUNTDOWN_OUTLINE);
+}
+
 void Hud::DrawKoBanner(void) const
 {
 	// 古いものから描き、新しい「KO!」を上に重ねる。
@@ -706,6 +733,7 @@ void Hud::Draw(void) const
 	// 撃破の「KO!」とお知らせは、ほかの表示の上に重ねる（No.272）。
 	DrawKoNotices();
 	DrawKoBanner();
+	DrawCountdown();
 	Shader_Set2DSize((float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
 }
 

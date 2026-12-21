@@ -81,6 +81,17 @@ static constexpr float ARM_BREAK_SHARD_SIZE = 9.0f;	// 破片の大きさ
 static constexpr const char* ARM_BREAK_TEXT = "こわれた！";	// 壊れたときにパネルの上に出す文字
 static constexpr float ARM_BREAK_TEXT_HEIGHT = 26.0f;	// その文字画像の高さ
 static constexpr float EQUIP_POP_BUSY_DIM = 0.35f;	// 真ん中に「たおした！+1」が出ている間の、拾った腕のアイコンの濃さ
+
+// 大きな技の後隙（最強アームの長押し）のゲージ。アイコンの代わりに出す
+static constexpr const char* RECOVERY_TEXT = "硬直！";	// 上の段の文字
+static constexpr XMFLOAT4 RECOVERY_COLOR{ 1.0f, 0.42f, 0.1f, 1.0f };	// ゲージの色（使えないことを表すオレンジ）
+static constexpr float RECOVERY_INNER = 38.0f;		// ゲージの内側の半径（外側は耐久の輪と同じ）
+static constexpr float RECOVERY_TEXT_HEIGHT = 33.0f;	// 上の段の文字画像の高さ
+static constexpr float RECOVERY_TEXT_RISE = 31.0f;	// 輪の中心から、上の段の上端まで
+static constexpr float RECOVERY_DIGIT_WIDTH = 11.0f;	// 残りの秒の、数字の桁の幅（高さは2倍）
+static constexpr float RECOVERY_DIGIT_DROP = 3.0f;	// 輪の中心から、数字の上端まで
+static constexpr float RECOVERY_DOT = 4.0f;			// 小数点の大きさ
+static constexpr float RECOVERY_DOT_GAP = 4.0f;		// 小数点と数字のすき間
 static constexpr float TEXT_OUTLINE = 2.0f;			// 文字の縁取りの太さ
 
 // バイザーの枠
@@ -594,7 +605,9 @@ void VisorHud::DrawArmPanel(int hand) const
 	if (m_Arms->IsDebug() && m_Arms->GetSelectedHand() == hand) {
 		DrawRingArc(c.x, c.y, ARM_SELECTED_RADIUS - 3.0f, ARM_SELECTED_RADIUS, 0.0f, 1.0f, ARM_RING_SEGMENTS, SELECTED_COLOR);
 	}
-	if (!bare && !flying) {
+	const bool recovering = type == ARM_TYPE_STRONGEST && m_Arms->GetRecovery().Rest > 0.0f;
+	if (recovering) DrawRecovery(hand);
+	else if (!bare && !flying) {
 		Text2DDraw(m_ArmIcons[type], c.x, c.y - ARM_ICON_SIZE * 0.5f, ARM_ICON_SIZE, GLYPH_ALIGN_CENTER, MixColor(theme, WHITE, arrive * 0.6f));
 	}
 	if (arrive > 0.0f) {
@@ -630,6 +643,23 @@ void VisorHud::DrawArmPanel(int hand) const
 }
 
 // 拾った腕のアイコンを、画面の真ん中（手の側へ少しずらす）に大きく出し、名前を見せてからパネルへ飛ばす。
+void VisorHud::DrawRecovery(int hand) const
+{
+	const ARM_RECOVERY recovery = m_Arms->GetRecovery();
+	const XMFLOAT2 c = GetArmIconCenter(hand);
+	// 使えない時間が減るにつれて、真上から時計回りに削れていく。
+	DrawRingArc(c.x, c.y, 0.0f, ARM_RING_OUTER, 0.0f, 1.0f, ARM_RING_SEGMENTS, { 0.05f, 0.03f, 0.03f, 1.0f });
+	DrawRingArc(c.x, c.y, RECOVERY_INNER, ARM_RING_OUTER, 1.0f - recovery.Rest / recovery.Total, 1.0f, ARM_RING_SEGMENTS, RECOVERY_COLOR);
+	Text2DDraw(Text2DCreate(RECOVERY_TEXT, TEXT2D_FONT_BOLD), c.x, c.y - RECOVERY_TEXT_RISE, RECOVERY_TEXT_HEIGHT, GLYPH_ALIGN_CENTER, WHITE);
+	// 残りの秒（0.1 秒きざみの切り上げ。終わるまで 0.0 にしない）
+	const int tenths = static_cast<int>(ceilf(recovery.Rest * 10.0f - 0.001f));
+	const float top = c.y + RECOVERY_DIGIT_DROP;
+	const float gap = RECOVERY_DOT * 0.5f + RECOVERY_DOT_GAP;
+	Number2DDrawNumber(tenths / 10, 1, c.x - gap, top, RECOVERY_DIGIT_WIDTH, GLYPH_ALIGN_RIGHT, WHITE);
+	Number2DDrawBox({ c.x - RECOVERY_DOT * 0.5f, top + RECOVERY_DIGIT_WIDTH * 2.0f - RECOVERY_DOT, RECOVERY_DOT, RECOVERY_DOT }, WHITE);
+	Number2DDrawNumber(tenths % 10, 1, c.x + gap, top, RECOVERY_DIGIT_WIDTH, GLYPH_ALIGN_LEFT, WHITE);
+}
+
 void VisorHud::DrawEquipPop(int hand, float dim) const
 {
 	const float t = m_EquipPops[hand];

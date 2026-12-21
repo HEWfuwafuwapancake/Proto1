@@ -120,3 +120,36 @@ TEST(ArmCapsuleCalcTest, TerrainMap_PlacesOnFlatFloorsAcrossTheMap)
 	EXPECT_GT(west, 2);
 	EXPECT_GT(east, 2);
 }
+
+// 乗った人を動かす床（郵便局のダッシュ板・ネオンビル群のジャンプ台）の上と、ふちから 1.25m 以内には置かない。
+TEST(ArmCapsuleCalcTest, TerrainMap_AvoidsBeltsAndPads)
+{
+	constexpr float MARGIN = 1.25f;
+	for (const STAGE_MAP map : { STAGE_MAP_POST_OFFICE, STAGE_MAP_NEON }) {
+		STAGE stage{};
+		ASSERT_TRUE(MapCalcBuild(map, 1.0f, stage));
+		int movers = 0;
+		for (uint32_t seed = 1; seed <= 200; ++seed) {
+			ArmCapsuleCalc calc;
+			calc.SetAmount(ArmCapsuleCalc::CAPACITY, 1.0);
+			calc.Start(stage, seed);
+			const auto expectOutside = [&](float minX, float maxX, float minZ, float maxZ) {
+				++movers;
+				for (const ARM_CAPSULE_ITEM& item : calc.GetItems()) {
+					const VEC3& p = item.Position;
+					EXPECT_FALSE(p.X > minX - MARGIN && p.X < maxX + MARGIN && p.Z > minZ - MARGIN && p.Z < maxZ + MARGIN)
+						<< "map " << map << " seed " << seed << " (" << p.X << ", " << p.Z << ")";
+				}
+			};
+			for (int i = 0; i < stage.BeltCount; ++i) {
+				const STAGE_BELT& belt = stage.Belts[i];
+				expectOutside(belt.MinX, belt.MaxX, belt.MinZ, belt.MaxZ);
+			}
+			for (int i = 0; i < stage.RegionCount; ++i) {
+				const STAGE_REGION& region = stage.Regions[i];
+				if (region.Surface == STAGE_SURFACE_PAD) expectOutside(region.MinX, region.MaxX, region.MinZ, region.MaxZ);
+			}
+		}
+		EXPECT_EQ(movers, 400); // どちらのマップにも、動かす床が2つある
+	}
+}

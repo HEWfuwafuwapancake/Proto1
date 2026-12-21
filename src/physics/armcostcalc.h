@@ -17,14 +17,13 @@ enum ARM_COST_ROW
 	ARM_COST_ROW_COUNT ///< 行の数
 };
 
-/// @brief 表の列（弱攻撃・強攻撃の当たり／外れと、そのほか）
+/// @brief 表の列（弱攻撃・強攻撃の当たり／外れ）
 enum ARM_COST_ITEM
 {
 	ARM_COST_TAP_HIT, ///< 弱攻撃（単押し）が1人でも効いた
 	ARM_COST_TAP_MISS, ///< 弱攻撃（単押し）が誰にも効かなかった
 	ARM_COST_HOLD_HIT, ///< 強攻撃（長押し）が1人でも効いた
 	ARM_COST_HOLD_MISS, ///< 強攻撃（長押し）が誰にも効かなかった
-	ARM_COST_EXTRA, ///< そのほか（ハンマーの空中の跳ね）
 	ARM_COST_ITEM_COUNT ///< 列の数
 };
 
@@ -39,7 +38,7 @@ static constexpr int ARM_COST_MAX = 100;
 
 /// @brief はじめの表（docs/plan/06_腕の耐久/00_全体と進め方.md の値）を取得する
 ARM_COST_TABLE ArmCostCalcDefault();
-/// @brief その欄を使う腕か調べる（触手のそのほかなど、使わない欄は false）
+/// @brief その欄を使う腕か調べる（レーザーの強など、使わない欄は false）
 bool ArmCostCalcIsUsed(int row, int item);
 /// @brief 表の1欄を0〜100へ収めて書き換える（使わない欄・範囲外は何もしない）
 /// @param table 書き換える表

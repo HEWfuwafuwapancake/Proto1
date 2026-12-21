@@ -16,6 +16,27 @@ namespace Proto1Tests
 		EXPECT_EQ(90, match.GetDisplaySeconds());
 	}
 
+	// 開始のカウントダウン：数字なし → 3 → 2 → 1 → はじめ！ を 60 フレームずつ出し、制限時間は「はじめ！」から減り始める
+	TEST(MatchCalcTest, Countdown_SignsThenTimerStarts)
+	{
+		MatchCalc match{};
+		match.Start(90.0f, 0, true);
+		const MATCH_SIGN signs[] = { MATCH_SIGN_READY, MATCH_SIGN_3, MATCH_SIGN_2, MATCH_SIGN_1 };
+		for (int frame = 0; frame < 240; ++frame) {
+			EXPECT_EQ(signs[frame / 60], match.GetSign()) << frame;
+			EXPECT_EQ(MATCH_STATE_COUNTDOWN, match.GetState()) << frame;
+			EXPECT_EQ(frame == 239 ? MATCH_EVENT_STARTED : MATCH_EVENT_NONE, match.Step(DT, 0)) << frame;
+		}
+		EXPECT_EQ(MATCH_STATE_PLAYING, match.GetState());
+		EXPECT_FLOAT_EQ(90.0f, match.GetTimer().Remaining);
+		for (int frame = 0; frame < 60; ++frame) {
+			EXPECT_EQ(MATCH_SIGN_GO, match.GetSign()) << frame;
+			match.Step(DT, 0);
+		}
+		EXPECT_EQ(MATCH_SIGN_NONE, match.GetSign());
+		EXPECT_NEAR(89.0f, match.GetTimer().Remaining, 0.001f);
+	}
+
 	// 場外の回数が 1 増えたら +1（始めの回数が 0 でなくても、増えた分だけ）
 	TEST(MatchCalcTest, Step_OneOut_AddsOne)
 	{

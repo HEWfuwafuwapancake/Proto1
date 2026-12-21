@@ -73,6 +73,13 @@ struct ARM_BODY_CLIP
 	bool FullBody = false; ///< 重ねる範囲を設定する（true：全身、false：上半身だけ）
 };
 
+/// @brief 使った人の画面に見せる、大きな技の後隙（腕を使えない時間）
+struct ARM_RECOVERY
+{
+	float Rest = 0.0f; ///< 残りの秒（後隙でなければ 0）
+	float Total = 0.0f; ///< 後隙の全体の秒
+};
+
 /// @brief 片手の腕の基本クラス。左 0・右 1 を1インスタンスずつ受け持つ
 class Arm
 {
@@ -94,6 +101,10 @@ public:
 	virtual void Interrupt() { Reset(); }
 	/// @brief 装備を外すときに呼ぶ（基本は待機に戻す。地面に残る攻撃は残して、外したあとも UpdateLeftover で進める）
 	virtual void Unequip() { Reset(); }
+	/// @brief 薄れていく半透明の部分を描画する（全員の画面に出す。奥の物を消さないよう、全員の体と腕を描いたあとに呼ぶ。基本は何もしない）
+	virtual void DrawFading() const {}
+	/// @brief 使っている本人の画面だけに出す案内を描画する（半透明なので、体と腕をすべて描いたあとに呼ぶ。基本は何もしない）
+	virtual void DrawGuide() const {}
 	/// @brief 装備していない間も、地面に残る攻撃を進める（試合中だけ。基本は何もしない）
 	virtual void UpdateLeftover() {}
 	/// @brief 地面に残る攻撃を描画する（装備しているかに関係なく毎回呼ぶ。基本は何もしない）
@@ -114,6 +125,10 @@ public:
 	virtual bool WillLockOtherHandOnHoldTrigger() const { return false; }
 	/// @brief 腕が体を動かす技を1フレーム進める（動かす腕がなければ false）
 	virtual bool StepBodyMotion(PlayerBodyCalc&, bool, float) { return false; }
+	/// @brief 使った人の画面に見せる後隙を取得する（基本は見せない＝残り 0）
+	virtual ARM_RECOVERY GetRecovery() const { return {}; }
+	/// @brief 着地したときの共通の土ぼこりの代わりに、腕が自分の演出を出すなら true を返す（見た目だけ。基本は false）
+	virtual bool ReplacesLandingDust() const { return false; }
 	/// @brief 単押しをすぐ受け付けられるなら true を返す（false の間の単押しは少しの間覚えておく。基本は待機中だけ）
 	virtual bool CanTakeTap() const { return !IsActive(); }
 	/// @brief 長押しをすぐ始められるなら true を返す（false の間は押し続けていれば待つ。基本は待機中だけ）
@@ -264,6 +279,15 @@ protected:
 	{
 		StrikePillarsBy(inside, damage, [&](const CAPSULE& body) { return Vec3Sub(Vec3Scale(Vec3Add(body.Start, body.End), 0.5f), center); });
 	}
+	/// @brief 持ち主が場外にいるかを調べる（足元がいちばん低い床より下か、真下に床がない）
+	/// @return 場外にいれば true
+	bool IsOffStage() const;
+	/// @brief 着地で出す衝撃波（着地点から地面に沿って広がる攻撃）を、出してよい床かを調べる
+	/// @details 乗ると移動させられる床（ダッシュ板・ジャンプ台）では、後隙の間に運ばれて隙がなくなるので出さない。
+	///          着地で衝撃波を出す技は、どの腕でもこれを確かめてから出す
+	/// @param feet 着地した足元の位置
+	/// @return 出してよければ true
+	bool CanEmitLandingWave(const VEC3& feet) const;
 	/// @brief 線（太さのあるカプセル）にかかる柱に攻撃を当てる（突き・光線・通り道など。柱のないマップでは何もしない）
 	/// @param line 攻撃の線
 	/// @param damage 柱の耐久を減らす量
@@ -353,8 +377,16 @@ public:
 	void Update(bool playing);
 	/// @brief 通常移動の代わりに腕で体を動かし、腕が移動を担当したら true
 	bool StepBodyMotion(PlayerBodyCalc& body, const Fighter& player, float dt) const;
+	/// @brief 左右の腕のうち、残りの長い方の後隙を取得する（どちらも後隙でなければ残り 0）
+	ARM_RECOVERY GetRecovery() const;
+	/// @brief 左右どちらかの腕が、着地の共通の土ぼこりの代わりに自分の演出を出すなら true を返す
+	bool ReplacesLandingDust() const;
 	/// @brief 左手・右手の順に装備している腕を描画する
 	void Draw(void) const;
+	/// @brief 装備している腕の、薄れていく半透明の部分を描画する（全員の体と腕を描いたあとに呼ぶ）
+	void DrawFading() const;
+	/// @brief 装備している腕の、使っている本人の画面だけに出す案内を描画する（全員の体と腕を描いたあとに呼ぶ）
+	void DrawGuide() const;
 	/// @brief どちらかの腕が効いているか（待機以外なら true）
 	bool IsActive(void) const;
 	/// @brief 効いている手をビットで取得する（左 1・右 2。どちらも待機なら 0）
