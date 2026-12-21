@@ -108,6 +108,22 @@ namespace Proto1Tests
 		EXPECT_EQ(STAGE_STOP_X | STAGE_STOP_Z, StageCalcMoveBody(market, 3.0f, -4.0f, 7.0f, 0.6f, 0.0f, false, x, z));
 	}
 
+	// 持ち主と相手の足元の高さが違う場合も、地形に埋まらない場所で離す。
+	TEST(MapCalcTest, SweepBody_UsesHolderHeightWhenBothEndsAreBuried)
+	{
+		const STAGE post = Build(STAGE_MAP_POST_OFFICE);
+		// 仕分け台の上で、相手の足が台の中にあるときは、持ち主の足元に戻す。
+		const VEC3 from{ 7.5f, 1.2f, 0.0f };
+		const VEC3 safe = StageCalcSweepBody(post, from, { 7.0f, 0.2f, 0.0f });
+		EXPECT_FLOAT_EQ(from.X, safe.X);
+		EXPECT_FLOAT_EQ(from.Y, safe.Y);
+		EXPECT_FLOAT_EQ(from.Z, safe.Z);
+		// 台の外に離せるときは、相手の高さを保つ。
+		const VEC3 outside = StageCalcSweepBody(post, from, { 9.0f, 0.2f, 0.0f });
+		EXPECT_FLOAT_EQ(9.0f, outside.X);
+		EXPECT_FLOAT_EQ(0.2f, outside.Y);
+	}
+
 	// 触手でつかんだ相手を離す場所：壁（西の集配棟。x = -14 から西、高さ 6）の手前で止め、壁の中や向こう側には置かない。
 	TEST(MapCalcTest, SweepBody_StopsBeforeWall)
 	{

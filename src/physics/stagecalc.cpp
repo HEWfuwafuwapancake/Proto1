@@ -215,7 +215,10 @@ VEC3 StageCalcSweepBody(const STAGE& stage, const VEC3& from, const VEC3& to)
 	if (!stage.HasTerrain) return to;
 	const float dx = to.X - from.X, dz = to.Z - from.Z;
 	// 始まりの場所が相手の高さでは壁の中（坂の下など）でも、行き先が空いていればそのまま置く。
-	if (IsBodyBlocked(stage, from.X, to.Y, from.Z, AIR_STEP) && !IsBodyBlocked(stage, to.X, to.Y, to.Z, AIR_STEP)) return to;
+	if (IsBodyBlocked(stage, from.X, to.Y, from.Z, AIR_STEP)) {
+		// 両端とも埋まっているなら、横位置だけでなく高さも持ち主の足元に戻す。
+		return IsBodyBlocked(stage, to.X, to.Y, to.Z, AIR_STEP) ? from : to;
+	}
 	// 行き先だけを調べると、薄い壁の向こう側を空いていると見てしまうので、途中も順に調べる。
 	const int steps = (int)ceilf(sqrtf(dx * dx + dz * dz) / SWEEP_STEP);
 	VEC3 safe{ from.X, to.Y, from.Z };

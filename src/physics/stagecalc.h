@@ -236,7 +236,7 @@ int StageCalcMoveBody(const STAGE& stage, float x, float y, float z, float dx, f
 /// @param stage ステージ
 /// @param from 調べ始める足元（つかんでいる人の場所。体が壁に入っていない所）
 /// @param to 行き先の足元（つかまれている人の場所）
-/// @return 途中で壁に当たらなければ to、当たればその直前の場所（from の横の位置から動けなければ、from の真上か真下の to の高さ）
+/// @return 途中で壁に当たらなければ to、当たればその直前の場所。to の高さで両端が埋まっていれば from
 VEC3 StageCalcSweepBody(const STAGE& stage, const VEC3& from, const VEC3& to);
 
 /// @brief 足場のふちにいる体を、足元の円が床から外れるまで横へ押し出す（体の円が足場の横に食い込んだまま落ちないように）
