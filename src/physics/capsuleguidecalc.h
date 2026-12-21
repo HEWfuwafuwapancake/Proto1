@@ -24,7 +24,7 @@ struct CAPSULE_GUIDE_ARROW
 class CapsuleGuideCalc
 {
 public:
-	/// @brief 同時に指すカプセルの最大数（入れ替わりの間は、消えていく矢印の分だけ多くなる）
+	/// @brief 消えていく矢印を含めて、同時に指すカプセルの最大数
 	static constexpr int MAX_TARGETS = 3;
 	/// @brief 矢印の区画の数（棒2つと頭）
 	static constexpr int SEGMENTS = 3;

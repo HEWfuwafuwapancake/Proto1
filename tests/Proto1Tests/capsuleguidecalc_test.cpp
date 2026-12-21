@@ -115,3 +115,34 @@ TEST_F(CapsuleGuideCalcTest, LightsSegmentsInOrder)
 	EXPECT_EQ(CapsuleGuideCalc::CalcLitSegment(0.50f), -1);
 	EXPECT_EQ(CapsuleGuideCalc::CalcLitSegment(0.65f), 0);
 }
+
+// 入れ替えの途中も、消えかけの矢印を含めて3本までにする。
+TEST_F(CapsuleGuideCalcTest, LimitsArrowsDuringReplacement)
+{
+	Put(0, 0, 5.0f, 0.0f, 0.0f);
+	Put(1, 1, -8.0f, 0.0f, 0.0f);
+	Put(2, 2, 0.0f, 0.0f, -9.0f);
+	Run();
+	ASSERT_EQ(m_Calc.GetCount(), 3);
+	Put(3, 3, -4.0f, 0.0f, 4.0f);
+	for (int i = 0; i < 30; ++i) {
+		m_Calc.Update({}, { 0.0f, 2.4f, -4.4f }, m_Items, true, 1.0f / 60.0f);
+		ASSERT_LE(m_Calc.GetCount(), 3);
+	}
+	EXPECT_EQ(m_Calc.GetCount(), 3);
+	EXPECT_EQ(Find(2), nullptr);
+	EXPECT_NE(Find(3), nullptr);
+}
+
+// 20m の内外は、順位を決めるための 1m の補正を掛ける前に判定する。
+TEST_F(CapsuleGuideCalcTest, UsesRealDistanceAtRangeLimit)
+{
+	Put(0, 0, 20.5f, 0.0f, 0.0f);
+	Run();
+	ASSERT_NE(Find(0), nullptr);
+	Put(1, 1, -20.0f, 0.0f, 0.0f);
+	Run();
+	EXPECT_EQ(m_Calc.GetCount(), 1);
+	EXPECT_EQ(Find(0), nullptr);
+	EXPECT_NE(Find(1), nullptr);
+}

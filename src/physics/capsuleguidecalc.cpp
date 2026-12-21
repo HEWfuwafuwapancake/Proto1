@@ -41,14 +41,27 @@ void CapsuleGuideCalc::Select(const VEC3& feet, const std::array<ARM_CAPSULE_ITE
 	float scores[ArmCapsuleCalc::CAPACITY] = {};
 	bool waiting[ArmCapsuleCalc::CAPACITY] = {};
 	bool wasSelected[ArmCapsuleCalc::CAPACITY] = {};
+	int closest = -1;
+	float closestDistance = 0.0f;
 	for (int i = 0; i < ArmCapsuleCalc::CAPACITY; ++i) {
 		wasSelected[i] = m_Slots[i].Selected;
 		m_Slots[i].Selected = false;
 		const VEC3 to = Vec3Sub(items[i].Position, feet);
 		if (!items[i].Active || hypotf(to.X, to.Z) < MIN_HORIZONTAL) continue;
+		const float distance = Vec3Length(to);
+		if (closest < 0 || distance < closestDistance) {
+			closest = i;
+			closestDistance = distance;
+		}
+		// 1m の優遇は範囲内の順位だけに使う。
+		if (distance > MAX_DISTANCE) continue;
 		waiting[i] = true;
 		angles[i] = atan2f(to.X, to.Z);
-		scores[i] = Vec3Length(to) - (wasSelected[i] ? KEEP_BONUS : 0.0f);
+		scores[i] = distance - (wasSelected[i] ? KEEP_BONUS : 0.0f);
+	}
+	if (closest >= 0 && closestDistance > MAX_DISTANCE) {
+		m_Slots[closest].Selected = true;
+		return;
 	}
 	int chosen[MAX_TARGETS];
 	int count = 0;
@@ -57,7 +70,7 @@ void CapsuleGuideCalc::Select(const VEC3& feet, const std::array<ARM_CAPSULE_ITE
 		for (int i = 0; i < ArmCapsuleCalc::CAPACITY; ++i) {
 			if (waiting[i] && (nearest < 0 || scores[i] < scores[nearest])) nearest = i;
 		}
-		if (nearest < 0 || (count > 0 && scores[nearest] > MAX_DISTANCE)) break;
+		if (nearest < 0) break;
 		waiting[nearest] = false;
 		// 近い方の矢印と重なるものは飛ばし、次に近いものを調べる。
 		const float overlap = wasSelected[nearest] ? OVERLAP_KEEP_ANGLE : OVERLAP_ANGLE;
@@ -93,10 +106,22 @@ void CapsuleGuideCalc::Update(const VEC3& feet, const VEC3& eye, const std::arra
 	const float frontX = feet.X - eye.X, frontZ = feet.Z - eye.Z;
 	const bool hasFront = hypotf(frontX, frontZ) >= MIN_HORIZONTAL;
 	const float frontAngle = atan2f(frontX, frontZ);
+	// 消えかけの矢印も1本に数え、空きができてから次の矢印を出す。
+	int available = MAX_TARGETS;
+	for (auto& slot : m_Slots) {
+		if (!visible || !slot.Selected) slot.Fade = Saturate(slot.Fade - step);
+		if (slot.Fade > 0.0f) --available;
+	}
 	m_Count = 0;
 	for (int i = 0; i < ArmCapsuleCalc::CAPACITY; ++i) {
 		SLOT& slot = m_Slots[i];
-		slot.Fade = Saturate(slot.Fade + (visible && slot.Selected ? step : -step));
+		if (visible && slot.Selected) {
+			if (slot.Fade <= 0.0f) {
+				if (available <= 0) continue;
+				--available;
+			}
+			slot.Fade = Saturate(slot.Fade + step);
+		}
 		const VEC3 to = Vec3Sub(items[i].Position, feet);
 		const float horizontal = hypotf(to.X, to.Z);
 		if (slot.Fade <= 0.0f || horizontal < MIN_HORIZONTAL) continue;
