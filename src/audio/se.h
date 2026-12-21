@@ -96,7 +96,7 @@ enum SE_ID
 	SE_MOVE_LAND_HEAVY, ///< 高い所から着地した
 	SE_MOVE_DASH, ///< ダッシュした（地上・空中）
 	SE_MOVE_STEP, ///< 足音（走っている間）
-	SE_MOVE_RECOVER, ///< 場外から腕で戻った（斜め上への突進・上への跳ね）
+	SE_MOVE_RECOVER, ///< 場外から腕で戻った（斜め上への突進）
 	SE_MOVE_RESPAWN, ///< 復活した
 	SE_MOVE_LIFT_START, ///< Ｇで高所へ移りはじめた
 	SE_MOVE_LIFT_ARRIVE, ///< Ｇで高所に着いた
@@ -162,9 +162,9 @@ enum SE_ID
 	SE_MENU_OPTIONS_CLOSE, ///< 設定を閉じる
 	SE_MENU_STICKER, ///< シールの画面遷移
 	SE_MENU_BOOT, ///< 箱が開く
-	SE_MATCH_THREE, ///< 3
-	SE_MATCH_TWO, ///< 2
-	SE_MATCH_ONE, ///< 1
+	SE_MATCH_THREE, ///< 開始のカウントダウンの「3」
+	SE_MATCH_TWO, ///< 開始のカウントダウンの「2」
+	SE_MATCH_ONE, ///< 開始のカウントダウンの「1」
 	SE_MATCH_CROWN, ///< 首位交代
 	SE_MATCH_KO, ///< 撃破
 	SE_MATCH_DOUBLE, ///< 連続撃破2
@@ -260,7 +260,7 @@ enum SE_ID
 	SE_TENTACLE_ACCEL, ///< 振り回しの加速
 	SE_TENTACLE_RECOIL, ///< 逃げられて縮む
 	SE_HAMMER_RAISE, ///< 大きく振りかぶる
-	SE_HAMMER_BOUNCE, ///< 空中攻撃の跳ね上がり
+	SE_HAMMER_BOUNCE, ///< 空中攻撃の跳ね上がり（No.284 で跳ねをなくし、今は鳴らさない）
 	SE_HAMMER_GROUND, ///< 地面を走る衝撃波
 	SE_HAMMER_TABLE, ///< 叩いた後の机の振動
 	SE_KNUCKLE_COIL, ///< バネを圧縮

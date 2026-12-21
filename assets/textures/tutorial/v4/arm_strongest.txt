@@ -8,5 +8,5 @@ tap_press 0 2 4 6 8
 tap_release 1 3 5 7 10
 hold_frames 18
 hold_press 0
-hold_release 2
+hold_release 4
 tap_repeat 2

@@ -117,13 +117,6 @@ void KnuckleArm::StrikePillarsOnPunch(float reach, float radius, float damage) c
 }
 
 // 浮島の外にいるか、浮島の上面より下にいるなら場外とみなす。
-bool KnuckleArm::IsOffStage() const
-{
-	const XMFLOAT3 feet = GetPlayer().GetPosition();
-	const STAGE& stage = GetStage().GetStage();
-	return feet.y < stage.TopY || !StageCalcIsOnPlatform(stage, feet.x, feet.z);
-}
-
 // 空中の突進で上へ傾ける角度。0 なら地上と同じ水平の突進。場外は40°。
 // 狙う相手がいれば相手が上にいる分だけ、フリーカメラ（狙う相手なし）はカメラが上を向いた分だけ上へ。
 float KnuckleArm::GetAirRushPitch() const

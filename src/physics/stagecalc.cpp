@@ -7,6 +7,7 @@ static constexpr float GRIP_SPACING = 0.25f;			// ふちを調べる点の間隔
 static constexpr float STANDING_TOLERANCE = 0.01f;		// この高さの差までなら「その足場に立っている」とみなす
 static constexpr float GRIP_MIN_HORIZONTAL = 0.0001f;	// 水平の向きを決められる最小の長さ
 static constexpr float GROUND_STEP = 0.4f;				// 地形のマップで、立っている体が坂として上り下りできる高さの差（1フレーム・体の半径の分）
+static constexpr float PAD_REACH = 0.3f; // ジャンプ台の上面から、足がこれ以内なら乗っている
 static constexpr float AIR_STEP = 0.25f;				// 地形のマップで、空中の体が側面に止められずに越えられ、着地で拾われる高さの差
 static constexpr float SUPPORT_TOLERANCE = 0.0005f;		// 地形のマップで「その高さに床がある」とみなす差
 static constexpr float TERRAIN_GRIP_SPACING = 0.5f;		// 地形のふちを調べる点の間隔
@@ -74,6 +75,23 @@ int StageCalcFindFloor(const STAGE& stage, float x, float y, float z)
 {
 	float height = 0.0f;
 	return FindSurface(stage, x, z, y, GROUND_STEP, height);
+}
+
+STAGE_MOVER StageCalcFindMover(const STAGE& stage, const VEC3& feet)
+{
+	const int index = StageCalcFindFloor(stage, feet.X, feet.Y, feet.Z);
+	if (index < 0) return STAGE_MOVER_NONE;
+	const STAGE_REGION& region = stage.Regions[index];
+	if (region.Surface == STAGE_SURFACE_PAD) {
+		return fabsf(feet.Y - StageCalcRegionHeight(region, feet.X, feet.Z)) <= PAD_REACH ? STAGE_MOVER_PAD : STAGE_MOVER_NONE;
+	}
+	// ダッシュ板は基準の床の板の上だけ。
+	if (region.Surface != STAGE_SURFACE_FLOOR) return STAGE_MOVER_NONE;
+	for (int i = 0; i < stage.BeltCount; ++i) {
+		const STAGE_BELT& belt = stage.Belts[i];
+		if (feet.X >= belt.MinX && feet.X <= belt.MaxX && feet.Z >= belt.MinZ && feet.Z <= belt.MaxZ) return STAGE_MOVER_BELT;
+	}
+	return STAGE_MOVER_NONE;
 }
 
 // 地形のマップで、その場所のいちばん上の上面の高さを求める（床がなければ false）。

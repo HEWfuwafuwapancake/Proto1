@@ -33,6 +33,7 @@ void BattleSe::Reset()
 	m_Aura.Stop();
 	m_Leaders = 0;
 	m_Started = false;
+	m_Sign = MATCH_SIGN_NONE;
 	m_Remaining = -1;
 	m_Finished = false;
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
@@ -81,12 +82,20 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 		SePlay(cue);
 	}
 	m_Leaders = leaders;
+	// 開始のカウントダウン：画面の「3」「2」「1」「はじめ！」が出た瞬間に1回ずつ鳴らす。
+	const MATCH_SIGN sign = match.GetSign();
+	if (sign != m_Sign) {
+		m_Sign = sign;
+		if (sign == MATCH_SIGN_3) SePlay(SE_MATCH_THREE);
+		else if (sign == MATCH_SIGN_2) SePlay(SE_MATCH_TWO);
+		else if (sign == MATCH_SIGN_1) SePlay(SE_MATCH_ONE);
+		else if (sign == MATCH_SIGN_GO) SePlay(SE_MATCH_GO);
+	}
 	if (!m_Started) {
 		// 始めのフレームは、今の状態を覚えるだけにする（得点・ロックオンなどを鳴らさない）。
 		m_Started = true;
 		if (!finished) {
 			m_Ambient = SeStartAmbient(AMBIENT[stage.GetMap()]);
-			SePlay(SE_MATCH_GO);
 		}
 		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 			const Fighter& fighter = fighters.GetFighter(slot);

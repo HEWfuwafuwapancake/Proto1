@@ -110,6 +110,7 @@ private:
 	void DrawScreenFlash(void) const; // 画面のふち・全体に白い光を重ね、集中線を描く
 	void DrawSpeedLines(void) const; // 画面のふちから真ん中へ向かう集中線（場外にした・された瞬間）
 	void UpdateKoNotices(float dt); // 撃破の記録を読み、自分が倒したら「たおした！+1」、ほかはお知らせに足す
+	void DrawCountdown(void) const; // 試合の始めに、真ん中に「3」「2」「1」「はじめ！」と、その上に案内の言葉を出す
 	void DrawKoBanner(void) const; // 自分が場外にしたとき、真ん中に「たおした！+1」と倒した相手を出し、KO 数へ飛ばす
 	void DrawKoNotices(void) const; // ほかの人の撃破を、時計の下に「1P が 3P をたおした」と小さく出す
 	KoNoticeCalc m_KoBanners; // 自分の撃破の「KO!」（Killer は自分）

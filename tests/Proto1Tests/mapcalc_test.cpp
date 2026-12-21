@@ -231,6 +231,19 @@ namespace Proto1Tests
 		ExpectNoFloor(stage, 28.1f, 0.0f);
 	}
 
+	// 移動させる床：ダッシュ板とジャンプ台の上だけを見つける。すぐ外の床と、台の上面から離れた高さは、ふつうの床。
+	TEST(MapCalcTest, FindMover_BeltAndPad)
+	{
+		const STAGE post = Build(STAGE_MAP_POST_OFFICE);
+		EXPECT_EQ(STAGE_MOVER_BELT, StageCalcFindMover(post, { 0.0f, 0.0f, 12.0f }));
+		EXPECT_EQ(STAGE_MOVER_BELT, StageCalcFindMover(post, { 0.0f, 0.0f, -12.0f }));
+		EXPECT_EQ(STAGE_MOVER_NONE, StageCalcFindMover(post, { 3.5f, 0.0f, 12.0f }));
+		const STAGE neon = Build(STAGE_MAP_NEON);
+		EXPECT_EQ(STAGE_MOVER_PAD, StageCalcFindMover(neon, { -15.0f, 0.2f, 9.0f }));
+		EXPECT_EQ(STAGE_MOVER_NONE, StageCalcFindMover(neon, { -15.0f, 1.0f, 9.0f }));
+		EXPECT_EQ(STAGE_MOVER_NONE, StageCalcFindMover(neon, { -13.5f, 0.18f, 9.0f }));
+	}
+
 	// コロシアム：円い床（半径 21）と、斜めに置いた低い石壁。
 	TEST(MapCalcTest, Coliseum_RoundFloorAndRotatedWalls)
 	{
