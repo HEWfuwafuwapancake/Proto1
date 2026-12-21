@@ -1074,6 +1074,8 @@ void Game::Draw() const
 	if (drawCapsules) m_StrongestCapsule.Draw();
 	m_Fighters.Draw(filming ? -1 : camera.GetTarget());
 	for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
+	for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].DrawFading();
+	if (m_HumanCount > 0) m_Arms[slot].DrawGuide(); // 技の案内は、使っている本人の画面だけに出す
 	m_Effects.Draw(); // 半透明の粒は、不透明な物のあとに描く
 	m_Toys.Draw();
 

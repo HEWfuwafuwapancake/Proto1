@@ -65,6 +65,7 @@ public:
 private:
 	bool IsVisible(void) const; // 試合中と、試合中のメニューを開いている間だけ描く
 	void DrawArmPanel(int hand) const; // 左下・右下の腕パネル（腕ごとの色・アイコン・耐久の輪・名前・L / R）
+	void DrawRecovery(int hand) const; // 大きな技の後隙の間、アイコンの所に、削れていく円のゲージと「硬直！」・残りの秒を出す
 	void DrawEquipPop(int hand, float dim) const; // 腕を拾った瞬間、真ん中に大きく出したアイコンをパネルへ飛ばす（dim は濃さの倍率）
 	void DrawLowWarning(int hand) const; // 耐久がわずかになった瞬間、画面の真ん中の下に「左の腕がこわれそう」を少しの間出す
 	void DrawArmBreak(int hand) const; // 腕が壊れた瞬間、パネルのアイコンを赤く震わせ、破片を飛ばす

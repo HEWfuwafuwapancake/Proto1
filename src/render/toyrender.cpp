@@ -3,13 +3,18 @@
 #include "render/texture.h"
 #include <math.h>
 
+// 調整用の値
+static constexpr float DUST_PULL = 1.1f; // 土ぼこりをカメラの側へ寄せる距離（同じ所にある巨大な拳に隠れないようにする。画面での位置と大きさは変わらない）
+
 void ToyRenderer::Initialize()
 {
 	static constexpr const char* files[TOY_COUNT] = {
 		"assets/textures/effects/damage-triangle-matte.png",
 		"assets/textures/effects/ringout-side.png",
 		"assets/textures/effects/arm-break.png",
-		"assets/textures/effects/winner-stars.png"
+		"assets/textures/effects/winner-stars.png",
+		"assets/textures/effects/arm-break.png", // 土ぼこりは腕破壊と同じ□の画像を使う
+		"assets/textures/effects/arm-break.png"
 	};
 	for (int i = 0; i < TOY_COUNT; ++i) m_ToyTextures[i] = TextureLoadFromFile(files[i], true);
 	D3D11_BUFFER_DESC buffer{};
@@ -64,17 +69,24 @@ void ToyRenderer::Draw(const ToyBursts& bursts) const
 				const float span = fminf(halfW, halfH);
 				scale = fminf(span * 0.17f, fmaxf(1.0f, span * 0.095f));
 			}
+			if (kind == TOY_DUST && center.z > DUST_PULL * 2.0f) {
+				scale = (center.z - DUST_PULL) / center.z;
+				center = { center.x * scale, center.y * scale, center.z * scale };
+			}
 			for (int i = 0; i < ToyCalcCount(burst.Kind); ++i) {
 				const TOY_POSE pose = ToyCalcPose(burst.Kind, i, burst.Age);
 				const float radius = 0.5f * scale * pose.Size;
 				const float c = radius * cosf(pose.Angle), s = radius * sinf(pose.Angle);
-				const float x = center.x + scale * pose.X, y = center.y + scale * pose.Y;
+				const VEC3 side = ToyCalcOffset(burst.Kind, i);
+				XMFLOAT3 offset;
+				XMStoreFloat3(&offset, XMVector3TransformNormal(XMVectorSet(side.X, side.Y, side.Z, 0.0f), view));
+				const float x = center.x + offset.x + scale * pose.X, y = center.y + offset.y + scale * pose.Y, z = center.z + offset.z;
 				const XMFLOAT4 color{ burst.Color.R, burst.Color.G, burst.Color.B, burst.Color.A * pose.Alpha };
 				const XMFLOAT3 normal{ 0, 0, -1 };
-				const VERTEX_3D a{ { x-c-s, y-s+c, center.z }, normal, color, { 0, 0 } };
-				const VERTEX_3D b{ { x+c-s, y+s+c, center.z }, normal, color, { 1, 0 } };
-				const VERTEX_3D d{ { x+c+s, y+s-c, center.z }, normal, color, { 1, 1 } };
-				const VERTEX_3D e{ { x-c+s, y-s-c, center.z }, normal, color, { 0, 1 } };
+				const VERTEX_3D a{ { x-c-s, y-s+c, z }, normal, color, { 0, 0 } };
+				const VERTEX_3D b{ { x+c-s, y+s+c, z }, normal, color, { 1, 0 } };
+				const VERTEX_3D d{ { x+c+s, y+s-c, z }, normal, color, { 1, 1 } };
+				const VERTEX_3D e{ { x-c+s, y-s-c, z }, normal, color, { 0, 1 } };
 				vertices[n++] = a; vertices[n++] = b; vertices[n++] = e;
 				vertices[n++] = b; vertices[n++] = d; vertices[n++] = e;
 			}

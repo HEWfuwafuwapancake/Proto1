@@ -379,6 +379,16 @@ void FighterManager::SpawnArmBreak(const VEC3& position, const PARTICLE_COLOR& c
 	if (m_Toys) m_Toys->Spawn(TOY_BREAK, position, color);
 }
 
+void FighterManager::SpawnToyDust(const VEC3& position, const PARTICLE_COLOR& color)
+{
+	if (m_Toys) m_Toys->Spawn(TOY_DUST, position, color);
+}
+
+void FighterManager::SpawnToyDustRing(const VEC3& center, const PARTICLE_COLOR& color)
+{
+	if (m_Toys) m_Toys->Spawn(TOY_DUST_RING, center, color);
+}
+
 void FighterManager::FlushDamageEffects()
 {
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
@@ -411,11 +421,12 @@ void FighterManager::SpawnMoveEffects(int index)
 	const int events = m_Fighters[index].GetMoveEvents();
 	if (events == 0 || !m_Fighters[index].IsActive()) return;
 	const VEC3 feet = GetBodyPoint(index, DUST_HEIGHT);
-	if (events & (FIGHTER_MOVE_JUMP | FIGHTER_MOVE_LAND)) SpawnEffect(EFFECT_DUST_RING, feet, { 0.0f, 1.0f, 0.0f });
+	const bool landingDust = m_Arms[index] == nullptr || !m_Arms[index]->ReplacesLandingDust();
+	if ((events & FIGHTER_MOVE_JUMP) || ((events & FIGHTER_MOVE_LAND) && landingDust)) SpawnEffect(EFFECT_DUST_RING, feet, { 0.0f, 1.0f, 0.0f });
 	if (events & FIGHTER_MOVE_JUMP) SePlayAt(SE_MOVE_JUMP, feet, index);
 	if (events & FIGHTER_MOVE_LAND) SePlayAt(SE_MOVE_LAND, feet, index);
 	if (events & FIGHTER_MOVE_LAND_HEAVY) {
-		SpawnEffect(EFFECT_DUST_RING_LARGE, feet, { 0.0f, 1.0f, 0.0f });
+		if (landingDust) SpawnEffect(EFFECT_DUST_RING_LARGE, feet, { 0.0f, 1.0f, 0.0f });
 		AddShake(index, SHAKE_HEAVY_LAND);
 		SePlayAt(SE_MOVE_LAND_HEAVY, feet, index);
 	}

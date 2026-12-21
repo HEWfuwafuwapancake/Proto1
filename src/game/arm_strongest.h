@@ -20,10 +20,14 @@ public:
 	/// @brief 輪の構え・拳・跳躍・叩きつけ・後隙と衝撃波を進め、当たりを調べて効かせる
 	/// @param input このフレームの腕の入力（単押しで巨大拳、長押しで飛び込み叩きつけ）
 	void Update(const ARM_INPUT& input) override;
-	/// @brief 金色の仮の腕と、輪・巨大な腕・拳、着地予測、広がる衝撃波を描画する
+	/// @brief 金色の仮の腕と、輪・巨大な腕・拳を描画する
 	void Draw() override;
 	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
 	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
+	/// @brief 長押しの軌道・途中の姿・叩く範囲の輪を、使っている本人の画面だけに描画する（跳んでいる間は輪だけ）
+	void DrawGuide() const override;
+	/// @brief 叩きつけたあと、薄れて消えていく2つの巨大な腕を描画する
+	void DrawFading() const override;
 	/// @brief 広がっている衝撃波を描画する（持ち主が復活待ち・点滅中でも描く）
 	void DrawLeftover() override;
 	/// @brief 待機へ戻す（構えの途中なら拳を出さない。広がっている衝撃波も消す）
@@ -32,7 +36,7 @@ public:
 	void Interrupt() override;
 	/// @brief 待機以外なら true を返す
 	bool IsActive() const override;
-	/// @brief 中間ロックの強さを取得する（跳躍の間は 0。視点で落ちる先を狙う）
+	/// @brief 中間ロックの強さを取得する（跳躍の間は 0）
 	float GetCameraAssist() const override;
 	/// @brief 敵をつかまないので、常に false を返す
 	bool IsHolding() const override;
@@ -48,10 +52,16 @@ public:
 	bool BlocksDash() const override;
 	/// @brief 跳躍の間の体を1フレーム動かし、着地・場外を記録する
 	/// @param body 移動を適用する体
-	/// @param pressed ボタンの押下を設定する（true：このフレームに押したので急降下する、false：新しい押下なし）
+	/// @param pressed 使わない（跳んだあとの入力では動きを変えない）
 	/// @param dt 1フレームの秒数
 	/// @return 跳躍の間は体の移動をこの腕が行うので true
 	bool StepBodyMotion(PlayerBodyCalc& body, bool pressed, float dt) override;
+	/// @brief 叩きつけたあとの後隙を取得する（画面のゲージと、ゆっくりした揺れに使う）
+	/// @return 後隙の残りと全体の秒
+	ARM_RECOVERY GetRecovery() const override;
+	/// @brief 跳躍の着地では、共通の土ぼこりの代わりに、円周から散る□を出す
+	/// @return 跳躍の間は true
+	bool ReplacesLandingDust() const override { return m_State == State::Leap; }
 	/// @brief 飛び込み中の万歳と、着地後に低くかがんだ姿勢を取得する
 	ARM_BODY_CLIP GetBodyClip() const override;
 	/// @brief 飛び込み中と着地後は両手で同じ姿勢を取るので true を返す
@@ -63,30 +73,27 @@ private:
 	void FireFist();
 	void UpdateFist(float dt);
 	void StartLeap();
-	void Slam(const VEC3& point);
+	void Slam(const VEC3& feet);
 	void UpdateWave(float dt);
-	void HitTarget(int target, const VEC3& launch, float damage, float power, bool heavy);
+	void HitTarget(int target, const VEC3& launch, float damage, float power);
 	VEC3 GetRingCenter() const; // 押した手の側の後ろの、輪の中心
 	VEC3 GetFeet() const;
-	VEC3 GetLeapAim() const;
+	void PlanLeap(); // 今の位置と狙いから、跳躍と案内を決める（構えの間は毎フレーム、跳ぶ瞬間にもう一度）
 	void ShowRing(const VEC3& center, const VEC3& facing, const VEC3& up, float radius) const; // F8 の表示に輪を水色の十字で出す
-	void DrawPreview() const;
-	void DrawDiveMarker() const;
 	VEC3 GetSlamRing(int side) const; // 長押しの左右の輪の中心（左 0・右 1）
-	void DrawRing(const VEC3& center, const VEC3& side, const VEC3& up, float radius) const; // 異空間の輪（side と up を含む面に描く）
-	void DrawBigFist(const VEC3& ring, const VEC3& tip) const; // 輪から伸びる巨大な腕と拳
+	void DrawRing(const VEC3& center, const VEC3& side, const VEC3& up, float radius, float alpha = 1.0f) const; // 異空間の輪（side と up を含む面に描く）
+	void DrawBigFist(const VEC3& ring, const VEC3& tip, float alpha = 1.0f) const; // 輪から伸びる巨大な腕と拳
 	void DrawSlamFists() const; // 飛び込み中に輪から出て、着地で地面を叩きつける2つの巨大拳
 	State m_State = State::Idle;
 	float m_Time = 0.0f; // 今の状態に入ってからの秒数
 	STRONGEST_FIST_PATH m_FistPath{}; // 撃った巨大拳の通り道
 	HitRecord m_Hits; // 1回の拳・1回の叩きつけで同じ相手に2回当てない記録
 	VEC3 m_LeapDirection{ 0.0f, 0.0f, 1.0f }; // 跳ぶ水平の向き
-	SPEAR_FLIGHT m_Flight{}; // 跳躍の足元と速度（槍の長押しと同じ放物線）
+	STRONGEST_LEAP m_Leap{}; // 跳躍の足元と進み具合
 	SPEAR_FLIGHT_STEP m_FlightStep{}; // 跳躍の最後のフレームの結果
-	SPEAR_PREVIEW m_Preview{}; // 構え中の着地予測
-	VEC3 m_DivePoint{}; // 今すぐ急降下したときに乗る点
-	bool m_CanDiveLand = false; // 真下に乗れる足場があれば true
+	STRONGEST_LEAP_GUIDE m_Guide{}; // 跳躍の予測（構えの間の案内と、着地の時刻）
 	bool m_WaveActive = false; // 衝撃波が広がっている間は true
+	bool m_WaveDust = false; // 輪が広がり始めたときに散る□を出すかを保持する（true：これから出す、false：出した・出さない）
 	VEC3 m_WaveCenter{}; // 衝撃波の中心（叩きつけた地点）
 	float m_WaveRadius = 0.0f; // 衝撃波の今の半径
 	float m_WaveMaxRadius = 0.0f; // 衝撃波がフィールド全体に届く半径

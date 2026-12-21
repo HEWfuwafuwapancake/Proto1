@@ -353,6 +353,24 @@ namespace Proto1Tests
 		EXPECT_NEAR(0.0f, offset.X + offset.Y + offset.Z, CAMERA_EPSILON);
 	}
 
+	// 後隙の揺れは、始めと終わりでずれがなく、となりのフレームとの差が小さい（ゆっくり動く）。
+	TEST(CameraCalcTest, Sway_IsSlowAndReturns)
+	{
+		const float total = 1.5f;
+		VEC3 previous{};
+		float widest = 0.0f;
+		for (int frame = 0; frame <= 90; ++frame) {
+			const VEC3 now = CameraCalcSwayOffset(total - frame / 60.0f, total, 0.5f);
+			EXPECT_LT(fabsf(now.X - previous.X), 0.05f);
+			EXPECT_LT(fabsf(now.Y - previous.Y), 0.05f);
+			widest = fmaxf(widest, fabsf(now.X));
+			previous = now;
+		}
+		EXPECT_GT(widest, 0.3f);
+		EXPECT_NEAR(previous.X, 0.0f, 0.01f);
+		EXPECT_NEAR(previous.Y, 0.0f, 0.01f);
+	}
+
 	// 揺れを重ねても強さは 1 を超えず、ずれも振れ幅の中に収まる
 	TEST(CameraCalcTest, Shake_StackingIsCapped)
 	{

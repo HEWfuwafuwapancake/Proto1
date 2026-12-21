@@ -18,6 +18,7 @@
 class Stage;
 class Camera;
 class ArmManager;
+struct ARM_BODY_CLIP;
 class FighterManager;
 
 /// @brief そのフレームに起きた動きのきっかけ（ビットで組み合わせる。エフェクトに使う）
@@ -59,10 +60,19 @@ public:
 	void UpdateFacing(const Camera& camera, const ArmManager& arms, const FighterManager& fighters, int slot);
 	/// @brief 腕の更新後、ゲームの経過秒で描画専用のポーズを進める
 	void UpdateAnimation(const ArmManager* arms, float dt);
+	/// @brief 指定した場所に、腕のクリップで止めた自分の姿を薄く描く（技の案内。本人の姿勢は変えない）
+	/// @param feet 描く足元の並び（後ろの要素から順に描く。近い方を前に並べる）
+	/// @param count 描く数
+	/// @param yaw 体の向き（ラジアン）
+	/// @param clip 見せる姿勢
+	/// @param hand クリップを使う手（左 0・右 1）
+	/// @param alpha 濃さ（0〜1）
+	void DrawGhosts(const VEC3* feet, int count, float yaw, const ARM_BODY_CLIP& clip, int hand, float alpha) const;
 	/// @brief 生存している体を描く
 	/// @param highlighted 強調を設定する（true：ターゲットの色、false：通常の色）
 	void Draw(bool highlighted) const;
 	/// @brief 描画するモデルのワールド行列（大きさ・足元・傾き・脚の向き・位置。しびれ中は震えのずれも足す）を取得する
+	XMMATRIX GetModelBase() const; // モデルの大きさ・向き・足元をそろえる行列（場所と体の向きは含まない）
 	XMMATRIX GetModelWorld() const;
 	/// @brief アニメの腕の骨から、描画用の腕の付け根・向き・長さを取得する（描画だけに使う）
 	/// @param hand 0：左手、1：右手
@@ -260,6 +270,7 @@ private:
 	bool m_Respawned = false;
 	HitstopCalc m_Hitstop; // ヒットストップの残り（オンラインでも全員同じに数える）
 	bool m_Frozen = false; // このフレームをヒットストップで止めたか
+	float m_RecoverySway = 0.0f; // 大きな技の後隙の間、体を左右に揺らすずれ（右がプラス。見た目だけ）
 	bool m_HitstopShake = false; // 止まっている間に体を震わせるか（当てられた人）
 	bool m_ArmBodyMotion = false; // このフレームは腕で体を動かした。
 	int m_MoveEvents = 0; // このフレームの動きのきっかけ（FIGHTER_MOVE_EVENT。見た目だけ）

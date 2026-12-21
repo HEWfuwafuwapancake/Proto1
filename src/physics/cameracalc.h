@@ -223,3 +223,10 @@ private:
 /// @param amplitude 強さ 1 のときの、いちばん大きいずれ（ワールドの長さ）
 /// @return カメラの位置と見ている点に足すずれ
 VEC3 CameraCalcShakeOffset(float strength, float time, float amplitude);
+
+/// @brief 大きな技の後隙の間の、ゆっくりしたカメラの揺れのずれを求める（始めと終わりはずれ 0 で、なめらかにつながる）
+/// @param rest 後隙の残りの秒（0 以下ならずれ 0）
+/// @param total 後隙の全体の秒
+/// @param amplitude いちばん大きい横のずれ（ワールドの長さ）
+/// @return ずれ（X：カメラの右、Y：上。Z は 0）
+VEC3 CameraCalcSwayOffset(float rest, float total, float amplitude);

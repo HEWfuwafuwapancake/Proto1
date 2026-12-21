@@ -17,6 +17,7 @@
 // 画面の揺れ（画ぶれ。plan/11_エフェクトと手ごたえ の 1-3）
 static constexpr float SHAKE_DECAY = 2.5f;		// 1秒あたりに減らす揺れの強さ（強さ 1 で 0.4 秒）
 static constexpr float SHAKE_AMPLITUDE = 0.35f;	// 強さ 1 のときのいちばん大きいずれ（ワールドの長さ）
+static constexpr float SWAY_AMPLITUDE = 0.5f;	// 大きな技の後隙の間の、ゆっくりした揺れの横のずれ（ワールドの長さ。約1.5秒で1往復）
 static constexpr float CALM_SHAKE_SCALE = 0.2f;	// 「光と揺れをおさえる」のとき、揺れの強さに掛ける倍率
 static constexpr float FOLLOW_DISTANCE = 4.5f;					// 見ている点からカメラまでの距離
 static constexpr float TARGET_HEIGHT_RATE = 0.8f;					// 見ている点の高さ（プレイヤーの高さに対する割合。0.8 で頭のあたり）
@@ -521,7 +522,10 @@ void Camera::MakeMatrices(XMMATRIX* view, XMMATRIX* projection) const
 	// （浮島に近づけてカメラが見ている点にほぼ重なっても、向きは決まる）
 	// 画面の揺れは、追いかけ終わった最後の位置に上乗せする（追従のバネの計算には入れない）。
 	const VEC3 shake = CameraCalcShakeOffset(m_Shake.GetStrength(), m_Shake.GetTime(), SHAKE_AMPLITUDE);
-	const XMFLOAT3 shaken{ m_Position.x + shake.X, m_Position.y + shake.Y, m_Position.z + shake.Z };
+	// 大きな技の後隙の間は、ゆっくりした揺れも足す。
+	const ARM_RECOVERY recovery = m_Arms->GetRecovery();
+	const VEC3 sway = CameraCalcSwayOffset(recovery.Rest, recovery.Total, m_Calm ? SWAY_AMPLITUDE * CALM_SHAKE_SCALE : SWAY_AMPLITUDE);
+	const XMFLOAT3 shaken{ m_Position.x + shake.X + sway.X * cosf(m_Yaw), m_Position.y + shake.Y + sway.Y, m_Position.z + shake.Z - sway.X * sinf(m_Yaw) };
 	XMVECTOR eye = XMLoadFloat3(&shaken);
 	const XMFLOAT3 direction = GetDirection();
 	XMVECTOR dir = XMLoadFloat3(&direction);
