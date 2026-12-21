@@ -140,6 +140,8 @@ public:
 	bool IsHeld() const { return m_HeldBy >= 0; }
 	/// @brief 指定したスロットに保持されているか取得する
 	bool IsHeldBy(int holder) const { return IsActive() && IsHeld() && m_HeldBy == holder; }
+	/// @brief 自分を保持しているスロット番号を取得する（保持されていなければ -1）
+	int GetHolder() const { return m_HeldBy; }
 	/// @brief グラップリングで引っぱられているか取得する
 	bool IsPulled() const { return m_Pulled; }
 	/// @brief つかみが外れた直後で、触手の単押し（伸ばす）を使えない間か取得する

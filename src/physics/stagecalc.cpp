@@ -18,6 +18,7 @@ static constexpr float BRIDGE_THICKNESS = 0.5f;			// 片面の橋を、線をさ
 static constexpr int BODY_SAMPLES = 8;					// 体の側面・足元の円を調べる、円周上の点の数
 static constexpr int PUSH_DIRECTIONS = 16;				// 足場のふちから押し出す向きを探す数
 static constexpr float PUSH_STEP = 0.05f;				// 足場のふちから押し出す距離を探す刻み
+static constexpr float SWEEP_STEP = 0.05f;				// 体を動かしながら、壁に当たるかを調べる刻み
 
 
 static constexpr float ABOVE_ALL = FLT_MAX;			// 足の高さを決めずに調べるとき（片面の橋も含めて、いちばん上の区画を使う）
@@ -207,6 +208,27 @@ int StageCalcMoveBody(const STAGE& stage, float x, float y, float z, float dx, f
 	outX = x;
 	outZ = z;
 	return STAGE_STOP_X | STAGE_STOP_Z;
+}
+
+VEC3 StageCalcSweepBody(const STAGE& stage, const VEC3& from, const VEC3& to)
+{
+	if (!stage.HasTerrain) return to;
+	const float dx = to.X - from.X, dz = to.Z - from.Z;
+	// 始まりの場所が相手の高さでは壁の中（坂の下など）でも、行き先が空いていればそのまま置く。
+	if (IsBodyBlocked(stage, from.X, to.Y, from.Z, AIR_STEP)) {
+		// 両端とも埋まっているなら、横位置だけでなく高さも持ち主の足元に戻す。
+		return IsBodyBlocked(stage, to.X, to.Y, to.Z, AIR_STEP) ? from : to;
+	}
+	// 行き先だけを調べると、薄い壁の向こう側を空いていると見てしまうので、途中も順に調べる。
+	const int steps = (int)ceilf(sqrtf(dx * dx + dz * dz) / SWEEP_STEP);
+	VEC3 safe{ from.X, to.Y, from.Z };
+	for (int i = 1; i <= steps; ++i) {
+		const float t = (float)i / steps;
+		const VEC3 next{ from.X + dx * t, to.Y, from.Z + dz * t };
+		if (IsBodyBlocked(stage, next.X, next.Y, next.Z, AIR_STEP)) return safe;
+		safe = next;
+	}
+	return to;
 }
 
 bool StageCalcPushOffEdge(const STAGE& stage, float x, float y, float z, float radius, float& outX, float& outZ)

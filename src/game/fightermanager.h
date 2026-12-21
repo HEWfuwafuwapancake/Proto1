@@ -217,6 +217,7 @@ private:
 	void PushBodies();
 	void RespawnAtSafePoint(int slot);
 	void UpdateEscape();
+	void KeepHeldOutOfWall(int index); // つかみが外れる直前に、壁に埋まった相手を壁の手前へ戻す（つかまれていなければ何もしない）
 	void SpawnHitEffects(int index, int attacker, const VEC3& direction, int frames);
 	void UpdateDamageEffects(int index, float dt); // % が高い人から煙と火花を出す（見た目だけ）
 	void SpawnMoveEffects(int index); // 跳んだ・着地した・ダッシュした瞬間の土ぼこりや輪（見た目だけ）
