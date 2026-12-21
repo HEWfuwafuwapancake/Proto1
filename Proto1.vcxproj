@@ -232,6 +232,8 @@
     <ClCompile Include="src\physics\escapecalc.cpp" />
     <ClCompile Include="src\physics\hitstopcalc.cpp" />
     <ClCompile Include="src\physics\particlecalc.cpp" />
+    <ClCompile Include="src\physics\capsuleguidecalc.cpp" />
+    <ClCompile Include="src\game\capsuleguide.cpp" />
     <ClCompile Include="src\physics\toycalc.cpp" />
     <ClCompile Include="src\game\effect.cpp" />
     <ClCompile Include="src\game\toyeffect.cpp" />
@@ -353,6 +355,8 @@
     <ClInclude Include="src\physics\escapecalc.h" />
     <ClInclude Include="src\physics\hitstopcalc.h" />
     <ClInclude Include="src\physics\particlecalc.h" />
+    <ClInclude Include="src\physics\capsuleguidecalc.h" />
+    <ClInclude Include="src\game\capsuleguide.h" />
     <ClInclude Include="src\physics\toycalc.h" />
     <ClInclude Include="src\game\effect.h" />
     <ClInclude Include="src\game\toyeffect.h" />

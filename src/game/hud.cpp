@@ -145,14 +145,6 @@ static constexpr float CHARGE_GAUGE_SIZE = 4.0f;		// 溜めの輪の四角1つ�
 static constexpr XMFLOAT4 CHARGE_GAUGE_EMPTY_COLOR{ 1.0f, 1.0f, 1.0f, 0.25f };	// まだ溜まっていない所の色
 static constexpr XMFLOAT4 CHARGE_GAUGE_COLOR{ 0.4f, 0.9f, 1.0f, 1.0f };		// 溜まった所の色（水色）
 static constexpr XMFLOAT4 CHARGE_GAUGE_FULL_COLOR{ 1.0f, 0.95f, 0.4f, 1.0f };	// 溜めきったときの色（黄色。離すと砲を撃つ）
-static constexpr XMFLOAT4 STRONGEST_ARROW_COLOR{ 1.0f, 0.82f, 0.25f, 1.0f };	// 最強カプセルの矢印と距離の色（金色）
-static constexpr float STRONGEST_ARROW_MARGIN = 60.0f;	// 矢印を出す、画面の左右の端からの距離
-static constexpr float STRONGEST_ARROW_TOP = 145.0f;	// 矢印を出す、画面の上の端からの距離（時計の台・KO 数の下）
-static constexpr float STRONGEST_ARROW_BOTTOM = 165.0f;	// 矢印を出す、画面の下の端からの距離（腕パネル・自分の % の上）
-static constexpr float STRONGEST_ARROW_LENGTH = 34.0f;	// 矢印の長さ
-static constexpr float STRONGEST_ARROW_WIDTH = 30.0f;	// 矢印の根元の幅
-static constexpr float STRONGEST_ARROW_TEXT_HEIGHT = 26.0f;	// 距離の文字画像の高さ
-static constexpr float STRONGEST_ARROW_CENTER_HEIGHT = 0.9f;	// 矢印が指す、カプセルの床からの高さ
 static constexpr const char* CHARGE_TEXT = "はなして発射！";	// 溜めきったときに出す文字
 static constexpr float CHARGE_TEXT_HEIGHT = 26.0f;		// その文字画像の高さ
 // 長押しのため技のゲージ（ハンマー・ナックル・モーニングスター。レーザーは上の輪）。
@@ -317,7 +309,7 @@ void Hud::DrawSpeedLines(void) const
 		const float baseX = centerX + dirX * reach, baseY = centerY + dirY * reach;
 		const float tipX = centerX + dirX * (reach - length), tipY = centerY + dirY * (reach - length);
 		const float sideX = -dirY * SPEED_LINE_WIDTH * 0.5f, sideY = dirX * SPEED_LINE_WIDTH * 0.5f;
-		// 裏向きの面は描かれないので、角の並びを逆にしたものも描く（最強カプセルの矢印と同じ）。
+		// 裏向きの面は描かれないので、角の並びを逆にしたものも描く。
 		const QUAD2D line{ { baseX + sideX, tipX, baseX - sideX, tipX }, { baseY + sideY, tipY, baseY - sideY, tipY } };
 		const QUAD2D reversed{ { baseX - sideX, tipX, baseX + sideX, tipX }, { baseY - sideY, tipY, baseY + sideY, tipY } };
 		Number2DDrawQuad(line, color);
@@ -705,58 +697,6 @@ void Hud::SetViewSize(float width, float height)
 	m_Height = height / m_Scale;
 }
 
-void Hud::DrawStrongestArrow(void) const
-{
-	if (m_StrongestCapsule == nullptr || !m_StrongestCapsule->IsActive()) return;
-	const VEC3 p = m_StrongestCapsule->GetPosition();
-	const XMFLOAT3 target{ p.X, p.Y + STRONGEST_ARROW_CENTER_HEIGHT, p.Z };
-	XMFLOAT2 screen;
-	const bool front = m_Camera->WorldToScreen(target, &screen);
-	const float centerX = m_Width * 0.5f, centerY = m_Height * 0.5f;
-	float dirX, dirY;
-	if (front) {
-		screen.x /= m_Scale;
-		screen.y /= m_Scale;
-		// 画面の中に見えている間は出さない。
-		if (screen.x >= 0.0f && screen.x <= m_Width && screen.y >= 0.0f && screen.y <= m_Height) return;
-		dirX = screen.x - centerX;
-		dirY = screen.y - centerY;
-	}
-	else {
-		// カメラの後ろ：左右だけで向きを決め、ちょうど真後ろなら下を指す。
-		const XMFLOAT3 eye = m_Camera->GetPosition();
-		const float yaw = m_Camera->GetYaw();
-		const float side = (target.x - eye.x) * cosf(yaw) - (target.z - eye.z) * sinf(yaw);
-		dirX = side;
-		dirY = fabsf(side) < 0.01f ? 1.0f : 0.0f;
-	}
-	const float length = sqrtf(dirX * dirX + dirY * dirY);
-	if (length <= 0.0f) return;
-	dirX /= length;
-	dirY /= length;
-	// 画面の端の表示（時計・自分の % など）より内側の四角の上に置く。
-	const float halfW = centerX - STRONGEST_ARROW_MARGIN, halfH = centerY - (dirY < 0.0f ? STRONGEST_ARROW_TOP : STRONGEST_ARROW_BOTTOM);
-	const float scale = fminf(fabsf(dirX) > 0.0001f ? halfW / fabsf(dirX) : FLT_MAX, fabsf(dirY) > 0.0001f ? halfH / fabsf(dirY) : FLT_MAX);
-	const float x = centerX + dirX * scale, y = centerY + dirY * scale;
-	// 先の尖った三角（4つ目の角は先と同じ）。
-	const float tipX = x + dirX * STRONGEST_ARROW_LENGTH * 0.5f, tipY = y + dirY * STRONGEST_ARROW_LENGTH * 0.5f;
-	const float baseX = x - dirX * STRONGEST_ARROW_LENGTH * 0.5f, baseY = y - dirY * STRONGEST_ARROW_LENGTH * 0.5f;
-	const float sideX = -dirY * STRONGEST_ARROW_WIDTH * 0.5f, sideY = dirX * STRONGEST_ARROW_WIDTH * 0.5f;
-	// 裏向きの面は描かれないので、角の並びを逆にしたものも描く（向きによってどちらかが表になる）。
-	const QUAD2D arrow{ { baseX + sideX, tipX, baseX - sideX, tipX }, { baseY + sideY, tipY, baseY - sideY, tipY } };
-	const QUAD2D reversed{ { baseX - sideX, tipX, baseX + sideX, tipX }, { baseY - sideY, tipY, baseY + sideY, tipY } };
-	Number2DDrawQuad(arrow, STRONGEST_ARROW_COLOR);
-	Number2DDrawQuad(reversed, STRONGEST_ARROW_COLOR);
-	// 自分からの距離（m）を矢印の内側に出す。
-	const XMFLOAT3 self = m_Fighters->GetFighter(m_Slot).GetPosition();
-	const float dx = p.X - self.x, dy = p.Y - self.y, dz = p.Z - self.z;
-	char text[16];
-	snprintf(text, sizeof(text), "%dm", static_cast<int>(sqrtf(dx * dx + dy * dy + dz * dz) + 0.5f));
-	const float textHeight = STRONGEST_ARROW_TEXT_HEIGHT;
-	DrawLabel(text, x - dirX * STRONGEST_ARROW_LENGTH * 1.4f, y - dirY * STRONGEST_ARROW_LENGTH * 1.4f - textHeight * 0.5f,
-		textHeight, GLYPH_ALIGN_CENTER, STRONGEST_ARROW_COLOR);
-}
-
 void Hud::Draw(void) const
 {
 	// 試合中のメニューを開いている間も、止まった試合の HUD は見せておく。
@@ -773,7 +713,6 @@ void Hud::Draw(void) const
 		DrawReticle();
 		DrawHoldGauges();
 		DrawGrabPrompt();
-		DrawStrongestArrow();
 	}
 
 	// 時間切れになると、ボタンを待たずにすぐ結果へ移るので、時間切れだけの画面は出さない。

@@ -568,6 +568,18 @@ const char* ArmGetName(ARM_TYPE type)
 	return type >= 0 && type < ARM_TYPE_COUNT ? ARM_NAMES[type] : "不明";
 }
 
+// アイコンの画像（並びは ARM_TYPE と同じ。素手は出さない）。形は tools/make_arm_icons.py で作る
+static constexpr const char* ARM_ICON_FILES[ARM_TYPE_COUNT] = {
+	"assets/textures/ui/arm_tentacle.png", "assets/textures/ui/arm_hammer.png", "assets/textures/ui/arm_knuckle.png",
+	"assets/textures/ui/arm_laser.png", "assets/textures/ui/arm_katana.png", "assets/textures/ui/arm_flail.png",
+	"assets/textures/ui/arm_spear.png", "assets/textures/ui/arm_missile.png", "assets/textures/ui/arm_strongest.png", nullptr,
+};
+
+const char* ArmGetIconFile(ARM_TYPE type)
+{
+	return type >= 0 && type < ARM_TYPE_COUNT ? ARM_ICON_FILES[type] : nullptr;
+}
+
 void Arm::ConsumeDurability(int cost)
 {
 	if (GetDurability() >= 0) m_Used += TuningCalcDurabilityCost(cost, GetTuning());

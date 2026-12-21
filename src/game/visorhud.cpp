@@ -24,13 +24,6 @@ static constexpr XMFLOAT4 WHITE{ 1.0f, 1.0f, 1.0f, 1.0f };
 static constexpr XMFLOAT4 PLATE_COLOR{ 0.02f, 0.05f, 0.1f, 0.72f };	// 板・輪の中の色（暗い青の半透明）
 static constexpr XMFLOAT4 SELECTED_COLOR{ 1.0f, 0.9f, 0.2f, 1.0f };	// DEBUG で選んでいる手の輪の色（メニューの選択と同じ黄色）
 
-// アイコンの画像（並びは ARM_TYPE と同じ。素手は出さない）。形は tools/make_arm_icons.py で作る
-static constexpr const char* ARM_ICON_FILES[ARM_TYPE_COUNT] = {
-	"assets/textures/ui/arm_tentacle.png", "assets/textures/ui/arm_hammer.png", "assets/textures/ui/arm_knuckle.png",
-	"assets/textures/ui/arm_laser.png", "assets/textures/ui/arm_katana.png", "assets/textures/ui/arm_flail.png",
-	"assets/textures/ui/arm_spear.png", "assets/textures/ui/arm_missile.png", "assets/textures/ui/arm_strongest.png", nullptr,
-};
-
 // 腕パネル（左手は左下、右手は右下。左右は鏡写し）
 static constexpr float ARM_PANEL_MARGIN_X = 40.0f;	// 画面の横の端から、輪の外側まで
 static constexpr float ARM_PANEL_MARGIN_Y = 34.0f;	// 画面の下の端から、輪の外側まで
@@ -251,7 +244,8 @@ void VisorHud::Initialize(const FighterManager& fighters, int slot, const ArmMan
 	m_Scene = &scene;
 	for (int type = 0; type < ARM_TYPE_COUNT; ++type) {
 		m_ArmNames[type] = Text2DCreate(ArmGetName(static_cast<ARM_TYPE>(type)), TEXT2D_FONT_POP);
-		m_ArmIcons[type] = ARM_ICON_FILES[type] != nullptr ? Text2DLoadImage(ARM_ICON_FILES[type]) : -1;
+		const char* icon = ArmGetIconFile(static_cast<ARM_TYPE>(type));
+		m_ArmIcons[type] = icon != nullptr ? Text2DLoadImage(icon) : -1;
 	}
 	m_HoldLabel = Text2DCreate("長押し", TEXT2D_FONT_BOLD);
 	LoadTutorialClips();
