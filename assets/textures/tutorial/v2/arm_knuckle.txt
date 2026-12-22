@@ -1,0 +1,11 @@
+# 腕のチュートリアル映像（knuckle、組 v2、カメラの距離 ×1、single_tap=mash）。tools\film-arm-tutorial.ps1 が tools\arm-tutorial-plan.txt から作った。手で直さない。
+frame_width 256
+frame_height 144
+columns 8
+fps 10
+tap_frames 12
+tap_press 0 3 6
+tap_release 2 5 8
+hold_frames 9
+hold_press 0
+hold_release 2

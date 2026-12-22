@@ -13,6 +13,22 @@ namespace Proto1Tests
 		return sqrtf(axis.X * axis.X + axis.Y * axis.Y);
 	}
 
+	// 右スティックを大きく倒してすぐ戻したらはじき（戻したフレームに向きを出す）。倒し続けて回したときは出さない。
+	TEST(ActionCalcTest, Flick_FiresOnQuickReleaseOnly)
+	{
+		const float dt = 1.0f / 60.0f;
+		ACTION_FLICK flick;
+		EXPECT_EQ(0, ActionCalcStepFlick(flick, 0.5f, dt, 0.3f, 0.7f, 0.25f));
+		EXPECT_EQ(0, ActionCalcStepFlick(flick, 0.95f, dt, 0.3f, 0.7f, 0.25f));
+		EXPECT_EQ(1, ActionCalcStepFlick(flick, 0.1f, dt, 0.3f, 0.7f, 0.25f));
+		EXPECT_EQ(0, ActionCalcStepFlick(flick, -0.9f, dt, 0.3f, 0.7f, 0.25f));
+		EXPECT_EQ(-1, ActionCalcStepFlick(flick, 0.0f, dt, 0.3f, 0.7f, 0.25f));
+
+		// 0.5 秒倒し続けて視点を回したあと戻しても、はじきにしない。
+		for (int i = 0; i < 30; ++i) EXPECT_EQ(0, ActionCalcStepFlick(flick, 1.0f, dt, 0.3f, 0.7f, 0.25f));
+		EXPECT_EQ(0, ActionCalcStepFlick(flick, 0.0f, dt, 0.3f, 0.7f, 0.25f));
+	}
+
 	// ローカルでも通信でも同じ整数を使い、移動とカメラを同じ精度で復元する。
 	TEST(ActionCalcTest, PlayerInput_QuantizesMoveAndLook)
 	{

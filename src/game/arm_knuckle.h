@@ -21,6 +21,8 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief 腕と拳を描画する（殴る間は腕を伸ばす）
 	void Draw() override;
+	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
+	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
 	/// @brief 待機へ戻す（空中の突進の途中なら、止めていた体の計算も戻す）
 	void Reset() override;
 	/// @brief 待機以外なら true を返す
@@ -47,7 +49,6 @@ private:
 	VEC3 GetPunchDirection() const; // 突きの線の向き（空中の突進は進む向き、それ以外は狙う相手の高さへ）
 	void StrikePillarsOnPunch(float reach, float radius, float damage) const; // 突きの線にかかる柱に当てる
 	const float* GetSeconds() const;
-	bool IsOffStage() const;
 	float GetAirRushPitch() const;
 	void Strike(int target, float up, float damage, float power);
 	void StopAirRush();

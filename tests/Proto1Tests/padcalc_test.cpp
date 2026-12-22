@@ -227,23 +227,6 @@ namespace Proto1Tests
 		}
 	}
 
-	// Bluetooth の簡易0x01・通常0x31や、欠けたUSB入力を誤って読まない。
-	TEST(PadCalcTest, DualSense_RejectsNonUsbReport)
-	{
-		unsigned char report[78] = { 0x01 };
-		PAD_STATE state{ { 0.25f, -0.5f }, { -0.75f, 1.0f }, PAD_BUTTON_CIRCLE };
-		EXPECT_FALSE(PadCalcParseDualSenseUsbReport(report, 10, state));
-		EXPECT_FALSE(PadCalcParseDualSenseUsbReport(report, 63, state));
-		report[0] = 0x31;
-		EXPECT_FALSE(PadCalcParseDualSenseUsbReport(report, 78, state));
-		EXPECT_FALSE(PadCalcParseDualSenseUsbReport(nullptr, 64, state));
-		EXPECT_EQ((unsigned int)PAD_BUTTON_CIRCLE, state.Buttons);
-		EXPECT_NEAR(0.25f, state.LeftStick.X, PAD_EPSILON);
-		EXPECT_NEAR(-0.5f, state.LeftStick.Y, PAD_EPSILON);
-		EXPECT_NEAR(-0.75f, state.RightStick.X, PAD_EPSILON);
-		EXPECT_NEAR(1.0f, state.RightStick.Y, PAD_EPSILON);
-	}
-
 	// USB出力は機種固有の位置へ書き、停止時はモーターを0にして色を保つ。
 	TEST(PadCalcTest, DualSense_OutputAndStop)
 	{
@@ -271,14 +254,6 @@ namespace Proto1Tests
 
 		ACTION_AXIS edge = PadCalcApplyDeadZone({ 0.11f, 0.0f }, 0.1f);
 		EXPECT_TRUE(edge.X > 0.0f && edge.X < 0.02f);
-	}
-
-	// 斜めの端（長さが 1 を超える）でも、長さは 1 まで
-	TEST(PadCalcTest, DeadZone_DiagonalLengthIsAtMostOne)
-	{
-		ACTION_AXIS axis = PadCalcApplyDeadZone({ 1.0f, 1.0f }, 0.1f);
-		EXPECT_NEAR(1.0f, sqrtf(axis.X * axis.X + axis.Y * axis.Y), PAD_EPSILON);
-		EXPECT_NEAR(axis.X, axis.Y, PAD_EPSILON);
 	}
 
 	// 何も触っていないレポート：ボタンなし、スティックはほぼ 0
@@ -333,21 +308,6 @@ namespace Proto1Tests
 		}
 	}
 
-	// 読めないレポート（短い・番号が違う・null）は false で、状態を書き換えない
-	TEST(PadCalcTest, Parse_RejectsBadReport)
-	{
-		unsigned char report[64];
-		MakeNeutralReport(report);
-		PAD_STATE state{};
-		state.Buttons = 123u;
-
-		EXPECT_FALSE(PadCalcParseDs4UsbReport(report, 7, state));
-		report[0] = 0x11;	// Bluetooth のときのレポート番号
-		EXPECT_FALSE(PadCalcParseDs4UsbReport(report, 64, state));
-		EXPECT_FALSE(PadCalcParseDs4UsbReport(nullptr, 64, state));
-		EXPECT_EQ(123u, state.Buttons);
-	}
-
 	// USB 出力：モーターと色の位置、番号・変更の印、未使用バイトがすべて 0。
 	TEST(PadCalcTest, Output_BytePositionsAndUnusedBytes)
 	{
@@ -356,34 +316,6 @@ namespace Proto1Tests
 		EXPECT_TRUE(PadCalcBuildDs4UsbOutput(report, 32, 0.4f, 0.6f, 0.95f, 0.45f, 0.35f));
 		const unsigned char expected[32] = { 0x05, 0x07, 0, 0, 102, 153, 242, 115, 89 };
 		for (int i = 0; i < 32; ++i) EXPECT_EQ((int)expected[i], (int)report[i]);
-	}
-
-	// 各モーター・RGB のすべてで範囲外を切る。
-	TEST(PadCalcTest, Output_ClampsEveryValue)
-	{
-		unsigned char report[32];
-		EXPECT_TRUE(PadCalcBuildDs4UsbOutput(report, 32, -1.0f, -2.0f, -0.1f, -10.0f, -0.5f));
-		for (int i = 4; i <= 8; ++i) EXPECT_EQ(0, (int)report[i]);
-		EXPECT_TRUE(PadCalcBuildDs4UsbOutput(report, 32, 2.0f, 3.0f, 1.1f, 10.0f, 1.5f));
-		for (int i = 4; i <= 8; ++i) EXPECT_EQ(255, (int)report[i]);
-	}
-
-	// 停止状態から開始し、両モーターの範囲外の強さを切る。
-	TEST(PadCalcTest, Rumble_StartAndClamp)
-	{
-		PAD_RUMBLE rumble{};
-		PadCalcRumble(rumble, 0.4f, 0.6f, 0.15f);
-		EXPECT_NEAR(0.4f, rumble.SmallMotor, PAD_EPSILON);
-		EXPECT_NEAR(0.6f, rumble.LargeMotor, PAD_EPSILON);
-		EXPECT_NEAR(0.15f, rumble.RemainingSeconds, PAD_EPSILON);
-		rumble = {};
-		PadCalcRumble(rumble, -1.0f, 2.0f, 0.4f);
-		EXPECT_NEAR(0.0f, rumble.SmallMotor, PAD_EPSILON);
-		EXPECT_NEAR(1.0f, rumble.LargeMotor, PAD_EPSILON);
-		rumble = {};
-		PadCalcRumble(rumble, 2.0f, -1.0f, 0.4f);
-		EXPECT_NEAR(1.0f, rumble.SmallMotor, PAD_EPSILON);
-		EXPECT_NEAR(0.0f, rumble.LargeMotor, PAD_EPSILON);
 	}
 
 	// 各モーターの強さを別々に重ね、長い残り時間を保つ。

@@ -63,6 +63,8 @@ enum class SKINNED_CLIP
 	AirDash, ///< 空中のダッシュ（ループしない。ファイルがなければ落下）
 	SideDashLeft, ///< 左への横ダッシュ（ループしない。ファイルがなければ走り）
 	SideDashRight, ///< 右への横ダッシュ（ループしない。ファイルがなければ走り）
+	Victory, ///< 表彰台の勝利ポーズ
+	RunnerUp, ///< 表彰台の落胆と顔上げ
 	Count ///< クリップの数
 };
 
@@ -81,7 +83,7 @@ enum class ATTACK_CLIP
 	TentacleReach, ///< 触手の伸長
 	TentacleThrow, ///< 触手の投げ
 	TentacleSpin, ///< 触手の回転
-	HammerHop, ///< ハンマーの空中の跳ね
+	HammerHop, ///< ハンマーの空中の跳ね（No.284 で跳ねをなくし、今は使わない）
 	KnuckleAirRush, ///< ナックルの空中突進
 	KnuckleHook, ///< ナックルの2段目の殴り
 	KnuckleUpper, ///< ナックルの3段目のアッパー

@@ -11,7 +11,7 @@ enum ACTION
 	ACTION_RESTART, ///< やり直し
 	ACTION_RUMBLE_TOGGLE, ///< 振動の切り替え
 	ACTION_DECIDE, ///< 決定
-	ACTION_TARGET_LEFT, ///< 左の敵への切り替え（1フレームのイベント。ハードロック中に腕が許したときだけ効く）
+	ACTION_TARGET_LEFT, ///< 左の敵への切り替え（1フレームのイベント。右スティックのはじき・マウスの素早い横振り・←。ソフトロックと、腕が許したハードロックで効く）
 	ACTION_TARGET_RIGHT, ///< 右の敵への切り替え（1フレームのイベント）
 	ACTION_EQUIP_HAND_LEFT, ///< 装備を切り替える手に左手を選ぶ
 	ACTION_EQUIP_HAND_RIGHT, ///< 装備を切り替える手に右手を選ぶ
@@ -116,3 +116,20 @@ ACTION_AXIS ActionCalcClampLength(ACTION_AXIS axis);
 /// @param b 2つ目の機器の向き
 /// @return 長いほうの向き（同じ長さなら a）
 ACTION_AXIS ActionCalcCombineAxis(ACTION_AXIS a, ACTION_AXIS b);
+
+/// @brief 右スティックの左右の「はじき」を見つけるための状態（倒し続けて視点を回すときは、はじきにしない）
+struct ACTION_FLICK
+{
+	int Direction = 0; ///< 大きく倒した向き（-1：左、+1：右、0：まだ大きく倒していない）
+	float Seconds = 0.0f; ///< 遊びの外へ倒してからの秒数
+};
+
+/// @brief 右スティックの左右の値を1フレーム分進め、はじき（遊びから大きく倒して、すぐ遊びへ戻す）を見つける
+/// @param flick はじきの状態（フレームをまたいで持つ）
+/// @param stickX 右スティックの左右（-1〜1。右がプラス）
+/// @param dt 1フレームの秒数
+/// @param deadzone 遊び（これ以下の大きさを「戻した」とする）
+/// @param threshold これより大きく倒したら「大きく倒した」とする
+/// @param maxSeconds 遊びの外へ倒してから遊びへ戻すまでの上限の秒数（これより長く倒していたら、はじきにしない）
+/// @return はじいたフレームだけ向き（-1：左、+1：右）、それ以外は 0
+int ActionCalcStepFlick(ACTION_FLICK& flick, float stickX, float dt, float deadzone, float threshold, float maxSeconds);

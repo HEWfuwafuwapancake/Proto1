@@ -23,6 +23,8 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief 腕・鎖・鉄球を描画する
 	void Draw() override;
+	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
+	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
 	/// @brief 振り・回し・投げた鉄球を全部やめて待機へ戻す
 	void Reset() override;
 	/// @brief 振り・回しをやめる（投げた鉄球は戻るまで進める）
@@ -52,6 +54,7 @@ private:
 	void StepSpin(float dt);
 	void ThrowBall();
 	void StepBall(float dt);
+	void StrikeOut(); // 行きの鉄球が通った所の相手と柱に当てる
 	VEC3 GetSpinCenter() const;
 	VEC3 GetThrowDirection() const;
 	void DrawBall(const VEC3& center, float scale) const;
@@ -59,7 +62,6 @@ private:
 	ArmPhaseCalc m_Phase; // 扇の段階
 	FlailCalc m_Ball; // 投げた鉄球
 	HitRecord m_OutHits; // 行きで当たった相手
-	HitRecord m_BackHits; // 帰りで当たった相手
 	float m_SpinCooldowns[FIGHTER_COUNT] = {}; // 回している鉄球が同じ相手にまた当たるまでの秒数
 	int m_ArmModel = -1;
 	bool m_Spinning = false; // 頭の上で回している間 true

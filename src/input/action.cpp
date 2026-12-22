@@ -69,11 +69,12 @@ static constexpr float PAD_LOOK_SPEED = 180.0f * 3.14159265f / 180.0f;	// 右ス
 
 // 視点感度：オプションで選ぶ段ごとの倍率（マウス・矢印キー・右スティックの回る速さに掛ける）
 static constexpr float LOOK_SENSITIVITY_SCALES[] = { 0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f, 3.0f };
-static constexpr int LOOK_SENSITIVITY_DEFAULT_LEVEL = 3;	// はじめの段（× 1.0）
+static constexpr int LOOK_SENSITIVITY_DEFAULT_LEVEL = 5;	// はじめの段（× 1.5。2026-12-07 に × 1.0 から上げた。保存した look=3 は physics/settingscalc で新しい既定に移す）
 static constexpr int LOOK_SENSITIVITY_LEVEL_COUNT = sizeof(LOOK_SENSITIVITY_SCALES) / sizeof(LOOK_SENSITIVITY_SCALES[0]);
 
-static constexpr float TARGET_PAD_DEADZONE = 0.3f;	// 次の弾きを受け付ける右スティックXの遊び
-static constexpr float TARGET_PAD_THRESHOLD = 0.7f;	// この大きさを超えた瞬間に切り替える
+static constexpr float TARGET_PAD_DEADZONE = 0.3f;	// 右スティックXをこれ以下へ戻したら「戻した」とする遊び
+static constexpr float TARGET_PAD_THRESHOLD = 0.7f;	// これより大きく倒して、すぐ遊びへ戻したら「はじき」（ロックを移す）
+static constexpr float TARGET_PAD_FLICK_SECONDS = 0.25f;	// 遊びの外へ倒してから戻すまでの上限（長く倒して視点を回したときは、はじきにしない）
 static constexpr float TARGET_MOUSE_WINDOW = 0.15f;	// マウス移動量を合計する直近の秒数
 
 // メニューのパッド操作の決まり：左スティックはカーソル（どのボタン・項目を選ぶか）だけ、
@@ -90,7 +91,7 @@ struct ACTION_STATE
 	bool OldPress[ACTION_COUNT] = {};  ///< 前のフレームで押していたか
 	ACTION_AXIS Move = {};            ///< 移動の向き
 	ACTION_AXIS Look = {};            ///< カメラを回す角度
-	bool TargetPadReady = true;       ///< スティックを遊びへ戻したか
+	ACTION_FLICK TargetFlick;         ///< 右スティックのはじきの状態
 	unsigned int MenuButtons = 0;     ///< 今のメニュー用十字キー・×
 	unsigned int OldMenuButtons = 0;  ///< 前のメニュー用十字キー・×
 	int MenuStickX = 0;               ///< 今の左スティックの左右（左 -1、真ん中 0、右 +1）
@@ -189,10 +190,8 @@ static void UpdatePadInput(int device, float dt)
 	const ACTION_AXIS stick = PadGetRightStick(device);
 	const float look = PAD_LOOK_SPEED * dt * ActionGetLookSensitivity();
 	state.Look = { stick.X * look, stick.Y * look };
-	if (fabsf(stick.X) <= TARGET_PAD_DEADZONE) state.TargetPadReady = true;
-	const bool flick = state.TargetPadReady && fabsf(stick.X) > TARGET_PAD_THRESHOLD;
-	SetTargetInput(state, flick && stick.X < 0.0f, flick && stick.X > 0.0f);
-	if (flick) state.TargetPadReady = false;
+	const int flick = ActionCalcStepFlick(state.TargetFlick, stick.X, dt, TARGET_PAD_DEADZONE, TARGET_PAD_THRESHOLD, TARGET_PAD_FLICK_SECONDS);
+	SetTargetInput(state, flick < 0, flick > 0);
 }
 
 static void UpdateEquipInput(void)

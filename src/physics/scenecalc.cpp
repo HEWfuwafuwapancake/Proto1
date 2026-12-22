@@ -1,14 +1,23 @@
 ﻿#include "physics/scenecalc.h"
 #include <math.h>
+#include "physics/podiumcalc.h"
+
+bool SceneCalc::IsPodium() const
+{
+	return m_Scene == SCENE_RESULT && m_PodiumFrame < PodiumCalc::FRAMES;
+}
 
 //------------------------------------------------------------------------------
 // 調整用の値
 //------------------------------------------------------------------------------
+static constexpr int DEMO_IDLE_FRAMES = 30 * 60; // タイトルの待ち時間
 static constexpr float MENU_STICK_THRESHOLD = 0.6f; // 弾きとして受け付ける大きさ
 static constexpr float MENU_STICK_DEADZONE = 0.3f; // 次の弾きの前に戻す範囲
 
 void SceneCalc::Start(bool online)
 {
+	m_Demo = false;
+	m_IdleFrames = 0;
 	m_LobbyMode = MODE_ITEM_SOLO;
 	m_Rule = online ? GAME_RULE_DEBUG : GAME_RULE_GAME;
 	m_Scene = online ? SCENE_TITLE : SCENE_GAME_START;
@@ -119,6 +128,8 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		else if (m_Cursor < TUNING_ITEM_COUNT && input.CharacterDirection != 0) return SCENE_EVENT_TUNING_CHANGE;
 		else if (m_Cursor == OPTION_ITEM_LOOK_SENSITIVITY && input.CharacterDirection != 0) return SCENE_EVENT_LOOK_SENSITIVITY_CHANGE;
 		else if (m_Cursor == OPTION_ITEM_CONTROL_GUIDE && input.CharacterDirection != 0) return SCENE_EVENT_CONTROL_GUIDE_CHANGE;
+		else if (m_Cursor == OPTION_ITEM_TUTORIAL_LIMIT && input.CharacterDirection != 0) return SCENE_EVENT_TUTORIAL_LIMIT_CHANGE;
+		else if (m_Cursor == OPTION_ITEM_CALM && (input.CharacterDirection != 0 || input.Decide)) return SCENE_EVENT_CALM_CHANGE;
 		return SCENE_EVENT_NONE;
 	}
 	if (m_Scene == SCENE_ARM_COSTS) {
@@ -158,7 +169,6 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		if (!input.Decide) return SCENE_EVENT_NONE;
 		switch (m_Cursor) {
 		case MODE_ITEM_SOLO:
-		case MODE_ITEM_LOCAL:
 			// ルールはキャラ選択の画面で選ぶ。
 			m_LobbyMode = m_Cursor;
 			m_Scene = SCENE_TITLE;
@@ -235,14 +245,23 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 			return SCENE_EVENT_NONE;
 		}
 		if (input.Restart) return SCENE_EVENT_START_MATCH;
-		if (!matchFinished || !input.Decide) return SCENE_EVENT_NONE;
+		// 時間切れになったら、ボタンを待たずにそのまま結果へ移る。
+		if (!matchFinished) return SCENE_EVENT_NONE;
 		m_Scene = SCENE_RESULT;
+		m_PodiumFrame = 0;
 		m_Cursor = RESULT_ITEM_RETRY;
 		// 入る前から倒している入力では選択を動かさず、一度戻すのを待つ。
 		m_MenuReady = fabsf(input.MoveY) < MENU_STICK_DEADZONE;
 		return SCENE_EVENT_SHOW_RESULT;
 	}
 
+	// Decide は押した瞬間だけ届く。スキップしたフレームでは再戦を選ばない。
+	if (IsPodium() && !input.Restart) {
+		m_PodiumFrame = input.Decide ? PodiumCalc::FRAMES : m_PodiumFrame + 1;
+		m_MenuReady = fabsf(input.MoveY) < MENU_STICK_DEADZONE;
+		return SCENE_EVENT_NONE;
+	}
+	if (m_PodiumFrame < PodiumCalc::FRAMES + PodiumCalc::SLIDE_FRAMES) ++m_PodiumFrame;
 	MoveCursor(input.MoveY, RESULT_ITEM_COUNT);
 	if (input.Restart || (input.Decide && m_Cursor == RESULT_ITEM_RETRY)) {
 		m_Scene = SCENE_MATCH;
@@ -258,4 +277,27 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		return SCENE_EVENT_BACK_TITLE;
 	}
 	return SCENE_EVENT_NONE;
+}
+
+bool SceneCalc::StepDemo(bool input, bool finished)
+{
+	if (m_Demo) {
+		if (!input && !finished) return false;
+		Start(false);
+		m_MenuReady = false; // 戻るために倒したスティックでは選択を動かさない
+		return true;
+	}
+	if (input || m_Online || m_Scene != SCENE_GAME_START) {
+		m_IdleFrames = 0;
+		return false;
+	}
+	if (++m_IdleFrames < DEMO_IDLE_FRAMES) return false;
+	m_IdleFrames = 0;
+	m_Demo = true;
+	m_Rule = GAME_RULE_GAME;
+	m_Map = m_NextDemoMap;
+	m_NextDemoMap = MapCalcCycle(m_Map, 1);
+	if (m_NextDemoMap == STAGE_MAP_ISLAND) m_NextDemoMap = STAGE_MAP_POST_OFFICE;
+	m_Scene = SCENE_MATCH;
+	return true;
 }

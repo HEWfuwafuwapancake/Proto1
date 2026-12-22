@@ -108,6 +108,46 @@ namespace Proto1Tests
 		EXPECT_EQ(STAGE_STOP_X | STAGE_STOP_Z, StageCalcMoveBody(market, 3.0f, -4.0f, 7.0f, 0.6f, 0.0f, false, x, z));
 	}
 
+	// 持ち主と相手の足元の高さが違う場合も、地形に埋まらない場所で離す。
+	TEST(MapCalcTest, SweepBody_UsesHolderHeightWhenBothEndsAreBuried)
+	{
+		const STAGE post = Build(STAGE_MAP_POST_OFFICE);
+		// 仕分け台の上で、相手の足が台の中にあるときは、持ち主の足元に戻す。
+		const VEC3 from{ 7.5f, 1.2f, 0.0f };
+		const VEC3 safe = StageCalcSweepBody(post, from, { 7.0f, 0.2f, 0.0f });
+		EXPECT_FLOAT_EQ(from.X, safe.X);
+		EXPECT_FLOAT_EQ(from.Y, safe.Y);
+		EXPECT_FLOAT_EQ(from.Z, safe.Z);
+		// 台の外に離せるときは、相手の高さを保つ。
+		const VEC3 outside = StageCalcSweepBody(post, from, { 9.0f, 0.2f, 0.0f });
+		EXPECT_FLOAT_EQ(9.0f, outside.X);
+		EXPECT_FLOAT_EQ(0.2f, outside.Y);
+	}
+
+	// 触手でつかんだ相手を離す場所：壁（西の集配棟。x = -14 から西、高さ 6）の手前で止め、壁の中や向こう側には置かない。
+	TEST(MapCalcTest, SweepBody_StopsBeforeWall)
+	{
+		STAGE post = Build(STAGE_MAP_POST_OFFICE);
+		// 壁から少し離れて持つ：体の半径の分だけ手前で止まる。
+		VEC3 safe = StageCalcSweepBody(post, { -12.8f, 0.0f, 0.0f }, { -14.3f, 1.3f, 0.0f });
+		EXPECT_NEAR(-13.5f, safe.X, 0.06f);
+		EXPECT_FLOAT_EQ(1.3f, safe.Y);
+		// 止めた場所から壁へ投げても、壁で止まる（埋まっていれば素通しになる）。
+		float x = 0.0f, z = 0.0f;
+		EXPECT_NE(0, StageCalcMoveBody(post, safe.X, safe.Y, safe.Z, -0.3f, 0.0f, false, x, z));
+		// 壁にぴったり付いて持つ：つかんでいる人の場所で離す。
+		safe = StageCalcSweepBody(post, { -13.49f, 0.0f, 0.0f }, { -14.99f, 1.3f, 0.0f });
+		EXPECT_NEAR(-13.49f, safe.X, 0.001f);
+		// 壁のない向きと、足より低い仕分け台（高さ 1.2）の上は、そのままの場所で離す。
+		EXPECT_FLOAT_EQ(-11.3f, StageCalcSweepBody(post, { -12.8f, 0.0f, 0.0f }, { -11.3f, 1.3f, 0.0f }).X);
+		EXPECT_FLOAT_EQ(7.5f, StageCalcSweepBody(post, { 9.0f, 0.0f, 0.0f }, { 7.5f, 1.3f, 0.0f }).X);
+		// 薄い壁の向こう側の空いた場所にいても、手前へ戻す。
+		for (int i = 0; i < post.RegionCount; ++i) {
+			if (post.Regions[i].Surface == STAGE_SURFACE_ROOF && post.Regions[i].MaxX == -14.0f) post.Regions[i].MinX = -14.2f;
+		}
+		EXPECT_NEAR(-13.5f, StageCalcSweepBody(post, { -13.4f, 0.0f, 0.0f }, { -14.9f, 1.3f, 0.0f }).X, 0.11f);
+	}
+
 	// 押し合い・触手で引っぱられるなどで仕分け台の中（上面より下）に入った体は、台をすり抜けて落ちず、台の上面へ押し上げる。
 	TEST(MapCalcTest, BodyInsideCenterTable_IsPushedUpInsteadOfFallingThrough)
 	{
@@ -207,13 +247,27 @@ namespace Proto1Tests
 		ExpectNoFloor(stage, 28.1f, 0.0f);
 	}
 
+	// 移動させる床：ダッシュ板とジャンプ台の上だけを見つける。すぐ外の床と、台の上面から離れた高さは、ふつうの床。
+	TEST(MapCalcTest, FindMover_BeltAndPad)
+	{
+		const STAGE post = Build(STAGE_MAP_POST_OFFICE);
+		EXPECT_EQ(STAGE_MOVER_BELT, StageCalcFindMover(post, { 0.0f, 0.0f, 12.0f }));
+		EXPECT_EQ(STAGE_MOVER_BELT, StageCalcFindMover(post, { 0.0f, 0.0f, -12.0f }));
+		EXPECT_EQ(STAGE_MOVER_NONE, StageCalcFindMover(post, { 3.5f, 0.0f, 12.0f }));
+		const STAGE neon = Build(STAGE_MAP_NEON);
+		EXPECT_EQ(STAGE_MOVER_PAD, StageCalcFindMover(neon, { -15.0f, 0.2f, 9.0f }));
+		EXPECT_EQ(STAGE_MOVER_NONE, StageCalcFindMover(neon, { -15.0f, 1.0f, 9.0f }));
+		EXPECT_EQ(STAGE_MOVER_NONE, StageCalcFindMover(neon, { -13.5f, 0.18f, 9.0f }));
+	}
+
 	// コロシアム：円い床（半径 21）と、斜めに置いた低い石壁。
 	TEST(MapCalcTest, Coliseum_RoundFloorAndRotatedWalls)
 	{
 		const STAGE stage = Build(STAGE_MAP_COLISEUM);
 		ExpectHeight(stage, 20.9f, 0.0f, 0.0f);
 		ExpectNoFloor(stage, 15.0f, 15.0f);	// 四角の角は円の外
-		ExpectHeight(stage, 0.0f, 0.0f, 7.5f);	// 中央の柱
+		ExpectHeight(stage, 0.0f, 0.0f, 0.0f);	// 中央に柱は置かない（最強アームのカプセルが出る所）
+		ExpectHeight(stage, -8.3f, -9.3f, 7.5f);	// 左奥の柱
 		// 石壁（中心 (−4.7, −17.1)、向き −0.25）の長い辺の端は、回した位置にある。
 		const float c = cosf(-0.25f), s = sinf(-0.25f);
 		ExpectHeight(stage, -4.7f + 1.8f * c, -17.1f - 1.8f * s, 1.16f);

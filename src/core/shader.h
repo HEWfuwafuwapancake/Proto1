@@ -79,6 +79,8 @@ void Shader_SetWorldMatrix(const DirectX::XMMATRIX& matrix);
 /// @brief ビュー行列を設定する（カメラの位置と向き）
 /// @param matrix ビュー行列
 void Shader_SetViewMatrix(const DirectX::XMMATRIX& matrix);
+/// @brief 現在のビュー行列・逆行列と投影倍率を取得する（画面に正対する板の描画用）
+void Shader_GetBillboardCamera(DirectX::XMMATRIX& view, DirectX::XMMATRIX& inverse, DirectX::XMFLOAT2& scale);
 
 /// @brief プロジェクション行列を設定する（遠近の付け方）
 /// @param matrix プロジェクション行列
@@ -108,6 +110,27 @@ void Shader_SetLightEnable(bool enable);
 /// @brief 霧を設定する（マップの景観を描く前に設定し、描いたら Color.w が 0 の霧で切る）
 /// @param fog 霧（Color.w が 0 なら霧を掛けない）
 void Shader_SetFog(const FOG& fog);
+
+/// @brief 郵便局（子供部屋）の描き方（shaders/toyRoom.hlsli の TOY_MODE_〇〇 と同じ番号）
+enum SHADER_TOY_MODE
+{
+	SHADER_TOY_MODE_OFF = 0,		///< 使わない（ふつうの描き方）
+	SHADER_TOY_MODE_FLOOR,			///< 床（板張り。集配棟と仕分け台の影を落とす）
+	SHADER_TOY_MODE_CENTER,			///< 仕分け台（布。縫い目を描く）
+	SHADER_TOY_MODE_ROOF,			///< 集配棟（段ボール。ラベルを描く）
+	SHADER_TOY_MODE_OTHER,			///< 坂など、ほかの区画
+	SHADER_TOY_MODE_WALL,			///< 部屋の壁・床・天井
+	SHADER_TOY_MODE_WINDOW,			///< 窓
+	SHADER_TOY_MODE_SET,			///< Maya のセット（つやを強く）
+	SHADER_TOY_MODE_FURNITURE,		///< 家具（つやを弱く）
+};
+
+/// @brief 郵便局（子供部屋）の光・影・模様で描くようにする（b6 の霧の場所を使うので、その間は霧を掛けない）
+/// @details 描き終えたら Shader_SetFog で霧なしに戻す（描き方も SHADER_TOY_MODE_OFF に戻る）。
+///          カメラの位置は Shader_SetViewMatrix で設定したビュー行列から求める
+/// @param scale マップの広さの倍率（影や模様の位置を、倍率 1 の座標に戻すのに使う。0 以下なら 1）
+/// @param mode 描き方
+void Shader_SetToyRoom(float scale, SHADER_TOY_MODE mode);
 
 /// @brief ふつうの3D／2D用のシェーダーに切り替える
 void Shader_Begin();

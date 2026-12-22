@@ -203,6 +203,27 @@ int CameraCalcNextTarget(const VEC3& player, const CAMERA_FOCUS_TARGET* targets,
 	return best;
 }
 
+int CameraCalcSideTarget(const VEC3& player, float yaw, const CAMERA_FOCUS_TARGET* targets,
+	int count, int exclude, int direction)
+{
+	if (direction == 0) return -1;
+	int best = -1;
+	float bestAngle = 4.0f;
+	for (int i = 0; i < count; ++i) {
+		if (i == exclude || !targets[i].Available) continue;
+		const VEC3 delta = Vec3Sub(targets[i].Position, player);
+		if (delta.X * delta.X + delta.Z * delta.Z < 1.0e-8f) continue;
+		// 基準の向きからの角度（右回りがプラス）。指定した側にいる敵だけを比べる。
+		const float angle = WrapYaw(CameraCalcYawTo(player, targets[i].Position, yaw) - yaw);
+		const float sideAngle = direction > 0 ? angle : -angle;
+		if (sideAngle > 0.0f && sideAngle < bestAngle) {
+			best = i;
+			bestAngle = sideAngle;
+		}
+	}
+	return best;
+}
+
 VEC3 CameraCalcFocusPoint(const VEC3& player, const VEC3& enemy, float yaw, float pitch,
 	float distance, float fov, float aspect, float margin, float radius, float rate)
 {
@@ -297,4 +318,13 @@ VEC3 CameraCalcShakeOffset(float strength, float time, float amplitude)
 		scale * (sinf(time * 73.0f + 0.7f) * 0.7f + sinf(time * 113.0f + 2.1f) * 0.3f),
 		scale * (sinf(time * 67.0f + 2.5f) * 0.7f + sinf(time * 89.0f + 0.4f) * 0.3f),
 	};
+}
+
+VEC3 CameraCalcSwayOffset(float rest, float total, float amplitude)
+{
+	if (rest <= 0.0f || total <= 0.0f) return {};
+	// 横へ1往復する間に、上下は少し早く小さく動く。船の上のように、切り返しのゆるい波だけにする。
+	const float angle = 6.2831853f * (1.0f - fminf(1.0f, rest / total));
+	const float swell = amplitude * sinf(angle * 0.5f);
+	return { swell * sinf(angle), swell * 0.5f * sinf(angle * 1.5f), 0.0f };
 }

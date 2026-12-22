@@ -26,9 +26,9 @@ void ArmCapsuleCalc::Start(const STAGE& stage, uint32_t seed)
 	for (int i = 0; i < m_InitialCount; ++i) Spawn(stage);
 }
 
-void ArmCapsuleCalc::Step(const STAGE& stage, float dt)
+void ArmCapsuleCalc::Step(const STAGE& stage, float dt, float rate)
 {
-	m_SpawnElapsed += dt;
+	m_SpawnElapsed += static_cast<double>(dt) * rate;
 	while (m_SpawnElapsed >= m_SpawnSeconds) {
 		m_SpawnElapsed -= m_SpawnSeconds;
 		Spawn(stage);
@@ -61,14 +61,33 @@ void ArmCapsuleCalc::Spawn(const STAGE& stage)
 	}
 }
 
+// 乗った人を動かす床（ダッシュ板・ジャンプ台）の上か、そのふちから CAPSULE_EDGE_MARGIN より近いか調べる
+// （ふちのすぐ外に置くと、拾おうとした人が動かされるため。角のそばも含めるよう、範囲を広げてくらべる）。
+static bool IsNearMover(const STAGE& stage, float x, float z)
+{
+	const auto isNear = [x, z](float minX, float maxX, float minZ, float maxZ) {
+		return x > minX - CAPSULE_EDGE_MARGIN && x < maxX + CAPSULE_EDGE_MARGIN
+			&& z > minZ - CAPSULE_EDGE_MARGIN && z < maxZ + CAPSULE_EDGE_MARGIN;
+	};
+	for (int i = 0; i < stage.BeltCount; ++i) {
+		const STAGE_BELT& belt = stage.Belts[i];
+		if (isNear(belt.MinX, belt.MaxX, belt.MinZ, belt.MaxZ)) return true;
+	}
+	for (int i = 0; i < stage.RegionCount; ++i) {
+		const STAGE_REGION& region = stage.Regions[i];
+		if (region.Surface == STAGE_SURFACE_PAD && isNear(region.MinX, region.MaxX, region.MinZ, region.MaxZ)) return true;
+	}
+	return false;
+}
+
 // 地形のマップで、その点が平らな床の上で、ふちから CAPSULE_EDGE_MARGIN 以上内側か調べる
-// （坂・ふちのそば・障害物（ビル・車・柱など）とジャンプ台の上には置かない）。
+// （坂・ふちのそば・障害物（ビル・車・柱など）の上と、ダッシュ板・ジャンプ台の上やそばには置かない）。
 static bool IsFlatFloor(const STAGE& stage, float x, float z, float& height)
 {
 	const int region = StageCalcFindRegion(stage, x, z);
 	if (region < 0 || stage.Regions[region].SlopeX != 0.0f || stage.Regions[region].SlopeZ != 0.0f) return false;
 	const STAGE_SURFACE surface = stage.Regions[region].Surface;
-	if (surface == STAGE_SURFACE_BLOCK || surface == STAGE_SURFACE_PILLAR || surface == STAGE_SURFACE_PAD) return false;
+	if (surface == STAGE_SURFACE_BLOCK || surface == STAGE_SURFACE_PILLAR || IsNearMover(stage, x, z)) return false;
 	height = StageCalcRegionHeight(stage.Regions[region], x, z);
 	const float probes[4][2] = { { CAPSULE_EDGE_MARGIN, 0 }, { -CAPSULE_EDGE_MARGIN, 0 }, { 0, CAPSULE_EDGE_MARGIN }, { 0, -CAPSULE_EDGE_MARGIN } };
 	for (const auto& probe : probes) {

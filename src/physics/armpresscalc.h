@@ -26,6 +26,9 @@ public:
 	void Reset(bool pressed = false);
 	/// @brief 未発動の長押しを構えているなら true
 	bool IsHolding() const { return m_State == State::Holding; }
+	/// @brief 構え中の長押しの、ためた割合を取得する（HUD のゲージに使う）
+	/// @return 0（ため始め）〜1（最大まで溜めた）。長押しを構えていないか、ため段階がない腕なら -1
+	float GetChargeRatio() const;
 	/// @brief 構え中の長押しがこのフレームの離しまたは時間切れで発動するなら true（計算状態は進めない）
 	/// @param pressed ボタンの状態（true：押している、false：離している）
 	/// @param dt 1フレームの秒数
@@ -44,4 +47,6 @@ private:
 	double m_PressSeconds = 0.0;
 	double m_HoldDeadline = 0.0; // 押し始めから数えた発動期限。
 	double m_TapBuffer = 0.0; // 渡せなかった単押しを覚えている残りの秒数。
+	double m_ChargeStart = 0.0; // ためを数え始めた、押し始めからの秒数。
+	double m_ChargeSeconds = 0.0; // 最大ためまでの秒数（ため段階なしは0）。
 };

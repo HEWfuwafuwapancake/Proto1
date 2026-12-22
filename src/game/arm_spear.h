@@ -18,6 +18,8 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief 槍、腕、構え中の軌道と着地予測を描画する
 	void Draw() override;
+	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
+	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
 	/// @brief 中断した攻撃の耐久を精算し、待機に戻す
 	void Reset() override;
 	/// @brief 連撃、長押しの構え、跳躍・急降下のいずれかなら true
@@ -63,6 +65,7 @@ private:
 	SPEAR_FLIGHT_STEP m_FlightStep{};
 	SPEAR_PREVIEW m_Preview{};
 	bool m_Charging = false;
+	SeVoice m_DiveSe;
 	bool m_Flying = false;
 	bool m_UseConsumed = true;
 	bool m_Lunging = false;

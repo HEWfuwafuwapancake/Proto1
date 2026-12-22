@@ -30,6 +30,8 @@ static LIGHT g_Light = {};	// 最後に設定したライト（Shader_SetLightEn
 static ID3D11Buffer* g_pLightBuffer = nullptr;		// b4
 static ID3D11Buffer* g_pSkinnedBoneBuffer = nullptr;	// b5
 static ID3D11Buffer* g_pFogBuffer = nullptr;		// b6
+static XMFLOAT4X4 g_View{}, g_InverseView{};
+static XMFLOAT2 g_ProjectionScale{};
 static XMFLOAT3 g_Eye = {};	// 最後に設定したビュー行列のカメラの位置（霧の距離を測る）
 
 // b6 に送る霧（shaderCommon.hlsli の FogBuffer と並びを合わせる）
@@ -37,7 +39,7 @@ struct FOG_BUFFER
 {
 	XMFLOAT4 Color;	// rgb：霧の色、w：いちばん遠くで寄せる割合
 	XMFLOAT4 Eye;	// xyz：カメラの位置、w：霧がいちばん濃くなる距離
-	XMFLOAT4 Tone;	// x：ガンマ、y：赤い光の強さ、z：赤い光が弱まる距離
+	XMFLOAT4 Tone;	// x：ガンマ、y：赤い光の強さ、z：赤い光が弱まる距離（子供部屋のときはマップの広さの倍率）、w：子供部屋の描き方（SHADER_TOY_MODE）
 };
 
 // 注意！初期化で外部から設定されるもの。Release不要。
@@ -241,12 +243,23 @@ void Shader_SetViewMatrix(const DirectX::XMMATRIX& matrix)
 {
 	SetMatrixBuffer(g_pViewBuffer, matrix);
 	// ビュー行列の逆行列の平行移動が、カメラの位置
-	XMStoreFloat3(&g_Eye, XMMatrixInverse(nullptr, matrix).r[3]);
+	const XMMATRIX inverse = XMMatrixInverse(nullptr, matrix);
+	XMStoreFloat4x4(&g_View, matrix);
+	XMStoreFloat4x4(&g_InverseView, inverse);
+	XMStoreFloat3(&g_Eye, inverse.r[3]);
+}
+
+void Shader_GetBillboardCamera(XMMATRIX& view, XMMATRIX& inverse, XMFLOAT2& scale)
+{
+	view = XMLoadFloat4x4(&g_View);
+	inverse = XMLoadFloat4x4(&g_InverseView);
+	scale = g_ProjectionScale;
 }
 
 void Shader_SetProjectionMatrix(const DirectX::XMMATRIX& matrix)
 {
 	SetMatrixBuffer(g_pProjectionBuffer, matrix);
+	g_ProjectionScale = { XMVectorGetX(matrix.r[0]), XMVectorGetY(matrix.r[1]) };
 }
 
 void Shader_Set2DMatrix()
@@ -288,6 +301,17 @@ void Shader_SetFog(const FOG& fog)
 		fog.Color,
 		{ g_Eye.x, g_Eye.y, g_Eye.z, fog.Distance > 0.0f ? fog.Distance : 1.0f },
 		{ fog.Gamma > 0.0f ? fog.Gamma : 1.0f, fog.GlowStrength, fog.GlowRadius > 0.0f ? fog.GlowRadius : 1.0f, 0.0f },
+	};
+	g_pContext->UpdateSubresource(g_pFogBuffer, 0, nullptr, &buffer, 0, 0);
+}
+
+void Shader_SetToyRoom(float scale, SHADER_TOY_MODE mode)
+{
+	// 霧の色の割合を 0 にして霧を掛けず、Tone.z に広さの倍率、Tone.w に描き方を入れる（ガンマは 1）
+	const FOG_BUFFER buffer = {
+		{ 0.0f, 0.0f, 0.0f, 0.0f },
+		{ g_Eye.x, g_Eye.y, g_Eye.z, 1.0f },
+		{ 1.0f, 0.0f, scale > 0.0f ? scale : 1.0f, (float)mode },
 	};
 	g_pContext->UpdateSubresource(g_pFogBuffer, 0, nullptr, &buffer, 0, 0);
 }

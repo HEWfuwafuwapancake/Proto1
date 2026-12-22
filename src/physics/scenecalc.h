@@ -11,9 +11,10 @@
 /// @brief キャラ選択の画面で使うキャラ番号
 enum CHARACTER_TYPE
 {
-	CHARACTER_MEKA, ///< メカ
+	CHARACTER_RG11, ///< RG11
 	CHARACTER_MEKAGIRL, ///< MekaGirl
 	CHARACTER_GOTSUROBO, ///< ゴツロボ
+	CHARACTER_RG123, ///< RG123
 	CHARACTER_COUNT ///< キャラの数
 };
 
@@ -63,6 +64,8 @@ enum SCENE_EVENT
 	SCENE_EVENT_SOUND_VOLUME_CHANGE, ///< サウンドの画面で選んだジャンルの音量を左右の入力方向へ変更する
 	SCENE_EVENT_OPTIONS_SAVE, ///< 今のオプションの設定をファイルに保存する
 	SCENE_EVENT_CONTROL_GUIDE_CHANGE, ///< 試合中の操作一覧の表示（オフ・キーボード・パッド）を左右の入力方向へ変更する
+	SCENE_EVENT_TUTORIAL_LIMIT_CHANGE, ///< 終盤のチュートリアル再生上限（腕のチュートリアル映像）を左右の入力方向へ変更する
+	SCENE_EVENT_CALM_CHANGE, ///< 光と揺れをおさえる（オン・オフ）を切り替える
 };
 
 /// @brief 試合中に画面の右へ出す操作一覧の種類（オプションで選ぶ。この PC だけの設定）
@@ -78,7 +81,6 @@ enum CONTROL_GUIDE
 enum MODE_ITEM
 {
 	MODE_ITEM_SOLO, ///< 決定した機器だけでキャラ選択へ進む
-	MODE_ITEM_LOCAL, ///< この PC で参加を募るキャラ選択へ進む
 	MODE_ITEM_HOST, ///< オンラインのホストを開いてキャラ選択（ロビー）へ進む
 	MODE_ITEM_JOIN, ///< 参加先の IP を入力する
 	MODE_ITEM_OPTIONS, ///< 次の試合の設定を開く
@@ -91,6 +93,8 @@ enum OPTION_ITEM
 {
 	OPTION_ITEM_LOOK_SENSITIVITY = TUNING_ITEM_COUNT, ///< 視点感度（この PC だけの設定。通信では送らない）
 	OPTION_ITEM_CONTROL_GUIDE, ///< 試合中の操作一覧の表示（この PC だけの設定。通信では送らない）
+	OPTION_ITEM_CALM, ///< 光と揺れをおさえる（この PC だけの設定。通信では送らない）
+	OPTION_ITEM_TUTORIAL_LIMIT, ///< 終盤のチュートリアル再生上限（この PC だけの設定。通信では送らない）
 	OPTION_ITEM_SOUND, ///< ジャンルごとの音量の画面を開く（この PC だけの設定）
 	OPTION_ITEM_ARM_COSTS, ///< 耐久の減る量の表を開く
 	OPTION_ITEM_SAVE, ///< 今の設定をファイルに保存する（次の起動でも残る）
@@ -158,6 +162,12 @@ class SceneCalc
 public:
 	/// @brief 起動画面を設定する（true：オンラインのロビー、false：GAME START）
 	void Start(bool online = false);
+	/// @brief タイトルと展示試合で呼ぶ。開始・終了したフレームだけ true を返す
+	/// @param input 操作の有無（true：操作あり、false：操作なし）
+	/// @param finished デモの終了判定（true：時間切れ、false：それ以外）
+	bool StepDemo(bool input, bool finished);
+	/// @brief 展示用の CPU 戦を流しているか
+	bool IsDemo() const { return m_Demo; }
 	/// @brief 接続成功後、オンラインのロビーを表示する
 	void OpenLobby();
 	/// @brief オフラインのモード選択へ戻す（切断・参加拒否にも使う）
@@ -169,6 +179,10 @@ public:
 	SCENE_EVENT Step(const SCENE_INPUT& input, bool matchFinished);
 	/// @brief 今のシーンを取得する
 	SCENE GetScene() const { return m_Scene; }
+	/// @brief 表彰開始からのフレーム（終了後は表彰時間と同じ値）
+	int GetPodiumFrame() const { return m_PodiumFrame; }
+	/// @brief 表彰台の表示中かを取得する
+	bool IsPodium() const;
 	/// @brief キャラ選択の画面で試合のルールを切り替える（GAME と DEBUG を順に回す）
 	/// @param direction 切り替える向き（左 -1、右 +1、なし 0）
 	void CycleRule(int direction);
@@ -177,7 +191,7 @@ public:
 	int GetCursor() const { return m_Cursor; }
 	/// @brief 耐久の減る量の表で、いちばん上に見せる行（ARM_COST_ROW）を取得する
 	int GetCostScrollTop() const { return m_CostScrollTop; }
-	/// @brief キャラ選択に、決定した機器のほかは参加できないか取得する（true：SOLO、false：LOCAL VS・オンライン）
+	/// @brief キャラ選択に、決定した機器のほかは参加できないか取得する（true：SOLO、false：オンライン）
 	bool IsSolo() const { return !m_Online && m_LobbyMode == MODE_ITEM_SOLO; }
 	/// @brief キャラ選択で選んでいる試合のルールを取得する
 	GAME_RULE GetRule() const { return m_Rule; }
@@ -191,17 +205,34 @@ public:
 	static bool IsBackTransition(SCENE from, SCENE to);
 	/// @brief マップ選択で選んでいるマップ（もう一度・試合中は、その試合のマップ）を取得する
 	STAGE_MAP GetMap() const { return m_Map; }
+#ifdef _DEBUG
+	/// @brief 撮影用（Debug だけ）：メニューを飛ばして、オフラインの試合の画面にする
+	/// @param rule ルール
+	/// @param map マップ
+	void DebugStartMatch(GAME_RULE rule, STAGE_MAP map)
+	{
+		m_Online = false;
+		m_Rule = rule;
+		m_Map = map;
+		m_Cursor = 0;
+		m_Scene = SCENE_MATCH;
+	}
+#endif
 
 private:
 	void MoveCursor(float moveY, int count);
 	STAGE_MAP m_Map = STAGE_MAP_DEFAULT; // マップ選択で選んだマップ
 	bool m_MapReady = true; // 左右の弾きを次に受け付けるか（一度スティックを戻すまで次へ動かさない）
-	int m_LobbyMode = MODE_ITEM_SOLO; // 選んだ対戦方法（SOLO・LOCAL VS・HOST。キャラ選択から戻るときの行）
+	int m_LobbyMode = MODE_ITEM_SOLO; // 選んだ対戦方法（SOLO・HOST。キャラ選択から戻るときの行）
 	GAME_RULE m_Rule = GAME_RULE_GAME;
+	int m_PodiumFrame = 0;
 	SCENE m_Scene = SCENE_GAME_START;
 	SCENE m_OptionsReturn = SCENE_GAME_START;
 	int m_Cursor = RESULT_ITEM_RETRY;
 	int m_CostScrollTop = 0; // 耐久の減る量の表のスクロール（いちばん上に見せる行）
 	bool m_MenuReady = true;
 	bool m_Online = false;
+	bool m_Demo = false;
+	int m_IdleFrames = 0;
+	STAGE_MAP m_NextDemoMap = STAGE_MAP_POST_OFFICE;
 };

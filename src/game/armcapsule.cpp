@@ -3,7 +3,11 @@
 #include "game/arm.h"
 #include "game/fightermanager.h"
 #include "game/stage.h"
+#include "physics/strongestcalc.h"
 #include "render/shape.h"
+
+// 調整用の値
+static constexpr float STRONGEST_PHASE_SPAWN_RATE = 2.0f; // 最強カプセルが出る残り時間（残り60秒）からの、出る速さの倍率（2026-12-10）
 
 // 調整用の値（描画だけ）
 static constexpr float CAPSULE_RADIUS = 0.38f;
@@ -38,15 +42,23 @@ void ArmCapsule::Finalize()
 	m_Stage = nullptr;
 }
 
-void ArmCapsule::Update(const FighterManager& fighters, ArmManager* arms)
+void ArmCapsule::Update(FighterManager& fighters, ArmManager* arms, int remainingSeconds)
 {
-	m_Calc.Step(m_Stage->GetStage(), GameTimeGetDeltaTime());
+	// 最強カプセルが出る残り時間からは、最強アームにすぐやられても腕を拾い直せるよう、出る速さを上げる。
+	const bool strongestPhase = remainingSeconds <= StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS;
+	m_Calc.Step(m_Stage->GetStage(), GameTimeGetDeltaTime(), strongestPhase ? STRONGEST_PHASE_SPAWN_RATE : 1.0f);
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 		const Fighter& fighter = fighters.GetFighter(slot);
 		if (!fighter.IsHuman() || !fighter.CanUseArms()) continue;
 		const int index = m_Calc.FindTouching(fighter.GetBody());
 		if (index >= 0 && arms[slot].TryEquipPickup(static_cast<ARM_TYPE>(m_Calc.GetItems()[index].Type))) {
-			SePlayAt(SE_CAPSULE_PICK, m_Calc.GetItems()[index].Position, slot);
+			static constexpr SE_ID equip[ArmCapsuleCalc::TYPE_COUNT] = {
+				SE_TENTACLE_EQUIP, SE_HAMMER_EQUIP, SE_KNUCKLE_EQUIP, SE_LASER_EQUIP,
+				SE_KATANA_EQUIP, SE_FLAIL_EQUIP, SE_SPEAR_EQUIP, SE_MISSILE_EQUIP
+			};
+			const auto& item = m_Calc.GetItems()[index];
+			SePlayAt(equip[item.Type], item.Position, slot, -1, 0.55f);
+			fighters.RecordPickup(slot);
 			m_Calc.Remove(index);
 		}
 	}

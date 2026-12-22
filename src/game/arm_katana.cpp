@@ -36,16 +36,16 @@ static constexpr ATTACK_CLIP IAI_CLIPS[COMBO_STEPS] = { ATTACK_CLIP::KatanaIai, 
 static constexpr float TAP_MOVE_SCALE = 0.6f; // 斬撃の間の歩く速さの倍率。
 static constexpr float TAP_RADIUS = 2.2f;
 static constexpr float TAP_HALF_ANGLE = XMConvertToRadians(60.0f);
-static constexpr float TAP_DAMAGE = 6.0f; // 1段目・2段目の斬撃。
-static constexpr float TAP_POWER = 0.7f;
+static constexpr float TAP_DAMAGE = 6.0f * ARM_MELEE_DAMAGE_SCALE; // 1段目・2段目の斬撃。ダメージ・強さには近接の倍率（arm.h）を掛ける。
+static constexpr float TAP_POWER = 0.7f * ARM_MELEE_POWER_SCALE;
 static constexpr float TAP_UP = 0.2f;
 static constexpr float TAP_HIT_SE_VOLUME = 0.85f; // 単押しで当てたときのヒット音の大きさ（長押しの一閃・通り抜けは 1.0。No.195）
 static constexpr float PIERCE_DISTANCE = 4.0f; // 狙う相手がいないときに通り抜ける距離。
 static constexpr float PIERCE_PAST = 1.5f; // 狙う相手がいるとき、相手の向こうへ抜ける距離。
 static constexpr float PIERCE_MAX = 6.0f; // 通り抜ける距離の上限。
 static constexpr float PIERCE_HIT_RADIUS = 0.9f;
-static constexpr float PIERCE_DAMAGE = 11.0f;
-static constexpr float PIERCE_POWER = 2.5f;
+static constexpr float PIERCE_DAMAGE = 11.0f * ARM_MELEE_DAMAGE_SCALE;
+static constexpr float PIERCE_POWER = 2.5f * ARM_MELEE_POWER_SCALE;
 static constexpr float PIERCE_UP = 0.6f;
 static constexpr float PIERCE_DELAY_SECONDS = 0.25f; // 通り抜けてから斬撃のダメージが入るまでの秒数。
 // 長押しで飛んで着いた瞬間の、居合の一閃（少しあとからダメージが入る）
@@ -53,8 +53,8 @@ static constexpr float IAI_ARRIVE_SECONDS = 0.12f; // 着いてから一閃の�
 static constexpr float IAI_RADIUS = 3.0f;
 static constexpr float IAI_HALF_ANGLE = XMConvertToRadians(60.0f);
 static constexpr float IAI_HALF_HEIGHT = 1.5f; // 肩の高さから上下それぞれの当たる幅。
-static constexpr float IAI_DAMAGE = 12.0f;
-static constexpr float IAI_POWER = 2.4f;
+static constexpr float IAI_DAMAGE = 12.0f * ARM_MELEE_DAMAGE_SCALE;
+static constexpr float IAI_POWER = 2.4f * ARM_MELEE_POWER_SCALE;
 static constexpr float IAI_UP = 0.6f; // 水平の単位方向に足す上向きの量。
 static constexpr float IAI_DELAY_SECONDS = 0.4f; // 一閃が当たってから斬撃のダメージが入るまでの秒数。
 // 場外から戻る：狙いに着地点がなければ、いちばん近い足場の上へ飛ぶ
@@ -71,9 +71,9 @@ static constexpr float SLASH_RUMBLE_LARGE = 1.0f;
 static constexpr float SLASH_RUMBLE_SECONDS = 0.35f;
 // 長押し：構えて、離すと空間を斬って狙った場所へ一直線に飛ぶ（アサルト）
 static constexpr float BREACH_RANGE = 25.0f; // 狙える距離。
-static constexpr float DASH_HIT_RADIUS = 0.9f;
-static constexpr float DASH_DAMAGE = 6.0f;
-static constexpr float DASH_POWER = 1.4f;
+static constexpr float DASH_HIT_RADIUS = 1.8f; // 飛ぶ通り道の当たりの半径（2026-12-07 に 0.9 から横に2倍へ広げた）
+static constexpr float DASH_DAMAGE = 6.0f * ARM_MELEE_DAMAGE_SCALE;
+static constexpr float DASH_POWER = 1.4f * ARM_MELEE_POWER_SCALE;
 static constexpr float DASH_UP = 0.6f;
 static constexpr float BREACH_SPEED = 60.0f; // 飛ぶ速さ。
 static constexpr float BREACH_ARRIVE_DISTANCE = 0.5f; // これより近づいたら着いたことにする。
@@ -138,6 +138,17 @@ KatanaArm::KatanaArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	m_GripModel = LoadModel("assets/models/arm_katana_grip.obj");
 	m_SheathModel = LoadModel("assets/models/arm_katana_sheath.obj");
 	Reset();
+}
+
+void KatanaArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color);
+	const VEC3 grip = DrawAlong(m_FistModel, wrist, dir, FIST_LENGTH, scale * FIST_SIZE, color);
+	const VEC3 guard = Vec3Add(grip, Vec3Scale(tip, GRIP_HALF * scale));
+	DrawAlong(m_GripModel, guard, tip, BLADE_LENGTH, scale, GRIP_COLOR);
+	DrawAlong(m_SheathModel, guard, tip, BLADE_LENGTH, scale, SHEATH_COLOR);
 }
 
 void KatanaArm::CancelMotion()
@@ -215,7 +226,7 @@ void KatanaArm::SlashTargets()
 	}
 	if (hit) {
 		Rumble(HIT_RUMBLE_SMALL, HIT_RUMBLE_LARGE, HIT_RUMBLE_SECONDS);
-		PlayHitSe(SE_KATANA_HIT, hitTarget, TAP_HIT_SE_VOLUME);
+		PlayHitSe(m_TapStep == 1 ? SE_KATANA_SECOND : SE_KATANA_HIT, hitTarget, TAP_HIT_SE_VOLUME);
 	}
 }
 
@@ -277,7 +288,7 @@ void KatanaArm::DashTargets(const VEC3& from, const VEC3& to)
 	}
 	if (hit) {
 		Rumble(HIT_RUMBLE_SMALL, HIT_RUMBLE_LARGE, HIT_RUMBLE_SECONDS);
-		PlayHitSe(SE_KATANA_HIT, hitTarget);
+		PlayHitSe(SE_KATANA_THIRD, hitTarget);
 	}
 }
 
@@ -306,7 +317,7 @@ void KatanaArm::StepDelayedHits(float dt)
 		GetFighters().Launch(hits[i].Target, GetSlot(), hits[i].Direction, hits[i].Damage, hits[i].Power);
 		m_SlashSeconds[hits[i].Target] = SLASH_SHOW_SECONDS;
 		Rumble(SLASH_RUMBLE_SMALL, SLASH_RUMBLE_LARGE, SLASH_RUMBLE_SECONDS);
-		PlayHitSe(SE_KATANA_HIT, hits[i].Target);
+		PlayHitSe(SE_KATANA_DELAY, hits[i].Target);
 	}
 	for (float& seconds : m_SlashSeconds) seconds = fmaxf(0.0f, seconds - dt);
 }
@@ -505,7 +516,10 @@ void KatanaArm::StepBreach(const ARM_INPUT& input, float dt)
 	}
 	if (m_Breach == BREACH_RECOVER) {
 		if (m_BreachTime < IAI_ARRIVE_SECONDS) IaiTargets();
-		if (m_BreachTime >= BREACH_RECOVER_SECONDS) SetBreach(BREACH_NONE);
+		if (m_BreachTime >= BREACH_RECOVER_SECONDS) {
+			PlaySe(SE_KATANA_SHEATH);
+			SetBreach(BREACH_NONE);
+		}
 	}
 }
 
@@ -523,7 +537,7 @@ void KatanaArm::Update(const ARM_INPUT& input)
 		if (input.Tap) StartIai();
 		else if (input.HoldStarted) {
 			SetBreach(BREACH_AIM);
-			PlaySe(SE_ARM_HOLD);
+			PlaySe(SE_KATANA_DRAW);
 		}
 	}
 	StepIai(dt);

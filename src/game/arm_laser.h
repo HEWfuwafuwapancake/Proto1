@@ -24,6 +24,8 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief 腕・砲身・溜めの光・光線を描画する
 	void Draw() override;
+	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
+	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
 	/// @brief 溜めをやめ、光線を消して待機へ戻す
 	void Reset() override;
 	/// @brief 溜めている間と撃ったあとの休みの間なら true を返す
@@ -48,6 +50,8 @@ public:
 	float GetAimCharge() const override;
 	/// @brief 溜め中に狙う相手がいれば、カメラにハードロックを求める
 	bool WantsHardLock() const override;
+	/// @brief 溜め中のロックは、右スティックのはじきで相手を替えてよいので true を返す
+	bool AllowsTargetSwitch() const override { return true; }
 
 private:
 	VEC3 GetAimPoint(int* target) const;

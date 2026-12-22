@@ -150,12 +150,15 @@ void ArmManager::ResetForMatch(GAME_RULE rule, const MATCH_TUNING& tuning)
 
 void ArmManager::ResetForRespawn()
 {
-	// 最強アームは試合が終わるまで残す（両手とも最強アームのときだけ。腕を待機へ戻すのは同じ）。
-	if (m_Rule == GAME_RULE_GAME && m_Types[0] == ARM_TYPE_STRONGEST && m_Types[1] == ARM_TYPE_STRONGEST) {
-		Reset();
-		return;
-	}
 	ResetForMatch(m_Rule, m_Tuning);
+}
+
+bool ArmManager::DropStrongest()
+{
+	if (m_Rule != GAME_RULE_GAME || (m_Types[0] != ARM_TYPE_STRONGEST && m_Types[1] != ARM_TYPE_STRONGEST)) return false;
+	PlayOwnSe(SE_STRONG_DEFEAT);
+	for (int hand = 0; hand < 2; ++hand) ChangeType(hand, ARM_TYPE_NONE);
+	return true;
 }
 
 bool ArmManager::TryEquipStrongest()
@@ -182,6 +185,8 @@ bool ArmManager::TryEquipPickup(ARM_TYPE type)
 	for (int hand = 0; hand < 2; ++hand) {
 		if (m_Types[hand] != ARM_TYPE_NONE) continue;
 		ChangeType(hand, type);
+		PlayOwnSe(hand == 0 ? SE_ARM_FIT_L : SE_ARM_FIT_R);
+		if (m_Types[1 - hand] != ARM_TYPE_NONE) PlayOwnSe(SE_ARM_PAIR);
 		m_Links.Fighters->SpawnEffect(EFFECT_SPARKLE, m_Links.Fighters->GetBodyPoint(m_Links.Slot, 0.6f), { 0.0f, 1.0f, 0.0f });
 		m_Links.Fighters->SpawnEffect(EFFECT_FEET_RING, m_Links.Fighters->GetBodyPoint(m_Links.Slot, 0.05f), { 0.0f, 1.0f, 0.0f }, &PICKUP_RING_COLOR);
 		return true;
@@ -232,6 +237,8 @@ void ArmManager::SpawnBreakEffects(int hand, const VEC3& direction)
 	const VEC3 shoulder = m_Arms[hand][m_Types[hand]]->GetDrawShoulder();
 	m_Links.Fighters->SpawnEffect(EFFECT_ARM_DEBRIS, shoulder, direction);
 	m_Links.Fighters->SpawnEffect(EFFECT_FLASH_WHITE, shoulder, { 0.0f, 1.0f, 0.0f });
+	const XMFLOAT4 color = ARM_THEME_COLORS[m_Types[hand]];
+	m_Links.Fighters->SpawnArmBreak(shoulder, { color.x, color.y, color.z, color.w });
 }
 
 void ArmManager::UpdateWearEffects(float dt)
@@ -247,6 +254,7 @@ void ArmManager::UpdateWearEffects(float dt)
 		if (!m_WearWarned[hand]) {
 			m_WearWarned[hand] = true;
 			PlayOwnSe(SE_ARM_LOW);
+			PlayOwnSe(SE_ARM_CREAK);
 		}
 		m_WearSeconds[hand] -= dt;
 		if (m_WearSeconds[hand] > 0.0f) continue;
@@ -266,7 +274,7 @@ void ArmManager::BreakExhaustedArm(int hand)
 		++m_BreakCounts[hand];
 		ChangeType(hand, ARM_TYPE_NONE);
 		PlayOwnSe(SE_ARM_BREAK);
-		PlayOwnSe(SE_ARM_BARE);
+		PlayOwnSe(SE_ARM_DEBRIS);
 	}
 }
 
@@ -290,6 +298,18 @@ bool ArmManager::StepBodyMotion(PlayerBodyCalc& body, const Fighter& player, flo
 		if (m_Arms[hand][m_Types[hand]]->StepBodyMotion(body, player.IsTrigger(ARM_ACTIONS[hand]), dt)) return true;
 	}
 	return false;
+}
+
+ARM_RECOVERY ArmManager::GetRecovery() const
+{
+	const ARM_RECOVERY left = m_Arms[0][m_Types[0]]->GetRecovery();
+	const ARM_RECOVERY right = m_Arms[1][m_Types[1]]->GetRecovery();
+	return left.Rest > right.Rest ? left : right;
+}
+
+bool ArmManager::ReplacesLandingDust() const
+{
+	return m_Arms[0][m_Types[0]]->ReplacesLandingDust() || m_Arms[1][m_Types[1]]->ReplacesLandingDust();
 }
 
 void ArmManager::Update(bool playing)
@@ -334,6 +354,9 @@ void ArmManager::Update(bool playing)
 			}
 			else m_Presses[hand].Reset(pressed);
 			arm.Update(input);
+			if (wasActive != arm.IsActive() && SeIsListener(m_Links.Slot)) {
+				SePlay(arm.IsActive() ? SE_ARM_SET : SE_ARM_STOW, 0.26f);
+			}
 			if (finishingHold) m_Presses[hand].Reset(pressed);
 			if ((!wasActive && arm.IsActive()) || (!wasLocking && arm.LocksOtherHand())) {
 				m_LastActiveHand = hand;
@@ -362,6 +385,20 @@ void ArmManager::Draw(void) const
 	// 復活後の無敵中は、体と同じく点滅させる。
 	if (m_Links.Fighters->GetFighter(m_Links.Slot).IsBlinkHidden()) return;
 	for (int hand = 0; hand < 2; ++hand) m_Arms[hand][m_Types[hand]]->Draw();
+}
+
+void ArmManager::DrawFading() const
+{
+	if (!m_Links.Fighters->IsActive(m_Links.Slot)) return;
+	// 復活後の無敵中は、体と同じく点滅させる。
+	if (m_Links.Fighters->GetFighter(m_Links.Slot).IsBlinkHidden()) return;
+	for (int hand = 0; hand < 2; ++hand) m_Arms[hand][m_Types[hand]]->DrawFading();
+}
+
+void ArmManager::DrawGuide() const
+{
+	if (!m_Links.Fighters->IsActive(m_Links.Slot)) return;
+	for (int hand = 0; hand < 2; ++hand) m_Arms[hand][m_Types[hand]]->DrawGuide();
 }
 
 bool ArmManager::IsActive(void) const
@@ -410,6 +447,12 @@ float ArmManager::GetAimCharge(void) const
 	float charge = -1.0f;
 	for (int hand = 0; hand < 2; ++hand) charge = (std::max)(charge, m_Arms[hand][m_Types[hand]]->GetAimCharge());
 	return charge;
+}
+
+float ArmManager::GetHoldCharge(int hand) const
+{
+	if (hand < 0 || hand > 1 || m_Types[hand] == ARM_TYPE_LASER) return -1.0f;
+	return m_Presses[hand].GetChargeRatio();
 }
 
 bool ArmManager::WantsHardLock(void) const
@@ -525,6 +568,18 @@ const char* ArmGetName(ARM_TYPE type)
 	return type >= 0 && type < ARM_TYPE_COUNT ? ARM_NAMES[type] : "不明";
 }
 
+// アイコンの画像（並びは ARM_TYPE と同じ。素手は出さない）。形は tools/make_arm_icons.py で作る
+static constexpr const char* ARM_ICON_FILES[ARM_TYPE_COUNT] = {
+	"assets/textures/ui/arm_tentacle.png", "assets/textures/ui/arm_hammer.png", "assets/textures/ui/arm_knuckle.png",
+	"assets/textures/ui/arm_laser.png", "assets/textures/ui/arm_katana.png", "assets/textures/ui/arm_flail.png",
+	"assets/textures/ui/arm_spear.png", "assets/textures/ui/arm_missile.png", "assets/textures/ui/arm_strongest.png", nullptr,
+};
+
+const char* ArmGetIconFile(ARM_TYPE type)
+{
+	return type >= 0 && type < ARM_TYPE_COUNT ? ARM_ICON_FILES[type] : nullptr;
+}
+
 void Arm::ConsumeDurability(int cost)
 {
 	if (GetDurability() >= 0) m_Used += TuningCalcDurabilityCost(cost, GetTuning());
@@ -555,10 +610,22 @@ Fighter& Arm::GetPlayer() const
 	return GetFighters().GetFighter(GetSlot());
 }
 
+bool Arm::IsOffStage() const
+{
+	const XMFLOAT3 feet = GetPlayer().GetPosition();
+	const STAGE& stage = GetStage().GetStage();
+	return feet.y < stage.TopY || !StageCalcIsOnPlatform(stage, feet.x, feet.z);
+}
+
+bool Arm::CanEmitLandingWave(const VEC3& feet) const
+{
+	return StageCalcFindMover(GetStage().GetStage(), feet) == STAGE_MOVER_NONE;
+}
+
 VEC3 Arm::GetShoulder() const
 {
 	// 攻撃の起点はキャラによらず従来のメカの肩を使う。
-	return GetShoulderAt(CHARACTER_DATA::Get(CHARACTER_MEKA).Shoulder);
+	return GetShoulderAt({ 0.29f, 1.30f, 0.0f });
 }
 
 void Arm::PlaySe(SE_ID id, float volume) const
@@ -706,7 +773,8 @@ VEC3 Arm::DrawStubArm(const VEC3& direction, float length, const XMFLOAT4& color
 	return hand;
 }
 
-int Arm::Explode(const VEC3& center, float radius, float damage, float power, float up, int* affected) const
+int Arm::Explode(const VEC3& center, float radius, float damage, float power, float up, int* affected,
+	float maxHitstun, float baseScale) const
 {
 	GetFighters().ShowHitSphere({ center, radius }); // 当たり判定の表示（見た目だけ）
 	int hits = 0;
@@ -716,7 +784,8 @@ int Arm::Explode(const VEC3& center, float radius, float damage, float power, fl
 		// 浮島や高台をはさんだ向こう（高台の下で爆発したときの上の相手など）には届かない。
 		const VEC3 bodyCenter = Vec3Scale(Vec3Add(target.Body.Start, target.Body.End), 0.5f);
 		if (StageCalcIsBlocked(GetStage().GetStage(), center, bodyCenter)) continue;
-		const bool applied = GetFighters().Launch(i, GetSlot(), AreaCalcRadialDirection(center, target.Body, up, GetForward()), damage, power);
+		const bool applied = GetFighters().Launch(i, GetSlot(), AreaCalcRadialDirection(center, target.Body, up, GetForward()), damage, power,
+			maxHitstun, 0, baseScale);
 		if (applied && affected != nullptr) ++*affected;
 		++hits;
 	}

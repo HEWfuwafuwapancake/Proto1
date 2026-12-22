@@ -19,7 +19,7 @@ struct AI_TEST_KEY_NAME
 static constexpr AI_TEST_KEY_NAME AI_TEST_KEY_NAMES[] = {
 	{ "LBUTTON", 0x01 }, { "RBUTTON", 0x02 }, { "BACK", 0x08 }, { "TAB", 0x09 }, { "ENTER", 0x0D },
 	{ "SHIFT", 0x10 }, { "SPACE", 0x20 }, { "LEFT", 0x25 }, { "UP", 0x26 }, { "RIGHT", 0x27 }, { "DOWN", 0x28 },
-	{ "PERIOD", 0xBE },
+	{ "PGUP", 0x21 }, { "PGDN", 0x22 }, { "END", 0x23 }, { "HOME", 0x24 }, { "PERIOD", 0xBE },
 };
 static constexpr int AI_TEST_KEY_F1 = 0x70;	// F1（F2〜F12 は続きの番号）
 

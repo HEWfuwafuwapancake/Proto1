@@ -37,6 +37,25 @@ namespace Proto1Tests
 		EXPECT_EQ((int)PROJECTILE_EXPIRED, (int)RunUntilEvent(shots, &target, 1, params).Type);
 	}
 
+	// 長さを持つ弾は、中心が体の横を通っても、前後に伸ばした分で当たる（伸ばさない弾は当たらない）。
+	TEST(ProjectileCalcTest, HalfLength_HitsBodyWithStretchedHead)
+	{
+		// 体の表面は x = 0.5。弾は x = 1.2 から体へ向かってゆっくり進み、1フレーム目では球（半径0.3）は届かず、
+		// 前へ 0.5 伸ばした弾は届く。
+		const PROJECTILE_PARAMS sphere{ 0.3f, 0.0f, 2.0f, 0.0f, false };
+		const PROJECTILE_PARAMS stretched{ 0.3f, 0.0f, 2.0f, 0.0f, false, 0.5f };
+		TENTACLE_TARGET target = ShotTarget(0.0f, 0.0f);
+		ProjectileCalc shots;
+		shots.Fire({ 1.2f, 1.0f, 0.0f }, { -0.6f, 0.0f, 0.0f }, -1, sphere); // 1フレームに 0.01 だけ -X へ進む
+		PROJECTILE_EVENT events[4] = {};
+		EXPECT_EQ(0, shots.Step(SHOT_DT, &target, 1, SHOT_STAGE, sphere, events, 4));
+		shots.Reset();
+		shots.Fire({ 1.2f, 1.0f, 0.0f }, { -0.6f, 0.0f, 0.0f }, -1, stretched);
+		ASSERT_EQ(1, shots.Step(SHOT_DT, &target, 1, SHOT_STAGE, stretched, events, 4));
+		EXPECT_EQ((int)PROJECTILE_HIT_FIGHTER, (int)events[0].Type);
+		EXPECT_NEAR(0.69f, events[0].Position.X, 0.02f); // 起きた位置は弾の先（体にいちばん近い所）
+	}
+
 	// 山なりの速度で撃つと、狙った所の近くで浮島に落ちる。
 	TEST(ProjectileCalcTest, Lob_LandsNearTarget)
 	{

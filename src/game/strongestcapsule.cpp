@@ -31,6 +31,7 @@ void StrongestCapsule::Initialize(const Stage& stage)
 void StrongestCapsule::Reset()
 {
 	m_Calc.Reset();
+	m_Cue = {};
 	m_SparkleSeconds = 0.0f;
 }
 
@@ -42,13 +43,22 @@ void StrongestCapsule::Finalize()
 
 void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int remainingSeconds)
 {
-	if (m_Calc.Step(m_Stage->GetStage(), remainingSeconds)) {
+	// 最強アームは1本だけ：誰かが持っている間は出さず、持ち主がやられて外れたら、もう一度出す。
+	bool held = false;
+	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) held = held || arms[slot].IsUnbreakable(0) || arms[slot].IsUnbreakable(1);
+	const bool spawned = m_Calc.Step(m_Stage->GetStage(), remainingSeconds, held);
+	const auto cue = m_Cue.Step(remainingSeconds, StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS, spawned);
+	if (cue == ToySpawnCue::Warning) {
+		SePlay(SE_STRONG_WARN);
+		SePlay(SE_STRONG_RIFT, 0.53f);
+	}
+	if (spawned) {
 		// 出現：全員に見える白金色の光の柱と音。
 		const VEC3 p = m_Calc.GetPosition();
 		fighters.SpawnEffect(EFFECT_PILLAR_FALL, p, { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		fighters.SpawnEffect(EFFECT_FLASH_WHITE, { p.X, p.Y + 1.0f, p.Z }, { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
-		SePlay(SE_CAPSULE_APPEAR);
-		SePlay(SE_LASER_FULL);
+		if (cue == ToySpawnCue::First) SePlay(SE_MATCH_CLIMAX, 0.56f);
+		SePlay(cue == ToySpawnCue::First ? SE_STRONG_APPEAR : SE_STRONG_RETURN);
 	}
 	if (!m_Calc.IsActive()) return;
 	m_SparkleSeconds -= GameTimeGetDeltaTime();
@@ -67,8 +77,9 @@ void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int re
 		fighters.SpawnEffect(EFFECT_SPARKLE, fighters.GetBodyPoint(slot, 0.6f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		fighters.SpawnEffect(EFFECT_FEET_RING, fighters.GetBodyPoint(slot, 0.05f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		fighters.SpawnEffect(EFFECT_PILLAR_RESPAWN, { p.X, p.Y + BEAM_HEIGHT, p.Z }, { 0.0f, -1.0f, 0.0f }, &GOLD_TINT);
-		SePlay(SE_CAPSULE_PICK);
-		SePlay(SE_LASER_CANNON);
+		SePlay(SE_STRONG_PICK, 0.6f);
+		SePlay(SE_STRONG_TRANSFORM);
+		fighters.RecordPickup(slot);
 		m_Calc.Take();
 		return;
 	}
@@ -82,4 +93,29 @@ void StrongestCapsule::Draw() const
 	ShapeDrawCylinder({ p.X, p.Y, p.Z }, { p.X, p.Y + BEAM_HEIGHT, p.Z }, BEAM_RADIUS, BEAM_COLOR);
 	ShapeDrawCapsule({ p.X, y, p.Z }, CAPSULE_RADIUS, CAPSULE_HEIGHT, CAPSULE_COLOR);
 	ShapeDrawCapsule({ p.X, y - FRAME_GROW, p.Z }, CAPSULE_RADIUS + FRAME_GROW, CAPSULE_HEIGHT + FRAME_GROW * 2.0f, FRAME_COLOR);
+}
+
+bool StrongestCapsule::StepIntro(int seconds)
+{
+	if (!m_Calc.StepIntro(m_Stage->GetStage(), seconds)) return false;
+	if (GetIntroFrame() == 1) {
+		m_Cue.Step(seconds, StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS, true);
+		SePlay(SE_MATCH_CLIMAX, 0.56f);
+		SePlay(SE_STRONG_APPEAR);
+	}
+	return true;
+}
+
+void StrongestCapsule::DrawIntro(bool calm) const
+{
+	const VEC3 p = GetPosition();
+	const float t = fminf(1.0f, (float)GetIntroFrame() / GROW_FRAMES);
+	const float scale = t * (2.0f - t);
+	const float y = p.Y + CAPSULE_FLOAT_HEIGHT + 0.5f * CAPSULE_HEIGHT * (1.0f - scale);
+	const float rim = FRAME_GROW * scale;
+	ShapeDrawCapsule({ p.X, y, p.Z }, CAPSULE_RADIUS * scale, CAPSULE_HEIGHT * scale, CAPSULE_COLOR);
+	ShapeDrawCapsule({ p.X, y - rim, p.Z }, CAPSULE_RADIUS * scale + rim, CAPSULE_HEIGHT * scale + rim * 2, FRAME_COLOR);
+	XMFLOAT4 beam = BEAM_COLOR;
+	beam.w *= calm ? 0.3f : 2.0f - t;
+	ShapeDrawCylinder({ p.X, p.Y, p.Z }, { p.X, p.Y + BEAM_HEIGHT * scale, p.Z }, BEAM_RADIUS * (2.0f - t), beam);
 }

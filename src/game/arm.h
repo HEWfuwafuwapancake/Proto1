@@ -13,6 +13,11 @@
 #include "audio/se.h"
 #include <memory>
 
+/// @brief 近接の腕（ハンマー・ナックル・刀・モーニングスター・槍）のダメージ%の倍率（各腕のダメージの値に掛ける。2026-12-07）
+static constexpr float ARM_MELEE_DAMAGE_SCALE = 1.5f;
+/// @brief 近接の腕（ナックル・刀・槍）の吹っ飛ばしの強さの倍率（各腕の強さの値に掛ける。ハンマー・モーニングスターには掛けない。2026-12-07）
+static constexpr float ARM_MELEE_POWER_SCALE = 2.0f;
+
 class Fighter;
 class FighterManager;
 class ArmManager;
@@ -30,9 +35,23 @@ enum ARM_TYPE
 	ARM_TYPE_FLAIL, ///< モーニングスター（1段目 6）
 	ARM_TYPE_SPEAR, ///< 槍（1段目 7）
 	ARM_TYPE_MISSILE, ///< ミサイル（1段目 8）
-	ARM_TYPE_STRONGEST, ///< 最強アーム（1段目 9。GAME では残り20秒に出る最強カプセルだけで付く。耐久なし）
+	ARM_TYPE_STRONGEST, ///< 最強アーム（1段目 9。GAME では残り60秒から出る最強カプセルだけで付く。耐久なし。やられたら外れる）
 	ARM_TYPE_NONE, ///< 素手（装備なし）
 	ARM_TYPE_COUNT ///< 腕の種類の数（装備ではない）
+};
+
+/// @brief 腕ごとの色（アイコン・耐久の輪・下の線に使う。並びは ARM_TYPE と同じ）
+static constexpr XMFLOAT4 ARM_THEME_COLORS[ARM_TYPE_COUNT] = {
+	{ 0.85f, 0.45f, 1.0f, 1.0f },	// 触手（紫）
+	{ 1.0f, 0.6f, 0.15f, 1.0f },	// ハンマー（橙）
+	{ 1.0f, 0.32f, 0.3f, 1.0f },	// ナックル（赤）
+	{ 0.3f, 0.92f, 1.0f, 1.0f },	// レーザー（水色）
+	{ 0.85f, 0.92f, 1.0f, 1.0f },	// 刀（白銀）
+	{ 0.6f, 1.0f, 0.3f, 1.0f },		// モーニングスター（黄緑）
+	{ 0.4f, 0.58f, 1.0f, 1.0f },	// 槍（青）
+	{ 1.0f, 0.45f, 0.72f, 1.0f },	// ミサイル（桃）
+	{ 1.0f, 0.82f, 0.22f, 1.0f },	// 最強アーム（金）
+	{ 0.55f, 0.55f, 0.6f, 1.0f },	// 素手（灰）
 };
 
 /// @brief 腕が使うゲームの部品への参照（所有しない）
@@ -54,6 +73,13 @@ struct ARM_BODY_CLIP
 	bool FullBody = false; ///< 重ねる範囲を設定する（true：全身、false：上半身だけ）
 };
 
+/// @brief 使った人の画面に見せる、大きな技の後隙（腕を使えない時間）
+struct ARM_RECOVERY
+{
+	float Rest = 0.0f; ///< 残りの秒（後隙でなければ 0）
+	float Total = 0.0f; ///< 後隙の全体の秒
+};
+
 /// @brief 片手の腕の基本クラス。左 0・右 1 を1インスタンスずつ受け持つ
 class Arm
 {
@@ -67,12 +93,18 @@ public:
 	virtual void Update(const ARM_INPUT& input) = 0;
 	/// @brief 片手の腕を描画する
 	virtual void Draw() = 0;
+	/// @brief 表彰台の肩位置・腕と手先の向き・倍率で、装備本体だけを描く
+	virtual void DrawPodium(const VEC3&, const VEC3&, const VEC3&, float) const {}
 	/// @brief 待機に戻す（保持している敵はダメージなしで離す）
 	virtual void Reset() = 0;
 	/// @brief 吹っ飛びやしびれで動作を中断する（基本は待機に戻す）
 	virtual void Interrupt() { Reset(); }
 	/// @brief 装備を外すときに呼ぶ（基本は待機に戻す。地面に残る攻撃は残して、外したあとも UpdateLeftover で進める）
 	virtual void Unequip() { Reset(); }
+	/// @brief 薄れていく半透明の部分を描画する（全員の画面に出す。奥の物を消さないよう、全員の体と腕を描いたあとに呼ぶ。基本は何もしない）
+	virtual void DrawFading() const {}
+	/// @brief 使っている本人の画面だけに出す案内を描画する（半透明なので、体と腕をすべて描いたあとに呼ぶ。基本は何もしない）
+	virtual void DrawGuide() const {}
 	/// @brief 装備していない間も、地面に残る攻撃を進める（試合中だけ。基本は何もしない）
 	virtual void UpdateLeftover() {}
 	/// @brief 地面に残る攻撃を描画する（装備しているかに関係なく毎回呼ぶ。基本は何もしない）
@@ -93,6 +125,10 @@ public:
 	virtual bool WillLockOtherHandOnHoldTrigger() const { return false; }
 	/// @brief 腕が体を動かす技を1フレーム進める（動かす腕がなければ false）
 	virtual bool StepBodyMotion(PlayerBodyCalc&, bool, float) { return false; }
+	/// @brief 使った人の画面に見せる後隙を取得する（基本は見せない＝残り 0）
+	virtual ARM_RECOVERY GetRecovery() const { return {}; }
+	/// @brief 着地したときの共通の土ぼこりの代わりに、腕が自分の演出を出すなら true を返す（見た目だけ。基本は false）
+	virtual bool ReplacesLandingDust() const { return false; }
 	/// @brief 単押しをすぐ受け付けられるなら true を返す（false の間の単押しは少しの間覚えておく。基本は待機中だけ）
 	virtual bool CanTakeTap() const { return !IsActive(); }
 	/// @brief 長押しをすぐ始められるなら true を返す（false の間は押し続けていれば待つ。基本は待機中だけ）
@@ -218,8 +254,11 @@ protected:
 	/// @param power 吹っ飛ばす強さ
 	/// @param up 外への水平の単位方向に足す上向きの量
 	/// @param affected 効果が入った相手の数を書く先（不要なら nullptr）
+	/// @param maxHitstun 当たった相手の何もできない時間の上限（秒）
+	/// @param baseScale 0% でも飛ぶ速さにかける倍率（1 でふつう。小さいほど % 頼みになる）
 	/// @return 範囲に入った相手の数
-	int Explode(const VEC3& center, float radius, float damage, float power, float up, int* affected = nullptr) const;
+	int Explode(const VEC3& center, float radius, float damage, float power, float up, int* affected = nullptr,
+		float maxHitstun = FLT_MAX, float baseScale = 1.0f) const;
 	/// @brief 攻撃の範囲に入った柱（コロシアムの倒れる柱）に、耐久を減らす攻撃を当てる（柱のないマップでは何もしない）
 	/// @details 相手の体と同じ範囲の判定（AreaCalcIn〜・CollisionCapsuleCapsule など）に、柱の当たりのカプセルを渡して使う。
 	///          同じ手の攻撃は、同じ柱に続けて当たらない（1振りで1回）
@@ -240,6 +279,15 @@ protected:
 	{
 		StrikePillarsBy(inside, damage, [&](const CAPSULE& body) { return Vec3Sub(Vec3Scale(Vec3Add(body.Start, body.End), 0.5f), center); });
 	}
+	/// @brief 持ち主が場外にいるかを調べる（足元がいちばん低い床より下か、真下に床がない）
+	/// @return 場外にいれば true
+	bool IsOffStage() const;
+	/// @brief 着地で出す衝撃波（着地点から地面に沿って広がる攻撃）を、出してよい床かを調べる
+	/// @details 乗ると移動させられる床（ダッシュ板・ジャンプ台）では、後隙の間に運ばれて隙がなくなるので出さない。
+	///          着地で衝撃波を出す技は、どの腕でもこれを確かめてから出す
+	/// @param feet 着地した足元の位置
+	/// @return 出してよければ true
+	bool CanEmitLandingWave(const VEC3& feet) const;
 	/// @brief 線（太さのあるカプセル）にかかる柱に攻撃を当てる（突き・光線・通り道など。柱のないマップでは何もしない）
 	/// @param line 攻撃の線
 	/// @param damage 柱の耐久を減らす量
@@ -318,8 +366,10 @@ public:
 	bool TryEquipPickup(ARM_TYPE type);
 	/// @brief 最強カプセルを拾ったとき、両手の腕を種類や耐久に関係なく最強アームに替える（GAME だけ。替えたら true）
 	bool TryEquipStrongest();
-	/// @brief 場外から復活したときに腕を戻す（最強アームは試合が終わるまで残し、それ以外は ResetForMatch と同じく素手にする）
+	/// @brief 場外から復活したときに腕を戻す（ResetForMatch と同じく素手にする。最強アームも残さない）
 	void ResetForRespawn();
+	/// @brief やられたとき、最強アームを外して両手を素手にする（GAME で最強アームを持っているときだけ。外したら true）
+	bool DropStrongest();
 	/// @brief その手の腕が耐久を持たず壊れない（最強アーム）なら true を返す（範囲外は false）
 	bool IsUnbreakable(int hand) const;
 	/// @brief DEBUG では装備を切り替え、試合中は左手・右手の順に更新する（カメラとキャラの向きの更新後）
@@ -327,8 +377,16 @@ public:
 	void Update(bool playing);
 	/// @brief 通常移動の代わりに腕で体を動かし、腕が移動を担当したら true
 	bool StepBodyMotion(PlayerBodyCalc& body, const Fighter& player, float dt) const;
+	/// @brief 左右の腕のうち、残りの長い方の後隙を取得する（どちらも後隙でなければ残り 0）
+	ARM_RECOVERY GetRecovery() const;
+	/// @brief 左右どちらかの腕が、着地の共通の土ぼこりの代わりに自分の演出を出すなら true を返す
+	bool ReplacesLandingDust() const;
 	/// @brief 左手・右手の順に装備している腕を描画する
 	void Draw(void) const;
+	/// @brief 装備している腕の、薄れていく半透明の部分を描画する（全員の体と腕を描いたあとに呼ぶ）
+	void DrawFading() const;
+	/// @brief 装備している腕の、使っている本人の画面だけに出す案内を描画する（全員の体と腕を描いたあとに呼ぶ）
+	void DrawGuide() const;
 	/// @brief どちらかの腕が効いているか（待機以外なら true）
 	bool IsActive(void) const;
 	/// @brief 効いている手をビットで取得する（左 1・右 2。どちらも待機なら 0）
@@ -347,6 +405,10 @@ public:
 	bool IsAiming(void) const;
 	/// @brief 左右の溜めの割合の大きいほうを取得する（0〜1。どちらも溜めていなければ -1。カメラを肩越しに寄せ、レティクルのゲージに使う）
 	float GetAimCharge(void) const;
+	/// @brief 片手の長押しのため技の、ためた割合を取得する（HUD のためゲージに使う）
+	/// @param hand 左 0・右 1
+	/// @return 0（ため始め）〜1（最大まで溜めた）。ため段階のない腕・構えていない・レーザー（レティクルの輪で見せる）は -1
+	float GetHoldCharge(int hand) const;
 	/// @brief 左右どちらかの装備が、カメラをハードロックにしたいなら true を返す
 	bool WantsHardLock(void) const;
 	/// @brief ハードロックを求めている腕が、← → の操作で相手を替えることを許しているなら true を返す
@@ -368,6 +430,12 @@ public:
 	/// @param hand 左 0・右 1
 	/// @return 装備している種類。手が範囲外なら ARM_TYPE_COUNT
 	ARM_TYPE GetType(int hand) const;
+	/// @brief 結果用に現在の装備を参照する。腕本体の寿命は管理クラスと同じ。
+	const Arm* GetPodiumArm(int hand) const
+	{
+		const ARM_TYPE type = GetType(hand);
+		return type < ARM_TYPE_COUNT ? m_Arms[hand][type].get() : nullptr;
+	}
 	/// @brief 片手の残り耐久を取得する（無制限の段だけ -1、範囲外は 0）
 	int GetDurability(int hand) const;
 	/// @brief 残り耐久を0〜100へ収めて設定する（待機中のGAMEの腕が0なら素手になる）
@@ -385,6 +453,12 @@ public:
 	/// @param hand 左 0・右 1
 	/// @return 起動してからの回数（範囲外は 0）
 	int GetBreakCount(int hand) const { return hand >= 0 && hand < 2 ? m_BreakCounts[hand] : 0; }
+#ifdef _DEBUG
+	/// @brief 撮影用（Debug だけ）：ルールに関係なく、左右の腕を直接替える
+	/// @param left 左手の腕（素手は ARM_TYPE_NONE）
+	/// @param right 右手の腕
+	void DebugSetTypes(ARM_TYPE left, ARM_TYPE right) { ChangeType(0, left); ChangeType(1, right); }
+#endif
 
 private:
 	void ChangeType(int hand, int next, int direction = 1);
@@ -417,3 +491,5 @@ private:
 
 /// @brief 腕の日本語名を取得する（範囲外は「不明」）
 const char* ArmGetName(ARM_TYPE type);
+/// @brief 腕のアイコンの画像のパスを取得する（素手・範囲外は nullptr）
+const char* ArmGetIconFile(ARM_TYPE type);

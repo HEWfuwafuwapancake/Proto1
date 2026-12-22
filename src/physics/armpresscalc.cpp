@@ -14,6 +14,13 @@ void ArmPressCalc::Reset(bool pressed)
 	m_TapBuffer = 0.0;
 }
 
+float ArmPressCalc::GetChargeRatio() const
+{
+	if (!IsHolding() || m_ChargeSeconds <= 0.0) return -1.0f;
+	const double ratio = (m_PressSeconds - m_ChargeStart + TIME_EPSILON) / m_ChargeSeconds;
+	return static_cast<float>(ratio < 0.0 ? 0.0 : (ratio > 1.0 ? 1.0 : ratio));
+}
+
 bool ArmPressCalc::WillTriggerHold(bool pressed, float dt) const
 {
 	return IsHolding() && (!pressed || m_PressSeconds + dt + TIME_EPSILON >= m_HoldDeadline);
@@ -41,6 +48,8 @@ ARM_INPUT ArmPressCalc::Step(bool pressed, float dt, bool canTap, bool canHold, 
 			m_State = State::Holding;
 			const double chargeStart = timing.ChargeFromPress ? 0.0 : m_PressSeconds;
 			m_HoldDeadline = chargeStart + timing.ChargeSeconds + FULL_HOLD_SECONDS;
+			m_ChargeStart = chargeStart;
+			m_ChargeSeconds = timing.ChargeSeconds;
 			m_TapBuffer = 0.0;
 		}
 		if (WillTriggerHold(true, 0.0f)) {

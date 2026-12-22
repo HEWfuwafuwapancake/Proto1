@@ -23,6 +23,8 @@ public:
 	void Update(const ARM_INPUT& input) override;
 	/// @brief 腕と拳、握った刀（構えの間は鞘も）、狙いの輪・裂け目・斬撃を描画する
 	void Draw() override;
+	/// @brief 表彰台のポーズに合わせて装備本体だけを描く
+	void DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const override;
 	/// @brief 待機へ戻し、待っている斬撃も消す（飛んでいる途中なら引っぱられ状態も解く）
 	void Reset() override;
 	/// @brief 動作をやめる（すでに当てた斬撃は残して進める）

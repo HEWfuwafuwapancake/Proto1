@@ -18,9 +18,10 @@ static constexpr int EMPTY_COST = ARM_COST_MAX * 8; // 腕を撃つ回に渡す�
 enum MISSILE_PHASE { MISSILE_AIM, MISSILE_FIRE, MISSILE_COOL, MISSILE_PHASE_COUNT };
 static constexpr float PHASE_SECONDS[MISSILE_PHASE_COUNT] = { 0.0f, 10.0f / 60.0f, 4.0f / 60.0f };
 static constexpr float TAP_MOVE_SCALE = 0.8f; // 単押しで撃つ間の歩く速さの倍率
-// 弾：1秒にキャラの横幅10体分（10m）、1秒に180°曲がる。敵か浮島・高台に当たるか、2秒で爆発する。
-static constexpr PROJECTILE_PARAMS SHOT_PARAMS{ 0.3f, 0.0f, 2.0f, XM_PI, false };
-static constexpr float SHOT_SPEED = 10.0f;
+// 弾：1秒に20m、1秒に360°曲がる（2026-12-07 に速さ・曲がる速さを2倍）。敵か浮島・高台に当たるか、2秒で爆発する。
+// 当たりは半径0.3を進む向きの前後へ0.3ずつ伸ばす（球の長さ0.6を、見た目と合わせて2倍の1.2に）。
+static constexpr PROJECTILE_PARAMS SHOT_PARAMS{ 0.3f, 0.0f, 2.0f, XM_2PI, false, 0.3f };
+static constexpr float SHOT_SPEED = 20.0f; // 弾の速さ（2026-12-07 に 10 から2倍）
 static constexpr float FIRE_UP_ANGLE = XMConvertToRadians(45.0f); // 撃つ向きの上向きの角度
 static constexpr float FIRE_OUT_ANGLE = XMConvertToRadians(30.0f); // 撃つ向きを腕の側へ開く角度
 static constexpr float FIRE_SPREAD_ANGLE = XMConvertToRadians(8.0f); // 何発かまとめて撃つときの、1発ごとの左右のずらし
@@ -29,9 +30,12 @@ static constexpr float FINGER_BLAST_RADIUS = 0.5f;
 static constexpr float BLAST_SHAKE = 0.4f; // 爆発で、撃った人の画面を揺らす強さ（当たった人は当たりの揺れ）
 static constexpr float FINGER_DAMAGE = 6.0f;
 static constexpr float FINGER_POWER = 1.6f;
+static constexpr float FINGER_BASE_SCALE = 0.2f; // 0% でも飛ぶ速さの倍率（1発ずつ当て続けて運べないよう、場外にできるかを % 頼みにする。2026-12-11）
+static constexpr float FINGER_MAX_HITSTUN = 0.1f; // 指の弾で何もできない秒数の上限（次の弾までに動ける）
 static constexpr float ARM_BLAST_RADIUS = 1.5f;
 static constexpr float ARM_DAMAGE = 10.0f;
 static constexpr float ARM_POWER = 2.1f;
+static constexpr float ARM_BASE_SCALE = 1.0f; // 腕の弾の、0% でも飛ぶ速さの倍率（腕の弾は強めのまま。2026-12-11）
 static constexpr float BLAST_UP = 0.5f; // 爆心から外への水平の向きに足す上向きの量
 // 振動（撃った瞬間）
 static constexpr float TAP_RUMBLE = 0.4f;
@@ -39,18 +43,18 @@ static constexpr float TAP_RUMBLE_SECONDS = 0.1f;
 static constexpr float HOLD_RUMBLE = 0.7f;
 static constexpr float HOLD_RUMBLE_SECONDS = 0.2f;
 // 見た目（仮の形。長さはメカの大きさで、キャラの大きさの倍率を掛ける）
-static constexpr float UPPER_LENGTH = 0.32f; // 肩からひじ
-static constexpr float FORE_LENGTH = 0.3f; // ひじから手首
+static constexpr float UPPER_LENGTH = 0.64f; // 肩からひじ（腕・指・弾の長さは、見やすいよう 2026-12-07 に長さ方向だけ2倍にした）
+static constexpr float FORE_LENGTH = 0.6f; // ひじから手首
 static constexpr float ARM_WIDTH = 0.11f;
 static constexpr float JOINT_RADIUS = 0.075f; // 肩・ひじ・手首の球
-static constexpr float FINGER_LENGTH = 0.14f;
+static constexpr float FINGER_LENGTH = 0.28f;
 static constexpr float FINGER_WIDTH = 0.035f;
 static constexpr float FINGER_GAP = 0.04f; // 指の並びの間隔
 static constexpr float AIM_PITCH = XMConvertToRadians(30.0f); // 構えて撃つ間の腕の上向きの角度
 static constexpr float STRAIGHTEN_SECONDS = 0.1f;
-static constexpr float FINGER_SHOT_LENGTH = 0.35f; // 飛んでいる指の弾の長さ
+static constexpr float FINGER_SHOT_LENGTH = 0.7f; // 飛んでいる指の弾の長さ
 static constexpr float FINGER_SHOT_WIDTH = 0.1f;
-static constexpr float ARM_SHOT_LENGTH = 0.6f; // 飛んでいる腕の弾の長さ
+static constexpr float ARM_SHOT_LENGTH = 1.2f; // 飛んでいる腕の弾の長さ
 static constexpr float ARM_SHOT_WIDTH = 0.18f;
 static constexpr float FLAME_RADIUS = 0.07f; // 弾の後ろの炎
 static constexpr float BLAST_SECONDS = 0.25f; // 爆発を見せる秒数
@@ -64,6 +68,29 @@ static constexpr float SHOT_RECOIL_CLIP_SECONDS = 8.0f / 24.0f; // 射撃のク�
 static XMFLOAT3 ToFloat3(const VEC3& v)
 {
 	return { v.X, v.Y, v.Z };
+}
+
+void MissileArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, float size) const
+{
+	const float scale = size;
+	const XMFLOAT4 color = GetColor(false);
+	ShapeDrawSphere(ToFloat3(shoulder), JOINT_RADIUS * scale, color);
+	const VEC3 elbow = Vec3Add(shoulder, Vec3Scale(dir, UPPER_LENGTH * scale));
+	const VEC3 wrist = Vec3Add(elbow, Vec3Scale(dir, FORE_LENGTH * scale));
+	ShapeDrawBoxAlong(ToFloat3(shoulder), ToFloat3(elbow), ARM_WIDTH * scale, ARM_WIDTH * scale, color);
+	ShapeDrawBoxAlong(ToFloat3(elbow), ToFloat3(wrist), ARM_WIDTH * scale, ARM_WIDTH * scale, color);
+	ShapeDrawSphere(ToFloat3(elbow), JOINT_RADIUS * scale, color);
+	ShapeDrawSphere(ToFloat3(wrist), JOINT_RADIUS * scale, color);
+	// 指は手首の先に横に並べる。
+	VEC3 side{ dir.Z, 0.0f, -dir.X };
+	const float sideLength = Vec3Length(side);
+	side = sideLength > 0.001f ? Vec3Scale(side, 1.0f / sideLength) : VEC3{ 1, 0, 0 };
+	const float handSide = GetHand() == 0 ? 1.0f : -1.0f; // 小指を体の外側に置く
+	for (int k = 0; k < MISSILE_FINGER_COUNT; ++k) {
+		const VEC3 base = Vec3Add(wrist, Vec3Scale(side, (k - 2) * FINGER_GAP * handSide * scale));
+		const VEC3 tip = Vec3Add(base, Vec3Scale(dir, FINGER_LENGTH * scale));
+		ShapeDrawBoxAlong(ToFloat3(base), ToFloat3(tip), FINGER_WIDTH * scale, FINGER_WIDTH * scale, color);
+	}
 }
 
 MissileArm::MissileArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
@@ -112,6 +139,7 @@ void MissileArm::UpdateLeftover()
 void MissileArm::ClearLeftover()
 {
 	m_Shots.Reset();
+	m_WarnCooldown = 0.0f;
 	m_FlySe.Stop();
 	for (bool& isArm : m_ShotIsArm) isArm = false;
 	for (BLAST& blast : m_Blasts) blast.Seconds = 0.0f;
@@ -168,7 +196,7 @@ void MissileArm::FireVolley(bool all)
 	if (count > 0) GetFighters().SpawnEffect(EFFECT_MUZZLE_SMOKE, GetShoulder(), ArmCalcPitchDirection(flat, FIRE_UP_ANGLE));
 	if (all) Rumble(HOLD_RUMBLE, HOLD_RUMBLE, HOLD_RUMBLE_SECONDS);
 	else Rumble(TAP_RUMBLE, TAP_RUMBLE, TAP_RUMBLE_SECONDS);
-	PlaySe(SE_MISSILE_FIRE);
+	PlaySe(count > 1 ? SE_MISSILE_VOLLEY : volley.Arm ? SE_MISSILE_ARM : SE_MISSILE_FIRE);
 	if (count > 0 && target < 0) PlaySe(SE_MISSILE_EMPTY); // 撃つ相手がいない（まっすぐ飛ぶ）
 }
 
@@ -198,14 +226,26 @@ void MissileArm::StepEffects(float dt)
 	}
 	if (flying >= 0) m_FlySe.KeepAt(SE_MISSILE_FLY, m_Shots.Get(flying).Position, GetSlot());
 	else m_FlySe.Stop();
+	m_WarnCooldown = fmaxf(0.0f, m_WarnCooldown - dt);
 	if (dt <= 0.0f || m_Shots.GetCount() == 0) return;
+	// 追尾されているローカルのプレイヤーにだけ、接近を知らせる。
+	for (int i = 0; i < PROJECTILE_MAX && m_WarnCooldown <= 0.0f; ++i) {
+		const auto& shot = m_Shots.Get(i);
+		if (!shot.Active || shot.Target < 0 || !SeIsListener(shot.Target)) continue;
+		const VEC3 p = GetFighters().GetBodyPoint(shot.Target, 0.5f);
+		const float x = p.X - shot.Position.X, y = p.Y - shot.Position.Y, z = p.Z - shot.Position.Z;
+		if (x*x + y*y + z*z <= 7.0f * 7.0f) {
+			SePlay(SE_MISSILE_NEAR, 0.47f);
+			m_WarnCooldown = 1.0f;
+		}
+	}
 	// 飛んでいる弾の後ろに煙の尾を残す（見た目だけ）。
 	for (int i = 0; i < PROJECTILE_MAX; ++i) {
 		if (m_Shots.Get(i).Active) GetFighters().SpawnEffect(EFFECT_TRAIL_SMOKE, m_Shots.Get(i).Position, { 0.0f, 1.0f, 0.0f });
 	}
 	// 当たり判定の表示（見た目だけ）
 	for (int i = 0; i < PROJECTILE_MAX; ++i) {
-		if (m_Shots.Get(i).Active) GetFighters().ShowHitSphere({ m_Shots.Get(i).Position, SHOT_PARAMS.Radius });
+		if (m_Shots.Get(i).Active) GetFighters().ShowHitCapsule(m_Shots.GetHitCapsule(i, SHOT_PARAMS));
 	}
 	TENTACLE_TARGET targets[FIGHTER_COUNT];
 	for (int i = 0; i < FIGHTER_COUNT; ++i) targets[i] = GetFighters().GetTarget(i, GetSlot());
@@ -214,9 +254,11 @@ void MissileArm::StepEffects(float dt)
 	for (int e = 0; e < count; ++e) {
 		const bool isArm = m_ShotIsArm[events[e].Index];
 		// 同じフレームにいくつ爆発しても、音は1回だけ、最初の爆心で鳴らす（重なって大きくなりすぎないように）。
-		if (e == 0) PlaySeAt(SE_MISSILE_EXPLODE, events[e].Position, events[e].Target);
+		if (e == 0) PlaySeAt(count > 1 ? SE_MISSILE_CLUSTER :
+			events[e].Type == PROJECTILE_HIT_STAGE ? SE_MISSILE_TERRAIN : SE_MISSILE_EXPLODE, events[e].Position, events[e].Target);
 		const float radius = isArm ? ARM_BLAST_RADIUS : FINGER_BLAST_RADIUS;
-		Explode(events[e].Position, radius, isArm ? ARM_DAMAGE : FINGER_DAMAGE, isArm ? ARM_POWER : FINGER_POWER, BLAST_UP);
+		Explode(events[e].Position, radius, isArm ? ARM_DAMAGE : FINGER_DAMAGE, isArm ? ARM_POWER : FINGER_POWER, BLAST_UP,
+			nullptr, isArm ? FLT_MAX : FINGER_MAX_HITSTUN, isArm ? ARM_BASE_SCALE : FINGER_BASE_SCALE);
 		AddBlast(events[e].Position, radius);
 		m_ShotIsArm[events[e].Index] = false;
 	}

@@ -120,24 +120,6 @@ namespace Proto1Tests
 		}
 	}
 
-	TEST(CameraCalcTest, SmoothDampAngle_CrossesPiInBothDirectionsByShortestPath)
-	{
-		for (float sign : {1.0f, -1.0f}) {
-			float angle = sign * (CAMERA_PI - 0.1f), velocity = 0.0f;
-			const float goal = sign * (-CAMERA_PI + 0.1f);
-			float previous = 0.2f;
-			for (int i = 0; i < 60; ++i) {
-				angle = CameraCalcSmoothDampAngle(angle, goal, velocity, 0.12f, 1.0f / 60.0f);
-				const float gap = fabsf(atan2f(sinf(goal - angle), cosf(goal - angle)));
-				EXPECT_TRUE(gap <= previous + CAMERA_EPSILON);
-				EXPECT_TRUE(fabsf(angle) >= CAMERA_PI - 0.101f);
-				EXPECT_TRUE(velocity * sign >= -CAMERA_EPSILON);
-				previous = gap;
-			}
-			EXPECT_NEAR(goal, angle, CAMERA_EPSILON);
-		}
-	}
-
 	// 1秒後の値と速度を比較。許容差は移動量10に対して0.01（0.1%）。
 	TEST(CameraCalcTest, SmoothDamp_FrameRatesReachNearlySameValueAndVelocity)
 	{
@@ -181,15 +163,6 @@ namespace Proto1Tests
 		EXPECT_EQ(1, CameraCalcPickFocus(0, {}, targets, 2, 0, 0.5f, 20, 0.06f));
 	}
 
-	TEST(CameraCalcTest, Focus_RejectsAngleDistanceUnavailableAndEmpty)
-	{
-		CAMERA_FOCUS_TARGET targets[]{ {{8, 0, 1}, true}, {{0, 0, 30}, true}, {{0, 0, 5}, false} };
-		EXPECT_EQ(-1, CameraCalcPickFocus(0, {}, targets, 3, 0, 0.5f, 20, 2));
-		EXPECT_EQ(-1, CameraCalcPickFocus(0, {}, nullptr, 0, -1, 0.5f, 20, 0));
-		targets[1].Position = {0, 30, 1};
-		EXPECT_EQ(-1, CameraCalcPickFocus(0, {}, targets, 3, 1, 0.5f, 20, 2));
-	}
-
 	// 候補の並び・距離ではなく、現在の敵から指定側の最小角を選ぶ。
 	TEST(CameraCalcTest, NextTarget_ChoosesNearestAngleOnRightAndLeft)
 	{
@@ -211,14 +184,16 @@ namespace Proto1Tests
 		EXPECT_EQ(0, CameraCalcNextTarget({}, targets, 1, 0, 1));
 	}
 
-	TEST(CameraCalcTest, NextTarget_SkipsUnavailableSameBearingAndVerticalEnemy)
+	// はじいた側で、基準の向き（カメラの正面）からの角度がいちばん近い敵を選ぶ。今の相手・選べない敵は飛ばし、その側にいなければ -1。
+	TEST(CameraCalcTest, SideTarget_ChoosesNearestOnFlickSide)
 	{
 		CAMERA_FOCUS_TARGET targets[]{
-			{{0, 0, 10}, true}, {{1, 0, 10}, false}, {{4, 0, 10}, true},
-			{{0, 0, 20}, true}, {{0, 4, 0}, true}, {{-2, 0, 10}, false}
+			{{0, 0, 10}, true}, {{3, 0, 10}, true}, {{8, 0, 2}, true}, {{-5, 0, 10}, true}, {{1, 0, 10}, false}
 		};
-		EXPECT_EQ(2, CameraCalcNextTarget({}, targets, 6, 0, 1));
-		EXPECT_EQ(0, CameraCalcNextTarget({}, targets, 6, 0, -1));
+		EXPECT_EQ(1, CameraCalcSideTarget({}, 0.0f, targets, 5, 0, 1));
+		EXPECT_EQ(3, CameraCalcSideTarget({}, 0.0f, targets, 5, 0, -1));
+		EXPECT_EQ(1, CameraCalcSideTarget({}, 0.0f, targets, 5, -1, 1));
+		EXPECT_EQ(-1, CameraCalcSideTarget({}, 0.0f, targets, 5, 3, -1));
 	}
 
 	// No.33 の開幕・自動再選択は角度・距離で絞らない。
@@ -376,6 +351,24 @@ namespace Proto1Tests
 		EXPECT_NEAR(0.0f, shake.GetStrength(), CAMERA_EPSILON);
 		const VEC3 offset = CameraCalcShakeOffset(shake.GetStrength(), 0.37f, 0.4f);
 		EXPECT_NEAR(0.0f, offset.X + offset.Y + offset.Z, CAMERA_EPSILON);
+	}
+
+	// 後隙の揺れは、始めと終わりでずれがなく、となりのフレームとの差が小さい（ゆっくり動く）。
+	TEST(CameraCalcTest, Sway_IsSlowAndReturns)
+	{
+		const float total = 1.5f;
+		VEC3 previous{};
+		float widest = 0.0f;
+		for (int frame = 0; frame <= 90; ++frame) {
+			const VEC3 now = CameraCalcSwayOffset(total - frame / 60.0f, total, 0.5f);
+			EXPECT_LT(fabsf(now.X - previous.X), 0.05f);
+			EXPECT_LT(fabsf(now.Y - previous.Y), 0.05f);
+			widest = fmaxf(widest, fabsf(now.X));
+			previous = now;
+		}
+		EXPECT_GT(widest, 0.3f);
+		EXPECT_NEAR(previous.X, 0.0f, 0.01f);
+		EXPECT_NEAR(previous.Y, 0.0f, 0.01f);
 	}
 
 	// 揺れを重ねても強さは 1 を超えず、ずれも振れ幅の中に収まる

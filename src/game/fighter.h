@@ -18,6 +18,7 @@
 class Stage;
 class Camera;
 class ArmManager;
+struct ARM_BODY_CLIP;
 class FighterManager;
 
 /// @brief そのフレームに起きた動きのきっかけ（ビットで組み合わせる。エフェクトに使う）
@@ -42,7 +43,7 @@ public:
 	void SetCharacter(CHARACTER_TYPE character);
 	/// @brief 描画するキャラを取得する
 	CHARACTER_TYPE GetCharacter() const { return m_Character; }
-	/// @brief 人ごとの共通色を取得する（1P赤・2P青・3P緑・4P黄。範囲外は白）
+	/// @brief 人ごとの共通色を取得する（1P赤・2P青・3P水色・4P黄。範囲外は白）
 	static XMFLOAT4 GetPlayerColor(int slot);
 	/// @brief 最初の位置・0%・生存状態に戻す（機器の割り当てはそのまま）
 	void Reset();
@@ -59,10 +60,19 @@ public:
 	void UpdateFacing(const Camera& camera, const ArmManager& arms, const FighterManager& fighters, int slot);
 	/// @brief 腕の更新後、ゲームの経過秒で描画専用のポーズを進める
 	void UpdateAnimation(const ArmManager* arms, float dt);
+	/// @brief 指定した場所に、腕のクリップで止めた自分の姿を薄く描く（技の案内。本人の姿勢は変えない）
+	/// @param feet 描く足元の並び（後ろの要素から順に描く。近い方を前に並べる）
+	/// @param count 描く数
+	/// @param yaw 体の向き（ラジアン）
+	/// @param clip 見せる姿勢
+	/// @param hand クリップを使う手（左 0・右 1）
+	/// @param alpha 濃さ（0〜1）
+	void DrawGhosts(const VEC3* feet, int count, float yaw, const ARM_BODY_CLIP& clip, int hand, float alpha) const;
 	/// @brief 生存している体を描く
 	/// @param highlighted 強調を設定する（true：ターゲットの色、false：通常の色）
 	void Draw(bool highlighted) const;
 	/// @brief 描画するモデルのワールド行列（大きさ・足元・傾き・脚の向き・位置。しびれ中は震えのずれも足す）を取得する
+	XMMATRIX GetModelBase() const; // モデルの大きさ・向き・足元をそろえる行列（場所と体の向きは含まない）
 	XMMATRIX GetModelWorld() const;
 	/// @brief アニメの腕の骨から、描画用の腕の付け根・向き・長さを取得する（描画だけに使う）
 	/// @param hand 0：左手、1：右手
@@ -89,6 +99,10 @@ public:
 	void SetPosition(const XMFLOAT3& position);
 	/// @brief 足元の位置を置きかえ、水平の速さを 0 にする（ワープ。接地と上下の速さはそのまま）
 	void Teleport(const VEC3& position);
+	/// @brief 足元を指定の位置へ移し、体の向きも変える（GAME の復活先へ置くとき。無敵などはそのまま）
+	/// @param position 足元の位置
+	/// @param yaw 左右の向き（ラジアン）
+	void TeleportFacing(const VEC3& position, float yaw);
 	/// @brief 引っぱられ中を設定する（true：通常物理を止めて速度0・空中にする、false：通常物理に戻す）
 	void SetPulled(bool pulled);
 	/// @brief 足元を指定の位置に置き、速さ 0 で立っている状態にする（Ｇで着地したとき）
@@ -126,8 +140,12 @@ public:
 	bool IsHeld() const { return m_HeldBy >= 0; }
 	/// @brief 指定したスロットに保持されているか取得する
 	bool IsHeldBy(int holder) const { return IsActive() && IsHeld() && m_HeldBy == holder; }
+	/// @brief 自分を保持しているスロット番号を取得する（保持されていなければ -1）
+	int GetHolder() const { return m_HeldBy; }
 	/// @brief グラップリングで引っぱられているか取得する
 	bool IsPulled() const { return m_Pulled; }
+	/// @brief つかみが外れた直後で、触手の単押し（伸ばす）を使えない間か取得する
+	bool IsTentacleTapLocked() const { return m_TentacleTapLockTime > 0.0f; }
 	/// @brief 腕を操作できる状態か取得する（吹っ飛ばされた直後の一瞬と、ダメージ%に応じた何もできない間は使えず、出していた腕が中断される。そのあとは吹っ飛び中も使える）
 	bool CanUseArms() const { return IsActive() && !IsHeld() && m_FlinchFrames <= 0 && m_HitstunTime <= 0.0f; }
 	/// @brief 体当たりで押し合える状態か取得する（吹っ飛び・腕での跳躍・保持・復活待ちの間は押し合わない）
@@ -150,6 +168,8 @@ public:
 	void StartHitstop(int frames, bool shake);
 	/// @brief 吹っ飛ばされている途中か取得する
 	bool IsLaunched() const { return m_Launched; }
+	/// @brief ダッシュ板などの移動を除き、攻撃で吹っ飛んでいるか
+	bool IsKnockedBack() const { return m_Launched && !m_Boosted && IsActive(); }
 	/// @brief 浮島に立っているか取得する
 	bool IsOnGround() const { return m_Body.GetOnGround(); }
 	/// @brief 人か CPU が操作する体か取得する（腕・カメラを持つ。ダミーは false）
@@ -170,13 +190,19 @@ public:
 	bool Release(int holder);
 	/// @brief ダメージ%を足す（負のダメージは0）
 	void AddDamage(float damage);
+	/// @brief このフレームに受けたダメージの演出を1回だけ取り出す
+	bool TakeDamageEffect();
+	/// @brief 一時的な変色を除いた本人の色を取得する
+	XMFLOAT4 GetBaseColor() const;
 	/// @brief ダメージ%を減らす（0より下にしない。リペア）
 	void Heal(float amount);
 	/// @brief ダメージを足し、固定の上向き角度で吹っ飛ばす
 	void Hit(const VEC3& direction, float damage, float power);
 	/// @brief ダメージを足し、上下を含む指定方向へ吹っ飛ばす
+	/// @param maxHitstun 何もできない時間の上限（秒）
+	/// @param baseScale 0% でも飛ぶ速さ（KNOCKBACK_BASE_SPEED）にかける倍率（1 でふつう。小さいほど % 頼みになる）
 	/// @return 吹っ飛ぶ速さ（1秒あたりの移動量。動けない状態なら 0）
-	float Launch(const VEC3& direction, float damage, float power, float maxHitstun = FLT_MAX);
+	float Launch(const VEC3& direction, float damage, float power, float maxHitstun = FLT_MAX, float baseScale = 1.0f);
 	/// @brief %を変えず、指定速度で吹っ飛ばす
 	void Push(const VEC3& velocity);
 	/// @brief 移動として飛ばす（ダッシュ板）。ダメージ・何もできない時間・やられの姿勢はなく、空中ジャンプ・ダッシュ・腕も使える
@@ -214,6 +240,7 @@ public:
 private:
 	void PlaceAtSpawn();
 	void SetLaunchVelocity(const VEC3& velocity, float hitstun);
+	void ClearHeld(); // つかみを外す（つかまれていたなら、触手の単押しを少しの間使えなくする）
 	KNOCKBACK_PARAMS KnockbackParams() const;
 	XMFLOAT3 GetStunShake() const;
 	void DrawStunStars() const;
@@ -228,19 +255,24 @@ private:
 	bool m_Boosted = false; // ダッシュ板で飛んでいる途中（着地したら吹っ飛びを終わらせる）
 	float m_InvincibleTime = 0.0f; // 復活後の無敵の残り秒数
 	int m_KoBy = -1; // 場外にした相手のスロット番号（復活待ちのカメラが映す。いなければ -1）
+	bool m_DamageEffectPending = false;
 	float m_Percent = 0.0f;
 	float m_DamageScale = 1.0f;
 	float m_KnockbackScale = 1.0f;
+	bool m_StrongestHeld = false; // 最強アームを持っているか（受けるダメージと吹っ飛びが増える。Update で腕から読む）
+	float GetKnockbackScale() const; // 吹っ飛ぶ速さの倍率（試合の設定 × 最強アームを持っている分）
 	float m_Yaw = 0.0f;
 	bool m_Launched = false;
 	int m_FlinchFrames = 0; // 吹っ飛ばされた直後に腕を使えないフレーム数（出していた腕を中断させる）
 	float m_HitstunTime = 0.0f; // 吹っ飛び中に何もできない残り秒数（ダメージ%が高いほど長い。吹っ飛びが終わったら 0）
 	DashCalc m_Dash;
 	int m_HeldBy = -1;
+	float m_TentacleTapLockTime = 0.0f; // つかみが外れてから、触手の単押しを使えない残り秒数
 	bool m_Pulled = false;
 	bool m_Respawned = false;
 	HitstopCalc m_Hitstop; // ヒットストップの残り（オンラインでも全員同じに数える）
 	bool m_Frozen = false; // このフレームをヒットストップで止めたか
+	float m_RecoverySway = 0.0f; // 大きな技の後隙の間、体を左右に揺らすずれ（右がプラス。見た目だけ）
 	bool m_HitstopShake = false; // 止まっている間に体を震わせるか（当てられた人）
 	bool m_ArmBodyMotion = false; // このフレームは腕で体を動かした。
 	int m_MoveEvents = 0; // このフレームの動きのきっかけ（FIGHTER_MOVE_EVENT。見た目だけ）

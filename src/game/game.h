@@ -3,10 +3,12 @@
 #include "game/stage.h"
 #include "game/ringoutwall.h"
 #include "game/fightermanager.h"
+#include "game/toyeffect.h"
 #include "game/camera.h"
 #include "game/arm.h"
 #include "game/armcapsule.h"
 #include "game/strongestcapsule.h"
+#include "game/capsuleguide.h"
 #include "game/match.h"
 #include "game/hud.h"
 #include "game/visorhud.h"
@@ -19,6 +21,7 @@
 #include "game/cpu.h"
 #include "game/menuse.h"
 #include "game/battlese.h"
+#include "game/armfilm.h"
 
 /// @brief ゲームの部品を所有し、初期化・更新・描画・やり直しの順番をまとめる
 class Game
@@ -50,9 +53,24 @@ public:
 	/// @brief 試合中（時間切れの画面も含む）で、このPCのキーボードで遊んでいる人がいるか（マウスで視界を回すためにカーソルを取ってよいか）
 	/// @return 試合中で、キーボード（パッド0と合わせた1人用も含む）の人がいれば true
 	bool IsKeyboardInMatch() const;
+	/// @brief 展示中は Esc も終了確認を開かずタイトルに戻す
+	bool IsDemo() const { return m_Scene.IsDemo(); }
+#ifdef _DEBUG
+	/// @brief 腕のチュートリアル映像の撮影モードで始める（Debug だけ。Initialize のあとに呼ぶ）
+	/// @details メニューを飛ばし、平らな床で DEBUG の試合を始める。1P（キーボード）の右手に腕を付け、前にダミーを置く。
+	/// @param setup 撮影の設定（--arm-film の文字）
+	/// @param error 読めなかったときの説明
+	/// @return 始められたら true
+	bool StartArmFilm(const std::string& setup, std::string& error);
+#endif
 
 private:
 	void UpdateFrame();
+	void UpdateDemoCamera();
+	int m_DemoSlot = 0;
+	int m_DemoKoCount = 0;
+	int m_DemoViewFrames = 0;
+	void FinishFrame(int32_t onlineFrame);
 	MENU_SE_STATE GetMenuSeState() const;
 	void UpdateSeListeners() const;
 	void Restart(bool retry);
@@ -62,11 +80,12 @@ private:
 	void ConfigurePlayers();
 	void UpdatePadLights() const;
 	void UpdateDebugDummies();
-	VERSUS_VIEWPORT GetViewport(int index) const;
 	GAME_RULE GetRule() const;
+	int GetViewSlot() const; // この PC の画面に映すスロット（オンラインは自分、展示デモは映している CPU）
 	uint32_t GetSeed() const;
 	OPTION_SETTINGS GetOptionSettings() const; // 今のオプションの設定（試合の設定・耐久の表・視点感度・音量）
 	void LoadOptionSettings(); // 起動時に設定のファイルを読んで使う（なければはじめの値のまま）
+	void SetCalmEffects(bool calm); // 光と揺れをおさえるかを、カメラ・HUD・バイザー・メニューへ伝える
 	bool WriteOptionSettings(const OPTION_SETTINGS& settings) const; // 設定をファイルに書く（書けなければ false）
 
 	Stage m_Stage;
@@ -75,10 +94,12 @@ private:
 	ARM_COST_TABLE m_ArmCosts = ArmCostCalcDefault(); // オプションで変える、オフラインの減る量の表（オンラインははじめの表）。
 	VersusCalc m_Participants; // タイトルで決まる参加者。試合の得点はFighterManagerが持つ。
 	HitboxView m_HitboxView;	// 武器のお試し用の当たり判定の表示（F8。見た目だけ）
+	ToyEffectManager m_Toys; // 被弾・場外・腕破壊・得点の図形演出
 	EffectManager m_Effects;	// 当たりの火花・腕の破片などのパーティクル（見た目だけ）
 	FighterManager m_Fighters;
 	ArmCapsule m_ArmCapsule;
-	StrongestCapsule m_StrongestCapsule; // GAME の残り20秒に1つだけ出る最強アームのカプセル
+	StrongestCapsule m_StrongestCapsule; // GAME の残り60秒から1つだけ出る最強アームのカプセル（持ち主がやられたら出直す）
+	CapsuleGuide m_CapsuleGuide; // この PC の画面に出す、腕カプセルへの案内
 	MapGimmick m_Gimmick; // 対戦マップのＧ・ダッシュ板
 	std::array<CHARACTER_TYPE, FIGHTER_COUNT> m_LobbyCharacters{};
 	// カメラ・腕・HUD はスロット番号で持つ。使うのは人のスロットだけ。
@@ -107,9 +128,14 @@ private:
 	bool m_Fullscreen = false;
 	bool m_TuningResetSe = false; // このフレームに「標準に戻す」を受け付けた（メニューの音を選ぶため）
 	CONTROL_GUIDE m_ControlGuide = CONTROL_GUIDE_OFF; // 試合中の操作一覧の表示（オプションで変える。この PC だけ）
+	int m_TutorialLateLimit = ArmTutorialRule::LATE_LIMIT_DEFAULT; // 終盤のチュートリアル再生上限（オプションで変える。この PC だけ）
+	bool m_CalmEffects = false; // 光と揺れをおさえる（オプションで変える。この PC だけ）
 	int m_DebugPercentStep = 0; // 試し打ちの F5 で次に相手へ入れる % の段
 	bool m_DebugCpuStopped = false; // 試し打ちの F7 で CPU を止めているか（オフラインだけ）
 	OPTION_SETTINGS m_SavedSettings; // ファイルに保存してある設定（保存していない変更があるかを見るため）
 	bool m_OptionsSaveSe = false; // このフレームにオプションの「保存」でファイルに書けた（メニューの音を選ぶため）
+#ifdef _DEBUG
+	ArmFilm m_Film; // 腕のチュートリアル映像の撮影モード（--arm-film）
+#endif
 	bool m_MapDecideHeld = false; // マップ選択に入ってから、1P が決定をまだ離していない（離すまで決定を受け付けない）
 };

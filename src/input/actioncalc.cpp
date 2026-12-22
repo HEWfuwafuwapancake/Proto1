@@ -87,6 +87,24 @@ ACTION_AXIS ActionCalcCombineAxis(ACTION_AXIS a, ACTION_AXIS b)
 	return LengthSq(b) > LengthSq(a) ? b : a;
 }
 
+int ActionCalcStepFlick(ACTION_FLICK& flick, float stickX, float dt, float deadzone, float threshold, float maxSeconds)
+{
+	const float size = fabsf(stickX);
+	if (size <= deadzone) {
+		// 遊びへ戻した。大きく倒してからすぐ戻したなら、はじき。
+		const int flicked = flick.Direction != 0 && flick.Seconds <= maxSeconds ? flick.Direction : 0;
+		flick = {};
+		return flicked;
+	}
+	// 遊びを出てからの秒数を数える（ゆっくり倒して回しているときは、上限を超えてはじきにならない）。
+	flick.Seconds += dt;
+	const int side = stickX > 0.0f ? 1 : -1;
+	if (flick.Direction == 0 && size > threshold) flick.Direction = side;
+	// 反対へ倒し直したら、はじきにしない（次に遊びへ戻すまで受け付けない）。
+	else if (flick.Direction != 0 && side != flick.Direction) flick.Seconds = maxSeconds + 1.0f;
+	return 0;
+}
+
 ACTION_EQUIP_KEY ActionCalcEquipKey(int& mode, bool leftMode, bool rightMode, int number, bool shift)
 {
 	for (int hand = 0; hand < 2; ++hand) {

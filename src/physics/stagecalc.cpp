@@ -7,6 +7,7 @@ static constexpr float GRIP_SPACING = 0.25f;			// ふちを調べる点の間隔
 static constexpr float STANDING_TOLERANCE = 0.01f;		// この高さの差までなら「その足場に立っている」とみなす
 static constexpr float GRIP_MIN_HORIZONTAL = 0.0001f;	// 水平の向きを決められる最小の長さ
 static constexpr float GROUND_STEP = 0.4f;				// 地形のマップで、立っている体が坂として上り下りできる高さの差（1フレーム・体の半径の分）
+static constexpr float PAD_REACH = 0.3f; // ジャンプ台の上面から、足がこれ以内なら乗っている
 static constexpr float AIR_STEP = 0.25f;				// 地形のマップで、空中の体が側面に止められずに越えられ、着地で拾われる高さの差
 static constexpr float SUPPORT_TOLERANCE = 0.0005f;		// 地形のマップで「その高さに床がある」とみなす差
 static constexpr float TERRAIN_GRIP_SPACING = 0.5f;		// 地形のふちを調べる点の間隔
@@ -17,6 +18,7 @@ static constexpr float BRIDGE_THICKNESS = 0.5f;			// 片面の橋を、線をさ
 static constexpr int BODY_SAMPLES = 8;					// 体の側面・足元の円を調べる、円周上の点の数
 static constexpr int PUSH_DIRECTIONS = 16;				// 足場のふちから押し出す向きを探す数
 static constexpr float PUSH_STEP = 0.05f;				// 足場のふちから押し出す距離を探す刻み
+static constexpr float SWEEP_STEP = 0.05f;				// 体を動かしながら、壁に当たるかを調べる刻み
 
 
 static constexpr float ABOVE_ALL = FLT_MAX;			// 足の高さを決めずに調べるとき（片面の橋も含めて、いちばん上の区画を使う）
@@ -73,6 +75,23 @@ int StageCalcFindFloor(const STAGE& stage, float x, float y, float z)
 {
 	float height = 0.0f;
 	return FindSurface(stage, x, z, y, GROUND_STEP, height);
+}
+
+STAGE_MOVER StageCalcFindMover(const STAGE& stage, const VEC3& feet)
+{
+	const int index = StageCalcFindFloor(stage, feet.X, feet.Y, feet.Z);
+	if (index < 0) return STAGE_MOVER_NONE;
+	const STAGE_REGION& region = stage.Regions[index];
+	if (region.Surface == STAGE_SURFACE_PAD) {
+		return fabsf(feet.Y - StageCalcRegionHeight(region, feet.X, feet.Z)) <= PAD_REACH ? STAGE_MOVER_PAD : STAGE_MOVER_NONE;
+	}
+	// ダッシュ板は基準の床の板の上だけ。
+	if (region.Surface != STAGE_SURFACE_FLOOR) return STAGE_MOVER_NONE;
+	for (int i = 0; i < stage.BeltCount; ++i) {
+		const STAGE_BELT& belt = stage.Belts[i];
+		if (feet.X >= belt.MinX && feet.X <= belt.MaxX && feet.Z >= belt.MinZ && feet.Z <= belt.MaxZ) return STAGE_MOVER_BELT;
+	}
+	return STAGE_MOVER_NONE;
 }
 
 // 地形のマップで、その場所のいちばん上の上面の高さを求める（床がなければ false）。
@@ -189,6 +208,27 @@ int StageCalcMoveBody(const STAGE& stage, float x, float y, float z, float dx, f
 	outX = x;
 	outZ = z;
 	return STAGE_STOP_X | STAGE_STOP_Z;
+}
+
+VEC3 StageCalcSweepBody(const STAGE& stage, const VEC3& from, const VEC3& to)
+{
+	if (!stage.HasTerrain) return to;
+	const float dx = to.X - from.X, dz = to.Z - from.Z;
+	// 始まりの場所が相手の高さでは壁の中（坂の下など）でも、行き先が空いていればそのまま置く。
+	if (IsBodyBlocked(stage, from.X, to.Y, from.Z, AIR_STEP)) {
+		// 両端とも埋まっているなら、横位置だけでなく高さも持ち主の足元に戻す。
+		return IsBodyBlocked(stage, to.X, to.Y, to.Z, AIR_STEP) ? from : to;
+	}
+	// 行き先だけを調べると、薄い壁の向こう側を空いていると見てしまうので、途中も順に調べる。
+	const int steps = (int)ceilf(sqrtf(dx * dx + dz * dz) / SWEEP_STEP);
+	VEC3 safe{ from.X, to.Y, from.Z };
+	for (int i = 1; i <= steps; ++i) {
+		const float t = (float)i / steps;
+		const VEC3 next{ from.X + dx * t, to.Y, from.Z + dz * t };
+		if (IsBodyBlocked(stage, next.X, next.Y, next.Z, AIR_STEP)) return safe;
+		safe = next;
+	}
+	return to;
 }
 
 bool StageCalcPushOffEdge(const STAGE& stage, float x, float y, float z, float radius, float& outX, float& outZ)

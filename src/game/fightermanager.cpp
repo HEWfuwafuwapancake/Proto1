@@ -23,6 +23,7 @@ static constexpr VEC3 ISLAND_RESPAWN_OFFSETS[] = {
 	{ 11.0f, 0.0f, -11.0f }, { 11.0f, 0.0f, 11.0f },
 };
 static constexpr int ISLAND_RESPAWN_COUNT = sizeof(ISLAND_RESPAWN_OFFSETS) / sizeof(ISLAND_RESPAWN_OFFSETS[0]);
+static constexpr float HELD_WALL_CHECK_DISTANCE = 3.0f; // つかんだ人からの横の距離がこれ以内なら、離すときに間の壁を調べる（持つ所は約1.5m先）
 static constexpr float SPAWN_SAFE_DISTANCE = 10.0f;
 // ヒットストップ（当てた人と当てられた人だけ止める。plan/11_エフェクトと手ごたえ の 1-2）
 static constexpr HITSTOP_PARAMS HITSTOP = {
@@ -30,7 +31,7 @@ static constexpr HITSTOP_PARAMS HITSTOP = {
 	6.0f,	// 「中」になるダメージ%（刀・ハンマーの単押し・ナックルの3段目など）
 	11.0f,	// 「強」になるダメージ%（刀の突き・居合、ハンマーの空中・衝撃波、レーザーの砲）
 	24.0f,	// 吹っ飛ぶ速さがこれ以上なら「決め手」（100% でハンマー・砲を受けたくらい）
-	3, 6, 10, 14,	// 弱・中・強・決め手で止めるフレーム数
+	3, 6, 10, 20,	// 弱・中・強・決め手で止めるフレーム数（決め手は No.272 で 14 → 20）
 };
 // 画面の揺れ（当てた人・当てられた人の画面だけ。強さ 0〜1）
 static constexpr float SHAKE_MEDIUM = 0.3f;		// 「中」の当たり
@@ -58,6 +59,11 @@ static constexpr float SHAKE_WALL_HIT = 0.3f;		// そのときの画面の揺れ
 static constexpr float DUST_HEIGHT = 0.05f;		// 足元の土ぼこりを出す高さ（背の高さに対する割合）
 static constexpr float AIR_RING_HEIGHT = 0.1f;		// 空中ジャンプの輪を出す高さ
 static constexpr float AIR_DASH_HEIGHT = 0.5f;		// 空中ダッシュの輪を出す高さ
+// 撃破時のフィニッシュ演出（No.272。描画だけ）
+static constexpr float KO_FULL_FLASH = 0.6f;		// 相手を場外にした・された瞬間の、画面全体の白い光
+static constexpr float KO_FULL_FLASH_FINISH = 1.0f;	// 決め手で場外にしたときの、画面全体の白い光
+static constexpr float KO_LINES = 1.0f;			// そのときの集中線の強さ
+static constexpr float FINISH_TRAIL_RATE = 0.4f;	// 決め手で吹っ飛んでいる間、煙の尾を出す間隔にかける倍率（小さいほど濃い）
 
 void FighterManager::LoadModels()
 {
@@ -72,10 +78,11 @@ void FighterManager::Finalize()
 	for (SkinnedModel& model : m_Models) model.Finalize();
 }
 
-void FighterManager::Initialize(const Stage& stage, const VersusCalc& participants, EffectManager& effects)
+void FighterManager::Initialize(const Stage& stage, const VersusCalc& participants, EffectManager& effects, ToyEffectManager& toys)
 {
 	m_Stage = &stage;
 	m_Effects = &effects;
+	m_Toys = &toys;
 	m_Versus = participants;
 	m_Versus.ResetMatch();
 	const STAGE& platform = stage.GetStage();
@@ -120,8 +127,10 @@ void FighterManager::Reset()
 		m_Fighters[i].Reset();
 		m_PendingShake[i] = 0.0f;
 		m_PendingFlash[i] = {};
+		m_FinishLaunched[i] = false;
 		m_Escapes[i].Reset();
 	}
+	m_KoRecordCount = 0;
 }
 
 void FighterManager::Update()
@@ -129,7 +138,12 @@ void FighterManager::Update()
 	const float dt = GameTimeGetDeltaTime();
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const bool wasInvincible = m_Fighters[i].IsInvincible();
+		const bool flying = m_Fighters[i].IsKnockedBack();
 		const DUMMY_EVENT event = m_Fighters[i].Update(m_Cameras[i], m_Arms[i]);
+		if (flying) {
+			const VEC3 feet = event == DUMMY_EVENT_OUT ? m_Fighters[i].GetOutPosition() : GetBodyPoint(i, 0);
+			m_Versus.TrackFlight(i, feet, m_Fighters[i].IsKnockedBack());
+		}
 		if (event == DUMMY_EVENT_OUT) {
 			// 得点を数えると最後の攻撃者が消えるので、その前に場外にした相手を覚える（復活待ちのカメラが映す）。
 			m_Fighters[i].SetKoBy(m_Versus.GetLastAttacker(i));
@@ -139,8 +153,34 @@ void FighterManager::Update()
 			// 場外になった所に、その人の色の光の柱を立てる（下へ落ちたときは下から上へ）。
 			const PARTICLE_COLOR color = GetEffectColor(i);
 			SpawnEffect(shake == SHAKE_RING_OUT_FALL ? EFFECT_PILLAR_FALL : EFFECT_PILLAR_WALL, m_Fighters[i].GetOutPosition(), { 0.0f, 1.0f, 0.0f }, &color);
-			SePlayAt(shake == SHAKE_RING_OUT_FALL ? SE_OUT_FALL : SE_OUT_WALL, m_Fighters[i].GetOutPosition(), i, m_Versus.GetLastAttacker(i));
+			const VEC3& exitPoint = m_Fighters[i].GetOutPosition();
+			if (m_Toys) m_Toys->Spawn(TOY_OUT, exitPoint, GetToyColor(i));
+			const SE_ID exitSound = StageCalcIsTopOut(m_Stage->GetStage(), exitPoint.Y) ? SE_OUT_TOP :
+				(shake == SHAKE_RING_OUT_FALL ? SE_OUT_FALL : SE_OUT_WALL);
+			const int last = m_Versus.GetLastAttacker(i);
+			SePlayAt(exitSound, exitPoint, i, last);
+			if (last < 0 && SeIsListener(i)) SePlay(SE_MATCH_SELF);
+			else SePlayAt(exitSound == SE_OUT_TOP ? SE_OUT_STAR : SE_OUT_PIECES, exitPoint, i, last, 0.5f);
+			// 決め手の当たりで飛んで場外になったら、太く高い光の柱と大きな衝撃の輪を重ねる（No.272）。
+			const bool finish = m_FinishLaunched[i];
+			m_FinishLaunched[i] = false;
+			if (finish) {
+				SpawnEffect(EFFECT_PILLAR_FINISH, exitPoint, { 0.0f, 1.0f, 0.0f }, &color);
+				SpawnEffect(EFFECT_FINISH_RING, exitPoint, { 0.0f, 1.0f, 0.0f }, &color);
+			}
+			// 相手に場外にされたときは、場外にした人・された人の画面を白く光らせて集中線を出し、HUD の「KO!」へ記録を渡す。
+			if (last >= 0) {
+				const SCREEN_FLASH flash{ 0.0f, finish ? KO_FULL_FLASH_FINISH : KO_FULL_FLASH, KO_LINES };
+				AddScreenFlash(i, flash);
+				AddScreenFlash(last, flash);
+				m_KoRecords[m_KoRecordCount % KO_RECORD_KEEP] = { last, i, finish };
+				++m_KoRecordCount;
+			}
+			const int before = m_Versus.GetScore(last);
 			m_Versus.RecordOut(i);
+			if (m_Toys && IsActive(last) && m_Versus.GetScore(last) > before) {
+				m_Toys->Spawn(TOY_SCORE, GetBodyPoint(last, 1.25f), GetToyColor(last), last);
+			}
 		}
 		else if (event == DUMMY_EVENT_RESPAWN && m_Rule == GAME_RULE_GAME) RespawnAtSafePoint(i);
 		if (event == DUMMY_EVENT_RESPAWN) {
@@ -149,7 +189,8 @@ void FighterManager::Update()
 			const VEC3 feet = GetBodyPoint(i, 0.0f);
 			SpawnEffect(EFFECT_PILLAR_RESPAWN, { feet.X, feet.Y + RESPAWN_PILLAR_HEIGHT, feet.Z }, { 0.0f, -1.0f, 0.0f }, &color);
 			SpawnEffect(EFFECT_FEET_RING, feet, { 0.0f, 1.0f, 0.0f }, &color);
-			SePlayAt(SE_MOVE_RESPAWN, feet, i);
+			SePlayAt(SE_MOVE_RESPAWN, feet, i, -1, 0.56f);
+			SePlayAt(SE_MOVE_REBUILD, feet, i);
 		}
 		else if (wasInvincible && !m_Fighters[i].IsInvincible() && m_Fighters[i].IsActive()) {
 			SpawnEffect(EFFECT_SPARKLE, GetBodyPoint(i, HIT_EFFECT_HEIGHT), { 0.0f, 1.0f, 0.0f });
@@ -197,7 +238,9 @@ void FighterManager::UpdateEscape()
 		if (!m_Escapes[i].Step(presses, sqrtf(move.X * move.X + move.Y * move.Y), fighter.GetPercent())) continue;
 		for (int holder = 0; holder < FIGHTER_COUNT; ++holder) {
 			if (fighter.IsHeldBy(holder)) {
+				KeepHeldOutOfWall(i);
 				fighter.Release(holder); // ダメージも吹っ飛びも足さず、その場で離す。
+				SePlayAt(SE_TENTACLE_RECOIL, GetBodyPoint(i, HIT_EFFECT_HEIGHT), i, holder, 0.53f);
 				SePlayAt(SE_ESCAPED, GetBodyPoint(i, HIT_EFFECT_HEIGHT), i, holder);
 				m_Escapes[i].Reset();
 				break;
@@ -235,7 +278,10 @@ void FighterManager::RespawnAtSafePoint(int slot)
 	}
 
 	const int point = m_Spawn.ChoosePoint(points, pointCount, opponents, opponentCount, SPAWN_SAFE_DISTANCE);
-	if (point >= 0) m_Fighters[slot].Teleport(points[point]);
+	if (point < 0) return;
+	// 試合開始と同じく内側を向いて立つ（対戦マップは原点、浮島は中心。真上で決まらなければ開始の向きのまま）。
+	const VEC3 look = stage.SpawnCount > 0 ? VEC3{ 0.0f, 0.0f, 0.0f } : center;
+	m_Fighters[slot].TeleportFacing(points[point], CameraCalcYawTo(points[point], look, m_Fighters[slot].GetYaw()));
 }
 
 void FighterManager::PushBodies()
@@ -330,6 +376,30 @@ void FighterManager::SpawnEffect(EFFECT_ID id, const VEC3& position, const VEC3&
 	if (m_Effects != nullptr) m_Effects->Spawn(id, position, direction, tint);
 }
 
+void FighterManager::SpawnArmBreak(const VEC3& position, const PARTICLE_COLOR& color)
+{
+	if (m_Toys) m_Toys->Spawn(TOY_BREAK, position, color);
+}
+
+void FighterManager::SpawnToyDust(const VEC3& position, const PARTICLE_COLOR& color)
+{
+	if (m_Toys) m_Toys->Spawn(TOY_DUST, position, color);
+}
+
+void FighterManager::SpawnToyDustRing(const VEC3& center, const PARTICLE_COLOR& color)
+{
+	if (m_Toys) m_Toys->Spawn(TOY_DUST_RING, center, color);
+}
+
+void FighterManager::FlushDamageEffects()
+{
+	for (int i = 0; i < FIGHTER_COUNT; ++i) {
+		if (m_Fighters[i].TakeDamageEffect() && IsActive(i) && m_Toys) {
+			m_Toys->Spawn(TOY_DAMAGE, GetBodyPoint(i, HIT_EFFECT_HEIGHT), GetToyColor(i));
+		}
+	}
+}
+
 VEC3 FighterManager::GetBodyPoint(int index, float heightRate) const
 {
 	const XMFLOAT3 feet = m_Fighters[index].GetPosition();
@@ -342,16 +412,23 @@ PARTICLE_COLOR FighterManager::GetEffectColor(int index) const
 	return { color.x, color.y, color.z, color.w };
 }
 
+PARTICLE_COLOR FighterManager::GetToyColor(int index) const
+{
+	const XMFLOAT4 color = m_Fighters[index].GetBaseColor();
+	return { color.x, color.y, color.z, color.w };
+}
+
 void FighterManager::SpawnMoveEffects(int index)
 {
 	const int events = m_Fighters[index].GetMoveEvents();
 	if (events == 0 || !m_Fighters[index].IsActive()) return;
 	const VEC3 feet = GetBodyPoint(index, DUST_HEIGHT);
-	if (events & (FIGHTER_MOVE_JUMP | FIGHTER_MOVE_LAND)) SpawnEffect(EFFECT_DUST_RING, feet, { 0.0f, 1.0f, 0.0f });
+	const bool landingDust = m_Arms[index] == nullptr || !m_Arms[index]->ReplacesLandingDust();
+	if ((events & FIGHTER_MOVE_JUMP) || ((events & FIGHTER_MOVE_LAND) && landingDust)) SpawnEffect(EFFECT_DUST_RING, feet, { 0.0f, 1.0f, 0.0f });
 	if (events & FIGHTER_MOVE_JUMP) SePlayAt(SE_MOVE_JUMP, feet, index);
 	if (events & FIGHTER_MOVE_LAND) SePlayAt(SE_MOVE_LAND, feet, index);
 	if (events & FIGHTER_MOVE_LAND_HEAVY) {
-		SpawnEffect(EFFECT_DUST_RING_LARGE, feet, { 0.0f, 1.0f, 0.0f });
+		if (landingDust) SpawnEffect(EFFECT_DUST_RING_LARGE, feet, { 0.0f, 1.0f, 0.0f });
 		AddShake(index, SHAKE_HEAVY_LAND);
 		SePlayAt(SE_MOVE_LAND_HEAVY, feet, index);
 	}
@@ -377,11 +454,19 @@ void FighterManager::UpdateDamageEffects(int index, float dt)
 {
 	// 強く吹っ飛んでいる間は、体の後ろに煙の尾を残す（% が高いほど濃く）。
 	const Fighter& fighter = m_Fighters[index];
+	// 決め手で飛んでいる印は、着地したら（吹っ飛びが終わったら）消す。
+	if (!fighter.IsActive() || !fighter.IsLaunched()) m_FinishLaunched[index] = false;
 	if (fighter.IsActive() && fighter.IsLaunched() && fighter.GetSpeed() > TRAIL_SPEED) {
 		m_TrailSeconds[index] -= dt;
 		if (m_TrailSeconds[index] <= 0.0f) {
 			m_TrailSeconds[index] = fighter.GetPercent() >= 100.0f ? TRAIL_SECONDS * 0.5f : TRAIL_SECONDS;
-			SpawnEffect(EFFECT_TRAIL_SMOKE, GetBodyPoint(index, HIT_EFFECT_HEIGHT), { 0.0f, 1.0f, 0.0f });
+			const VEC3 point = GetBodyPoint(index, HIT_EFFECT_HEIGHT);
+			SpawnEffect(EFFECT_TRAIL_SMOKE, point, { 0.0f, 1.0f, 0.0f });
+			// 決め手で飛んでいる間は、尾を濃くして金色の火花も散らす（No.272）。
+			if (m_FinishLaunched[index]) {
+				m_TrailSeconds[index] *= FINISH_TRAIL_RATE;
+				SpawnEffect(EFFECT_FINISH_TRAIL, point, { 0.0f, 1.0f, 0.0f });
+			}
 		}
 	}
 	else m_TrailSeconds[index] = 0.0f;
@@ -413,10 +498,12 @@ void FighterManager::SpawnHitEffects(int index, int attacker, const VEC3& direct
 		SpawnEffect(EFFECT_HIT_SPARK_HEAVY, point, direction);
 		SpawnEffect(EFFECT_HIT_RING_LARGE, point, direction);
 		SePlayAt(SE_HIT_HEAVY, point, attacker, index);
-		SePlayAt(SE_HIT_LAUNCH, point, attacker, index);
+		if (frames < HITSTOP.FinishFrames) SePlayAt(SE_HIT_LAUNCH, point, attacker, index);
 		if (frames >= HITSTOP.FinishFrames) {
 			SpawnEffect(EFFECT_FINISH_STREAK, point, direction);
-			SePlayAt(SE_HIT_FINISH, point, attacker, index);
+			SePlayAt(SE_HIT_FREEZE, point, attacker, index, 0.56f);
+			SePlayAt(SE_HIT_SUB, point, attacker, index);
+			SePlayAt(SE_HIT_ROCKET, point, attacker, index, 0.44f);
 		}
 	}
 	else if (frames >= HITSTOP.MediumFrames) {
@@ -435,6 +522,7 @@ void FighterManager::AddScreenFlash(int index, const SCREEN_FLASH& flash)
 	if (index < 0 || index >= FIGHTER_COUNT) return;
 	m_PendingFlash[index].Edge = fminf(1.0f, m_PendingFlash[index].Edge + flash.Edge);
 	m_PendingFlash[index].Full = fminf(1.0f, m_PendingFlash[index].Full + flash.Full);
+	m_PendingFlash[index].Lines = fminf(1.0f, m_PendingFlash[index].Lines + flash.Lines);
 }
 
 SCREEN_FLASH FighterManager::TakeScreenFlash(int index)
@@ -475,15 +563,44 @@ bool FighterManager::IsHeldBy(int index, int holder) const
 	return m_Versus.IsOpponent(holder, index) && IsActive(index) && m_Fighters[index].IsHeldBy(holder);
 }
 
+float FighterManager::GetEscapeProgress(int index) const
+{
+	if (index < 0 || index >= FIGHTER_COUNT || !IsActive(index) || !m_Fighters[index].IsHeld()) return -1.0f;
+	return m_Escapes[index].GetProgress();
+}
+
+int FighterManager::GetHeldTarget(int holder) const
+{
+	for (int i = 0; i < FIGHTER_COUNT; ++i) {
+		if (i != holder && IsHeldBy(i, holder)) return i;
+	}
+	return -1;
+}
+
 void FighterManager::MoveHeld(int index, int holder, const VEC3& center)
 {
 	if (!IsHeldBy(index, holder)) return;
 	m_Fighters[index].MoveHeld(holder, center);
 }
 
+// つかまれている人は地形を見ずに腕の先へ置かれるので、壁の中で離すと壁を通り抜けて飛ぶ（または壁の上へ上がる）。
+// つかみが外れる直前に、つかんでいる人の側から見て壁に当たる手前へ戻す。
+void FighterManager::KeepHeldOutOfWall(int index)
+{
+	const int holder = m_Fighters[index].GetHolder();
+	if (!IsActive(index) || !IsActive(holder)) return;
+	const XMFLOAT3 from = m_Fighters[holder].GetPosition(), to = m_Fighters[index].GetPosition();
+	const float dx = to.x - from.x, dz = to.z - from.z;
+	// 引き寄せている途中や、つかんだ人が復活した直後は離れているので、遠くから引き戻さない。
+	if (dx * dx + dz * dz > HELD_WALL_CHECK_DISTANCE * HELD_WALL_CHECK_DISTANCE) return;
+	const VEC3 safe = StageCalcSweepBody(m_Stage->GetStage(), { from.x, from.y, from.z }, { to.x, to.y, to.z });
+	m_Fighters[index].SetPosition({ safe.X, safe.Y, safe.Z });
+}
+
 void FighterManager::Release(int index, int holder, bool throwTarget, const VEC3& direction, float damage, float power)
 {
 	if (!IsHeldBy(index, holder)) return;
+	KeepHeldOutOfWall(index);
 	m_Fighters[index].Release(holder);
 	if (throwTarget) Launch(index, holder, direction, damage, power);
 }
@@ -534,20 +651,31 @@ bool FighterManager::AddDamage(int index, int attacker, float damage)
 void FighterManager::Hit(int index, int attacker, const XMFLOAT3& direction, float damage, float power)
 {
 	if (!CanAttack(index, attacker)) return;
+	KeepHeldOutOfWall(index);
 	m_Fighters[index].Hit({ direction.x, direction.y, direction.z }, damage, power);
+	m_Versus.BeginFlight(attacker, index, GetBodyPoint(index, 0));
 	m_Versus.RecordAttack(attacker, index);
 }
 
 bool FighterManager::Launch(int index, int attacker, const VEC3& direction, float damage, float power,
-	float maxHitstun, int extraVictimHitstop)
+	float maxHitstun, int extraVictimHitstop, float baseScale)
 {
 	if (!CanAttack(index, attacker)) return false;
-	// つかまれている相手は飛ばさず、ダメージだけ足す（つかんでいる側が殴り続けて投げられる）。
-	const bool held = m_Fighters[index].IsHeld();
+	// つかまれている相手は、吹っ飛ばす力のある攻撃ならつかみを外して飛ばし（つかんでいる本人の攻撃でも。2026-12-07）、
+	// 力のない攻撃ならダメージだけ足す。
+	const bool held = m_Fighters[index].IsHeld() && power <= 0.0f;
 	float speed = 0.0f;
 	if (held) m_Fighters[index].AddDamage(damage);
-	else speed = m_Fighters[index].Launch(direction, damage, power, maxHitstun);
+	else {
+		KeepHeldOutOfWall(index);
+		speed = m_Fighters[index].Launch(direction, damage, power, maxHitstun, baseScale);
+	}
 	const int frames = HitstopCalcFrames(damage, speed, HITSTOP);
+	// 決め手で吹っ飛んだかを覚える（場外になったときの演出に使う。弱い当たりで飛ばし直されたら消える）。
+	if (!held) {
+		m_Versus.BeginFlight(attacker, index, GetBodyPoint(index, 0));
+		m_FinishLaunched[index] = frames >= HITSTOP.FinishFrames;
+	}
 	StartHitstop(index, frames + (held ? 0 : extraVictimHitstop), true);
 	StartHitstop(attacker, frames, false);
 	const float shake = frames >= HITSTOP.FinishFrames ? SHAKE_FINISH : frames >= HITSTOP.HeavyFrames ? SHAKE_HEAVY
@@ -568,5 +696,6 @@ void FighterManager::Push(int index, int attacker, const VEC3& velocity)
 {
 	if (!CanAttack(index, attacker) || m_Fighters[index].IsHeld()) return;
 	m_Fighters[index].Push(velocity);
+	m_Versus.BeginFlight(attacker, index, GetBodyPoint(index, 0));
 	m_Versus.RecordAttack(attacker, index);
 }

@@ -54,7 +54,7 @@ public:
 	int GetPointCount() const { return m_Count > 0 ? m_Count + 1 : 0; }
 	/// @brief 点の位置を取得する（0 が根元。範囲外は根元か先）
 	VEC3 GetPoint(int index) const;
-	/// @brief 根元から先までの長さの割合（0〜1）の位置を、節の上で求める
+	/// @brief 根元から先までの長さの割合（0〜1）の位置を、鎖の点を全部なめらかに通る曲線（Catmull-Rom）の上で求める
 	VEC3 GetPointAt(float ratio) const;
 
 private:

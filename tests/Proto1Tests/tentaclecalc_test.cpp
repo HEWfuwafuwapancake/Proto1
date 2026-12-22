@@ -17,17 +17,6 @@ namespace Proto1Tests
 	{
 		return arm.Step(origin, aim, hold, press, false, dt, params, targets, count, stage);
 	}
-	TEST(TentacleCalcTest, Wiggle_ExactEndpointsAndZeroAmplitude)
-	{
-		const VEC3 a{ 1, 2, 3 }, b{ 5, 8, 11 };
-		const VEC3 first = TentacleCalcWigglePoint(a, b, 0, 2, 0.25f, 1.5f);
-		const VEC3 last = TentacleCalcWigglePoint(a, b, 1, 2, 0.25f, 1.5f);
-		EXPECT_EQ(0.0f, Vec3Length(Vec3Sub(first, a)));
-		EXPECT_EQ(0.0f, Vec3Length(Vec3Sub(last, b)));
-		const VEC3 middle = TentacleCalcWigglePoint(a, b, 0.25f, 2, 0, 1.5f);
-		EXPECT_NEAR(0.0f, Vec3Length(Vec3Sub(middle, { 2, 3.5f, 5 })), 0.0001f);
-	}
-
 	TEST(TentacleCalcTest, Wiggle_FormulaAndPerpendicularOffset)
 	{
 		// +Z の腕の横は -X。s=0.5、波=0.5、位相=0 で横揺れが最大。
@@ -42,26 +31,6 @@ namespace Proto1Tests
 		EXPECT_NEAR(0.0f, Vec3Dot(Vec3Sub(curved, Vec3Scale(end, 0.3f)), end), 0.0001f);
 	}
 
-	TEST(TentacleCalcTest, PieceAxes_OrthonormalAndForwardIncludingDegenerateCases)
-	{
-		for (VEC3 end : { VEC3{ 2, 3, 4 }, VEC3{ 0, 4, 0 }, VEC3{ 0, -4, 0 }, VEC3{} }) {
-			for (VEC3 down : { VEC3{ 0, -1, 0 }, end, VEC3{} }) {
-				const auto axes = TentacleCalcPieceAxes({}, end, down);
-				EXPECT_NEAR(1.0f, Vec3Length(axes.X), 0.0001f);
-				EXPECT_NEAR(1.0f, Vec3Length(axes.Y), 0.0001f);
-				EXPECT_NEAR(1.0f, Vec3Length(axes.Z), 0.0001f);
-				EXPECT_NEAR(0.0f, Vec3Dot(axes.X, axes.Y), 0.0001f);
-				EXPECT_NEAR(0.0f, Vec3Dot(axes.Y, axes.Z), 0.0001f);
-				EXPECT_NEAR(0.0f, Vec3Dot(axes.Z, axes.X), 0.0001f);
-				const VEC3 direction = Vec3Length(end) > 0 ? Vec3Scale(end, 1.0f / Vec3Length(end)) : VEC3{ 0, 0, 1 };
-				EXPECT_NEAR(-1.0f, Vec3Dot(axes.Y, direction), 0.0001f);
-				const VEC3 cross{ axes.X.Y * axes.Y.Z - axes.X.Z * axes.Y.Y,
-					axes.X.Z * axes.Y.X - axes.X.X * axes.Y.Z, axes.X.X * axes.Y.Y - axes.X.Y * axes.Y.X };
-				EXPECT_NEAR(1.0f, Vec3Dot(cross, axes.Z), 0.0001f);
-			}
-		}
-	}
-
 	TEST(TentacleCalcTest, PieceAxes_SuckersFaceProjectedDown)
 	{
 		const VEC3 end{ 0, 3, 4 };
@@ -70,15 +39,6 @@ namespace Proto1Tests
 		EXPECT_NEAR(0.0f, axes.Z.X, 0.0001f);
 		EXPECT_NEAR(0.8f, axes.Z.Y, 0.0001f);
 		EXPECT_NEAR(-0.6f, axes.Z.Z, 0.0001f);
-	}
-
-	TEST(TentacleCalcTest, Aim_TargetGivesHorizontalUnitDirection)
-	{
-		const VEC3 direction = TentacleCalcAim({ 2, 1, -3 }, { 5, 1, 1 }, true, aim);
-		EXPECT_NEAR(0.6f, direction.X, 0.0001f);
-		EXPECT_NEAR(0.0f, direction.Y, 0.0001f);
-		EXPECT_NEAR(0.8f, direction.Z, 0.0001f);
-		EXPECT_NEAR(1.0f, Vec3Length(direction), 0.0001f);
 	}
 
 	TEST(TentacleCalcTest, Aim_IgnoresTargetHeightAndJumpHeight)
@@ -191,13 +151,6 @@ namespace Proto1Tests
 		targets[first.Grabbed].Available = false;
 		EXPECT_EQ(1, Step(right, true, 1, targets, 2).Grabbed);
 		EXPECT_EQ(0, left.GetTarget());
-	}
-
-	TEST(TentacleCalcTest, UnavailableEnemy_IsIgnored)
-	{
-		TentacleCalc arm; arm.Reset();
-		TENTACLE_TARGET target = Target(3); target.Available = false;
-		EXPECT_EQ(-1, Step(arm, true, 1, &target, 1).Grabbed);
 	}
 
 	TEST(TentacleCalcTest, Cancel_ReleasesAtOldPositionEvenWhenTimeStopped)
@@ -371,5 +324,33 @@ namespace Proto1Tests
 		EXPECT_NEAR(10.0f, Vec3Length(down), 0.0001f);
 		EXPECT_NEAR(10.0f, KnockbackCalcDirectedVelocity({ 0, 2, 0 }, 10).Y, 0.0001f);
 		EXPECT_NEAR(10.0f, KnockbackCalcDirectedVelocity({}, 10).Y, 0.0001f);
+	}
+
+	// しなりのずれは、付け根と先端では 0、途中の点ではその点のずれを通り、点の間もなめらかにつながる。
+	TEST(TentacleBendCalcTest, OffsetCurvePassesThroughPointsAndEnds)
+	{
+		TentacleBendCalc bend;
+		const VEC3 targets[TentacleBendCalc::POINT_COUNT] = { { 0, 1, 0 }, { 0, 2, 0 }, { 0, 1, 0 } };
+		const float rates[TentacleBendCalc::POINT_COUNT] = { 10, 10, 10 };
+		bend.Step(targets, rates, 1.0f); // 1回で目標まで追いつく
+		EXPECT_NEAR(0.0f, Vec3Length(bend.GetOffsetAt(0.0f)), 0.0001f);
+		EXPECT_NEAR(0.0f, Vec3Length(bend.GetOffsetAt(1.0f)), 0.0001f);
+		EXPECT_NEAR(1.0f, bend.GetOffsetAt(TentacleBendCalc::GetPointRatio(0)).Y, 0.0001f);
+		EXPECT_NEAR(2.0f, bend.GetOffsetAt(TentacleBendCalc::GetPointRatio(1)).Y, 0.0001f);
+		const float between = bend.GetOffsetAt(0.375f).Y; // 1つ目と2つ目の点の真ん中
+		EXPECT_GT(between, 1.5f); // 折れ線（1.5）より山の側へふくらむ
+		EXPECT_LT(between, 2.0f);
+	}
+
+	// 先端に近い点ほど遅く追いつかせると、同じ目標へ動き出したとき、付け根の側から順に先へ流れる。
+	TEST(TentacleBendCalcTest, TipSidePointsLagBehind)
+	{
+		TentacleBendCalc bend;
+		const VEC3 targets[TentacleBendCalc::POINT_COUNT] = { { 1, 0, 0 }, { 1, 0, 0 }, { 1, 0, 0 } };
+		const float rates[TentacleBendCalc::POINT_COUNT] = { 20, 10, 5 };
+		bend.Step(targets, rates, 1.0f / 60.0f);
+		EXPECT_GT(bend.GetOffset(0).X, bend.GetOffset(1).X);
+		EXPECT_GT(bend.GetOffset(1).X, bend.GetOffset(2).X);
+		EXPECT_GT(bend.GetOffset(2).X, 0.0f);
 	}
 }

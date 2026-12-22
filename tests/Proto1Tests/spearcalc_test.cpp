@@ -169,6 +169,22 @@ TEST(SpearCalcTest, FlatFlightLandsAtPredictedPositionWithoutImpact)
 	EXPECT_FLOAT_EQ(preview.Points[preview.Count - 1].Y, flight.Feet.Y);
 }
 
+// 速さの倍率 1.5 では、同じ約22m先へ 1/1.5 の時間（約0.67秒）で着く。
+TEST(SpearCalcTest, FasterFlightKeepsLandingPointInShorterTime)
+{
+	const STAGE stage = Island();
+	SPEAR_FLIGHT flight = SpearCalcStartFlight({}, FORWARD, 1.5f);
+	SPEAR_FLIGHT_STEP step;
+	int frames = 0;
+	for (; frames < 120 && step.Event == SPEAR_FLIGHT_EVENT::Moving; ++frames) {
+		step = SpearCalcStepFlight(flight, stage, FRAME);
+	}
+	EXPECT_EQ(SPEAR_FLIGHT_EVENT::Landed, step.Event);
+	EXPECT_NEAR(1.0f / 1.5f, frames * FRAME, 0.04f);
+	EXPECT_NEAR(22.0f, flight.Feet.Z, 0.6f);
+	EXPECT_TRUE(SpearCalcPredictFlight(stage, {}, FORWARD, FRAME, 1.5f).Landed);
+}
+
 // 高台の上で着地が早まり、浮島の外へ向けたときは着地できない。空中から足場へ復帰できる。
 TEST(SpearCalcTest, PreviewFindsPlatformsAndRingOut)
 {

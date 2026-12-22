@@ -12,6 +12,8 @@ namespace Proto1Tests
 		settings.Tuning.Levels[TUNING_RING_OUT] = 4;
 		settings.LookSensitivityLevel = 6;
 		settings.ControlGuide = CONTROL_GUIDE_PAD;
+		settings.TutorialLateLimit = 4;
+		settings.CalmEffects = true;
 		settings.VolumeLevels[SOUND_ITEM_MASTER] = 7;
 		settings.VolumeLevels[SOUND_ITEM_MENU] = 3;
 		ArmCostCalcSet(settings.ArmCosts, ARM_COST_ROW_HAMMER, ARM_COST_TAP_HIT, 42);
@@ -28,6 +30,8 @@ namespace Proto1Tests
 		EXPECT_EQ(42, loaded.ArmCosts.Values[ARM_COST_ROW_HAMMER][ARM_COST_TAP_HIT]);
 		EXPECT_EQ(3, loaded.VolumeLevels[SOUND_ITEM_MENU]);
 		EXPECT_EQ(CONTROL_GUIDE_PAD, loaded.ControlGuide);
+		EXPECT_EQ(4, loaded.TutorialLateLimit);
+		EXPECT_TRUE(loaded.CalmEffects);
 		EXPECT_EQ(4, loaded.Tuning.Levels[TUNING_RING_OUT]);
 	}
 
@@ -42,13 +46,42 @@ namespace Proto1Tests
 		EXPECT_EQ(3, settings.VolumeLevels[SOUND_ITEM_MENU]);
 	}
 
+	// 前の既定（look=3）で保存された視点感度は読まずに新しい既定を残し、手で変えた段は読む。
+	TEST(SettingsCalcTest, PreviousDefaultLookLevelMigrates)
+	{
+		OPTION_SETTINGS settings;
+		settings.LookSensitivityLevel = 5;
+		SettingsCalcParse("look=3\n", settings);
+		EXPECT_EQ(5, settings.LookSensitivityLevel);
+		SettingsCalcParse("look=7\n", settings);
+		EXPECT_EQ(7, settings.LookSensitivityLevel);
+	}
+
+	// 2026-12-07 より前の既定値のまま保存された欄は新しい既定値になり、手で変えた欄は残る。
+	TEST(SettingsCalcTest, PreviousDefaultCostsMigrate)
+	{
+		OPTION_SETTINGS settings;
+		SettingsCalcParse("armcost.1.0=50\narmcost.4.3=40\narmcost.0.1=12\n", settings);
+		EXPECT_EQ(25, settings.ArmCosts.Values[ARM_COST_ROW_HAMMER][ARM_COST_TAP_HIT]);
+		EXPECT_EQ(16, settings.ArmCosts.Values[ARM_COST_ROW_KATANA][ARM_COST_HOLD_MISS]);
+		EXPECT_EQ(12, settings.ArmCosts.Values[ARM_COST_ROW_TENTACLE][ARM_COST_TAP_MISS]);
+	}
+
+	// レーザーの弱外れを前の既定値（4）のまま保存していたら、新しい既定値（17）になる。
+	TEST(SettingsCalcTest, PreviousLaserTapMissMigrates)
+	{
+		OPTION_SETTINGS settings;
+		SettingsCalcParse("armcost.3.1=4\n", settings);
+		EXPECT_EQ(17, settings.ArmCosts.Values[ARM_COST_ROW_LASER][ARM_COST_TAP_MISS]);
+	}
+
 	// 槍の旧既定値を新しい既定値へ移し、ほかの設定と手で調整した値を残す。
 	TEST(SettingsCalcTest, OldSpearDefaultMigratesAndCustomCostsSurvive)
 	{
 		OPTION_SETTINGS legacy;
 		SettingsCalcParse("armcost.6.0=34\narmcost.6.3=25\narmcost.6.2=46\n", legacy);
 		EXPECT_EQ(24, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_TAP_HIT]);
-		EXPECT_EQ(30, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_MISS]);
+		EXPECT_EQ(12, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_MISS]);
 		EXPECT_EQ(46, legacy.ArmCosts.Values[ARM_COST_ROW_SPEAR][ARM_COST_HOLD_HIT]);
 
 		OPTION_SETTINGS customized;

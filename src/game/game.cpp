@@ -1,8 +1,10 @@
 ﻿#include "game/game.h"
+#include "physics/podiumcalc.h"
 #include "core/shader.h"
 #include "input/action.h"
 #include "input/keyboard.h"
 #include "input/pad.h"
+#include "input/mouse.h"
 #include "render/backdrop.h"
 #include "render/number2d.h"
 #include "render/text2d.h"
@@ -18,7 +20,7 @@
 #endif
 
 // 調整用の値
-static constexpr XMFLOAT4 EMPTY_VIEW_COLOR = { 0.0f, 0.0f, 0.0f, 1.0f };	// 3人のときの空いた画面（黒）
+static constexpr int DEMO_VIEW_FRAMES = 8 * 60; // 見せ場がないときの視点切り替え間隔
 static constexpr uint32_t MATCH_SEED_STEP = 0x9e3779b9u;	// やり直すたびに試合の種へ足す値
 static constexpr uint32_t MATCH_ROUND_STEP = 0xc2b2ae35u;	// メニューやロビーから始め直すたびに種へ足す値
 static constexpr uint32_t CAPSULE_SEED_MASK = 0x85ebca6bu;	// 復活先とは別の乱数列にする
@@ -33,11 +35,6 @@ static constexpr float DEBUG_DUMMY_SPACING = 1.5f;	// 呼んだダミーどう�
 static constexpr uint32_t LIFT_KEPT_BUTTONS = (1u << ACTION_RESTART) | (1u << ACTION_RUMBLE_TOGGLE) | (1u << ACTION_DECIDE)
 	| (1u << ACTION_TARGET_LEFT) | (1u << ACTION_TARGET_RIGHT);
 
-VERSUS_VIEWPORT Game::GetViewport(int index) const
-{
-	return VersusCalcViewport(m_Net.IsOnline() ? 1 : m_HumanCount, index, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
-}
-
 bool Game::Initialize(const NET_OPTIONS& options)
 {
 	m_OfflineSeed = static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count());
@@ -51,7 +48,8 @@ bool Game::Initialize(const NET_OPTIONS& options)
 	m_LobbyCharacters.fill(CHARACTER_DEFAULT);
 	m_Fighters.LoadModels();
 	m_Effects.Initialize();
-	m_Fighters.Initialize(m_Stage, m_Participants, m_Effects);
+	m_Toys.Initialize();
+	m_Fighters.Initialize(m_Stage, m_Participants, m_Effects, m_Toys);
 	m_HitboxView.Initialize();
 	m_Fighters.BindHitboxView(m_HitboxView);
 	m_ArmCapsule.Initialize(m_Stage);
@@ -65,9 +63,9 @@ bool Game::Initialize(const NET_OPTIONS& options)
 	m_Gimmick.Initialize(m_Stage, m_Fighters, m_Arms);
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		m_Huds[i].Initialize(m_Cameras[i], m_Fighters, i, m_Match, m_Scene, m_Arms);
-		m_Huds[i].BindStrongestCapsule(m_StrongestCapsule);
 		m_Visors[i].Initialize(m_Fighters, i, m_Arms[i], m_Match, m_Scene);
 	}
+	m_CapsuleGuide.Initialize(m_Stage, m_Fighters, m_Arms, m_Cameras, m_ArmCapsule, m_StrongestCapsule);
 	ConfigurePlayers();
 	m_CodexMenu.Initialize();
 	LoadOptionSettings(); // ホストを開くときに保存した試合の設定を渡すので、通信より先に読む
@@ -92,10 +90,12 @@ void Game::Finalize()
 		m_Arms[i].Finalize();
 		m_Cameras[i].Finalize();
 	}
+	m_CapsuleGuide.Finalize();
 	m_ArmCapsule.Finalize();
 	m_StrongestCapsule.Finalize();
 	m_Fighters.Finalize();
 	m_Effects.Finalize();
+	m_Toys.Finalize();
 	m_RingOutWall.Finalize();
 	m_Stage.Finalize();
 }
@@ -111,7 +111,7 @@ void Game::ConfigurePlayers()
 			if (m_Participants.IsCpu(slot)) roster.SetSlotDevice(slot, VERSUS_DEVICE_CPU);
 		}
 	}
-	m_Fighters.Initialize(m_Stage, roster, m_Effects);
+	m_Fighters.Initialize(m_Stage, roster, m_Effects, m_Toys);
 	m_HumanCount = 0;
 	m_FightingCount = 0;
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
@@ -130,11 +130,8 @@ void Game::ConfigurePlayers()
 	}
 	for (int k = 0; k < m_HumanCount; ++k) {
 		const int slot = m_Humans[k];
-		const VERSUS_VIEWPORT view = GetViewport(k);
-		m_Cameras[slot].SetViewSize(view.Width, view.Height);
-		m_Cameras[slot].Reset();
-		m_Huds[slot].SetViewSize(view.Width, view.Height);
-		m_Visors[slot].SetViewSize(view.Width, view.Height);
+		m_Huds[slot].SetViewSize(SCREEN_WIDTH, SCREEN_HEIGHT);
+		m_Visors[slot].SetViewSize(SCREEN_WIDTH, SCREEN_HEIGHT);
 	}
 	if (m_HumanCount == 0) {
 		// 未参加のタイトルは1つのカメラで初期配置を映す。
@@ -212,6 +209,53 @@ void Game::UpdateDebugDummies()
 #endif
 }
 
+#ifdef _DEBUG
+bool Game::StartArmFilm(const std::string& setup, std::string& error)
+{
+	if (!m_Film.Parse(setup, error)) return false;
+	if (m_Net.IsOnline()) { error = "撮影モードはオフラインだけで使えます"; return false; }
+	// 同じ手順なら同じ絵になるよう、乱数の種を固定する（ふだんは起動した時刻から作る）。
+	static constexpr uint32_t FILM_SEED = 20261213u;
+	static constexpr float FILM_AWAY = 26.0f; // 使わないダミーを置く、床の端の近く（カメラに映らない所）
+	m_OfflineSeed = FILM_SEED;
+	m_Participants.Reset();
+	m_LobbyCharacters.fill(CHARACTER_DEFAULT);
+	m_Participants.AssignDevice(ACTION_DEVICE_KEYBOARD); // 1P（AI テストの手順のキー・マウスで動かす）
+	// ほかの枠は、その場に立つだけのダミーにする（はじめは CPU なので、ダミーになるまで強さを回す）。
+	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
+		for (int i = 0; i < VERSUS_CPU_LEVEL_COUNT && m_Participants.IsCpu(slot); ++i) m_Participants.CycleCpu(slot, 1);
+	}
+	m_Scene.DebugStartMatch(GAME_RULE_DEBUG, STAGE_MAP_ISLAND);
+	ConfigurePlayers();
+	Restart(false);
+	m_Match.SkipCountdown(); // 撮影の手順は、始めてすぐ動ける前提で書いてある
+	m_Stage.DebugSetFlatFloor(ArmFilm::FLOOR_HALF_SIZE);
+
+	const ARM_FILM_SETUP& film = m_Film.GetSetup();
+	const XMFLOAT3 start = m_Film.GetPlayerStart();
+	const float yaw = m_Film.GetPlayerYaw();
+	const int player = m_Humans[0];
+	m_Fighters.GetFighter(player).PlaceAt({ start.x, start.y, start.z }, yaw);
+	bool placedTarget = false;
+	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
+		if (slot == player) continue;
+		Fighter& dummy = m_Fighters.GetFighter(slot);
+		if (!placedTarget) {
+			const XMFLOAT3 target = m_Film.GetTargetPosition();
+			dummy.PlaceAt({ target.x, target.y, target.z }, yaw + XM_PI);
+			dummy.SetPercent(film.TargetPercent);
+			placedTarget = true;
+		}
+		else dummy.PlaceAt({ -FILM_AWAY, 0.0f, -FILM_AWAY + slot * 1.5f }, 0.0f);
+	}
+	const ARM_TYPE left = film.Arm == ARM_TYPE_STRONGEST ? ARM_TYPE_STRONGEST : ARM_TYPE_NONE;
+	m_Arms[player].DebugSetTypes(left, film.Arm);
+	m_Cameras[player].Reset();
+	hal::dout << "撮影：" << ArmGetName(film.Arm) << " を右手に付けて始めた" << std::endl;
+	return true;
+}
+#endif
+
 void Game::Restart(bool retry)
 {
 	// 試合中に引いた乱数の回数にかかわらず、やり直しでは全員が同じ種を使う。
@@ -229,17 +273,24 @@ void Game::Restart(bool retry)
 	for (int k = 0; k < m_FightingCount; ++k) m_Arms[m_Fighting[k]].ResetForMatch(rule, tuning);
 	m_Fighters.Reset();
 	m_Effects.Reset();
+	m_Toys.Reset();
 	m_HitboxView.Reset();
 	m_Gimmick.Reset();
 	if (rule == GAME_RULE_GAME) m_ArmCapsule.Reset(m_MatchSeed ^ CAPSULE_SEED_MASK);
 	m_StrongestCapsule.Reset();
+	m_CapsuleGuide.Reset();
 	for (int k = 0; k < m_FightingCount; ++k) m_Cameras[m_Fighting[k]].Reset();
 	for (int k = 0; k < m_FightingCount; ++k) {
 		const int slot = m_Fighting[k];
 		if (m_Fighters.GetFighter(slot).IsCpu()) m_Cpus[slot].Reset(m_MatchSeed, slot, m_Participants.GetCpuLevel(slot));
 	}
-	m_Match.Reset();
-	m_BattleSe.Reset(); // 次のフレームで GO! を鳴らす
+	m_Match.Reset(IsDemo());
+	m_BattleSe.Reset(); // 次のフレームで環境音を、カウントダウンの合図に合わせて 3・2・1・GO! を鳴らす
+	// 腕のチュートリアル映像の、この試合の記録（流した回数・押した記録）を消す。
+	for (int k = 0; k < m_HumanCount; ++k) {
+		m_Visors[m_Humans[k]].SetTutorialLateLimit(m_TutorialLateLimit);
+		m_Visors[m_Humans[k]].ResetTutorial();
+	}
 #ifdef _DEBUG
 	hal::dout << "試合：やり直し" << std::endl;
 #endif
@@ -335,6 +386,8 @@ void Game::UpdateMenu()
 		m_ArmCosts = ArmCostCalcDefault();
 		ActionSetLookSensitivityLevel(ActionGetLookSensitivityDefaultLevel());
 		m_ControlGuide = CONTROL_GUIDE_OFF;
+		m_TutorialLateLimit = ArmTutorialRule::LATE_LIMIT_DEFAULT;
+		SetCalmEffects(false);
 		for (int i = 0; i < SE_VOLUME_COUNT; ++i) SeSetVolumeLevel(static_cast<SE_VOLUME>(i), SeGetVolumeDefaultLevel());
 	}
 	else if (event == SCENE_EVENT_OPTIONS_SAVE) {
@@ -357,6 +410,14 @@ void Game::UpdateMenu()
 	else if (event == SCENE_EVENT_CONTROL_GUIDE_CHANGE) {
 		// オフ・キーボード・パッドを左右で回す（端で止めずに一周する）。
 		m_ControlGuide = static_cast<CONTROL_GUIDE>((m_ControlGuide + input.CharacterDirection + CONTROL_GUIDE_COUNT) % CONTROL_GUIDE_COUNT);
+	}
+	else if (event == SCENE_EVENT_CALM_CHANGE) {
+		SetCalmEffects(!m_CalmEffects);
+	}
+	else if (event == SCENE_EVENT_TUTORIAL_LIMIT_CHANGE) {
+		// 0〜上限の回数で、端では止める。
+		const int limit = m_TutorialLateLimit + input.CharacterDirection;
+		m_TutorialLateLimit = limit < 0 ? 0 : (limit > ArmTutorialRule::LATE_LIMIT_MAX ? ArmTutorialRule::LATE_LIMIT_MAX : limit);
 	}
 	else if (event == SCENE_EVENT_ARM_COST_CHANGE) {
 		// オプションはオフラインのメニューからしか開かないので、表はいつでも書き換えてよい。
@@ -423,12 +484,22 @@ void Game::Update()
 	UpdateFrame();
 	m_MenuSe.Update(before, GetMenuSeState(), back, decide, side, m_TuningResetSe, m_OptionsSaveSe);
 	const SCENE scene = m_Scene.GetScene();
-	m_BattleSe.Update(scene == SCENE_MATCH || scene == SCENE_PAUSE, m_Fighters, m_Cameras, m_Match, m_ArmCapsule, m_Stage);
+	SeUpdateTitle(scene == SCENE_GAME_START);
+#ifdef _DEBUG
+	if (scene == SCENE_SOUND) {
+		if (KeyboardIsTrigger(VK_PRIOR)) SePreview(KeyboardWasShiftDown(VK_PRIOR) ? -10 : -1);
+		else if (KeyboardIsTrigger(VK_NEXT)) SePreview(KeyboardWasShiftDown(VK_NEXT) ? 10 : 1);
+		else if (KeyboardIsTrigger(VK_HOME)) SePreview(0);
+		else if (KeyboardIsTrigger(VK_END)) SeStopPreview();
+	}
+	else if (before.Scene == SCENE_SOUND) SeStopPreview();
+#endif
+	m_BattleSe.Update(scene == SCENE_MATCH || scene == SCENE_PAUSE, m_Fighters, m_Cameras, m_Match, m_ArmCapsule, m_Stage, m_StrongestCapsule, m_Arms);
 }
 
 void Game::UpdateSeListeners() const
 {
-	// 戦闘の音を聞く人（この PC で遊ぶ人）。オンラインは自分だけ、オフラインは同じ PC の全員（CPU・ダミーは聞き手にしない）。
+	// 戦闘の音を聞く人（この PC で遊ぶ人）。デモ中は映している CPU、それ以外は自分だけ。
 	// 位置とカメラは前のフレームのもの（1フレーム遅れても聞こえ方は変わらない）。
 	const SCENE scene = m_Scene.GetScene();
 	if (scene != SCENE_MATCH && scene != SCENE_PAUSE) {
@@ -437,8 +508,9 @@ void Game::UpdateSeListeners() const
 	}
 	SE_LISTENER listeners[SE_LISTENER_MAX];
 	int count = 0;
-	for (int k = 0; k < m_HumanCount && count < SE_LISTENER_MAX; ++k) {
-		const int slot = m_Humans[k];
+	const int views = IsDemo() ? 1 : m_HumanCount;
+	for (int k = 0; k < views && count < SE_LISTENER_MAX; ++k) {
+		const int slot = IsDemo() ? m_DemoSlot : m_Humans[k];
 		if (m_Net.IsOnline() && slot != m_Net.GetLocalSlot()) continue;
 		const XMFLOAT3 p = m_Fighters.GetFighter(slot).GetPosition();
 		const XMFLOAT3 forward = m_Cameras[slot].GetDirection();
@@ -465,6 +537,8 @@ OPTION_SETTINGS Game::GetOptionSettings() const
 	settings.ArmCosts = m_ArmCosts;
 	settings.LookSensitivityLevel = ActionGetLookSensitivityLevel();
 	settings.ControlGuide = m_ControlGuide;
+	settings.TutorialLateLimit = m_TutorialLateLimit;
+	settings.CalmEffects = m_CalmEffects;
 	for (int i = 0; i < SETTINGS_VOLUME_COUNT; ++i) settings.VolumeLevels[i] = SeGetVolumeLevel(static_cast<SE_VOLUME>(i));
 	return settings;
 }
@@ -482,10 +556,24 @@ void Game::LoadOptionSettings()
 		m_ArmCosts = settings.ArmCosts;
 		ActionSetLookSensitivityLevel(settings.LookSensitivityLevel);
 		m_ControlGuide = settings.ControlGuide;
+		m_TutorialLateLimit = settings.TutorialLateLimit;
+		SetCalmEffects(settings.CalmEffects);
 		for (int i = 0; i < SETTINGS_VOLUME_COUNT; ++i) SeSetVolumeLevel(static_cast<SE_VOLUME>(i), settings.VolumeLevels[i]);
 	}
 	// 範囲にそろえたあとの値を「保存済み」とする（ファイルがなければ、はじめの値が保存済み）。
 	m_SavedSettings = GetOptionSettings();
+}
+
+void Game::SetCalmEffects(bool calm)
+{
+	m_CalmEffects = calm;
+	for (int i = 0; i < FIGHTER_COUNT; ++i) {
+		m_Cameras[i].SetCalm(calm);
+		m_Huds[i].SetCalm(calm);
+		m_Visors[i].SetCalm(calm);
+	}
+	m_CodexMenu.SetCalm(calm);
+	m_CapsuleGuide.SetCalm(calm);
 }
 
 bool Game::WriteOptionSettings(const OPTION_SETTINGS& settings) const
@@ -507,6 +595,8 @@ MENU_SE_STATE Game::GetMenuSeState() const
 	// 設定のどれかが変わったと分かればよいので、段と表の値を重みをつけて足す。
 	unsigned values = static_cast<unsigned>(ActionGetLookSensitivityLevel());
 	values = values * 31u + static_cast<unsigned>(m_ControlGuide);
+	values = values * 31u + static_cast<unsigned>(m_TutorialLateLimit);
+	values = values * 31u + (m_CalmEffects ? 1u : 0u);
 	for (int i = 0; i < SE_VOLUME_COUNT; ++i) values = values * 31u + static_cast<unsigned>(SeGetVolumeLevel(static_cast<SE_VOLUME>(i)));
 	for (uint8_t level : GetTuning().Levels) values = values * 31u + level;
 	for (const auto& row : m_ArmCosts.Values) {
@@ -535,6 +625,54 @@ MENU_SE_STATE Game::GetMenuSeState() const
 	return state;
 }
 
+// タイトルでは決定以外のキーやマウスボタン、遊びを除いたスティックも操作とする。
+static bool HasDemoInput()
+{
+	for (int key = 1; key < 256; ++key) {
+		if (KeyboardIsPress(key) || KeyboardIsTrigger(key)) return true;
+	}
+	if (MouseGetDeltaX() || MouseGetDeltaY()) return true;
+	for (int pad = 0; pad < PAD_COUNT; ++pad) {
+		const auto left = PadGetLeftStick(pad), right = PadGetRightStick(pad);
+		if (left.X || left.Y || right.X || right.Y) return true;
+		for (unsigned int bit = 1; bit <= PAD_BUTTON_DPAD_LEFT; bit <<= 1) {
+			if (PadIsPress(pad, static_cast<PAD_BUTTON>(bit))) return true;
+		}
+	}
+	return false;
+}
+
+int Game::GetViewSlot() const
+{
+	return m_Net.IsOnline() ? m_Net.GetLocalSlot() : (IsDemo() ? m_DemoSlot : 0);
+}
+
+void Game::UpdateDemoCamera()
+{
+	// 撃破した人を映し、最強アームの持ち主がいればそちらを優先する。
+	const int count = m_Fighters.GetKoRecordCount();
+	if (count > m_DemoKoCount) {
+		m_DemoSlot = m_Fighters.GetKoRecord(count - 1).Killer;
+		m_DemoViewFrames = 0;
+	}
+	m_DemoKoCount = count;
+	for (int i = 0; i < FIGHTER_COUNT; ++i) {
+		if (m_Fighters.GetFighter(i).IsActive() && m_Arms[i].IsUnbreakable(0)) {
+			m_DemoSlot = i;
+			m_DemoViewFrames = 0;
+			return;
+		}
+	}
+	if (++m_DemoViewFrames < DEMO_VIEW_FRAMES && m_Fighters.GetFighter(m_DemoSlot).IsActive()) return;
+	for (int i = 1; i <= FIGHTER_COUNT; ++i) {
+		const int next = (m_DemoSlot + i) % FIGHTER_COUNT;
+		if (!m_Fighters.GetFighter(next).IsActive()) continue;
+		m_DemoSlot = next;
+		m_DemoViewFrames = 0;
+		break;
+	}
+}
+
 void Game::UpdateFrame()
 {
 	// オンラインは全員が同じ減り方になるよう、はじめの表を使う。
@@ -543,6 +681,23 @@ void Game::UpdateFrame()
 	// 前のフレームで変わった画面・カーソルを覚え、選んだボタンを弾ませる（1フレーム遅れても見た目は変わらない）。
 	m_CodexMenu.Update(m_Scene);
 	const SCENE oldScene = m_Scene.GetScene();
+	const bool checkInput = oldScene == SCENE_GAME_START || IsDemo();
+	if (m_Scene.StepDemo(checkInput && HasDemoInput(), m_Match.GetState() == MATCH_STATE_FINISHED)) {
+		ResetParticipants();
+		for (int i = 0; i < FIGHTER_COUNT; ++i) {
+			m_Huds[i].Reset();
+			m_Visors[i].Reset();
+		}
+		if (IsDemo()) {
+			// 初期状態の空き枠はすべて CPU。プレイヤー用の機器は割り当てない。
+			for (int i = 0; i < FIGHTER_COUNT; ++i) {
+				m_Fighters.GetFighter(i).SetCharacter(static_cast<CHARACTER_TYPE>(i % CHARACTER_COUNT));
+			}
+			m_DemoSlot = m_DemoKoCount = m_DemoViewFrames = 0;
+			Restart(false);
+		}
+		return; // デモを止めた入力ではタイトルを決定しない
+	}
 	if (oldScene == SCENE_GAME_START || oldScene == SCENE_MODE_SELECT || oldScene == SCENE_JOIN_ADDRESS || oldScene == SCENE_OPTIONS || oldScene == SCENE_ARM_COSTS
 		|| oldScene == SCENE_SOUND) {
 		UpdateMenu();
@@ -562,6 +717,11 @@ void Game::UpdateFrame()
 		return;
 	}
 	bool start = false;
+	// オンラインでは TakeFrame が成功したときだけ初登場を進める。
+	const auto intro = [&]() {
+		return oldScene == SCENE_MATCH && GetRule() == GAME_RULE_GAME && m_Match.IsPlaying()
+			&& m_StrongestCapsule.StepIntro(m_Match.GetRemainingSeconds());
+	};
 	int32_t onlineFrame = -1;
 	if (m_Net.IsOnline()) {
 		m_Net.Update(); // 入力待ちでも受信・再送・機器選択を続ける。
@@ -599,6 +759,10 @@ void Game::UpdateFrame()
 		LOCKSTEP_FRAME frame;
 		if (!m_Net.TakeFrame(frame)) return; // ゲームの計算・前入力・カメラは進めない。
 		onlineFrame = frame.Number;
+		if (intro()) {
+			FinishFrame(onlineFrame);
+			return;
+		}
 		start = oldScene == SCENE_TITLE;
 		if (start) {
 			for (auto& value : m_Inputs) value = {};
@@ -610,9 +774,9 @@ void Game::UpdateFrame()
 		}
 	}
 	else {
-		// キャラ選択：決定で参加 → 準備OK → 全員が準備OKなら 1P で開始。戻るで準備OKの取り消し → 参加をやめる。
+		if (intro()) return;
+		// ひとりで遊ぶ：選んだ機器の決定で準備OK → 開始。戻るで取り消す。
 		// 1P は左スティック（上でルールの行、左右で横に並んだカード）で選び、十字キーでルール・ダミーや CPU のキャラと強さも変える。
-		// 同一フレームの参加は機器番号順。
 		bool back = false;
 		for (int device = 0; device < ACTION_DEVICE_COUNT; ++device) {
 			const PLAYER_INPUT current = ActionGetPlayerInput(device);
@@ -637,8 +801,8 @@ void Game::UpdateFrame()
 					// 準備OKにした人は、取り消すまでキャラを変えない。
 					m_LobbyCharacters[slot] = SceneCalc::CycleCharacter(m_LobbyCharacters[slot], menu.CharacterDirection);
 				}
-				if (decide && (focus == slot || slot < 0)) {
-					if (m_Participants.LobbyDecide(device, !m_Scene.IsSolo()) == VERSUS_LOBBY_DECIDE_START) start = true;
+				if (decide && slot == 0 && focus == slot) {
+					if (m_Participants.LobbyDecide(device) == VERSUS_LOBBY_DECIDE_START) start = true;
 				}
 				else if (!decide && menu.Back && m_Participants.LobbyCancel(device) == VERSUS_LOBBY_CANCEL_BACK) back = true;
 			}
@@ -657,14 +821,16 @@ void Game::UpdateFrame()
 			m_Inputs[slot].Equip = m_Participants.IsHuman(slot) ? ActionGetEquipKey(slot) : ACTION_EQUIP_KEY{ -1, -1 };
 			if (m_Fighters.GetFighter(slot).IsCpu()) {
 				// CPU は試合中だけ、前のフレームの状況から人と同じ形の入力を作る。
-				m_Inputs[slot] = oldScene == SCENE_MATCH && m_Match.IsPlaying() && !(m_DebugCpuStopped && !m_Net.IsOnline())
-					? m_Cpus[slot].Update(m_Stage, m_Fighters, m_Arms[slot], m_Cameras[slot], m_ArmCapsule, GetRule()) : PLAYER_INPUT{};
+				m_Inputs[slot] = oldScene == SCENE_MATCH && m_Match.IsPlaying() && (IsDemo() || !m_DebugCpuStopped)
+					? m_Cpus[slot].Update(m_Stage, m_Fighters, m_Arms[slot], m_Cameras[slot], m_ArmCapsule, GetRule(),
+						IsDemo() && m_StrongestCapsule.IsActive() ? &m_StrongestCapsule.GetPosition() : nullptr) : PLAYER_INPUT{};
 			}
 			m_Fighters.GetFighter(slot).SetInput(m_Inputs[slot], m_PreviousInputs[slot]);
 		}
 	}
 	SCENE_INPUT input{ ActionCalcPlayerTrigger(m_Inputs[0], m_PreviousInputs[0], ACTION_DECIDE),
 		ActionCalcPlayerTrigger(m_Inputs[0], m_PreviousInputs[0], ACTION_RESTART), ActionCalcPlayerMove(m_Inputs[0]).Y };
+	if (IsDemo()) input = {};
 	if (oldScene == SCENE_TITLE) input = { start, false, 0.0f };
 	if (oldScene == SCENE_MAP_SELECT) {
 		// マップは 1P（オンラインはホスト）が、全員の PC に届いた 1P の入力で選ぶ（オンラインでも全員同じに進む）。
@@ -727,8 +893,10 @@ void Game::UpdateFrame()
 				for (int k = 0; k < m_FightingCount; ++k) {
 					const int slot = m_Fighting[k];
 					if (m_Fighters.GetFighter(slot).DidRespawn()) m_Arms[slot].ResetForRespawn();
+					// やられた（場外で復活待ちになった）人の最強アームは、すぐ外す（カプセルがもう一度出る）。
+					if (!m_Fighters.GetFighter(slot).IsActive()) m_Arms[slot].DropStrongest();
 				}
-				m_ArmCapsule.Update(m_Fighters, m_Arms);
+				m_ArmCapsule.Update(m_Fighters, m_Arms, m_Match.GetRemainingSeconds());
 				m_StrongestCapsule.Update(m_Fighters, m_Arms, m_Match.GetRemainingSeconds());
 			}
 		}
@@ -743,10 +911,14 @@ void Game::UpdateFrame()
 			m_Huds[slot].AddScreenFlash(m_Fighters.TakeScreenFlash(slot));
 		}
 		m_HitboxView.Update();
+		m_Fighters.FlushDamageEffects();
 		m_Effects.Update();
-		if (m_Match.IsPlaying()) m_Fighters.UpdateAnimation();
+		m_Toys.Update(m_Fighters);
+		// 開始のカウントダウン中は、体を動かさずに立ちのアニメだけ進める。
+		if (m_Match.GetState() != MATCH_STATE_FINISHED) m_Fighters.UpdateAnimation();
 	}
 	const SCENE_EVENT event = m_Scene.Step(input, m_Match.GetState() == MATCH_STATE_FINISHED);
+	if (m_Scene.GetScene() == SCENE_RESULT && m_Scene.GetPodiumFrame() <= PodiumCalc::FRAMES) m_CodexMenu.UpdatePodium(m_Scene, m_Fighters.GetVersus(), m_LobbyCharacters, m_Arms);
 	if (event == SCENE_EVENT_OPEN_MAP_SELECT) {
 		// キャラ選択で決まった参加者で体を作り、選んでいるマップを背景に映す。
 		ConfigurePlayers();
@@ -789,6 +961,17 @@ void Game::UpdateFrame()
 		m_Huds[m_Humans[k]].Update();
 		m_Visors[m_Humans[k]].Update();
 	}
+	if (IsDemo()) {
+		for (auto& hud : m_Huds) hud.Update();
+		UpdateDemoCamera();
+	}
+	// 展示デモは遊んでいる人がいないので、床の矢印は出さない。
+	if (m_Scene.GetScene() == SCENE_MATCH && GetRule() == GAME_RULE_GAME && m_Match.IsPlaying()) m_CapsuleGuide.Update(GetViewSlot(), !IsDemo());
+	FinishFrame(onlineFrame);
+}
+
+void Game::FinishFrame(int32_t onlineFrame)
+{
 	if (onlineFrame >= 0 && (onlineFrame + 1) % LOCKSTEP_CHECKSUM_INTERVAL == 0) {
 		LOCKSTEP_STATE states[FIGHTER_COUNT];
 		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
@@ -824,9 +1007,9 @@ void Game::Draw() const
 			light.Enable = TRUE;
 			Shader_SetLight(light);
 			m_Stage.Draw();
-			if (scene == SCENE_MAP_SELECT) m_Gimmick.Draw(-1);
+			if (scene == SCENE_MAP_SELECT || scene == SCENE_RESULT) m_Gimmick.Draw(-1);
 			else {
-				// マップ選択では体が前の試合の位置に残っているので、地形だけを見せる。
+				// マップ選択と表彰台では、試合中の体と腕を背景に重ねない。
 				m_Fighters.Draw(-1);
 				for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
 			}
@@ -839,67 +1022,97 @@ void Game::Draw() const
 		Shader_SetLight(light);
 		m_CodexMenu.Draw(m_Scene, scene == SCENE_RESULT ? m_Fighters.GetVersus() : m_Participants,
 			m_Net, m_JoinAddress, m_LobbyCharacters, GetTuning(), m_ArmCosts,
-			SettingsCalcEquals(GetOptionSettings(), m_SavedSettings), m_ControlGuide);
+			SettingsCalcEquals(GetOptionSettings(), m_SavedSettings), m_ControlGuide, m_TutorialLateLimit);
 		// 接続の問題はウィンドウ表示中にも読めるよう、メニューの上へ出す。
 		m_Huds[0].DrawCornerWarning(m_Net);
 		return;
 	}
-	const bool drawCapsules = GetRule() == GAME_RULE_GAME && (scene == SCENE_MATCH || scene == SCENE_RESULT);
-
-	// 人ごとに「ビューポート → そのカメラ → 3D → その人の HUD」の順に描く。
-	const int viewCount = m_Net.IsOnline() ? 1 : (m_HumanCount > 0 ? m_HumanCount : 1);
-	for (int k = 0; k < viewCount; ++k) {
-		const int slot = m_Net.IsOnline() && m_HumanCount > 0 ? m_Net.GetLocalSlot() : (m_HumanCount > 0 ? m_Humans[k] : 0);
-		const Camera& camera = m_Cameras[slot];
-		const VERSUS_VIEWPORT view = GetViewport(k);
-		SetViewport(view.X, view.Y, view.Width, view.Height);
-
-		// ---- 3D描画 ----
+	if (scene == SCENE_MATCH && m_StrongestCapsule.GetIntroFrame()) {
+		SetViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+		const VEC3 p = m_StrongestCapsule.GetPosition();
+		const XMVECTOR target = XMVectorSet(p.X, p.Y + 0.85f, p.Z, 1);
+		const XMVECTOR eye = XMVectorAdd(target, XMVectorSet(2.4f, 2.5f, -4.0f, 0));
+		Shader_SetViewMatrix(XMMatrixLookAtLH(eye, target, XMVectorSet(0, 1, 0, 0)));
+		Shader_SetProjectionMatrix(XMMatrixPerspectiveFovLH(XM_PIDIV4, (float)SCREEN_WIDTH / SCREEN_HEIGHT, 0.05f, 300.0f));
 		SetDepthEnable(true);
-		camera.Draw();
 		light.Enable = TRUE;
 		Shader_SetLight(light);
-
 		m_Stage.Draw();
-		// 場外の壁の帯は、ほかの物と同じく奥行きを比べて描く（景観・地形・柱の奥なら隠れる）。
-		{
-			// 復活を待っている人（場外になった人）の場所の壁を、RING OUT! にする。
-			VEC3 outs[FIGHTER_COUNT];
-			int outCount = 0;
-			for (int j = 0; j < m_FightingCount; ++j) {
-				const Fighter& fighter = m_Fighters.GetFighter(m_Fighting[j]);
-				if (!fighter.IsActive()) outs[outCount++] = fighter.GetOutPosition();
-			}
-			m_RingOutWall.Draw(m_Stage.GetStage(), outs, outCount);
-		}
-		m_Gimmick.Draw(m_HumanCount > 0 ? slot : -1);
-		if (drawCapsules) m_ArmCapsule.Draw();
-		if (drawCapsules) m_StrongestCapsule.Draw();
-		m_Fighters.Draw(camera.GetTarget());
-		for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
-		m_Effects.Draw(); // 半透明の粒は、不透明な物のあとに描く
-
-		// ---- 2D描画（UI）：3Dの上に重ねるので最後に描く ----
 		SetDepthEnable(false);
+		m_StrongestCapsule.DrawIntro(m_CalmEffects);
 		light.Enable = FALSE;
 		Shader_SetLight(light);
+		Hud::DrawIntro(m_Match.GetRemainingSeconds(), m_StrongestCapsule.GetIntroFrame());
+		if (IsDemo()) Hud::DrawDemoGuide();
+		return;
+	}
+	const bool drawCapsules = GetRule() == GAME_RULE_GAME && (scene == SCENE_MATCH || scene == SCENE_RESULT);
 
-		if (!m_Net.IsOnline()) m_HitboxView.Draw(m_Fighters); // 当たり判定は、奥行きを比べずに全部の上へ重ねる（F8）
-		// UI は奥から：バイザーの枠 → 今の HUD → 腕パネルと演出
-		m_Visors[slot].DrawBack();
+	// 全員の計算は続け、この PC の視点だけを描く。
+	const int slot = GetViewSlot();
+	const bool drawGuide = drawCapsules && m_Match.IsPlaying(); // 案内は試合中だけ（ポーズ中はカプセルも描かない）
+	const Camera& camera = m_Cameras[slot];
+	SetViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+	bool filming = false;
+#ifdef _DEBUG
+	filming = m_Film.IsActive(); // 撮影モード：決めた位置のカメラで描き、場外の帯と UI は描かない
+#endif
+
+	// ---- 3D描画 ----
+	SetDepthEnable(true);
+	camera.Draw();
+#ifdef _DEBUG
+	if (filming) m_Film.SetCamera((float)SCREEN_WIDTH / SCREEN_HEIGHT);
+#endif
+	light.Enable = TRUE;
+	Shader_SetLight(light);
+
+	m_Stage.Draw();
+#ifdef _DEBUG
+	if (filming) m_Film.DrawFloorGrid();
+#endif
+	// 場外の壁の帯は、ほかの物と同じく奥行きを比べて描く（景観・地形・柱の奥なら隠れる）。
+	if (!filming) {
+		// 復活を待っている人（場外になった人）の場所の壁を、RING OUT! にする。
+		VEC3 outs[FIGHTER_COUNT];
+		int outCount = 0;
+		for (int j = 0; j < m_FightingCount; ++j) {
+			const Fighter& fighter = m_Fighters.GetFighter(m_Fighting[j]);
+			if (!fighter.IsActive()) outs[outCount++] = fighter.GetOutPosition();
+		}
+		m_RingOutWall.Draw(m_Stage.GetStage(), outs, outCount);
+	}
+	m_Gimmick.Draw(m_HumanCount > 0 ? slot : -1);
+	if (drawCapsules) m_ArmCapsule.Draw();
+	if (drawGuide && !filming) m_CapsuleGuide.DrawFloor(); // 奥行きを書かないので、あとから描く体・腕・光の柱が上に重なる
+	if (drawCapsules) m_StrongestCapsule.Draw();
+	m_Fighters.Draw(filming ? -1 : camera.GetTarget());
+	for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
+	for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].DrawFading();
+	if (m_HumanCount > 0) m_Arms[slot].DrawGuide(); // 技の案内は、使っている本人の画面だけに出す
+	m_Effects.Draw(); // 半透明の粒は、不透明な物のあとに描く
+	m_Toys.Draw();
+
+	// ---- 2D描画（UI）：3Dの上に重ねるので最後に描く ----
+	SetDepthEnable(false);
+	light.Enable = FALSE;
+	Shader_SetLight(light);
+
+	if (!m_Net.IsOnline()) m_HitboxView.Draw(m_Fighters); // 当たり判定は、奥行きを比べずに全部の上へ重ねる（F8）
+	// UI は奥から：バイザーの枠 → 今の HUD → 腕パネルと演出
+	if (filming) return;
+	if (IsDemo()) {
+		if (drawGuide) m_CapsuleGuide.DrawHud(m_Huds[slot].IsCenterBusy());
 		m_Huds[slot].Draw();
-		m_Visors[slot].DrawFront();
+		Hud::DrawDemoGuide();
+		return;
 	}
-
-	// ---- 画面全体：3人のときの空き → タイトル・結果のおおい ----
-	SetViewport(0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
-	if (!m_Net.IsOnline() && m_HumanCount == 3) {
-		const VERSUS_VIEWPORT empty = GetViewport(3);
-		Number2DDrawBox({ empty.X, empty.Y, empty.Width, empty.Height }, EMPTY_VIEW_COLOR);
-	}
-	// 操作一覧は分割画面でも画面全体の右に1回だけ出す（試合中だけ。ポーズ・時間切れでは出さない）。
-	if (scene == SCENE_MATCH && m_Match.IsPlaying()) m_Huds[0].DrawControlGuide(m_ControlGuide);
-	m_Huds[0].DrawScene(m_Participants, m_Net, m_JoinAddress, m_LobbyCharacters);
+	m_Visors[slot].DrawBack();
+	if (drawGuide) m_CapsuleGuide.DrawHud(m_Huds[slot].IsCenterBusy());
+	m_Huds[slot].Draw();
+	m_Visors[slot].DrawFront(m_Huds[slot].IsCenterBusy());
+	// 操作一覧は開始のカウントダウンと試合中だけ出す（ポーズ・時間切れでは出さない）。
+	if (scene == SCENE_MATCH && m_Match.GetState() != MATCH_STATE_FINISHED) m_Huds[0].DrawControlGuide(m_ControlGuide);
 	// 試合中のメニューは、止まった試合の画面の上に重ねる。
 	if (scene == SCENE_PAUSE) m_CodexMenu.DrawPause(m_Scene);
 	if (m_Fullscreen) m_Huds[0].DrawCornerWarning(m_Net);

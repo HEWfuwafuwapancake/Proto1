@@ -26,8 +26,11 @@ public:
 
 	/// @brief 種とステージを受け取り、試合開始時のカプセルを配置する
 	void Start(const STAGE& stage, uint32_t seed);
-	/// @brief 試合の経過秒数 dt を足し、出現間隔ごとに空き枠へカプセルを置く
-	void Step(const STAGE& stage, float dt);
+	/// @brief 試合の経過秒数 dt に出現の速さの倍率 rate を掛けて足し、出現間隔ごとに空き枠へカプセルを置く
+	/// @param stage ステージ
+	/// @param dt 経過秒数
+	/// @param rate 出現の速さの倍率（2 なら間隔が半分になる。最強カプセルが出る残り時間からは 2）
+	void Step(const STAGE& stage, float dt, float rate = 1.0f);
 	/// @brief 体と重なる有効なカプセルのうち最も若い枠番号を取得する（なければ -1）
 	int FindTouching(const CAPSULE& body) const;
 	/// @brief 拾われたカプセルの枠を空ける

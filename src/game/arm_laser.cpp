@@ -20,18 +20,19 @@ static constexpr float SHOT_RANGE = 60.0f; // 単発の届く距離。
 static constexpr float SHOT_RADIUS = 0.3f; // フリーカメラの単発の太さ（ロックオン中は必ず当たる）。
 static constexpr float MUZZLE_DISTANCE = 1.1f; // 肩から砲口までのおよその距離（エフェクトを出す所）
 static constexpr float CANNON_SHAKE = 0.3f; // 砲を撃った人の画面の揺れ
-static constexpr float SHOT_DAMAGE = 3.0f; // 単発は % だけ増やし、吹っ飛ばさない（連射されても歩ける）。
+static constexpr float SHOT_DAMAGE = 5.0f; // 単発は % だけ増やし、吹っ飛ばさない（連射されても歩ける）。6発で30%（2026-12-11 に 10発×3 から）。
 static constexpr float CANNON_RANGE = 60.0f; // 砲の届く距離。
 static constexpr float CANNON_RADIUS = 0.6f; // 砲の太さ（当たり）。
 static constexpr float CANNON_DAMAGE = 25.0f; // 3 秒溜める分、ハンマー（18%）より強い。
 static constexpr float CANNON_POWER = 3.2f;
+static constexpr int CANNON_COST = ARM_COST_MAX * 8; // 砲を撃つ回に渡す量（腕の使える回数の倍率 ×0.5〜×2 で割っても残りを全部使う。2026-12-11）
 static constexpr float CANNON_UP = 0.3f; // 光線の向きに足す上向きの量。
 static constexpr float CHARGE_MOVE_SCALE = 0.5f; // 溜めている間の歩く速さの倍率。
 static constexpr float STRAIGHTEN_SECONDS = 0.1f;
 static constexpr float CARRY_PITCH = XMConvertToRadians(15.0f); // 待機のときの砲身の上下の向き。
 static constexpr float SHOT_BEAM_SECONDS = 0.1f; // 単発の光線を描く秒数。
 static constexpr float CANNON_BEAM_SECONDS = 0.45f; // 砲の光線を描く秒数（細くなって消える）。
-static constexpr float SHOT_BEAM_RADIUS = 0.035f;
+static constexpr float SHOT_BEAM_RADIUS = 0.0525f; // 1発が重くなったので太く見せる（2026-12-11 に 0.035 から1.5倍。当たりの太さは SHOT_RADIUS）
 static constexpr float CANNON_BEAM_RADIUS = 0.5f;
 static constexpr XMFLOAT4 SHOT_BEAM_COLOR{ 1.0f, 0.25f, 0.35f, 1.0f };
 static constexpr XMFLOAT4 CANNON_BEAM_COLOR{ 0.55f, 0.95f, 1.0f, 0.8f };
@@ -58,6 +59,14 @@ LaserArm::LaserArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	m_ArmModel = LoadModel("assets/models/arm_drill_base.obj");
 	m_BarrelModel = LoadModel("assets/models/arm_gunlance_barrel.obj");
 	Reset();
+}
+
+void LaserArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color, ARM_ROLL);
+	DrawAlong(m_BarrelModel, wrist, tip, BARREL_LENGTH, scale * BARREL_SIZE, color);
 }
 
 void LaserArm::Reset()
@@ -131,14 +140,16 @@ void LaserArm::Fire(LASER_FIRE fire)
 		StrikePillarsOnLine({ shoulder, m_BeamEnd, CANNON_RADIUS }, CANNON_DAMAGE, m_Direction);
 		GetFighters().ShowHitCapsule({ shoulder, m_BeamEnd, CANNON_RADIUS }); // 当たり判定の表示（見た目だけ）
 		m_BeamSeconds = CANNON_BEAM_SECONDS;
+		PlaySe(SE_LASER_PASS, 0.43f);
 		Rumble(CANNON_RUMBLE, CANNON_RUMBLE, CANNON_RUMBLE_SECONDS);
 		GetFighters().SpawnEffect(EFFECT_LASER_FLASH, GetMuzzle(), m_Direction);
 		GetFighters().AddShake(GetSlot(), CANNON_SHAKE);
 	}
 	m_BeamCannon = fire == LASER_FIRE_CANNON;
 	const bool cannon = fire == LASER_FIRE_CANNON;
-	PlaySe(cannon ? SE_LASER_CANNON : SE_LASER_SHOT); // 発射音は撃った腕で鳴らす（相手の側へは移さない）
-	ConsumeDurability(GetCost(COST_ROW, cannon ? (hit ? ARM_COST_HOLD_HIT : ARM_COST_HOLD_MISS) : (hit ? ARM_COST_TAP_HIT : ARM_COST_TAP_MISS)));
+	if (cannon) PlaySe(SE_LASER_COOL, 0.5f);
+	PlaySe(cannon ? SE_LASER_CANNON : (m_ChargeSePlaying ? SE_LASER_CANCEL : SE_LASER_SHOT)); // 発射音は撃った腕で鳴らす（相手の側へは移さない）
+	ConsumeDurability(cannon ? CANNON_COST : GetCost(COST_ROW, hit ? ARM_COST_TAP_HIT : ARM_COST_TAP_MISS)); // 砲は当たっても外れても残りを全部使う
 }
 
 VEC3 LaserArm::GetMuzzle() const
@@ -151,10 +162,9 @@ void LaserArm::Update(const ARM_INPUT& input)
 	const float dt = fmaxf(0.0f, GameTimeGetDeltaTime());
 	if (GetPlayer().DidRespawn()) Reset();
 	const int lockedTarget = GetAimTarget();
-	// ロックした相手がいなくなったら、発動と同じフレームでも溜めを打ち切る。
-	if (m_Calc.IsCharging() && m_ChargeTarget >= 0 && lockedTarget != m_ChargeTarget) m_Calc.CancelCharge();
-	// 相手がいない間も構えられる。対象が見つかったらその相手をロックする。
-	if (input.HoldStarted || (m_Calc.IsCharging() && m_ChargeTarget < 0)) m_ChargeTarget = lockedTarget;
+	// カメラのロックが移ったら（はじいた・陰に隠れた）、溜めたままロックの相手を替える。
+	// ロックが外れたら相手なしで溜め続け、また見つかったらその相手をロックする。
+	if (input.HoldStarted || m_Calc.IsCharging()) m_ChargeTarget = lockedTarget;
 	const LASER_FIRE fire = m_Calc.Step(input, dt, PARAMS);
 	if (!m_Calc.IsCharging()) m_ChargeTarget = -1;
 	if (fire != LASER_FIRE_NONE) Fire(fire);
@@ -164,6 +174,7 @@ void LaserArm::Update(const ARM_INPUT& input)
 		const VEC3 toAim = Vec3Sub(GetAimPoint(&target), GetShoulder());
 		if (Vec3Length(toAim) > 0.001f) m_Direction = Vec3Scale(toAim, 1.0f / Vec3Length(toAim));
 	}
+	if (m_BeamCannon && m_BeamSeconds > 0.0f && m_BeamSeconds <= dt) PlaySe(SE_LASER_FADE);
 	m_BeamSeconds = fmaxf(0.0f, m_BeamSeconds - dt);
 	m_GlowTime = m_Calc.IsCharging() ? m_GlowTime + dt : 0.0f;
 	// 溜めが満ちた瞬間に、砲口を一瞬強く光らせる（見た目だけ）。
@@ -176,6 +187,7 @@ void LaserArm::Update(const ARM_INPUT& input)
 	m_WasFull = full;
 	// 溜めの音は溜め始めに1回鳴らし、撃つ・やめたら止める。
 	if (m_Calc.IsCharging() && !m_ChargeSePlaying) m_ChargeSe.PlayAt(SE_LASER_CHARGE, GetShoulder(), GetSlot());
+	else if (full) m_ChargeSe.KeepAt(SE_LASER_SUSTAIN, GetShoulder(), GetSlot());
 	else if (m_Calc.IsCharging()) m_ChargeSe.MoveTo(GetShoulder()); // 動いても、溜めの音は腕についてくる
 	else if (m_ChargeSePlaying) m_ChargeSe.Stop();
 	m_ChargeSePlaying = m_Calc.IsCharging();

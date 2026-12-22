@@ -2,11 +2,23 @@
 
 #include "game/fighter.h"
 #include "game/effect.h"
+#include "game/toyeffect.h"
 #include "game/hitboxview.h"
 #include "physics/scenecalc.h"
 #include "physics/spawncalc.h"
 #include "physics/escapecalc.h"
 #include "physics/tuningcalc.h"
+
+/// @brief 1回の撃破（攻撃した人がいる場外）の記録（HUD の「KO!」とお知らせに使う。見た目だけ）
+struct KO_RECORD
+{
+	int Killer = -1;		///< 場外にした人のスロット番号（0〜3）
+	int Victim = -1;		///< 場外になった人のスロット番号（0〜3）
+	bool Finish = false;	///< 決め手の当たりで吹っ飛んで場外になったか（true：決め手、false：ふつう）
+};
+
+/// @brief 覚えておく撃破の記録の数（これより古いものは上書きする）
+static constexpr int KO_RECORD_KEEP = 8;
 
 /// @brief 4体の寿命・体当たり・攻撃と保持・KOの記録を管理する
 class FighterManager
@@ -20,9 +32,12 @@ public:
 	/// @param stage 浮島と場外の線を読むステージ
 	/// @param participants 参加者
 	/// @param effects 当たりの火花などを出すエフェクトの管理（腕からも SpawnEffect で使う）
-	void Initialize(const Stage& stage, const VersusCalc& participants, EffectManager& effects);
+	/// @param toys 被弾・場外・腕破壊・撃墜の図形演出
+	void Initialize(const Stage& stage, const VersusCalc& participants, EffectManager& effects, ToyEffectManager& toys);
 	/// @brief 参加者・KO数・順位の計算結果を読み取る
 	const VersusCalc& GetVersus() const { return m_Versus; }
+	/// @brief 表彰用にカプセル取得を1回記録する
+	void RecordPickup(int slot) { m_Versus.RecordPickup(slot); }
 	/// @brief 人のスロットにカメラと腕をつなぐ（どちらのResetより前でもよい）
 	void BindPlayer(int slot, const Camera& camera, const ArmManager& arms);
 	/// @brief 試合のルール・復活先を選ぶ乱数の種・攻撃と配置の設定を渡す
@@ -61,6 +76,13 @@ public:
 	bool Grab(int index, int attacker);
 	/// @brief 指定したスロットが相手を保持しているか取得する
 	bool IsHeldBy(int index, int holder) const;
+	/// @brief つかまれている人の、抜けるまでの連打の進み具合を取得する（HUD のレバガチャのゲージに使う）
+	/// @param index スロット番号（0〜3）
+	/// @return 0（数え始め）〜1（抜ける）。つかまれていない・無効な番号は -1
+	float GetEscapeProgress(int index) const;
+	/// @brief つかんでいる相手のスロット番号を取得する（だれもつかんでいなければ -1）
+	/// @param holder つかんでいる側のスロット番号（0〜3）
+	int GetHeldTarget(int holder) const;
 	/// @brief 自分が保持中の体の中心位置を設定する
 	void MoveHeld(int index, int holder, const VEC3& center);
 	/// @brief 自分の保持を解除する
@@ -77,8 +99,9 @@ public:
 	/// @return 相手に効いたら true（ガードされた場合などは false）
 	/// @param maxHitstun 操作不能時間の上限（秒）
 	/// @param extraVictimHitstop つかまれていない相手だけに足す停止フレーム数
+	/// @param baseScale 0% でも飛ぶ速さにかける倍率（1 でふつう。小さいほど % 頼みになる）
 	bool Launch(int index, int attacker, const VEC3& direction, float damage, float power,
-		float maxHitstun = FLT_MAX, int extraVictimHitstop = 0);
+		float maxHitstun = FLT_MAX, int extraVictimHitstop = 0, float baseScale = 1.0f);
 	/// @brief 状態異常をかけて攻撃者を記録する（隠れるだけは自分にもかけられ、攻撃者を記録しない）
 	/// @return かけられたら true
 	bool ApplyStatus(int index, int attacker, STATUS_TYPE type, float seconds, float value);
@@ -124,6 +147,18 @@ public:
 	/// @param direction 向き（火花の飛ぶ向きなど）
 	/// @param tint 粒の色を変えるとき、その色（nullptr なら表の色）
 	void SpawnEffect(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint = nullptr);
+	/// @brief 壊れた腕の位置にその腕の色で□を出す
+	void SpawnArmBreak(const VEC3& position, const PARTICLE_COLOR& color);
+	/// @brief 地面から上へ瞬間的に散る□を出す（見た目だけ。当たりはない）
+	/// @param position 出す地面の位置
+	/// @param color □の色
+	void SpawnToyDust(const VEC3& position, const PARTICLE_COLOR& color);
+	/// @brief 地面の円周（半径 TOY_DUST_RING_RADIUS）から上へ瞬間的に散る□を出す（見た目だけ。当たりはない）
+	/// @param center 円の中心の地面の位置
+	/// @param color □の色
+	void SpawnToyDustRing(const VEC3& center, const PARTICLE_COLOR& color);
+	/// @brief 全員の腕の更新後に、同じフレームの被弾を1人1回にまとめる
+	void FlushDamageEffects();
 	/// @brief 当たり判定を見せる部品をつなぐ（Game が持つ。腕からの ShowHit〇〇 をここへ渡す）
 	/// @param view 当たり判定を見せる部品
 	void BindHitboxView(HitboxView& view) { m_HitboxView = &view; }
@@ -160,22 +195,33 @@ public:
 	bool IsHidden(int index) const;
 	/// @brief 保持されていない体を指定速度で押し出し、攻撃者を記録する（%は変えない）
 	void Push(int index, int attacker, const VEC3& velocity);
+	/// @brief Reset からの撃破の数を取得する（HUD はこの数が増えたら、増えた分の記録を読む）
+	int GetKoRecordCount() const { return m_KoRecordCount; }
+	/// @brief 撃破の記録を取得する
+	/// @param number Reset からの何番目か（0〜GetKoRecordCount()-1。新しい KO_RECORD_KEEP 件だけ正しい）
+	const KO_RECORD& GetKoRecord(int number) const { return m_KoRecords[number % KO_RECORD_KEEP]; }
 
 private:
 	bool CanAttack(int index, int attacker);
 	HitboxView* m_HitboxView = nullptr; // 当たり判定の表示（Game が持つ。見た目だけ）
+	ToyEffectManager* m_Toys = nullptr; // Game が持つ図形演出
 	EffectManager* m_Effects = nullptr; // 当たりの火花などを出すエフェクトの管理（Game が持つ）
 	float m_SmokeSeconds[FIGHTER_COUNT] = {}; // % の煙を次に出すまでの秒数（見た目だけ）
 	int m_SmokeCount[FIGHTER_COUNT] = {}; // % の煙を出した回数（何回かに1回火花も出す）
 	float m_TrailSeconds[FIGHTER_COUNT] = {}; // 吹っ飛び中の煙の尾を次に出すまでの秒数（見た目だけ）
+	bool m_FinishLaunched[FIGHTER_COUNT] = {}; // 決め手の当たりで吹っ飛んでいる最中か（見た目だけ。着地・場外で消す）
+	KO_RECORD m_KoRecords[KO_RECORD_KEEP] = {}; // 撃破の記録（番号 % KO_RECORD_KEEP の所に入れる）
+	int m_KoRecordCount = 0; // Reset からの撃破の数
 	SCREEN_FLASH m_PendingFlash[FIGHTER_COUNT] = {}; // HUD へ渡す前の画面の光（描画だけ）
 	float m_PendingShake[FIGHTER_COUNT] = {}; // カメラへ渡す前の画面の揺れ（描画だけ。通信の確かめに入れない）
 	void PushBodies();
 	void RespawnAtSafePoint(int slot);
 	void UpdateEscape();
+	void KeepHeldOutOfWall(int index); // つかみが外れる直前に、壁に埋まった相手を壁の手前へ戻す（つかまれていなければ何もしない）
 	void SpawnHitEffects(int index, int attacker, const VEC3& direction, int frames);
 	void UpdateDamageEffects(int index, float dt); // % が高い人から煙と火花を出す（見た目だけ）
 	void SpawnMoveEffects(int index); // 跳んだ・着地した・ダッシュした瞬間の土ぼこりや輪（見た目だけ）
+	PARTICLE_COLOR GetToyColor(int index) const; // ダミーも体の基本色で描く
 	PARTICLE_COLOR GetEffectColor(int index) const; // その人の色（光の柱などに使う）
 	EscapeCalc m_Escapes[FIGHTER_COUNT];
 	SkinnedModel m_Models[CHARACTER_COUNT];

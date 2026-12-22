@@ -12,7 +12,7 @@
 static constexpr CPU_ARM ARM_STYLES[ARM_TYPE_COUNT] = {
 	//  使う  届く距離 長押し  長押しの割合 復帰
 	{ true, 4.0f, 0.0f, 0.0f, CPU_RECOVERY_NONE }, // 触手：近づいてつかむ（段階攻撃でたたきつけ・投げ）
-	{ true, 2.2f, 0.8f, 0.25f, CPU_RECOVERY_TAP }, // ハンマー：空中の単押しの跳ねで戻る
+	{ true, 2.2f, 0.8f, 0.25f, CPU_RECOVERY_NONE }, // ハンマー：近づいて叩く。たまに衝撃波
 	{ true, 1.8f, 0.6f, 0.20f, CPU_RECOVERY_HOLD }, // ナックル：空中の長押しの突進で戻る
 	{ true, 14.0f, 3.2f, 0.30f, CPU_RECOVERY_NONE }, // レーザー：遠くから撃つ。たまに溜めきった砲
 	{ true, 2.2f, 0.0f, 0.0f, CPU_RECOVERY_NONE }, // 刀：長押しのワープは使わない
@@ -33,7 +33,7 @@ void Cpu::Reset(uint32_t seed, int slot, int level)
 }
 
 PLAYER_INPUT Cpu::Update(const Stage& stage, const FighterManager& fighters, const ArmManager& arms,
-	const Camera& camera, const ArmCapsule& capsules, GAME_RULE rule)
+	const Camera& camera, const ArmCapsule& capsules, GAME_RULE rule, const VEC3* prize)
 {
 	const Fighter& self = fighters.GetFighter(m_Slot);
 	if (!self.IsActive()) {
@@ -74,6 +74,11 @@ PLAYER_INPUT Cpu::Update(const Stage& stage, const FighterManager& fighters, con
 	for (const ARM_CAPSULE_ITEM& item : capsules.GetItems()) {
 		if (!item.Active || view.CapsuleCount >= CPU_CAPSULE_MAX) continue;
 		view.Capsules[view.CapsuleCount++] = item.Position;
+	}
+	if (prize) {
+		view.WantsArm = true;
+		view.Capsules[0] = *prize;
+		view.CapsuleCount = 1;
 	}
 	view.Stage = stage.GetStage();
 	return m_Calc.Step(view);

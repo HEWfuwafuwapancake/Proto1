@@ -10,6 +10,8 @@
 #include <array>
 #include <chrono>
 
+class Arm;
+class ArmManager;
 class NetSession;
 class SessionAddressCalc;
 
@@ -25,6 +27,9 @@ public:
 	/// @brief 画面や選んでいる項目が変わった時刻を覚える（選んだボタンが弾む動きに使う。毎フレーム呼ぶ）
 	/// @param scene 現在のメニューとカーソル
 	void Update(const SceneCalc& scene);
+	/// @brief 表彰開始時の装備を覚え、参加枠ごとの表彰ポーズを更新する
+	void UpdatePodium(const SceneCalc& scene, const VersusCalc& participants,
+		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters, const ArmManager* arms);
 	/// @brief 背景用に、ステージのまわりを斜め上からゆっくり回るカメラの行列をシェーダーに設定する
 	/// @details BackdropBegin のあと、ステージなどの3Dを描く前に呼ぶ
 	/// @param stage 見るステージ（浮島の中心と大きさから、回る中心と距離を決める）
@@ -39,12 +44,16 @@ public:
 	/// @param costs オフラインで使う腕の耐久の減る量の表
 	/// @param optionsSaved オプションの設定がファイルと同じか（true：保存済み、false：保存していない変更がある）
 	/// @param controlGuide 試合中の操作一覧の表示（オプションの行に出す）
+	/// @param tutorialLimit 終盤のチュートリアル再生上限（オプションの行に出す）
 	void Draw(const SceneCalc& scene, const VersusCalc& participants, const NetSession& net,
 		const SessionAddressCalc& address, const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters,
-		const MATCH_TUNING& tuning, const ARM_COST_TABLE& costs, bool optionsSaved, CONTROL_GUIDE controlGuide) const;
+		const MATCH_TUNING& tuning, const ARM_COST_TABLE& costs, bool optionsSaved, CONTROL_GUIDE controlGuide, int tutorialLimit) const;
 	/// @brief 試合中のメニュー（再開・ロビーへ・タイトルへ）を、止まった試合の画面の上に重ねて描く（全画面のビューポート・深度無効で呼ぶ）
 	/// @param scene 現在のメニューとカーソル
 	void DrawPause(const SceneCalc& scene) const;
+	/// @brief 「光と揺れをおさえる」を設定する（true：タイトルの流れる文字を止め、オプションの行に「オン」と出す、false：ふつうに出す）
+	/// @param calm おさえるか
+	void SetCalm(bool calm) { m_Calm = calm; }
 
 private:
 	float GetSeconds() const; // メニューを作ってからの秒数（背景のカメラ・帯の流れ・揺れに使う）
@@ -58,10 +67,12 @@ private:
 	void DrawTitle(const SceneCalc& scene, const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
 	void DrawModeSelect(const SceneCalc& scene) const;
 	void DrawJoinAddress(const SessionAddressCalc& address) const;
-	void DrawOptions(const SceneCalc& scene, const MATCH_TUNING& tuning, bool saved, CONTROL_GUIDE controlGuide) const;
+	void DrawOptions(const SceneCalc& scene, const MATCH_TUNING& tuning, bool saved, CONTROL_GUIDE controlGuide, int tutorialLimit) const;
 	void DrawSound(const SceneCalc& scene) const;
 	void DrawArmCosts(const SceneCalc& scene, const ARM_COST_TABLE& costs) const;
 	void DrawLobby(const SceneCalc& scene, const VersusCalc& participants, const NetSession& net,
+		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
+	void DrawPodium(const SceneCalc& scene, const VersusCalc& participants,
 		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
 	void DrawResult(const SceneCalc& scene, const VersusCalc& participants,
 		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
@@ -69,8 +80,12 @@ private:
 	void DrawMiniMap(STAGE_MAP map, const RECT2D& area) const;
 	std::array<SkinnedModel, CHARACTER_COUNT> m_PreviewModels;
 	std::array<SKINNED_POSE, CHARACTER_COUNT> m_PreviewPoses;
+	std::array<SKINNED_POSE, FIGHTER_COUNT> m_PodiumPoses;
+	const Arm* m_PodiumArms[FIGHTER_COUNT][2]{};
 	std::chrono::steady_clock::time_point m_PreviewStart{};
 	std::chrono::steady_clock::time_point m_ChangeTime{}; // 画面か選んでいる項目が最後に変わった時刻
+	std::chrono::steady_clock::time_point m_LobbyStart{}; // キャラ選択の画面に入った時刻（キャラの回転をここから数える）
+	bool m_Calm = false; // 「光と揺れをおさえる」（オプション）
 	SCENE m_LastScene = SCENE_GAME_START; // 前のフレームの画面
 	int m_LastCursor = -1; // 前のフレームのカーソル
 	STAGE_MAP m_LastMap = STAGE_MAP_DEFAULT; // 前のフレームのマップ選択の選択

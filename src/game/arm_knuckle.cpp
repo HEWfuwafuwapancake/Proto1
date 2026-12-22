@@ -26,16 +26,16 @@ static constexpr float RUSH_SECONDS[] = { 0.3f, 0.35f, 0.22f }; // 長押し：�
 static constexpr float RUSH_CLIP_SECONDS[] = { 10.0f / 24.0f, 8.0f / 24.0f, 8.0f / 24.0f }; // 長押しのクリップの区切り（knuckle_rush）
 static constexpr float PUNCH_REACH = 1.5f; // 肩から殴りの届く距離。
 static constexpr float PUNCH_RADIUS = 0.4f;
-static constexpr float PUNCH_DAMAGE[COMBO_STEPS] = { 3.0f, 3.0f, 5.0f };
-static constexpr float PUNCH_POWER[COMBO_STEPS] = { 0.45f, 0.5f, 1.15f };
+static constexpr float PUNCH_DAMAGE[COMBO_STEPS] = { 3.0f * ARM_MELEE_DAMAGE_SCALE, 3.0f * ARM_MELEE_DAMAGE_SCALE, 5.0f * ARM_MELEE_DAMAGE_SCALE }; // 近接の倍率（arm.h）を掛ける
+static constexpr float PUNCH_POWER[COMBO_STEPS] = { 0.45f * ARM_MELEE_POWER_SCALE, 0.5f * ARM_MELEE_POWER_SCALE, 1.15f * ARM_MELEE_POWER_SCALE };
 static constexpr float PUNCH_UP[COMBO_STEPS] = { 0.45f, 0.55f, 1.7f }; // 水平の単位方向に足す上向きの量。
 static constexpr float PUNCH_MAX_HITSTUN[COMBO_STEPS] = { 0.10f, 0.10f, 0.15f }; // 次の単押しまでに回避できる秒数に抑える。
 static constexpr float AIR_PUNCH_PITCH = XMConvertToRadians(-30.0f);
 static constexpr float RUSH_SPEED = 28.0f;
 static constexpr float RUSH_REACH = 1.2f; // 突進の当たりの、肩から前への距離。
 static constexpr float RUSH_RADIUS = 0.5f;
-static constexpr float RUSH_DAMAGE = 10.0f;
-static constexpr float RUSH_POWER = 2.2f;
+static constexpr float RUSH_DAMAGE = 10.0f * ARM_MELEE_DAMAGE_SCALE;
+static constexpr float RUSH_POWER = 2.2f * ARM_MELEE_POWER_SCALE;
 static constexpr float RUSH_UP = 0.6f;
 static constexpr float AIR_RUSH_PITCH = XMConvertToRadians(40.0f); // 空中の突進で、狙いの向きを上へ傾ける角度（場外から戻る）。
 static constexpr float CHARGE_MOVE_SCALE = 0.5f; // 突進のためと休みの間の歩く速さの倍率。
@@ -57,6 +57,14 @@ KnuckleArm::KnuckleArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	m_ArmModel = LoadModel("assets/models/arm_shield_base.obj");
 	m_FistModel = LoadModel("assets/models/arm_knuckle_fist.obj");
 	Reset();
+}
+
+void KnuckleArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color);
+	DrawAlong(m_FistModel, wrist, dir, FIST_LENGTH, scale * FIST_SIZE, color);
 }
 
 // 空中の突進で止めていた体の計算を、ふつうに戻す。
@@ -109,13 +117,6 @@ void KnuckleArm::StrikePillarsOnPunch(float reach, float radius, float damage) c
 }
 
 // 浮島の外にいるか、浮島の上面より下にいるなら場外とみなす。
-bool KnuckleArm::IsOffStage() const
-{
-	const XMFLOAT3 feet = GetPlayer().GetPosition();
-	const STAGE& stage = GetStage().GetStage();
-	return feet.y < stage.TopY || !StageCalcIsOnPlatform(stage, feet.x, feet.z);
-}
-
 // 空中の突進で上へ傾ける角度。0 なら地上と同じ水平の突進。場外は40°。
 // 狙う相手がいれば相手が上にいる分だけ、フリーカメラ（狙う相手なし）はカメラが上を向いた分だけ上へ。
 float KnuckleArm::GetAirRushPitch() const
@@ -170,7 +171,7 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 		m_Direction = GetAim(false);
 		m_Phase.Start(KNUCKLE_CHARGE);
 		m_Phase.SetHeld(m_Rush);
-		if (m_Rush) PlaySe(SE_ARM_HOLD);
+		if (m_Rush) PlaySe(SE_KNUCKLE_COIL);
 	}
 	else if (input.HoldTriggered && m_Rush) m_Phase.Release();
 	// ためている間にボタンを受け付けなくなった（もう片手の技など）ときは、出さずにやめる。
@@ -183,7 +184,10 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 	}
 	if (step.Entered == KNUCKLE_STRIKE) {
 		m_Direction = GetAim(false);
-		if (m_Rush) PlaySe(SE_KNUCKLE_HOLD);
+		if (m_Rush) {
+			PlaySe(SE_KNUCKLE_POP);
+			PlaySe(SE_KNUCKLE_WIND, 0.43f);
+		}
 		// 地上の突進は、足元から後ろへ土ぼこり（見た目だけ）。
 		if (m_Rush && GetPlayer().IsOnGround()) {
 			GetFighters().SpawnEffect(EFFECT_DUST_KICK, GetFighters().GetBodyPoint(GetSlot(), 0.05f), Vec3Scale(m_Direction, -1.0f));
@@ -229,6 +233,7 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 		}
 	}
 	// アッパーを出し終えたら、しばらくこの腕で攻撃できない。
+	if (m_Rush && step.Entered == KNUCKLE_RECOVER) PlaySe(SE_KNUCKLE_BRAKE, 0.58f);
 	if (step.Finished && !m_Rush && m_TapStep == COMBO_STEPS - 1) m_Combo.StartCooldown(COMBO_COOLDOWN);
 	if (step.Finished && !m_UseConsumed) {
 		ConsumeDurability(GetCost(COST_ROW, m_Rush ? ARM_COST_HOLD_MISS : ARM_COST_TAP_MISS));

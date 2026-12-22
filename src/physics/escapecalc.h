@@ -15,8 +15,12 @@ public:
 	/// @param moveMagnitude 移動スティックの大きさ（0〜1）
 	/// @param percent 今のダメージ%
 	bool Step(int presses, float moveMagnitude, float percent);
+	/// @brief 抜けるまでの連打の進み具合を取得する（HUD のゲージに使う）
+	/// @return 0（数え始め）〜1（抜ける）。まだ Step していなければ 0
+	float GetProgress() const;
 
 private:
 	int m_Count = 0; ///< 今回の掴みで数えた連打の回数
+	int m_Required = 0; ///< 最後の Step で求めた、抜けるのに要る回数（まだなら0）
 	bool m_StickReady = true; ///< スティックを倒して次の1回を数えられるか
 };

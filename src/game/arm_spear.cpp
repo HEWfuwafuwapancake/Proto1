@@ -14,16 +14,17 @@
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_SPEAR;
 static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる。跳躍・急降下の間は 0）
 static constexpr float LUNGE_SPEED = 15.0f;
+static constexpr float FLIGHT_SPEED_SCALE = 1.5f; // 長押しの跳躍の速さの倍率（軌道は最強アームと同じまま速く進む。2026-12-07）
 static constexpr float AIR_THRUST_PITCH = XMConvertToRadians(-25.0f);
 static constexpr float THRUST_MAX_HITSTUN = 0.18f; // 高い % でも追撃の間に回避できるようにする。
 static constexpr float CHARGE_MOVE_SCALE = 0.3f;
 static constexpr float IMPACT_RADIUS = 3.0f;
-static constexpr float IMPACT_DAMAGE = 14.0f;
-static constexpr float IMPACT_POWER = 2.1f;
+static constexpr float IMPACT_DAMAGE = 14.0f * ARM_MELEE_DAMAGE_SCALE; // ダメージ・強さには近接の倍率（arm.h）を掛ける（突きは spearcalc の値に掛ける）
+static constexpr float IMPACT_POWER = 2.1f * ARM_MELEE_POWER_SCALE;
 static constexpr float IMPACT_UP = 0.6f;
 static constexpr float HIT_RUMBLE = 1.0f;
 static constexpr float HIT_RUMBLE_SECONDS = 0.25f;
-static constexpr float THRUST_SE_VOLUME = 0.6f; // 仮の風切り音には槍投げの素材を使う。
+static constexpr float THRUST_SE_VOLUME = 0.6f; // 急降下の風切り音。
 
 // 描画。槍は仮の腕モデルと形の部品を使う。
 static constexpr float STRAIGHTEN_SECONDS = 0.1f;
@@ -61,6 +62,18 @@ SpearArm::SpearArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 	Reset();
 }
 
+void SpearArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip, float size) const
+{
+	const float scale = MODEL_SCALE * size;
+	const XMFLOAT4 color = GetColor(false);
+	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color);
+	const VEC3 end = Vec3Add(wrist, Vec3Scale(tip, SPEAR_FRONT * size));
+	const VEC3 head = Vec3Sub(end, Vec3Scale(tip, HEAD_LENGTH * size));
+	const VEC3 butt = Vec3Sub(wrist, Vec3Scale(tip, SPEAR_BACK * size));
+	ShapeDrawCylinder({ butt.X, butt.Y, butt.Z }, { head.X, head.Y, head.Z }, SHAFT_RADIUS * size, SHAFT_COLOR);
+	ShapeDrawCylinder({ head.X, head.Y, head.Z }, { end.X, end.Y, end.Z }, HEAD_RADIUS * size, HEAD_COLOR);
+}
+
 void SpearArm::Reset()
 {
 	if (m_Flying) Consume(ARM_COST_HOLD_MISS);
@@ -70,6 +83,7 @@ void SpearArm::Reset()
 	m_FlightStep = {};
 	m_Preview.Count = 0;
 	m_Charging = false;
+	m_DiveSe.Stop();
 	m_Flying = false;
 	m_Lunging = false;
 	m_UseConsumed = true;
@@ -132,24 +146,24 @@ void SpearArm::CheckThrust(bool entered)
 	const VEC3 shoulder = GetShoulder();
 	const CAPSULE strike{ shoulder, Vec3Add(shoulder, Vec3Scale(m_StrikeDirection, SpearThrustCalc::REACH)), SpearThrustCalc::RADIUS };
 	GetFighters().ShowHitCapsule(strike);
-	if (entered) StrikePillarsOnLine(strike, m_Thrust.GetTipDamage(), m_Direction);
+	if (entered) StrikePillarsOnLine(strike, m_Thrust.GetTipDamage() * ARM_MELEE_DAMAGE_SCALE, m_Direction);
 
 	bool firstHit = false;
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		const TENTACLE_TARGET target = GetFighters().GetMeleeTarget(i, GetSlot());
 		SPEAR_THRUST_HIT hit;
 		if (!target.Available || !m_Thrust.TryContact(i, shoulder, m_StrikeDirection, target.Body, hit)) continue;
-		if (!LaunchMeleeTap(i, strike, target.Body, hit.Up, hit.Damage, hit.Power, THRUST_MAX_HITSTUN)) {
+		if (!LaunchMeleeTap(i, strike, target.Body, hit.Up, hit.Damage * ARM_MELEE_DAMAGE_SCALE, hit.Power * ARM_MELEE_POWER_SCALE, THRUST_MAX_HITSTUN)) {
 			m_Thrust.BreakCombo();
 			continue;
 		}
 		if (m_UseConsumed) continue;
 		Consume(ARM_COST_TAP_HIT);
 		Rumble(HIT_RUMBLE, HIT_RUMBLE, HIT_RUMBLE_SECONDS);
-		PlayHitSe(SE_KATANA_HIT2, i);
+		PlayHitSe(m_Thrust.GetStage() == 2 ? SE_SPEAR_STAB3 : m_Thrust.GetStage() == 1 ? SE_SPEAR_SECOND : SE_SPEAR_STAB, i);
 		firstHit = true;
 	}
-	if (entered && !firstHit) PlaySe(SE_SPEAR_SWING);
+	if (entered && !firstHit) PlaySe(m_Thrust.GetStage() == 2 ? SE_SPEAR_SWING3 : m_Thrust.GetStage() == 1 ? SE_SPEAR_SWING2 : SE_SPEAR_SWING);
 }
 
 VEC3 SpearArm::GetFeet() const
@@ -168,11 +182,11 @@ VEC3 SpearArm::GetFlightAim() const
 void SpearArm::StartFlight()
 {
 	m_Direction = GetFlightAim();
-	m_Flight = SpearCalcStartFlight(GetFeet(), m_Direction);
+	m_Flight = SpearCalcStartFlight(GetFeet(), m_Direction, FLIGHT_SPEED_SCALE);
 	m_FlightStep = {};
 	m_Flying = true;
 	m_UseConsumed = false;
-	PlaySe(SE_SPEAR_PULL);
+	PlaySe(SE_SPEAR_LEAP);
 	GetFighters().SpawnEffect(EFFECT_AIR_RING, GetFeet(), { 0.0f, 1.0f, 0.0f });
 }
 
@@ -182,11 +196,13 @@ bool SpearArm::StepBodyMotion(PlayerBodyCalc& body, bool pressed, float dt)
 	if (m_FlightStep.Event != SPEAR_FLIGHT_EVENT::Moving || dt <= 0.0f) return true;
 	if (pressed && !m_Flight.Diving) {
 		SpearCalcStartDive(m_Flight);
-		PlaySe(SE_SPEAR_THROW, THRUST_SE_VOLUME);
+		PlaySe(SE_SPEAR_INHALE, 0.42f);
+		PlaySe(SE_SPEAR_DIVE, THRUST_SE_VOLUME);
 	}
 	m_Flight.Feet = { body.GetX(), body.GetY(), body.GetZ() };
 	const STAGE& stage = GetStage().GetStage();
 	if (m_Flight.Diving) {
+		m_DiveSe.KeepAt(SE_SPEAR_FALL, m_Flight.Feet, GetSlot(), 0.4f);
 		TENTACLE_TARGET targets[FIGHTER_COUNT];
 		for (int i = 0; i < FIGHTER_COUNT; ++i) targets[i] = GetFighters().GetTarget(i, GetSlot());
 		m_FlightStep = SpearCalcStepFlight(m_Flight, stage, dt, GetPlayer().GetBody(), targets, FIGHTER_COUNT);
@@ -207,10 +223,11 @@ void SpearArm::FinishFlight()
 		Consume(hits > 0 ? ARM_COST_HOLD_HIT : ARM_COST_HOLD_MISS);
 		GetFighters().SpawnEffect(EFFECT_SHOCK_RING, point, { 0.0f, 1.0f, 0.0f });
 		if (m_FlightStep.OnGround) GetFighters().SpawnEffect(EFFECT_DUST_RING_LARGE, point, { 0.0f, 1.0f, 0.0f });
-		PlaySe(SE_HAMMER_HOLD);
+		PlaySe(SE_SPEAR_SLAM);
 		if (hits > 0) Rumble(HIT_RUMBLE, HIT_RUMBLE, HIT_RUMBLE_SECONDS);
 	}
 	else Consume(ARM_COST_HOLD_MISS);
+	m_DiveSe.Stop();
 	m_Flying = false;
 	m_FlightStep = {};
 }
@@ -229,7 +246,7 @@ void SpearArm::Update(const ARM_INPUT& input)
 		}
 		else {
 			m_Direction = GetFlightAim();
-			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_Direction, dt);
+			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_Direction, dt, FLIGHT_SPEED_SCALE);
 		}
 	}
 	else {
@@ -238,8 +255,8 @@ void SpearArm::Update(const ARM_INPUT& input)
 			m_Thrust.Reset();
 			m_Charging = true;
 			m_Direction = GetFlightAim();
-			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_Direction, dt);
-			PlaySe(SE_ARM_HOLD);
+			m_Preview = SpearCalcPredictFlight(GetStage().GetStage(), GetFeet(), m_Direction, dt, FLIGHT_SPEED_SCALE);
+			PlaySe(SE_SPEAR_AIM);
 		}
 		if (!GetPlayer().IsOnGround() || IsGuarding()) m_Thrust.BreakCombo();
 		const ARM_PHASE_STEP step = m_Thrust.Step(dt);
