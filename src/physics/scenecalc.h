@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+#include "physics/menurepeat.h"
+
 /// @file scenecalc.h
 /// @brief 起動・ルールとモードの選択・IP 入力・ロビー・試合・結果の流れ（DirectX・Windows 不使用）
 
@@ -222,7 +224,7 @@ public:
 private:
 	void MoveCursor(float moveY, int count);
 	STAGE_MAP m_Map = STAGE_MAP_DEFAULT; // マップ選択で選んだマップ
-	bool m_MapReady = true; // 左右の弾きを次に受け付けるか（一度スティックを戻すまで次へ動かさない）
+	MenuRepeat m_MapRepeat;
 	int m_LobbyMode = MODE_ITEM_SOLO; // 選んだ対戦方法（SOLO・HOST。キャラ選択から戻るときの行）
 	GAME_RULE m_Rule = GAME_RULE_GAME;
 	int m_PodiumFrame = 0;
@@ -230,7 +232,7 @@ private:
 	SCENE m_OptionsReturn = SCENE_GAME_START;
 	int m_Cursor = RESULT_ITEM_RETRY;
 	int m_CostScrollTop = 0; // 耐久の減る量の表のスクロール（いちばん上に見せる行）
-	bool m_MenuReady = true;
+	MenuRepeat m_MenuRepeat;
 	bool m_Online = false;
 	bool m_Demo = false;
 	int m_IdleFrames = 0;

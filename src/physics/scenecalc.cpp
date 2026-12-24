@@ -11,8 +11,6 @@ bool SceneCalc::IsPodium() const
 // 調整用の値
 //------------------------------------------------------------------------------
 static constexpr int DEMO_IDLE_FRAMES = 30 * 60; // タイトルの待ち時間
-static constexpr float MENU_STICK_THRESHOLD = 0.6f; // 弾きとして受け付ける大きさ
-static constexpr float MENU_STICK_DEADZONE = 0.3f; // 次の弾きの前に戻す範囲
 
 void SceneCalc::Start(bool online)
 {
@@ -22,11 +20,11 @@ void SceneCalc::Start(bool online)
 	m_Rule = online ? GAME_RULE_DEBUG : GAME_RULE_GAME;
 	m_Scene = online ? SCENE_TITLE : SCENE_GAME_START;
 	m_Cursor = RESULT_ITEM_RETRY;
-	m_MenuReady = true;
+	m_MenuRepeat.Reset(true);
 	m_Online = online;
 	m_OptionsReturn = SCENE_GAME_START;
 	m_Map = STAGE_MAP_DEFAULT;
-	m_MapReady = true;
+	m_MapRepeat.Reset(true);
 }
 
 void SceneCalc::OpenLobby()
@@ -35,7 +33,7 @@ void SceneCalc::OpenLobby()
 	m_Scene = SCENE_TITLE;
 	// マップ選択はホストの入力を全員の PC で同じように進めるので、つないだ時点で全員そろえる。
 	m_Map = STAGE_MAP_DEFAULT;
-	m_MapReady = true;
+	m_MapRepeat.Reset(true);
 }
 
 void SceneCalc::ShowModes()
@@ -43,7 +41,7 @@ void SceneCalc::ShowModes()
 	m_Online = false;
 	m_Scene = SCENE_MODE_SELECT;
 	m_Cursor = MODE_ITEM_SOLO;
-	m_MenuReady = false;
+	m_MenuRepeat.Reset(false);
 }
 
 int SceneCalcScrollTop(int top, int selected, int visible, int count)
@@ -58,12 +56,9 @@ int SceneCalcScrollTop(int top, int selected, int visible, int count)
 
 void SceneCalc::MoveCursor(float moveY, int count)
 {
-	if (fabsf(moveY) < MENU_STICK_DEADZONE) m_MenuReady = true;
-	if (m_MenuReady && fabsf(moveY) > MENU_STICK_THRESHOLD) {
-		if (moveY > 0.0f && m_Cursor > 0) --m_Cursor;
-		if (moveY < 0.0f && m_Cursor < count - 1) ++m_Cursor;
-		m_MenuReady = false;
-	}
+	if (!m_MenuRepeat.Step(0, moveY)) return;
+	if (moveY > 0.0f && m_Cursor > 0) --m_Cursor;
+	if (moveY < 0.0f && m_Cursor < count - 1) ++m_Cursor;
 }
 
 CHARACTER_TYPE SceneCalc::CycleCharacter(CHARACTER_TYPE character, int direction)
@@ -100,7 +95,7 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 			else {
 				m_Scene = SCENE_OPTIONS;
 				m_Cursor = 0;
-				m_MenuReady = false;
+				m_MenuRepeat.Reset(false);
 			}
 		}
 		return SCENE_EVENT_NONE;
@@ -110,18 +105,18 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		if (input.Back || (input.Decide && m_Cursor == OPTION_ITEM_BACK)) {
 			m_Scene = m_OptionsReturn;
 			m_Cursor = m_Scene == SCENE_GAME_START ? 1 : MODE_ITEM_OPTIONS;
-			m_MenuReady = false;
+			m_MenuRepeat.Reset(false);
 		}
 		else if (input.Decide && m_Cursor == OPTION_ITEM_ARM_COSTS) {
 			m_Scene = SCENE_ARM_COSTS;
 			m_Cursor = 0;
 			m_CostScrollTop = 0;
-			m_MenuReady = false;
+			m_MenuRepeat.Reset(false);
 		}
 		else if (input.Decide && m_Cursor == OPTION_ITEM_SOUND) {
 			m_Scene = SCENE_SOUND;
 			m_Cursor = SOUND_ITEM_MASTER;
-			m_MenuReady = false;
+			m_MenuRepeat.Reset(false);
 		}
 		else if (input.Decide && m_Cursor == OPTION_ITEM_SAVE) return SCENE_EVENT_OPTIONS_SAVE;
 		else if (input.Decide && m_Cursor == OPTION_ITEM_RESET) return SCENE_EVENT_TUNING_RESET;
@@ -143,7 +138,7 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		if (input.Back || (input.Decide && m_Cursor == back)) {
 			m_Scene = SCENE_OPTIONS;
 			m_Cursor = OPTION_ITEM_ARM_COSTS;
-			m_MenuReady = false;
+			m_MenuRepeat.Reset(false);
 		}
 		else if (m_Cursor < back && input.CharacterDirection != 0) return SCENE_EVENT_ARM_COST_CHANGE;
 		return SCENE_EVENT_NONE;
@@ -153,7 +148,7 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		if (input.Back || (input.Decide && m_Cursor == SOUND_ITEM_BACK)) {
 			m_Scene = SCENE_OPTIONS;
 			m_Cursor = OPTION_ITEM_SOUND;
-			m_MenuReady = false;
+			m_MenuRepeat.Reset(false);
 		}
 		else if (m_Cursor < SOUND_ITEM_BACK && input.CharacterDirection != 0) return SCENE_EVENT_SOUND_VOLUME_CHANGE;
 		return SCENE_EVENT_NONE;
@@ -163,7 +158,7 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		if (input.Back || (input.Decide && m_Cursor == MODE_ITEM_BACK)) {
 			m_Scene = SCENE_GAME_START;
 			m_Cursor = 0;
-			m_MenuReady = false;
+			m_MenuRepeat.Reset(false);
 			return SCENE_EVENT_NONE;
 		}
 		if (!input.Decide) return SCENE_EVENT_NONE;
@@ -181,7 +176,7 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 			m_OptionsReturn = SCENE_MODE_SELECT;
 			m_Scene = SCENE_OPTIONS;
 			m_Cursor = 0;
-			m_MenuReady = false;
+			m_MenuRepeat.Reset(false);
 			break;
 		default: break;
 		}
@@ -202,15 +197,12 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		if (!input.Decide) return SCENE_EVENT_NONE;
 		// キャラ選択が終わったら、1P（オンラインはホスト）が試合のマップを選ぶ。
 		m_Scene = SCENE_MAP_SELECT;
-		m_MapReady = fabsf(input.MoveX) < MENU_STICK_DEADZONE;
+		m_MapRepeat.Reset(MenuRepeat::IsNeutral(input.MoveX));
 		return SCENE_EVENT_OPEN_MAP_SELECT;
 	}
 	if (m_Scene == SCENE_MAP_SELECT) {
-		// 横に並んだマップのカードを、左スティックの左右の弾きで1つずつ選ぶ。
-		if (fabsf(input.MoveX) < MENU_STICK_DEADZONE) m_MapReady = true;
-		if (m_MapReady && fabsf(input.MoveX) > MENU_STICK_THRESHOLD) {
+		if (m_MapRepeat.Step(input.MoveX, 0)) {
 			m_Map = MapCalcCycle(m_Map, input.MoveX > 0.0f ? 1 : -1);
-			m_MapReady = false;
 		}
 		if (input.Back) {
 			m_Scene = SCENE_TITLE;
@@ -234,14 +226,14 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		}
 		m_Scene = SCENE_GAME_START;
 		m_Cursor = 0;
-		m_MenuReady = false;
+		m_MenuRepeat.Reset(false);
 		return SCENE_EVENT_BACK_TITLE;
 	}
 	if (m_Scene == SCENE_MATCH) {
 		if (input.Pause && !matchFinished) {
 			m_Scene = SCENE_PAUSE;
 			m_Cursor = PAUSE_ITEM_RESUME;
-			m_MenuReady = fabsf(input.MoveY) < MENU_STICK_DEADZONE;
+			m_MenuRepeat.Reset(MenuRepeat::IsNeutral(input.MoveY));
 			return SCENE_EVENT_NONE;
 		}
 		if (input.Restart) return SCENE_EVENT_START_MATCH;
@@ -251,14 +243,14 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		m_PodiumFrame = 0;
 		m_Cursor = RESULT_ITEM_RETRY;
 		// 入る前から倒している入力では選択を動かさず、一度戻すのを待つ。
-		m_MenuReady = fabsf(input.MoveY) < MENU_STICK_DEADZONE;
+		m_MenuRepeat.Reset(MenuRepeat::IsNeutral(input.MoveY));
 		return SCENE_EVENT_SHOW_RESULT;
 	}
 
 	// Decide は押した瞬間だけ届く。スキップしたフレームでは再戦を選ばない。
 	if (IsPodium() && !input.Restart) {
 		m_PodiumFrame = input.Decide ? PodiumCalc::FRAMES : m_PodiumFrame + 1;
-		m_MenuReady = fabsf(input.MoveY) < MENU_STICK_DEADZONE;
+		m_MenuRepeat.Reset(MenuRepeat::IsNeutral(input.MoveY));
 		return SCENE_EVENT_NONE;
 	}
 	if (m_PodiumFrame < PodiumCalc::FRAMES + PodiumCalc::SLIDE_FRAMES) ++m_PodiumFrame;
@@ -273,7 +265,7 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 	}
 	if (input.Decide) {
 		if (m_Online) m_Scene = SCENE_TITLE;
-		else { m_Scene = SCENE_GAME_START; m_Cursor = 0; m_MenuReady = false; }
+		else { m_Scene = SCENE_GAME_START; m_Cursor = 0; m_MenuRepeat.Reset(false); }
 		return SCENE_EVENT_BACK_TITLE;
 	}
 	return SCENE_EVENT_NONE;
@@ -284,7 +276,7 @@ bool SceneCalc::StepDemo(bool input, bool finished)
 	if (m_Demo) {
 		if (!input && !finished) return false;
 		Start(false);
-		m_MenuReady = false; // 戻るために倒したスティックでは選択を動かさない
+		m_MenuRepeat.Reset(false); // 戻るために倒したスティックでは選択を動かさない
 		return true;
 	}
 	if (input || m_Online || m_Scene != SCENE_GAME_START) {
