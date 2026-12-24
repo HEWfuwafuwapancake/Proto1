@@ -42,7 +42,7 @@ public:
 #endif
 
 	/// @brief 仕掛け（Ｇの輪）に貼る模様を取得する
-	/// @return 郵便局なら子供部屋のおもちゃの模様、ほかのマップは nullptr（貼らない）
+	/// @return 郵便局と工作部屋では各マップの模様。その他は nullptr
 	ID3D11ShaderResourceView* GetGimmickTexture() const;
 
 	/// @brief ステージの終了処理（子供部屋のテクスチャを解放する。モデルは ModelFinalize が解放する）
@@ -107,6 +107,7 @@ private:
 	int m_MapModels[STAGE_MAP_COUNT] = {};	// マップごとの景観のモデル（モデルで描かないマップと読めなかったマップは -1）
 	int m_ColumnModel = -1;	// 倒れる柱のモデル
 	ID3D11ShaderResourceView* m_ToyTextures[TOY_TEXTURE_COUNT] = {};	// 子供部屋のテクスチャ（読めなかったものは nullptr）
+	ID3D11ShaderResourceView* m_WorkshopRing = nullptr; // 市場のリフト用ラベル
 	int m_ToySetModel = -1;	// 子供部屋の Maya のセット（StarMail.glb）
 	int m_ToyFurnitureModels[TOY_FURNITURE_MAX] = {};	// 子供部屋の家具のモデル（読めなかったものは -1）
 };

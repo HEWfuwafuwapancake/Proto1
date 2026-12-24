@@ -176,6 +176,21 @@ namespace Proto1Tests
 		ExpectHeight(stage, 12.0f, 18.0f, 1.5f);
 	}
 
+	// 作業机のモデルと同じく、広さだけ倍率を掛け、道具の高さと橋の間の穴は維持する。
+	TEST(MapCalcTest, Workshop_BridgesAndPropsMatchModelScale)
+	{
+		for (float scale : { 0.7f, 1.0f, 1.5f }) {
+			const STAGE stage = Build(STAGE_MAP_MARKET, scale);
+			ExpectHeight(stage, 0.0f, 12.0f * scale, 3.0f);
+			ExpectHeight(stage, 0.0f, 0.0f, -3.0f);
+			ExpectHeight(stage, 0.0f, -12.0f * scale, 3.0f);
+			ExpectHeight(stage, -24.0f * scale, 7.0f * scale, 1.2f);
+			ExpectHeight(stage, 24.0f * scale, -7.0f * scale, 1.2f);
+			ExpectNoFloor(stage, 0.0f, 7.0f * scale);
+			ExpectNoFloor(stage, 0.0f, -7.0f * scale);
+		}
+	}
+
 	// 最低・最高の倍率でも、P・Ｇの始点と着地点が、意図した高さの床に載る。
 	TEST(MapCalcTest, PointsStandOnIntendedFloorsAtEveryScale)
 	{

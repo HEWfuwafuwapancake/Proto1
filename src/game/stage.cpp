@@ -67,7 +67,7 @@ struct MAP_LOOK
 static constexpr FOG NO_FOG = {};
 static constexpr MAP_LOOK MAP_LOOKS[STAGE_MAP_COUNT] = {
 	{ DEFAULT_SKY_COLOR, nullptr, NO_FOG },	// 郵便局
-	{ DEFAULT_SKY_COLOR, nullptr, NO_FOG },	// 市場
+	{ { .35f, .28f, .22f, 1.0f }, "assets/models/maps/kitbench.glb", NO_FOG }, // 三本橋：模型の作業机
 	{ { 0.30f, 0.13f, 0.43f, 1.0f }, "assets/models/maps/neon.glb",		// ネオンビル群（紫の夕空。中央が赤く光る）
 		{ { 0.22f, 0.09f, 0.32f, FOG_AMOUNT }, FOG_DISTANCE, NEON_GAMMA, NEON_GLOW_STRENGTH, NEON_GLOW_RADIUS } },
 	{ { 0.63f, 0.43f, 0.31f, 1.0f }, "assets/models/maps/coliseum.glb",	// コロシアム（砂岩の色の空と、赤茶の霧）
@@ -206,11 +206,13 @@ void Stage::SetSizeScale(float scale)
 
 ID3D11ShaderResourceView* Stage::GetGimmickTexture() const
 {
+	if (m_Map == STAGE_MAP_MARKET) return m_WorkshopRing;
 	return m_Map == STAGE_MAP_POST_OFFICE ? m_ToyTextures[TOY_TEXTURE_DOTS] : nullptr;
 }
 
 void Stage::Finalize(void)
 {
+	SAFE_RELEASE(m_WorkshopRing);
 	for (ID3D11ShaderResourceView*& texture : m_ToyTextures) SAFE_RELEASE(texture);
 }
 
@@ -252,6 +254,7 @@ void Stage::Initialize(void)
 	// 景観のモデルは起動時に1回だけ読む（マップを選び直しても読み直さない）。
 	for (int i = 0; i < STAGE_MAP_COUNT; ++i) m_MapModels[i] = MAP_LOOKS[i].Model ? ModelLoad(MAP_LOOKS[i].Model) : -1;
 	m_ColumnModel = ModelLoad(COLUMN_MODEL);
+	m_WorkshopRing = TextureLoadFromFile("assets/textures/workshop/lift.png");
 	// 郵便局のまわりの子供部屋も、起動時に1回だけ読む。
 	static_assert(sizeof(TOY_TEXTURE_PATHS) / sizeof(TOY_TEXTURE_PATHS[0]) == TOY_TEXTURE_COUNT, "TOY_TEXTURE_PATHS must match Stage::TOY_TEXTURE");
 	static_assert(sizeof(TOY_FURNITURES) / sizeof(TOY_FURNITURES[0]) == TOY_FURNITURE_MAX, "TOY_FURNITURES must match Stage::TOY_FURNITURE_MAX");
