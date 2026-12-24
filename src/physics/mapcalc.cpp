@@ -21,7 +21,7 @@ static constexpr STAGE_REGION POST_OFFICE_ROWS[] = {
 	{ -26.0f, 26.0f, -26.0f, 26.0f, 46.0f, 0.0f, 0.0f, 0.0f, true, STAGE_SURFACE_FLOOR },	// 屋上（四隅を6ずつ切り落とす）
 };
 
-// ---- 汐跡市場の三本橋（設計書 第09節）：橋と坂を置いてから、残りに岸の路面を張る ----
+// ---- 放課後のプラモ机（設計書 第09節）：橋と坂を置いてから、残りに岸の路面を張る ----
 static constexpr STAGE_REGION MARKET_ROWS[] = {
 	{ -10.0f, -4.0f, -4.0f, 4.0f, 0.0f, -3.0f, 0.0f, 0.0f, true, STAGE_SURFACE_LOW_ROAD },	// 西の掘り下げた荷道
 	{ 4.0f, 10.0f, -4.0f, 4.0f, 0.0f, -3.0f, 0.0f, 0.0f, true, STAGE_SURFACE_LOW_ROAD },	// 東の掘り下げた荷道
