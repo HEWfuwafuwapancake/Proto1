@@ -2,7 +2,7 @@
 
 **まだ終わっていないタスク**の一覧です。終わったタスクは [archive/tasks_done.md](archive/tasks_done.md) に移してあります。
 今の状態と次にやることは [handoff.md](handoff.md)、作業の決まりは [decisions.md](decisions.md) を見ます。
-Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」でも同じ状態を管理しています（担当・PR のリンクつき）。状態を変えたら両方をそろえます。
+タスクの状態はこの一覧だけで管理します（Notion の「[Proto1（腕ダフルアームズ）](https://app.notion.com/p/e5e9f1983bbe4758b06b4adba135a491)」は無料のブロック数の上限で No.262 までしかなく、更新しません）。
 
 ## 進め方
 
