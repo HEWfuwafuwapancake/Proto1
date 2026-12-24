@@ -109,11 +109,11 @@ static constexpr const char* MAP_NAMES[STAGE_MAP_COUNT] = {
 	"ソラツギ中央郵便局", "汐跡市場の三本橋", "ネオンビル群", "コロシアム", "廃駅", "浮島（標準）"
 };
 static constexpr const char* MAP_SUBTITLES[STAGE_MAP_COUNT] = {
-	"近未来都市　52 × 52", "荒廃都市　60 × 48", "ネオン街の交差点　56 × 48", "古代の闘技場　直径 42", "荒廃した世界　56 × 48", "デバッグ用　30 × 30"
+	"近未来都市　52 × 52", "プラモ工作部屋　60 × 48", "ネオン街の交差点　56 × 48", "古代の闘技場　直径 42", "荒廃した世界　56 × 48", "デバッグ用　30 × 30"
 };
 static constexpr const char* MAP_HELP[STAGE_MAP_COUNT][3] = {
 	{ "中央の仕分け台を奪い合う。", "屋根へはＧの輪で触手を押して上がる。", "ダッシュ板に乗ると中央へ飛ぶ。" },
-	{ "高さの違う3本の橋を奪い合う。", "地割れに落ちると場外。", "高い橋へはＧの輪で触手を押す。" },
+	{ "折り尺・説明書・カッターの橋で対戦。", "机のすき間に落ちると場外。", "高い橋へはＧの輪で触手を押す。" },
 	{ "ビルに囲まれた広い交差点で戦う。", "青いジャンプ台に乗ると屋上まで跳ぶ。", "外周から落ちると場外。" },
 	{ "円い闘技場に石の柱が4本。", "柱は攻撃で倒れ、下にいる全員に当たる。", "倒れた柱は低い壁になって残る。" },
 	{ "ホームと線路の高低差で戦う。", "倒壊ビルの足場を登って反対へ渡れる。", "ホームへは3か所の坂から上がる。" },
@@ -993,8 +993,8 @@ void CodexMenu::DrawMiniMap(STAGE_MAP map, const RECT2D& area) const
 		{ 1.00f, 0.42f, 0.30f, 1.0f }, // シャッターの橋
 		{ 1.00f, 0.45f, 0.62f, 1.0f }, // 建物の基礎
 	};
-	static constexpr XMFLOAT4 SHORE_COLOR{ 1.00f, 0.86f, 0.45f, 1.0f };
-	static constexpr XMFLOAT4 MARKET_RAMP_COLOR{ 1.00f, 0.66f, 0.35f, 1.0f };
+	static constexpr XMFLOAT4 SHORE_COLOR{ 0.24f, 0.56f, 0.46f, 1.0f };
+	static constexpr XMFLOAT4 MARKET_RAMP_COLOR{ 0.86f, 0.70f, 0.32f, 1.0f };
 	static constexpr XMFLOAT4 ISLAND_COLOR{ 0.45f, 0.65f, 0.40f, 1.0f };
 	// 追加の3面は、景観のモデルの色に近づける。
 	static constexpr XMFLOAT4 NEW_SURFACE_COLORS[] = {
@@ -1032,7 +1032,15 @@ void CodexMenu::DrawMiniMap(STAGE_MAP map, const RECT2D& area) const
 		const STAGE_REGION& region = stage.Regions[i];
 		XMFLOAT4 color = region.Surface < STAGE_SURFACE_ROAD ? SURFACE_COLORS[region.Surface] : NEW_SURFACE_COLORS[region.Surface - STAGE_SURFACE_ROAD];
 		if (map == STAGE_MAP_MARKET && region.Surface == STAGE_SURFACE_FLOOR) color = SHORE_COLOR;
-		if (map == STAGE_MAP_MARKET && region.Surface == STAGE_SURFACE_RAMP) color = MARKET_RAMP_COLOR;
+		if (map == STAGE_MAP_MARKET && region.Surface == STAGE_SURFACE_RAMP) {
+			if (region.MaxZ <= -10.0f) color = region.MinX < 0.0f ? XMFLOAT4{ .71f,.76f,.80f,1 } : MARKET_RAMP_COLOR;
+			else if (region.MinZ >= 10.0f) color = { .29f,.52f,.65f,1 };
+			else color = { .94f,.89f,.76f,1 };
+		}
+		if (map == STAGE_MAP_MARKET && region.Surface == STAGE_SURFACE_LOW_ROAD) color = { 0.94f, 0.89f, 0.76f, 1.0f };
+		if (map == STAGE_MAP_MARKET && region.Surface == STAGE_SURFACE_TRAM) color = { 0.29f, 0.52f, 0.65f, 1.0f };
+		if (map == STAGE_MAP_MARKET && region.Surface == STAGE_SURFACE_SHUTTER) color = { 0.96f, 0.57f, 0.12f, 1.0f };
+		if (map == STAGE_MAP_MARKET && region.Surface == STAGE_SURFACE_BASE) color = SHORE_COLOR;
 		if (map == STAGE_MAP_NEON && region.Surface == STAGE_SURFACE_FLOOR) color = NEON_SIDEWALK_COLOR;
 		if (map == STAGE_MAP_COLISEUM && region.Surface == STAGE_SURFACE_FLOOR) color = COLISEUM_FLOOR_COLOR;
 		if (map == STAGE_MAP_STATION && region.Surface == STAGE_SURFACE_FLOOR) color = STATION_PLATFORM_COLOR;
@@ -1052,6 +1060,42 @@ void CodexMenu::DrawMiniMap(STAGE_MAP map, const RECT2D& area) const
 			triangles[triangleCount++] = { { x[0], x[1], x[2], x[2] }, { y[0], y[1], y[2], y[2] } };
 		}
 		Number2DDrawQuads(triangles, triangleCount, color);
+	}
+	if (map == STAGE_MAP_MARKET) {
+		// 作業机の縮小図。開始位置やＧの目印はこの後で重ねる。
+		static constexpr XMFLOAT4 paper{ .99f, .95f, .84f, 1.0f };
+		static constexpr XMFLOAT4 navy{ .11f, .20f, .28f, 1.0f };
+		static constexpr XMFLOAT4 paint[] = {
+			{ .95f, .42f, .20f, 1 }, { .42f, .80f, .90f, 1 }, { .86f, .76f, .58f, 1 },
+			{ .16f, .60f, .46f, 1 }, { .56f, .34f, .68f, 1 }, navy,
+			{ .86f, .22f, .18f, 1 }, { .10f, .47f, .72f, 1 }, { 1, .72f, .12f, 1 }
+		};
+		box(-27, -21, 4, 10, paper);
+		box(21, 27, -10, -4, navy);
+		for (int j = 0; j < 3; ++j) {
+			const float x = 1.85f * (j - 1);
+			for (int i = 0; i < 3; ++i) {
+				const float z = 7 + 1.85f * (1 - i);
+				box(x - 24.71f, x - 23.29f, z - .71f, z + .71f, paint[i * 3 + j]);
+			}
+			box(x + 23.39f, x + 24.61f, -6.55f, -4.6f, j == 0 ? paint[8] : paper);
+			box(x + 23.39f, x + 24.61f, -9.45f, -7.45f, j == 0 ? paper : paint[j == 1 ? 6 : 3]);
+		}
+		// 折り尺の目盛りと留め金、組立図の折り目、カッターの持ち手。
+		box(-12, 12, 13, 14, paper);
+		box(-12, 12, 10, 11, paper);
+		for (int i = -11; i <= 11; ++i) box(i - .12f, i + .12f, 13.28f, 14, navy);
+		for (float x : { -4.0f, 4.0f }) box(x - .46f, x + .46f, 11.54f, 12.46f, paint[8]);
+		for (int i = -2; i < 2; ++i) {
+			const float x = 8.0f * i;
+			box(x + .42f, x + 7.58f, 2.40f, 3.66f, navy);
+			box(x + 2.32f, x + 5.68f, -2.30f, 1.38f, { .55f, .66f, .73f, 1 });
+			box(x + 2.76f, x + 5.24f, -1.86f, .94f, paper);
+		}
+		box(-4, 4, -11.62f, -10.5f, navy);
+		box(-2, .35f, -12, -10.16f, paint[6]);
+		box(4, 11.8f, -13.60f, -10.40f, navy);
+		for (int i = 5; i < 12; ++i) box(i - .18f, i + .18f, -13.32f, -10.68f, { .4f, .5f, .52f, 1 });
 	}
 	// Ｇの始点（黄緑）と開始位置（プレイヤーの色）。
 	const float dot = 7.0f;
