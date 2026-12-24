@@ -4,6 +4,55 @@
 
 namespace Proto1Tests
 {
+	TEST(SceneCalcTest, Options_HoldRepeatsAfterDelayAndStopsAtEnds)
+	{
+		SceneCalc scene;
+		scene.Start(false);
+		scene.Step({ true, false, -1 }, false);
+		ASSERT_EQ(SCENE_OPTIONS, scene.GetScene());
+		const auto hold = [&](float y, int frames) {
+			for (int i = 0; i < frames; ++i) scene.Step({ false, false, y }, false);
+		};
+		hold(-1, 40); // 前画面で倒していた分は持ち越さない
+		EXPECT_EQ(0, scene.GetCursor());
+		hold(0, 1);
+		hold(-1, 1);
+		EXPECT_EQ(1, scene.GetCursor());
+		hold(-1, 20);
+		EXPECT_EQ(1, scene.GetCursor());
+		hold(-1, 1);
+		EXPECT_EQ(2, scene.GetCursor());
+		hold(-1, 5);
+		EXPECT_EQ(2, scene.GetCursor());
+		hold(-1, 1);
+		EXPECT_EQ(3, scene.GetCursor());
+		hold(-0.45f, 30);
+		hold(0, 30);
+		EXPECT_EQ(3, scene.GetCursor());
+		hold(1, 1);
+		EXPECT_EQ(2, scene.GetCursor());
+		hold(1, 60);
+		EXPECT_EQ(0, scene.GetCursor());
+		hold(0, 1);
+		hold(-1, 30 + OPTION_ITEM_COUNT * 6);
+		EXPECT_EQ(OPTION_ITEM_BACK, scene.GetCursor());
+	}
+
+	TEST(SceneCalcTest, Map_HoldCyclesAndReleaseRearms)
+	{
+		SceneCalc scene;
+		scene.Start(true);
+		scene.Step({ true, false, 0 }, false);
+		SCENE_INPUT input{};
+		input.MoveX = 0.9f;
+		for (int i = 0; i < 22; ++i) scene.Step(input, false);
+		EXPECT_EQ(STAGE_MAP_NEON, scene.GetMap());
+		scene.Step({}, false);
+		input.MoveX = -0.9f;
+		scene.Step(input, false);
+		EXPECT_EQ(STAGE_MAP_MARKET, scene.GetMap());
+	}
+
 	static void SelectMode(SceneCalc& scene, MODE_ITEM item)
 	{
 		for (int i = 0; i < item; ++i) {
@@ -56,7 +105,7 @@ namespace Proto1Tests
 		SCENE_INPUT left{ false, false, 0 };
 		left.MoveX = -1.0f;
 		scene.Step(right, false);
-		scene.Step(right, false); // 倒したままでは次へ動かない
+		scene.Step(right, false); // 連続移動の待ち時間内は次へ動かない
 		EXPECT_EQ(STAGE_MAP_MARKET, scene.GetMap());
 		scene.Step({ false, false, 0 }, false);
 		scene.Step(left, false);
@@ -151,7 +200,7 @@ namespace Proto1Tests
 		EXPECT_EQ((int)SCENE_TITLE, (int)scene.GetScene());
 	}
 
-	TEST(SceneCalcTest, Menu_HeldStickWaitsForNeutralAndMovesOncePerFlick)
+	TEST(SceneCalcTest, Menu_EnteringWithHeldStickWaitsForNeutral)
 	{
 		SceneCalc scene;
 		scene.Start(true);

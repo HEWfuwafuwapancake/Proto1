@@ -725,6 +725,9 @@
     <ClInclude Include="src\physics\settingscalc.h">
       <Filter>src\physics</Filter>
     </ClInclude>
+    <ClInclude Include="src\physics\menurepeat.h">
+      <Filter>src\physics</Filter>
+    </ClInclude>
     <ClInclude Include="src\physics\scenecalc.h">
       <Filter>src\physics</Filter>
     </ClInclude>

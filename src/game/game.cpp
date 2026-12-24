@@ -366,7 +366,8 @@ void Game::UpdateMenu()
 		if (fabsf(menu.MoveY) > fabsf(input.MoveY)) input.MoveY = menu.MoveY;
 		if (input.CharacterDirection == 0) input.CharacterDirection = menu.CharacterDirection;
 		if (oldScene == SCENE_JOIN_ADDRESS) {
-			m_JoinAddress.Move(menu.Horizontal);
+			if (device == ACTION_DEVICE_KEYBOARD) m_JoinAddress.Move(menu.Horizontal);
+			else if (fabsf(menu.MoveX) > fabsf(input.MoveX)) input.MoveX = menu.MoveX;
 			m_JoinAddress.Adjust(menu.Vertical);
 			for (char c : menu.Text) {
 				if (c >= '0' && c <= '9') m_JoinAddress.AppendDigit(c - '0');
@@ -377,6 +378,9 @@ void Game::UpdateMenu()
 			if (device != ACTION_DEVICE_KEYBOARD) input.Back = input.Back || menu.Back;
 		}
 		else input.Back = input.Back || menu.Back;
+	}
+	if (oldScene == SCENE_JOIN_ADDRESS && m_AddressRepeat.Step(input.MoveX, 0, 0.5f)) {
+		m_JoinAddress.Move(input.MoveX > 0 ? 1 : -1);
 	}
 	input.AddressValid = m_JoinAddress.IsValid();
 	const SCENE_EVENT event = m_Scene.Step(input, false);
@@ -437,6 +441,7 @@ void Game::UpdateMenu()
 	}
 	if (oldScene != SCENE_JOIN_ADDRESS && m_Scene.GetScene() == SCENE_JOIN_ADDRESS) {
 		const std::string addresses = NetSocket::GetLocalAddresses();
+		m_AddressRepeat.Reset(false);
 		m_JoinAddress.Initialize(addresses.substr(0, addresses.find(" / ")));
 	}
 	if (event == SCENE_EVENT_HOST || event == SCENE_EVENT_JOIN) {

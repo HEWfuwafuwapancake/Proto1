@@ -122,6 +122,7 @@ private:
 	BattleSe m_BattleSe; // 試合中の状態の変わり方から効果音を鳴らす（GO!・残り時間・得点・ロックオンなど）
 	NetSession m_Net;
 	SessionAddressCalc m_JoinAddress;
+	MenuRepeat m_AddressRepeat; // IP の区切りを選ぶ左スティック
 	uint32_t m_OfflineSeed = 0;
 	uint32_t m_MatchSeed = 0;
 	int m_MenuDevice = ACTION_DEVICE_KEYBOARD; // SOLO の決定を押した機器

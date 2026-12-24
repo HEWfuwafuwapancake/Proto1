@@ -3,12 +3,6 @@
 #include "physics/dummycalc.h"
 #include <math.h>
 
-//------------------------------------------------------------------------------
-// 調整用の値
-//------------------------------------------------------------------------------
-static constexpr float LOBBY_STICK_THRESHOLD = 0.6f; // キャラ選択の上下を弾きとして受け付ける大きさ
-static constexpr float LOBBY_STICK_DEADZONE = 0.3f; // 次の弾きの前に戻す範囲
-
 bool VersusCalcPushBodies(VEC3& first, VEC3& second, bool firstHuman, bool secondHuman, float radius, float height)
 {
 	if (!firstHuman && !secondHuman) return false;
@@ -37,7 +31,7 @@ void VersusCalc::Reset()
 	}
 	m_Focus = 0;
 	m_CardFocus = 0;
-	m_FocusReady = true;
+	m_FocusRepeat.Reset();
 	ResetMatch();
 }
 
@@ -79,6 +73,7 @@ VERSUS_LOBBY_CANCEL VersusCalc::LobbyCancel(int device)
 
 void VersusCalc::ClearReady()
 {
+	m_FocusRepeat.Reset();
 	for (bool& ready : m_Ready) ready = false;
 }
 
@@ -100,13 +95,10 @@ bool VersusCalc::IsAllReady() const
 
 void VersusCalc::MoveLobbyFocus(float moveX, float moveY, bool editSlots)
 {
-	const float size = fmaxf(fabsf(moveX), fabsf(moveY));
-	if (size < LOBBY_STICK_DEADZONE) m_FocusReady = true;
 	// 選んでいた枠に人が入ったら 1P のカードへ戻す。
 	const auto selectable = [&](int slot) { return slot == 0 || (slot > 0 && slot < FIGHTER_COUNT && editSlots && !IsHuman(slot)); };
 	if (m_Focus > 0 && !selectable(m_Focus)) m_Focus = 0;
-	if (!m_FocusReady || size <= LOBBY_STICK_THRESHOLD) return;
-	m_FocusReady = false;
+	if (!m_FocusRepeat.Step(moveX, moveY)) return;
 	if (fabsf(moveY) >= fabsf(moveX)) {
 		// 上下：画面の上のルールの行と、横に並んだカードを行き来する（下では前に選んでいたカードへ戻る）。
 		if (moveY > 0.0f && m_Focus != VERSUS_LOBBY_FOCUS_RULE) {

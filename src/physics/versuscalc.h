@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+#include "physics/menurepeat.h"
+
 #include "physics/vec3.h"
 
 /// @brief 対戦に使う体の数（人とダミーを合わせて4体）
@@ -80,9 +82,9 @@ public:
 	bool IsAllReady() const;
 	/// @brief 機器が入っているスロットを取得する（入っていなければ -1）
 	int FindSlot(int device) const;
-	/// @brief 1P の左スティックの弾きで、キャラ選択の選択位置を動かす（上でルールの行、下でカードへ戻る、左右で横に並んだカードを 1P → 人のいない枠 の順に。両端で止まる）
+	/// @brief 1P の左スティックで、キャラ選択の選択位置を動かす（上でルールの行、下でカードへ戻る、左右で横に並んだカードを 1P → 人のいない枠 の順に。両端で止まる）
 	/// @param moveX 左右の入力（右がプラス）
-	/// @param moveY 上下の入力（上がプラス。大きいほうの向きだけを使い、弾いて一度戻すたびに1つ動く）
+	/// @param moveY 上下の入力（上がプラス。大きいほうの向きだけを使い、倒し続けると繰り返す）
 	/// @param editSlots 人のいない枠を選べるかを設定する（true：選べる、false：ルールと 1P だけ。オンライン）
 	void MoveLobbyFocus(float moveX, float moveY, bool editSlots);
 	/// @brief 1P の選択位置を取得する（VERSUS_LOBBY_FOCUS_RULE、または 0〜3 のスロット）
@@ -136,7 +138,7 @@ private:
 	int m_CpuLevels[FIGHTER_COUNT] = { VERSUS_CPU_NORMAL, VERSUS_CPU_NORMAL, VERSUS_CPU_NORMAL, VERSUS_CPU_NORMAL }; // 人のいない枠の相手（はじめは CPU ふつう）
 	int m_Focus = 0; // 1P の選択位置（VERSUS_LOBBY_FOCUS_RULE か 0〜3）
 	int m_CardFocus = 0; // ルールの行へ上がる前に選んでいたカード（下で戻る先）
-	bool m_FocusReady = true; // スティックを一度戻したか（倒しっぱなしで動き続けない）
+	MenuRepeat m_FocusRepeat;
 	int m_LastAttackers[FIGHTER_COUNT] = { -1, -1, -1, -1 };
 	int m_Scores[FIGHTER_COUNT] = {};
 	int m_Pickups[FIGHTER_COUNT] = {};

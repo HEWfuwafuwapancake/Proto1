@@ -70,6 +70,20 @@ namespace Proto1Tests
 		EXPECT_FALSE(versus.IsAllReady());
 	}
 
+	TEST(VersusCalcTest, Lobby_HoldMovesCardsAndSkipsHuman)
+	{
+		VersusCalc versus;
+		versus.Reset();
+		versus.AssignDevice(4);
+		versus.AssignDevice(0);
+		versus.MoveLobbyFocus(0.9f, 0.2f, true);
+		EXPECT_EQ(2, versus.GetLobbyFocus());
+		for (int i = 0; i < 21; ++i) versus.MoveLobbyFocus(0.9f, 0.2f, true);
+		EXPECT_EQ(3, versus.GetLobbyFocus());
+		for (int i = 0; i < 30; ++i) versus.MoveLobbyFocus(0.9f, 0.2f, true);
+		EXPECT_EQ(3, versus.GetLobbyFocus());
+	}
+
 	// 1P の選択位置は、左右の弾きで横に並んだカードを 1P → 人のいない枠 と動き（人のいる枠は飛ばす）、上でルールの行、下で前のカードへ戻る。
 	// 人のいない枠はダミーと CPU の強さを両方向に切り替えられる。
 	TEST(VersusCalcTest, Lobby_FocusSkipsHumansAndTogglesCpu)
