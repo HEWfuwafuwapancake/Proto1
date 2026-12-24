@@ -626,9 +626,11 @@ MENU_SE_STATE Game::GetMenuSeState() const
 }
 
 // タイトルでは決定以外のキーやマウスボタン、遊びを除いたスティックも操作とする。
+// 0xF0 から上は日本語 IME のモード（英数・半角など）を表すキーで、押していなくても押した状態で返るので調べない。
+static constexpr int DEMO_INPUT_KEY_END = 0xF0;
 static bool HasDemoInput()
 {
-	for (int key = 1; key < 256; ++key) {
+	for (int key = 1; key < DEMO_INPUT_KEY_END; ++key) {
 		if (KeyboardIsPress(key) || KeyboardIsTrigger(key)) return true;
 	}
 	if (MouseGetDeltaX() || MouseGetDeltaY()) return true;
