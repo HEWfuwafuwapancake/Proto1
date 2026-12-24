@@ -1,5 +1,4 @@
 ﻿#include "game/battlese.h"
-#include "audio/sound.h"
 #include "audio/toysoundcalc.h"
 #include "game/arm.h"
 #include "game/strongestcapsule.h"
@@ -25,10 +24,9 @@ static constexpr float PLATFORM_PASS_MARGIN = 0.05f; // 高台の上の面を下
 
 void BattleSe::Reset()
 {
-	SoundStop(m_Ambient);
-	SoundStop(m_Clock);
-	SoundStop(m_Accent);
-	m_Clock = m_Accent = m_Ambient = -1;
+	m_Ambient.Stop();
+	m_Clock.Stop();
+	m_Accent.Stop();
 	m_Strong.Stop();
 	m_Aura.Stop();
 	m_Leaders = 0;
@@ -95,7 +93,7 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 		// 始めのフレームは、今の状態を覚えるだけにする（得点・ロックオンなどを鳴らさない）。
 		m_Started = true;
 		if (!finished) {
-			m_Ambient = SeStartAmbient(AMBIENT[stage.GetMap()]);
+			m_Ambient.PlayAmbient(AMBIENT[stage.GetMap()]);
 		}
 		for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 			const Fighter& fighter = fighters.GetFighter(slot);
@@ -123,7 +121,7 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 	// 新しい秒に入った時だけ、共通の演出音を一度鳴らす。
 	if (!finished && remaining != m_Remaining) {
 		if (ToyTimeCue(m_Remaining, remaining, 30)) SePlay(SE_MATCH_LAST30);
-		if (ToyTimeCue(m_Remaining, remaining, 5)) m_Clock = SePlay(SE_MATCH_CLOCK, 0.48f);
+		if (ToyTimeCue(m_Remaining, remaining, 5)) m_Clock.Play(SE_MATCH_CLOCK, 0.48f);
 		if (remaining > 10 && remaining < m_Remaining && remaining % 13 == 4) {
 			static constexpr SE_ID room[] = { SE_AMBIENT_CLOCK, SE_AMBIENT_BLOCKS, SE_AMBIENT_WINDUP,
 				SE_AMBIENT_BIRDS, SE_AMBIENT_CURTAIN, SE_AMBIENT_MUSICBOX };
@@ -131,7 +129,7 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 				SE_COUNT, remaining % 2 ? SE_AMBIENT_TRAIN : SE_AMBIENT_BEAM, SE_AMBIENT_GUST };
 			static_assert(sizeof(accents) / sizeof(accents[0]) == STAGE_MAP_COUNT);
 			const SE_ID accent = accents[stage.GetMap()];
-			if (accent != SE_COUNT) m_Accent = SePlay(accent, 0.64f);
+			if (accent != SE_COUNT) m_Accent.Play(accent, 0.64f);
 		}
 	}
 	// 残り時間の警告と時間切れ。
@@ -157,8 +155,8 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 	}
 	if (holder >= 0) m_Aura.KeepAt(SE_STRONG_AURA, fighters.GetBodyPoint(holder, 0.5f), holder, 0.36f);
 	else m_Aura.Stop();
-	if (scored && AMBIENT[stage.GetMap()] == SE_AMBIENT_ARENA && !SoundIsPlaying(m_Accent))
-		m_Accent = SePlay(SE_AMBIENT_CHEER, 0.57f);
+	if (scored && AMBIENT[stage.GetMap()] == SE_AMBIENT_ARENA && !m_Accent.IsPlaying())
+		m_Accent.Play(SE_AMBIENT_CHEER, 0.57f);
 	// 腕カプセルが足場に出てきた。
 	for (int i = 0; i < ArmCapsuleCalc::CAPACITY; ++i) {
 		const ARM_CAPSULE_ITEM& item = capsules.GetItems()[i];

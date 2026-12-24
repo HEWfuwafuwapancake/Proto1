@@ -159,6 +159,7 @@
     <ClCompile Include="stagecalc_test.cpp" />
     <ClCompile Include="mapcalc_test.cpp" />
     <ClCompile Include="pillarcalc_test.cpp" />
+    <ClCompile Include="soundslots_test.cpp" />
     <ClCompile Include="wavcalc_test.cpp" />
     <ClCompile Include="sespatialcalc_test.cpp" />
     <ClCompile Include="toysoundcalc_test.cpp" />
