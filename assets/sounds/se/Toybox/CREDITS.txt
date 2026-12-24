@@ -1,4 +1,4 @@
-﻿腕ダフルアームズ　試聴版 01
+﻿ブラキオンファイト　サウンドクレジット
 ZIPを展開して Listen.html を開く。SE_Catalog.rpp は SE フォルダと一緒に置く。
 A 箱をあけて！ / B パーツ大行進 / C 机の上のいたずら
 全曲オリジナル。REAPER 7.86 / ReaSamplOmatic5000。音源の一部に VSCO 2 Community Edition (Versilian Studios, CC0) を使用。

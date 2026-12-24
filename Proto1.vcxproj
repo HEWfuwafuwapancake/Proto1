@@ -407,6 +407,9 @@
     <ClCompile Include="src\game\netsession.cpp" />
     <ClInclude Include="src\game\netsession.h" />
   </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="src\core\brand.rc" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

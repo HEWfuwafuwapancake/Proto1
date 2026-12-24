@@ -104,7 +104,7 @@ namespace
 
 std::string SettingsCalcFormat(const OPTION_SETTINGS& settings)
 {
-	std::string text = "# Proto1 options (written by the game)\n";
+	std::string text = "# BRACHION FIGHT options (written by the game)\n";
 	char line[64];
 	for (int i = 0; i < TUNING_ITEM_COUNT; ++i) {
 		sprintf_s(line, "tuning.%d=%d\n", i, settings.Tuning.Levels[i]);

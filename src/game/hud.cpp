@@ -112,7 +112,7 @@ static constexpr const char* CONTROL_GUIDE_LINES[CONTROL_GUIDE_LINE_COUNT][3] = 
 	{ "ジャンプ",		"Space",							"×" },
 	{ "ダッシュ",		"C",								"○" },
 	{ "左腕 / 右腕",	"J / K・クリック（長押しでため）",	"L1 / R1（長押しでため）" },
-	{ "腕を替える",		"Q / E ＋ 数字（DEBUG）",			"十字キー（DEBUG）" },
+	{ "腕を替える",		"Q / E ＋ 数字（自由対戦）",			"十字キー（自由対戦）" },
 	{ "メニュー",		"R",								"OPTIONS" },
 };
 static constexpr float CONTROL_GUIDE_TEXT = 18.0f;		// 文字の高さ（読みやすさのため 16 以上にする）

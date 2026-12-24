@@ -11,7 +11,7 @@
 /// @brief 試合で使うマップ（マップ選択はこの順に並ぶ）
 enum STAGE_MAP : uint8_t
 {
-	STAGE_MAP_POST_OFFICE,	///< ソラツギ中央郵便局（近未来都市）
+	STAGE_MAP_POST_OFFICE,	///< 星くず郵便局（子ども部屋）
 	STAGE_MAP_MARKET,		///< 放課後のプラモ机（プラモ工作部屋）
 	STAGE_MAP_NEON,			///< ネオンビル群（交差点とビル。ジャンプ台で屋上へ上がれる）
 	STAGE_MAP_COLISEUM,		///< コロシアム（円い闘技場。攻撃で倒れる柱が4本。中央には置かない）

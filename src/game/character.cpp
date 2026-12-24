@@ -1,7 +1,7 @@
 ﻿#include "game/character.h"
 
 // 調整用の値（肩は足元を基準にしたゲーム内の長さ）
-static constexpr CHARACTER_DATA MEKAGIRL_DATA = { "MEKAGIRL", { "assets/models/mekagirl_idle.fbx", "assets/models/mekagirl_run.fbx",
+static constexpr CHARACTER_DATA MEKAGIRL_DATA = { "ミオ", { "assets/models/mekagirl_idle.fbx", "assets/models/mekagirl_run.fbx",
 		"assets/models/mekagirl_armL_forward.fbx", "assets/models/mekagirl_armR_forward.fbx",
 		"assets/models/mekagirl_run_back.fbx", "assets/models/mekagirl_jump.fbx",
 		"assets/models/mekagirl_fall.fbx", "assets/models/mekagirl_land.fbx",
@@ -46,9 +46,9 @@ static CHARACTER_DATA MakeRG(const char* name, const char* idle, float outward)
 }
 
 static const CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
-	MakeRG("RG11", "assets/models/rg11_idle.fbx", 0.17f),
+	MakeRG("レイ", "assets/models/rg11_idle.fbx", 0.17f),
 	MEKAGIRL_DATA,
-	{ "GOTSUROBO", { "assets/models/gotsurobo_idle.fbx", "assets/models/gotsurobo_run.fbx",
+	{ "ガンテツ", { "assets/models/gotsurobo_idle.fbx", "assets/models/gotsurobo_run.fbx",
 		"assets/models/gotsurobo_armL_forward.fbx", "assets/models/gotsurobo_armR_forward.fbx",
 		"assets/models/gotsurobo_run_back.fbx", "assets/models/gotsurobo_jump.fbx",
 		"assets/models/gotsurobo_fall.fbx", "assets/models/gotsurobo_land.fbx",
@@ -81,7 +81,7 @@ static const CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
 		112.8f, 0.0f, XM_PI, { 0.27f, 1.45f, 0.0f },
 		{ { { "JNT_upperarm_l", "JNT_lowerarm_l", "JNT_hand_l", "JNT_hand_end_l" }, { "JNT_upperarm_r", "JNT_lowerarm_r", "JNT_hand_r", "JNT_hand_end_r" } } },
 		0.8f, -0.04f, 1.15f }, // 体は一回り大きく、触腕も MekaGirl より太い。付け根は肩の飾りではなく、胴との間の関節
-	MakeRG("RG123", "assets/models/rg123_idle.fbx", 0.21f),
+	MakeRG("ノヴァ", "assets/models/rg123_idle.fbx", 0.21f),
 };
 
 const CHARACTER_DATA& CHARACTER_DATA::Get(CHARACTER_TYPE character)
