@@ -16,6 +16,10 @@ C++ と DirectX 11（Visual Studio 2022）で作っています。HEW のチー�
 2. `Proto1.sln` を Visual Studio で開き、**F5** でビルドして起動する
 3. 操作は [操作一覧](docs/team/05_操作一覧.md)（キーボードだけでも遊べる）
 
+## 配布用の ZIP を作る
+
+`.\tools\package-game.ps1` で x64 Release をビルドし、`x64/distribution/日時/ブラキオンファイト.zip` を作ります。ZIP は丸ごと展開し、中の `ブラキオンファイト.exe` を起動します。開発用の `Proto1.exe` は従来どおりです。
+
 ## 作業のしかた
 
 作業は必ず `feature/〇〇` のブランチで行い、`tools/` のスクリプトを使います（`develop` と `main` には直接 push できません）。
