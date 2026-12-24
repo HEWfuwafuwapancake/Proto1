@@ -106,10 +106,10 @@ static constexpr float MAP_PLAN_HEIGHT = 210.0f; // カードの中の上から�
 static constexpr int MAP_CARDS_SHOWN = 3; // 一度に並べるマップのカードの数（選んだマップが入るように横へ送る）
 // 並びは STAGE_MAP と同じ。
 static constexpr const char* MAP_NAMES[STAGE_MAP_COUNT] = {
-	"ソラツギ中央郵便局", "放課後のプラモ机", "ネオンビル群", "コロシアム", "廃駅", "浮島（標準）"
+	"星くず郵便局", "放課後のプラモ机", "ネオンビル群", "コロシアム", "廃駅", "浮島（標準）"
 };
 static constexpr const char* MAP_SUBTITLES[STAGE_MAP_COUNT] = {
-	"近未来都市　52 × 52", "プラモ工作部屋　60 × 48", "ネオン街の交差点　56 × 48", "古代の闘技場　直径 42", "荒廃した世界　56 × 48", "デバッグ用　30 × 30"
+	"子ども部屋　52 × 52", "プラモ工作部屋　60 × 48", "ネオン街の交差点　56 × 48", "古代の闘技場　直径 42", "荒廃した世界　56 × 48", "練習ステージ　30 × 30"
 };
 static constexpr const char* MAP_HELP[STAGE_MAP_COUNT][3] = {
 	{ "中央の仕分け台を奪い合う。", "屋根へはＧの輪で触手を押して上がる。", "ダッシュ板に乗ると中央へ飛ぶ。" },
@@ -117,7 +117,7 @@ static constexpr const char* MAP_HELP[STAGE_MAP_COUNT][3] = {
 	{ "ビルに囲まれた広い交差点で戦う。", "青いジャンプ台に乗ると屋上まで跳ぶ。", "外周から落ちると場外。" },
 	{ "円い闘技場に石の柱が4本。", "柱は攻撃で倒れ、下にいる全員に当たる。", "倒れた柱は低い壁になって残る。" },
 	{ "ホームと線路の高低差で戦う。", "倒壊ビルの足場を登って反対へ渡れる。", "ホームへは3か所の坂から上がる。" },
-	{ "今までの四角い浮島。", "下から通れる高台が4つ。", "腕を試すのに向いている。" },
+	{ "四角い足場でシンプルな対戦。", "下から通れる高台が4つ。", "腕を試すのに向いている。" },
 };
 static constexpr const char* CPU_LEVEL_NAMES[VERSUS_CPU_LEVEL_COUNT] = { "ダミー", "CPU よわい", "CPU ふつう", "CPU つよい" };
 static constexpr const char* MODE_NAMES[] = {
@@ -684,7 +684,7 @@ void CodexMenu::DrawLobby(const SceneCalc& scene, const VersusCalc& participants
 	const bool ruleFocused = focus == VERSUS_LOBBY_FOCUS_RULE;
 	const float ruleJut = ruleFocused ? JUT_WIDTH * fabsf(sinf(GetSeconds() * JUT_SPEED)) : 0.0f;
 	Bar({ 700 + ruleJut, 36, 530, 42 }, SLANT, ruleFocused ? LIME : WHITE, 4, ruleFocused ? 8.0f : 5.0f);
-	Word(rule == GAME_RULE_GAME ? "ルール   <  通常の対戦（GAME）  >" : "ルール   <  腕を自由に試す（DEBUG）  >",
+	Word(rule == GAME_RULE_GAME ? "ルール   <  通常対戦  >" : "ルール   <  自由対戦（腕を選べる）  >",
 		730 + ruleJut, 44, 17, INK, TEXT2D_FONT_POP);
 	// 入るたびに、正面から回る向きと逆へ PREVIEW_START_YAW だけ傾けた向きから回し始める。
 	// 入った最初のフレームは Update がまだ画面の変化を知らないので、0 秒として描く。

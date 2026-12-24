@@ -811,4 +811,9 @@
       <Filter>src\game</Filter>
     </ClInclude>
   </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="src\core\brand.rc">
+      <Filter>src\core</Filter>
+    </ResourceCompile>
+  </ItemGroup>
 </Project>

@@ -10,7 +10,7 @@ static constexpr float GROUND_BOTTOM_Y = -6.0f;		// 地盤の見える下面（�
 // 象限の符号（P1〜P4・Ｇの順。北西・北東・南東・南西）
 static constexpr float QUADRANTS[4][2] = { { -1.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, -1.0f }, { -1.0f, -1.0f } };
 
-// ---- ソラツギ中央郵便局（設計書 第08節）：中央台 → 屋根 → 坂 → 基準床の順 ----
+// ---- 星くず郵便局（設計書 第08節）：中央台 → 屋根 → 坂 → 基準床の順 ----
 // 並びは STAGE_REGION と同じ（範囲・四隅の切り落とし・高さの式 H = BaseY + SlopeX × x + SlopeZ × z・側面・目印）。
 static constexpr STAGE_REGION POST_OFFICE_ROWS[] = {
 	{ -8.0f, 8.0f, -8.0f, 8.0f, 14.0f, 1.2f, 0.0f, 0.0f, true, STAGE_SURFACE_CENTER },		// 仕分け台（八角形）

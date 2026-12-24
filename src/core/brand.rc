@@ -1,0 +1,25 @@
+#pragma code_page(65001)
+
+1 VERSIONINFO
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "041104b0"
+        BEGIN
+            VALUE "FileDescription", "ブラキオンファイト"
+            VALUE "ProductName", "ブラキオンファイト"
+        END
+        // Fallback for readers that query the default block without a file version.
+        BLOCK "04090000"
+        BEGIN
+            VALUE "FileDescription", "ブラキオンファイト"
+            VALUE "ProductName", "ブラキオンファイト"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x411, 1200
+    END
+END
