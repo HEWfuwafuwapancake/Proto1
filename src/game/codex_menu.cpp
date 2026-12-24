@@ -106,7 +106,7 @@ static constexpr float MAP_PLAN_HEIGHT = 210.0f; // カードの中の上から�
 static constexpr int MAP_CARDS_SHOWN = 3; // 一度に並べるマップのカードの数（選んだマップが入るように横へ送る）
 // 並びは STAGE_MAP と同じ。
 static constexpr const char* MAP_NAMES[STAGE_MAP_COUNT] = {
-	"ソラツギ中央郵便局", "汐跡市場の三本橋", "ネオンビル群", "コロシアム", "廃駅", "浮島（標準）"
+	"ソラツギ中央郵便局", "放課後のプラモ机", "ネオンビル群", "コロシアム", "廃駅", "浮島（標準）"
 };
 static constexpr const char* MAP_SUBTITLES[STAGE_MAP_COUNT] = {
 	"近未来都市　52 × 52", "プラモ工作部屋　60 × 48", "ネオン街の交差点　56 × 48", "古代の闘技場　直径 42", "荒廃した世界　56 × 48", "デバッグ用　30 × 30"
