@@ -338,6 +338,12 @@
     <ClInclude Include="src\audio\se.h">
       <Filter>src\audio</Filter>
     </ClInclude>
+    <ClInclude Include="src\audio\se_catalog.inc">
+      <Filter>src\audio</Filter>
+    </ClInclude>
+    <ClInclude Include="src\audio\soundslots.h">
+      <Filter>src\audio</Filter>
+    </ClInclude>
     <ClInclude Include="src\audio\wavcalc.h">
       <Filter>src\audio</Filter>
     </ClInclude>

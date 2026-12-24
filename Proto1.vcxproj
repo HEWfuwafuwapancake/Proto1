@@ -296,6 +296,8 @@
     <ClInclude Include="src\game\battlese.h" />
     <ClInclude Include="src\audio\sound.h" />
     <ClInclude Include="src\audio\se.h" />
+    <ClInclude Include="src\audio\se_catalog.inc" />
+    <ClInclude Include="src\audio\soundslots.h" />
     <ClInclude Include="src\audio\wavcalc.h" />
     <ClInclude Include="src\audio\sespatialcalc.h" />
     <ClInclude Include="src\audio\toysoundcalc.h" />

@@ -61,9 +61,9 @@ private:
 
 	SLOT_STATE m_Slots[FIGHTER_COUNT];
 	unsigned m_Leaders = 0;
-	int m_Ambient = -1;
-	int m_Clock = -1;
-	int m_Accent = -1;
+	SeVoice m_Ambient;
+	SeVoice m_Clock;
+	SeVoice m_Accent;
 	SeVoice m_Strong;
 	SeVoice m_Aura;
 	SeVoice m_Falling[FIGHTER_COUNT];
