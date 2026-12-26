@@ -49,6 +49,7 @@ PLAYER_INPUT Cpu::Update(const Stage& stage, const FighterManager& fighters, con
 	view.OnGround = self.IsOnGround();
 	view.CanAct = self.CanUseArms();
 	view.CameraYaw = camera.GetYaw();
+	view.CameraYawGoal = camera.GetYawGoal();
 	view.CameraTarget = camera.GetTarget();
 	view.CameraHard = camera.GetMode() == CAMERA_MODE_HARD;
 	view.CanSwitchTarget = arms.AllowsTargetSwitch();

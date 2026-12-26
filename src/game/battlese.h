@@ -38,7 +38,9 @@ private:
 	struct SLOT_STATE
 	{
 		bool Active = false;
-		int LockTarget = -1;
+		int LockTarget = -1;         // 最後に音で知らせたロックの相手
+		int LockPending = -1;        // 替わったばかりで、まだ音を鳴らしていない相手
+		float LockPendingSeconds = 0.0f; // LockPending のまま続いている秒数
 		bool Stun = false;
 		bool Slow = false;
 		bool Thorn = false;

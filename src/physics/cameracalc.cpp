@@ -2,13 +2,15 @@
 #include "physics/cameracalc.h"
 #include "core/mathutil.h"
 
+//------------------------------------------------------------------------------
+//	調整用の値
+//------------------------------------------------------------------------------
+// ロックオンの相手を囲むかぎ括弧の大きさ（高さ 720 の画面でのピクセル）
+static constexpr float LOCK_FRAME_SCREEN_HEIGHT = 720.0f;	// 大きさの基準にする画面の高さ
+static constexpr float LOCK_FRAME_PADDING = 1.15f;			// 体の上下の幅に対する、かぎ括弧の高さの倍率
+static constexpr float LOCK_FRAME_MIN_HALF = 16.0f;			// かぎ括弧の高さの半分の最小（遠い相手）
+static constexpr float LOCK_FRAME_MAX_HALF = 220.0f;		// かぎ括弧の高さの半分の最大（近い相手）
 
-float CameraCalcAssistYaw(float yaw, float targetYaw, float strength, float rate, float dt)
-{
-	if (strength <= 0.0f || rate <= 0.0f || dt <= 0.0f) return WrapYaw(yaw);
-	const float delta = WrapYaw(targetYaw - yaw);
-	return WrapYaw(yaw + delta * (1.0f - expf(-strength * rate * dt)));
-}
 
 float CameraCalcAttackTurnYaw(float start, float goal, float maxAngle, float progress)
 {
@@ -256,6 +258,72 @@ VEC3 CameraCalcSideShift(const VEC3& point, float yaw, float offset)
 {
 	// 正面 (sin yaw, 0, cos yaw) に対する右は (cos yaw, 0, -sin yaw)（左手系）。
 	return { point.X + cosf(yaw) * offset, point.Y, point.Z - sinf(yaw) * offset };
+}
+
+// 点を画面へ写す（画面の半分の幅・高さを1とした位置）。カメラの後ろなら false。
+static bool ProjectToScreen(const CAMERA_VIEW& view, const VEC3& point, float& x, float& y)
+{
+	// カメラの正面・右・上（左手系。右は正面と真上の外積）。
+	const VEC3 forward{ cosf(view.Pitch) * sinf(view.Yaw), sinf(view.Pitch), cosf(view.Pitch) * cosf(view.Yaw) };
+	const VEC3 right{ cosf(view.Yaw), 0.0f, -sinf(view.Yaw) };
+	const VEC3 up{ -sinf(view.Pitch) * sinf(view.Yaw), cosf(view.Pitch), -sinf(view.Pitch) * cosf(view.Yaw) };
+	const VEC3 offset = Vec3Sub(point, view.Eye);
+	const float depth = Vec3Dot(offset, forward);
+	if (depth <= 0.0f) return false;
+	const float tanY = tanf(view.Fov * 0.5f);
+	x = Vec3Dot(offset, right) / (depth * tanY * view.Aspect);
+	y = Vec3Dot(offset, up) / (depth * tanY);
+	return true;
+}
+
+float CameraCalcLockFrameHalfHeight(float bodyPixels)
+{
+	const float half = bodyPixels * 0.5f * LOCK_FRAME_PADDING;
+	return fmaxf(LOCK_FRAME_MIN_HALF, fminf(LOCK_FRAME_MAX_HALF, half));
+}
+
+bool CameraCalcIsOnScreen(const CAMERA_VIEW& view, const VEC3& point)
+{
+	float x = 0.0f, y = 0.0f;
+	return ProjectToScreen(view, point, x, y) && fabsf(x) <= 1.0f && fabsf(y) <= 1.0f;
+}
+
+bool CameraCalcLockFrameFits(const CAMERA_VIEW& view, const VEC3& center, float bodyHeight, float margin)
+{
+	if (!CameraCalcIsOnScreen(view, center)) return false;
+	const VEC3 half{ 0.0f, bodyHeight * 0.5f, 0.0f };
+	float topX = 0.0f, topY = 0.0f, bottomX = 0.0f, bottomY = 0.0f;
+	if (!ProjectToScreen(view, Vec3Add(center, half), topX, topY) || !ProjectToScreen(view, Vec3Sub(center, half), bottomX, bottomY)) return false;
+	const float halfScreen = LOCK_FRAME_SCREEN_HEIGHT * 0.5f;
+	const float halfWidth = CameraCalcLockFrameHalfHeight(fabsf(topY - bottomY) * halfScreen) * CAMERA_LOCK_FRAME_ASPECT;
+	return fabsf((topX + bottomX) * 0.5f) + halfWidth / (halfScreen * view.Aspect) <= 1.0f - margin;
+}
+
+bool CameraCalcIsInFront(float yaw, const VEC3& player, const VEC3& target)
+{
+	const VEC3 delta = Vec3Sub(target, player);
+	return delta.X * sinf(yaw) + delta.Z * cosf(yaw) >= 0.0f;
+}
+
+int CameraCalcPickLock(const CAMERA_VIEW& view, const VEC3& player, const CAMERA_FOCUS_TARGET* targets,
+	int count, int current, const CAMERA_LOCK_PARAMS& params)
+{
+	int best = -1;
+	float bestScore = 0.0f;
+	for (int i = 0; i < count; ++i) {
+		if (!targets[i].Available) continue;
+		const VEC3& position = targets[i].Position;
+		if (Vec3Length(Vec3Sub(position, view.Eye)) > params.MaxDistance) continue;
+		if (!CameraCalcLockFrameFits(view, position, params.BodyHeight, i == current ? 0.0f : params.ScreenMargin)) continue;
+		// カメラは自分の後ろにあるので、すぐ後ろの相手も画面に映る。自分より後ろの相手は選ばない。
+		if (!CameraCalcIsInFront(view.Yaw, player, position)) continue;
+		const float angle = fabsf(WrapYaw(CameraCalcYawTo(view.Eye, position, view.Yaw) - view.Yaw));
+		const float score = angle + Vec3Length(Vec3Sub(position, player)) * params.DistanceWeight - (i == current ? params.KeepBonus : 0.0f);
+		if (best >= 0 && score >= bestScore) continue;
+		best = i;
+		bestScore = score;
+	}
+	return best;
 }
 
 int CameraCalcPickVisible(const VEC3& eye, float yaw, float pitch, float fov, float aspect, float margin,

@@ -46,6 +46,7 @@ struct CPU_VIEW
 	bool OnGround = false; ///< 足場に立っているか
 	bool CanAct = false; ///< 腕を使える状態か（吹っ飛ばされた直後・つかまれ中は false）
 	float CameraYaw = 0.0f; ///< 自分のカメラの左右の向き（ラジアン。移動の入力はこの向きが前）
+	float CameraYawGoal = 0.0f; ///< 自分のカメラが追いかけている目標の左右の向き（ラジアン。視点の入力はこの向きへ足される）
 	int CameraTarget = -1; ///< 自分のカメラがロックオンしている相手のスロット（なしは -1）
 	bool CameraHard = false; ///< 自分のカメラがハードロックか（true：ハードロック（レーザーの溜め）、false：ソフトロック）
 	bool CanSwitchTarget = false; ///< ハードロック中に ← → で相手を替えてよいか（true：替えてよい、false：替えられない）
