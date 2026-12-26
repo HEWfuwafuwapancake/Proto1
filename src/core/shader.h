@@ -52,6 +52,8 @@ struct SKINNED_VERTEX
 	XMFLOAT3 Normal; ///< メッシュ空間の法線
 	UINT Bones[4]; ///< 頂点に効く骨の番号
 	float Weights[4]; ///< 各骨の重み（合計1）
+	XMFLOAT3 Paint; ///< 部品の固有色
+	XMFLOAT3 Surface; ///< 金属・プレイヤー色・発光の強さ
 };
 
 /// @brief 1メッシュの定数バッファに収める骨の最大数

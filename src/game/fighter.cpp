@@ -520,7 +520,7 @@ void Fighter::Draw(bool highlighted) const
 			const XMFLOAT4 ghostColor{ color.x, color.y, color.z, GHOST_ALPHA * (1.0f - m_GhostAges[i] / GHOST_SECONDS) };
 			m_Models[m_Character].Draw(m_Pose, GetModelWorld() * XMMatrixTranslation(at.X - now.x, at.Y - now.y, at.Z - now.z), ghostColor);
 		}
-		m_Models[m_Character].Draw(m_Pose, GetModelWorld(), color);
+		m_Models[m_Character].Draw(m_Pose, GetModelWorld(), base, tint);
 	} else {
 		const XMFLOAT3 p = GetPosition();
 		const XMFLOAT3 shake = GetStunShake();

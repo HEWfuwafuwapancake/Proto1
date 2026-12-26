@@ -6,6 +6,8 @@ struct SKINNED_IN
 	float3 Normal : NORMAL0;
 	uint4 BoneIndices : BLENDINDICES0;
 	float4 Weights : BLENDWEIGHT0;
+	float3 Paint : COLOR0;
+	float3 Surface : COLOR1;
 };
 
 PS_IN main(SKINNED_IN input)
@@ -24,5 +26,12 @@ PS_IN main(SKINNED_IN input)
 		vertex.Position += mul(float4(input.Position, 1.0f), bone) * input.Weights[i];
 		vertex.Normal += mul(input.Normal, (float3x3)bone) * input.Weights[i];
 	}
-	return TransformAndLight(vertex);
+	PS_IN output = TransformAndLight(vertex);
+	// 残像と軌道案内は従来どおり全体を指定色で描く。
+	if (Material.Diffuse.a >= 1.0f)
+	{
+		output.Diffuse.rgb = lerp(input.Paint, Material.Diffuse.rgb, input.Surface.y);
+		output.Surface = float4(input.Surface, 1.0f);
+	}
+	return output;
 }
