@@ -7,6 +7,7 @@
 #include <assimp/scene.h>
 #include <algorithm>
 #include <cstring>
+#include <numeric>
 
 static constexpr float ATTACK_BLEND_SECONDS = 0.06f; // 攻撃クリップを出し入れするときにつなぐ秒数。
 static constexpr unsigned WEIGHTS_PER_VERTEX = 4;
@@ -40,7 +41,7 @@ static SKINNED_CLIP FallbackClip(SKINNED_CLIP clip)
 	return run ? SKINNED_CLIP::Run : SKINNED_CLIP::Idle;
 }
 static constexpr unsigned IMPORT_FLAGS = aiProcess_ConvertToLeftHanded | aiProcess_LimitBoneWeights
-	| aiProcess_Triangulate | aiProcess_GenSmoothNormals | aiProcess_JoinIdenticalVertices;
+	| aiProcess_Triangulate | aiProcess_GenSmoothNormals;
 
 static ANIM_MATRIX ToRowMatrix(const aiMatrix4x4& m)
 {
@@ -85,6 +86,29 @@ static bool CreateBuffer(const std::vector<T>& data, UINT bind, ID3D11Buffer** b
 	D3D11_SUBRESOURCE_DATA initial{};
 	initial.pSysMem = data.data();
 	return SUCCEEDED(DirectXGetDevice()->CreateBuffer(&desc, &initial, buffer));
+}
+
+// Assimp の JoinIdenticalVertices は同じ位置・法線で異なる面の色もまとめてしまう。
+// 骨と重みを確定したあと、塗装・材質を含む全属性が一致する頂点だけを共有する。
+static void MergePaintedVertices(std::vector<SKINNED_VERTEX>& vertices, std::vector<UINT>& indices)
+{
+	std::vector<UINT> order(vertices.size());
+	std::iota(order.begin(), order.end(), 0u);
+	std::sort(order.begin(), order.end(), [&](UINT a, UINT b) {
+		return std::memcmp(&vertices[a], &vertices[b], sizeof(SKINNED_VERTEX)) < 0;
+	});
+
+	std::vector<SKINNED_VERTEX> unique;
+	std::vector<UINT> remap(vertices.size());
+	for (UINT index : order) {
+		const auto& vertex = vertices[index];
+		if (unique.empty() || std::memcmp(&unique.back(), &vertex, sizeof(vertex)) != 0) {
+			unique.push_back(vertex);
+		}
+		remap[index] = static_cast<UINT>(unique.size() - 1);
+	}
+	for (UINT& index : indices) index = remap[index];
+	vertices.swap(unique);
 }
 
 bool SkinnedModel::ReadMesh(const aiMesh& source, size_t meshNode, const NodeNames& names, Mesh& mesh)
@@ -148,6 +172,7 @@ bool SkinnedModel::ReadMesh(const aiMesh& source, size_t meshNode, const NodeNam
 		if (face.mNumIndices != 3) continue;
 		indices.insert(indices.end(), face.mIndices, face.mIndices + 3);
 	}
+	MergePaintedVertices(vertices, indices);
 	mesh.IndexCount = static_cast<UINT>(indices.size());
 	return CreateBuffer(vertices, D3D11_BIND_VERTEX_BUFFER, &mesh.Vertices)
 		&& CreateBuffer(indices, D3D11_BIND_INDEX_BUFFER, &mesh.Indices);
@@ -245,7 +270,7 @@ bool SkinnedModel::LoadFiles(const std::array<const char*, static_cast<size_t>(S
 	if (!ReadClip(*scene, names, m_Clips[0])) return false;
 	for (size_t i = 1; i < paths.size(); ++i) {
 		if (paths[i]) {
-			scene = importer.ReadFile(paths[i], IMPORT_FLAGS);
+			scene = importer.ReadFile(paths[i], IMPORT_FLAGS | aiProcess_JoinIdenticalVertices);
 			if (scene && ReadClip(*scene, names, m_Clips[i])) continue;
 			hal::dout << paths[i] << ": " << importer.GetErrorString() << std::endl;
 		}
