@@ -215,8 +215,8 @@ bool CameraCalcLockFrameFits(const CAMERA_VIEW& view, const VEC3& center, float 
 bool CameraCalcIsInFront(float yaw, const VEC3& player, const VEC3& target);
 
 /// @brief ソフトロックの相手を選ぶ（視線に近く、自分からの距離も近い相手）
-/// @details かぎ括弧が画面に収まる相手だけを選ぶ。自分より前の相手を先に見て、いなければ後ろの相手から選ぶ
-///          （カメラは自分の後ろにあるので、すぐ後ろの相手も画面に映る）。比べるのは「カメラから見た左右の角度 ＋ 距離 × DistanceWeight」
+/// @details かぎ括弧が画面に収まり、自分より前（左右90°以内）にいる相手だけを選ぶ
+///          （カメラは自分の後ろにあるので、すぐ後ろの相手も画面に映るが、選ばない）。比べるのは「カメラから見た左右の角度 ＋ 距離 × DistanceWeight」
 /// @param view カメラの位置・向き・視野
 /// @param player 自分の位置
 /// @param targets 候補の配列（Available が false の相手は選ばない）

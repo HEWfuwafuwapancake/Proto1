@@ -127,7 +127,7 @@ int Camera::PickSoftTarget(const CAMERA_FOCUS_TARGET* targets, int exclude) cons
 		SOFT_MAX_DISTANCE, visible, FIGHTER_COUNT, -1, 0.0f);
 }
 
-// ソフトロックの相手を選ぶ。画面の外へ出た相手はすぐ外し、陰に隠れただけなら少しの間保つ。
+// ソフトロックの相手を選ぶ。画面の外か自分より後ろへ出た相手はすぐ外し、陰に隠れただけなら少しの間保つ。
 int Camera::PickLockTarget(const CAMERA_FOCUS_TARGET* targets, float dt)
 {
 	const CAMERA_VIEW view{ { m_Position.x, m_Position.y, m_Position.z }, m_Yaw, GetViewPitch(), FOV, m_ViewWidth / m_ViewHeight };
@@ -137,6 +137,7 @@ int Camera::PickLockTarget(const CAMERA_FOCUS_TARGET* targets, float dt)
 	// 技の間は、かぎ括弧が端で切れても体の中心が映っていれば同じ相手を狙い続ける。
 	if (current >= 0 && !(attacking ? CameraCalcIsOnScreen(view, targets[current].Position)
 		: CameraCalcLockFrameFits(view, targets[current].Position, height, 0.0f))) current = -1;
+	if (current >= 0 && !CameraCalcIsInFront(m_Yaw, PlayerHead(), targets[current].Position)) current = -1;
 	if (current >= 0 && IsBlocked(current, targets)) {
 		m_HiddenSeconds += dt;
 		if (m_HiddenSeconds < SOFT_HIDDEN_SECONDS) return current;
@@ -378,8 +379,8 @@ bool Camera::UpdateAttackTurn(const CAMERA_FOCUS_TARGET* targets, float dt)
 	}
 	if (m_AttackTurnPending) {
 		m_AttackTurnPending = false;
-		// 前にいる相手をロックしていれば振り向かない。調べるのは始めるときだけで、途中で相手が画面に入っても最後まで回す。
-		if (GetTarget() >= 0 && CameraCalcIsInFront(m_Yaw, PlayerHead(), targets[m_LockTarget].Position)) {
+		// ロックしている相手（いつも自分より前にいる）がいれば振り向かない。調べるのは始めるときだけで、途中で相手が画面に入っても最後まで回す。
+		if (GetTarget() >= 0) {
 			m_AttackTurnSeconds = 0.0f;
 			return false;
 		}

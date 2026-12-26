@@ -309,20 +309,18 @@ int CameraCalcPickLock(const CAMERA_VIEW& view, const VEC3& player, const CAMERA
 	int count, int current, const CAMERA_LOCK_PARAMS& params)
 {
 	int best = -1;
-	bool bestFront = false;
 	float bestScore = 0.0f;
 	for (int i = 0; i < count; ++i) {
 		if (!targets[i].Available) continue;
 		const VEC3& position = targets[i].Position;
 		if (Vec3Length(Vec3Sub(position, view.Eye)) > params.MaxDistance) continue;
 		if (!CameraCalcLockFrameFits(view, position, params.BodyHeight, i == current ? 0.0f : params.ScreenMargin)) continue;
-		const bool front = CameraCalcIsInFront(view.Yaw, player, position);
+		// カメラは自分の後ろにあるので、すぐ後ろの相手も画面に映る。自分より後ろの相手は選ばない。
+		if (!CameraCalcIsInFront(view.Yaw, player, position)) continue;
 		const float angle = fabsf(WrapYaw(CameraCalcYawTo(view.Eye, position, view.Yaw) - view.Yaw));
 		const float score = angle + Vec3Length(Vec3Sub(position, player)) * params.DistanceWeight - (i == current ? params.KeepBonus : 0.0f);
-		// 前の相手がいれば、後ろの相手は選ばない。
-		if (best >= 0 && (front == bestFront ? score >= bestScore : !front)) continue;
+		if (best >= 0 && score >= bestScore) continue;
 		best = i;
-		bestFront = front;
 		bestScore = score;
 	}
 	return best;

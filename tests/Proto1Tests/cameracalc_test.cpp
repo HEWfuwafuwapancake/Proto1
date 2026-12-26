@@ -290,7 +290,7 @@ namespace Proto1Tests
 		return { { sinf(angle) * distance, 0.9f, cosf(angle) * distance }, true };
 	}
 
-	// ソフトロックは視線に近い相手を選び、角度の差が小さければ近い相手を選ぶ。前に相手がいれば後ろの相手は選ばない。
+	// ソフトロックは視線に近い相手を選び、角度の差が小さければ近い相手を選ぶ。自分より後ろの相手は、画面に映っていても選ばない（今の相手でも外す）。
 	TEST(CameraCalcTest, PickLock_PrefersViewDirectionThenDistanceAndFront)
 	{
 		const CAMERA_FOCUS_TARGET farFront[2] = { EnemyAt(0.0f, 20.0f), EnemyAt(15.0f, 3.0f) };
@@ -299,7 +299,11 @@ namespace Proto1Tests
 		EXPECT_EQ(0, PickLock(nearSide, 2, -1));
 		const CAMERA_FOCUS_TARGET behind[2] = { EnemyAt(180.0f, 2.0f), EnemyAt(0.0f, 6.0f) };
 		EXPECT_EQ(1, PickLock(behind, 2, -1));
-		EXPECT_EQ(0, PickLock(behind, 1, -1)); // 後ろの相手しかいなければ選ぶ
+		EXPECT_EQ(-1, PickLock(behind, 1, -1));
+		EXPECT_EQ(-1, PickLock(behind, 1, 0));
+		const CAMERA_FOCUS_TARGET sides[2] = { EnemyAt(80.0f, 2.0f), EnemyAt(100.0f, 2.0f) };
+		EXPECT_EQ(0, PickLock(&sides[0], 1, -1));
+		EXPECT_EQ(-1, PickLock(&sides[1], 1, -1));
 	}
 
 	// かぎ括弧が画面の端に収まらない相手は選ばない。今の相手は、端の余白に入っても収まっている間は保つ。
