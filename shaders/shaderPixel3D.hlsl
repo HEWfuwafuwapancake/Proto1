@@ -25,10 +25,18 @@ float3 FighterPaint(PS_IN input)
 		+ lerp(base, 1.0, 0.48) * (0.52 * strip + 0.8 * gloss);
 	float3 color = lerp(enamel, steel, metal);
 	// 逆光でも胸・背中と脚の識別色を保つ。輪郭は暗くして白い背景からも分離する。
-	color = lerp(color, base * (0.70 + 0.36 * light) + 0.17 * gloss + 0.08 * strip, badge);
-	color = lerp(color, base * 1.3, input.Surface.z);
-	color += Material.Diffuse.rgb * 0.39 * smoothstep(0.4, 0.78, edge);
+	// 識別パネルは落ち着いた半光沢塗装。HUD の原色はそのまま残す。
+	float3 panel = lerp(base, float3(0.41, 0.45, 0.51), 0.27);
+	color = lerp(color, panel * (0.64 + 0.35 * light) + 0.10 * gloss + 0.04 * strip, badge);
+	color = lerp(color, base * 1.08, input.Surface.z);
+	color += Material.Diffuse.rgb * 0.12 * smoothstep(0.4, 0.78, edge);
 	color *= 1.0 - 0.75 * smoothstep(0.71, 0.97, edge);
+	// Surface.b が 0.25 の肌には暖色の回り込みを使い、識別色の反射を避ける。
+	if (input.Surface.z > 0.1 && input.Surface.z < 0.5)
+	{
+		float wrap = saturate(0.5 + 0.5 * dot(n, key));
+		color = base * lerp(float3(0.79, 0.62, 0.60), float3(1.04, 1.02, 1.00), wrap);
+	}
 	return lerp(saturate(color), float3(0.12, 0.10, 0.10), Material.Ambient.a);
 }
 

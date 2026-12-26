@@ -55,7 +55,7 @@ def islands(points, faces):
         groups.setdefault(root(i), []).append(i)
     return list(groups.values())
 
-# 0: 塗装、1: 金属、2: プレイヤー色、3: 発光。色はゲームの表示値。
+# 0: 塗装、1: 金属、2: プレイヤー色、3: 発光、4: 肌。色はゲームの表示値。
 STEEL = ('8794ae', 1)
 JOINT = ('263049', 1)
 RUBBER = ('16182b', 0)
@@ -64,34 +64,74 @@ PLAYER = ('ff4058', 2)
 GOLD = ('ffb343', 1)
 
 
+def iris(x, y):
+    # 目の曲面に沿う楕円。上まぶた側を深い藍にし、下半分に水色の光を入れる。
+    u = (x - 2.76) / 0.81
+    v = (y - 98.45) / 1.04
+    r = (u*u + v*v)**0.5
+    if (u + 0.36)**2 + (v - 0.36)**2 < 0.048:
+        return ('fffdf4', 3)
+    if r > 0.89 or r < 0.32:
+        return ('10203b', 0)
+    if 0.71 < r < 0.81 and v < 0.25:
+        return ('65ece2', 3)
+    if v > 0.25:
+        return ('18476b', 0)
+    return ('158793', 0) if v > -0.28 else ('48cbc5', 0)
+
+
 def mio(i, x, y, z):
     # Mk.Girl の接続部品。顔、ヘッドホン、前髪は別の色。
-    plum = ('643691', 0)
-    pink = ('ff91b6', 0)
+    navy = ('23334b', 0)
+    pearl = ('f4f5f2', 0)
+    trim = ('dba86d', 1)
+    skin = ('ffdbc6', 4)
     if i >= 44:
-        return ('bca1ff', 0) if y > 100 else ('9161df', 0)
+        if y < 95:
+            return ('81a6bd', 0)
+        return ('b2cedc', 0) if y < 101 else ('dbe9f0', 0)
     if i == 1:
-        return ('ffdbbf', 0)
+        if 97.35 < y < 99.56 and 1.42 < x < 4.5 and z < 3.74 and z > 1.8:
+            return ('fff7f1', 4)
+        if 94.62 < y < 95.16 and x < 0.80 and z > 3.6:
+            return ('e6978d', 4)
+        if 95.8 < y < 97.3 and 2.15 < x < 4.0 and z > 3:
+            return ('ffc5b4', 4)
+        return skin
     if i in (6, 28):
-        return ('29ffed', 3)
-    if i in (7, 15, 21, 29, 35, 42):
-        return RUBBER
-    if i in (2, 19, 39, 20, 41):
-        return PLAYER
+        return iris(x, y)
+    if i in (7, 15, 29, 35):
+        return ('262238', 0)
+    if i in (21, 42):
+        return ('62565a', 0)
+    if i == 2:
+        if x > 7.5:
+            return ('55ccc8', 3) if 99.4 < y < 101.3 else trim
+        return navy if y < 105 else pearl
+    if i in (19, 39):
+        return trim
+    if i in (20, 41):
+        return pearl if y > 61 else navy
     if i == 0:
+        if y > 91:
+            return skin
         if y > 81:
-            return PLAYER
-        return plum if y < 73 or x > 4 else IVORY
+            return PLAYER if z < -2 or x > 4.5 else pearl
+        if 73 < y < 78:
+            return skin
+        return navy
     if i == 24:
-        return GOLD if y < 90 else pink
+        return trim if y < 90 else navy
     if i in (23, 40):
-        return plum if y > 51 else IVORY
+        if y > 56:
+            return navy
+        return skin if y > 47 else pearl
     if i in (22, 43):
-        return PLAYER if y > 22 else plum
+        return PLAYER if 21 < y < 30 else pearl
     if i in (14, 34, 9, 31):
-        return pink
+        return navy
     if i in (16, 17, 18, 36, 37, 38):
-        return RUBBER if 5 < x < 7 else GOLD
+        return RUBBER if 5 < x < 7 else trim
     return STEEL if i in (5, 27, 8, 30) else JOINT
 
 
@@ -207,7 +247,7 @@ def color_layers(data, mesh, paint, number):
     rgb, masks = [], []
     for color, kind in palette:
         rgb.extend([v/255 for v in bytes.fromhex(color)] + [1.])
-        masks.extend([float(kind == k) for k in (1, 2, 3)] + [1.])
+        masks.extend([float(kind == 1), float(kind == 2), 0.25 if kind == 4 else float(kind == 3), 1.])
     return layer(0, rgb, indices), layer(1, masks, indices)
 
 
