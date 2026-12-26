@@ -82,21 +82,19 @@ def iris(x, y):
 
 def mio(i, x, y, z):
     # Mk.Girl の接続部品。顔、ヘッドホン、前髪は別の色。
-    navy = ('23334b', 0)
-    pearl = ('f4f5f2', 0)
-    trim = ('dba86d', 1)
+    pearl = ('edf4ff', 0)
+    navy = ('263552', 0)
+    silver = ('859cb8', 1)
     skin = ('ffdbc6', 4)
     if i >= 44:
-        if y < 95:
-            return ('81a6bd', 0)
-        return ('b2cedc', 0) if y < 101 else ('dbe9f0', 0)
+        return ('bfd7e6', 0)
     if i == 1:
         if 97.35 < y < 99.56 and 1.42 < x < 4.5 and z < 3.74 and z > 1.8:
             return ('fff7f1', 4)
         if 94.62 < y < 95.16 and x < 0.80 and z > 3.6:
             return ('e6978d', 4)
         if 95.8 < y < 97.3 and 2.15 < x < 4.0 and z > 3:
-            return ('ffc5b4', 4)
+            return ('ffd3bd', 4)
         return skin
     if i in (6, 28):
         return iris(x, y)
@@ -106,33 +104,19 @@ def mio(i, x, y, z):
         return ('62565a', 0)
     if i == 2:
         if x > 7.5:
-            return ('55ccc8', 3) if 99.4 < y < 101.3 else trim
-        return navy if y < 105 else pearl
-    if i in (19, 39):
-        return trim
-    if i in (20, 41):
-        return pearl if y > 61 else navy
-    if i == 0:
-        if y > 91:
-            return skin
-        if y > 81:
-            return PLAYER if z < -2 or x > 4.5 else pearl
-        if 73 < y < 78:
-            return skin
+            return ('54e1ec', 3) if 99.4 < y < 101.3 else silver
         return navy
-    if i == 24:
-        return trim if y < 90 else navy
-    if i in (23, 40):
-        if y > 56:
-            return navy
-        return skin if y > 47 else pearl
-    if i in (22, 43):
-        return PLAYER if 21 < y < 30 else pearl
-    if i in (14, 34, 9, 31):
-        return navy
+    # 胴・太もも・すねの装甲は部品ごとに白で統一し、面の途中で肌色と切り替えない。
+    if i in (0, 5, 22, 23, 27, 40, 43):
+        return pearl
+    # 肩の関節・左右の腰装甲・つま先にプレイヤーの識別色を残す。
+    if i in (9, 19, 20, 31, 39, 41):
+        return PLAYER
     if i in (16, 17, 18, 36, 37, 38):
-        return RUBBER if 5 < x < 7 else trim
-    return STEEL if i in (5, 27, 8, 30) else JOINT
+        return RUBBER if 5 < x < 7 else silver
+    if i in (3, 12, 25, 32):
+        return silver
+    return navy
 
 
 def rei(i, x, y, z):
