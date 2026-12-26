@@ -97,6 +97,15 @@ bool SkinnedModel::ReadMesh(const aiMesh& source, size_t meshNode, const NodeNam
 		const aiVector3D& n = source.mNormals[i];
 		vertices[i].Position = { p.x, p.y, p.z };
 		vertices[i].Normal = { n.x, n.y, n.z };
+		if (source.HasVertexColors(0) && source.HasVertexColors(1)) {
+			const auto& paint = source.mColors[0][i];
+			const auto& surface = source.mColors[1][i];
+			vertices[i].Paint = { paint.r, paint.g, paint.b };
+			vertices[i].Surface = { surface.r, surface.g, surface.b };
+		} else {
+			// 再出力直後など、色を付ける前のモデルは全身をプレイヤー色にする。
+			vertices[i].Surface = { 0.0f, 1.0f, 0.0f };
+		}
 	}
 	for (unsigned i = 0; i < source.mNumBones; ++i) {
 		const aiBone& bone = *source.mBones[i];
@@ -391,19 +400,21 @@ void SkinnedModel::Update(SKINNED_POSE& pose, const SKINNED_REQUEST& request, fl
 	SamplePose(pose, blend);
 }
 
-void SkinnedModel::Draw(const SKINNED_POSE& pose, const XMMATRIX& world, const XMFLOAT4& color) const
+void SkinnedModel::Draw(const SKINNED_POSE& pose, const XMMATRIX& world, const XMFLOAT4& color, float damage) const
 {
 	if (!IsLoaded()) return;
 	if (pose.Global.size() != m_Nodes.size()) {
 		SKINNED_POSE idle;
 		Reset(idle);
-		Draw(idle, world, color);
+		Draw(idle, world, color, damage);
 		return;
 	}
 	Shader_BeginSkinned();
 	Shader_SetWorldMatrix(world);
 	MATERIAL material{};
 	material.Diffuse = material.Ambient = color;
+	// キャラ描画では環境色の未使用のアルファに被弾の暗さを渡す。
+	material.Ambient.w = damage;
 	Shader_SetMaterial(material);
 
 	ID3D11DeviceContext* context = DirectXGetDeviceContext();

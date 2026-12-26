@@ -308,7 +308,7 @@ void CodexMenu::SetBackdropCamera(const STAGE& stage) const
 		static_cast<float>(BACKDROP_WIDTH) / static_cast<float>(BACKDROP_HEIGHT), 0.1f, radius * 6.0f));
 }
 
-void CodexMenu::DrawCharacterPreview(CHARACTER_TYPE character, const RECT2D& area, float yaw, float viewHeight) const
+void CodexMenu::DrawCharacterPreview(CHARACTER_TYPE character, const RECT2D& area, float yaw, float viewHeight, int slot) const
 {
 	const auto& model = m_PreviewModels[character];
 	if (!model.IsLoaded()) {
@@ -332,7 +332,7 @@ void CodexMenu::DrawCharacterPreview(CHARACTER_TYPE character, const RECT2D& are
 	light.Diffuse = { 0.85f, 0.85f, 0.9f, 1.0f };
 	light.Ambient = { 0.45f, 0.42f, 0.48f, 1.0f };
 	Shader_SetLight(light);
-	model.Draw(m_PreviewPoses[character], world, WHITE);
+	model.Draw(m_PreviewPoses[character], world, slot >= 0 ? Fighter::GetPlayerColor(slot) : WHITE);
 	// 後続のカード・文字・通信警告を、通常の2D描画へ戻す。
 	SetViewport(0.0f, 0.0f, static_cast<float>(SCREEN_WIDTH), static_cast<float>(SCREEN_HEIGHT));
 	SetDepthEnable(false);
@@ -721,13 +721,13 @@ void CodexMenu::DrawLobby(const SceneCalc& scene, const VersusCalc& participants
 				Word("ダミー", x + LOBBY_CARD_WIDTH * 0.5f, LOBBY_CARD_TOP + 200, 24, MUTED, TEXT2D_FONT_POP, GLYPH_ALIGN_CENTER);
 				continue;
 			}
-			DrawCharacterPreview(characters[slot], preview, yaw, PREVIEW_VIEW_HEIGHT);
+			DrawCharacterPreview(characters[slot], preview, yaw, PREVIEW_VIEW_HEIGHT, slot);
 			Word(CHARACTER_DATA::Get(characters[slot]).Name, x + LOBBY_CARD_WIDTH * 0.5f, LOBBY_CARD_TOP + 382, 22, MUTED,
 				TEXT2D_FONT_POP, GLYPH_ALIGN_CENTER);
 			if (focus == slot) Word("十字キー  ←→ キャラ   ↑↓ 強さ", x + 6, LOBBY_STATUS_Y, 15, INK);
 			continue;
 		}
-		DrawCharacterPreview(characters[slot], preview, yaw, PREVIEW_VIEW_HEIGHT);
+		DrawCharacterPreview(characters[slot], preview, yaw, PREVIEW_VIEW_HEIGHT, slot);
 		Word(CHARACTER_DATA::Get(characters[slot]).Name, x + LOBBY_CARD_WIDTH * 0.5f, LOBBY_CARD_TOP + 382, 22, INK,
 			TEXT2D_FONT_POP, GLYPH_ALIGN_CENTER);
 		if (ready) {

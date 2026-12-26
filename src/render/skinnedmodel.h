@@ -86,8 +86,8 @@ public:
 	/// @param position 位置を入れる先
 	/// @return 取得できたら true（番号が範囲外・姿勢が未計算なら false）
 	bool GetNodePosition(const SKINNED_POSE& pose, int node, ANIM_VEC3& position) const;
-	/// @brief 姿勢とワールド行列を使い、全体を指定色で描く
-	void Draw(const SKINNED_POSE& pose, const XMMATRIX& world, const XMFLOAT4& color) const;
+	/// @brief 指定色を識別用の部品に使い、damage は被弾による暗さを表す
+	void Draw(const SKINNED_POSE& pose, const XMMATRIX& world, const XMFLOAT4& color, float damage = 0.0f) const;
 
 private:
 	struct Node

@@ -58,7 +58,7 @@ public:
 private:
 	float GetSeconds() const; // メニューを作ってからの秒数（背景のカメラ・帯の流れ・揺れに使う）
 	float GetPop() const; // 選んでいる項目が変わってからの弾み（0 から始まり少し行き過ぎて 1）
-	void DrawCharacterPreview(CHARACTER_TYPE character, const RECT2D& area, float yaw, float viewHeight) const;
+	void DrawCharacterPreview(CHARACTER_TYPE character, const RECT2D& area, float yaw, float viewHeight, int slot = -1) const;
 	void Background() const;
 	void Header(const char* title, const char* eyebrow) const;
 	void Footer(const char* help) const;

@@ -74,6 +74,7 @@ struct PS_IN
 	float4 Diffuse  : COLOR0;
 	float2 TexCoord : TEXCOORD0;
 	float3 WorldPosition : TEXCOORD1;	// 霧の距離を測るワールド座標
+	float4 Surface : TEXCOORD3; // xyz：金属、識別色、発光。w：キャラの塗装を使う
 	float3 WorldNormal : TEXCOORD2;		// ワールドの法線（子供部屋の光の計算に使う。正規化していない）
 };
 
@@ -81,6 +82,7 @@ struct PS_IN
 PS_IN TransformAndLight(VS_IN input)
 {
 	PS_IN output;
+	output.Surface = 0.0f;
 	matrix wvp = mul(mul(World, View), Projection);
 	output.Position = mul(input.Position, wvp);
 	output.WorldPosition = mul(input.Position, World).xyz;
