@@ -258,6 +258,9 @@ def write_clip(frames, rig, out, meshes):
     cmds.playbackOptions(min=0, max=length, animationStartTime=0, animationEndTime=length)
     cmds.select(PREFIX + 'root', hierarchy=True, replace=True)
     if meshes:
+        # 張り出した左右の肩装甲だけを出力から外す。親の球関節と腕の骨は残す。
+        for side in ('L', 'R'):
+            cmds.delete('|group1|Body|{0}_ShoulderJoint|{0}_Shoulder'.format(side))
         cmds.select('group1', add=True)
     for command in ('FBXResetExport', 'FBXExportInAscii -v false', 'FBXExportFileVersion -v FBX201800',
                     'FBXExportUpAxis y', 'FBXExportBakeComplexAnimation -v true',

@@ -61,7 +61,6 @@ JOINT = ('263049', 1)
 RUBBER = ('16182b', 0)
 IVORY = ('fff3df', 0)
 PLAYER = ('ff4058', 2)
-GOLD = ('ffb343', 1)
 
 
 def iris(x, y):
@@ -161,24 +160,27 @@ def nova(i, x, y, z):
 
 
 def gantetsu(i, x, y, z):
-    copper = ('db7032', 1)
+    # 肩装甲を除いた50メッシュの順。肩の球関節は 27・28。
+    armor = ('454953', 1)
+    brass = ('a78a59', 1)
+    dark = ('22252d', 1)
     if i == 1:
-        return ('ffda62', 3) if z > 2 and 99 < y < 103 else RUBBER
+        return ('ffc15e', 3) if z > 2 and 99 < y < 103 else RUBBER
     if 5 <= i <= 16:
-        return GOLD if i % 2 == 0 else JOINT
-    if i in (19, 20, 28, 30):
+        return brass if i % 2 == 0 else dark
+    if i in (20, 38, 46):
         return PLAYER
-    if i in (0, 18, 33, 37, 45):
-        return copper
-    if i in (34, 35):
-        return ('8e2439', 0) if y > 36 else GOLD
-    if i in (40, 48):
-        return PLAYER if y > 22 else copper
-    if i in (38, 46, 41, 49, 17, 31, 32):
+    if i in (0, 18, 19, 23, 26, 31, 35, 37, 43, 45):
+        return armor
+    if i in (2, 3, 4, 21, 24, 40, 48):
+        return brass
+    if i in (29, 32, 33):
+        return ('522734', 0)
+    if i in (27, 28, 34, 42):
+        return ('adb3b9', 1)
+    if i in (17, 30, 36, 39, 44, 47):
         return RUBBER
-    if i in (21, 24, 39, 47):
-        return STEEL
-    return JOINT
+    return dark
 
 
 # FBX 7.5 バイナリの既存ノードはプロパティを再変換せず、終了位置だけ振り直す。
@@ -244,7 +246,7 @@ def read_nodes(data, start, edits):
             # 既存の法線・マテリアルの参照を残す。再実行時は自分の色だけを置換。
             layers = [n for n in sub if n[0] == b'Layer']
             colors = [n for n in sub if n[0] == b'LayerElementColor']
-            # ガンテツの造形用のマスクは3・4番目に退避する。
+            # 元モデルに造形用のマスクがあれば3・4番目に残す。
             names = [n[3][1][2][5:] for n in colors]
             if names[:2] == [b'Paint', b'Surface']:
                 colors = colors[2:]
@@ -284,7 +286,7 @@ def export(path, paint):
     if data[:18] != b'Kaydara FBX Binary' or unpack_from('<I', data, 23)[0] != 7500:
         raise ValueError('Expected binary FBX 7.5')
     edits = {s: color_layers(data, m, paint, i) for i, (s, _, m) in enumerate(meshes(data))}
-    if len(edits) != (52 if paint == gantetsu else 1):
+    if len(edits) != (50 if paint == gantetsu else 1):
         raise ValueError('Unexpected mesh count')
     out = bytearray(data[:27])
     write_nodes(out, read_nodes(data, 27, edits))
