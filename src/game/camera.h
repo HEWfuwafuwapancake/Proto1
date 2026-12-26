@@ -12,10 +12,9 @@ class Match;
 /// @file camera.h
 /// @brief TPS カメラ（いつもはソフトロック。腕が求める間だけハードロック。ソフト・ハードは操作では切り替えない）
 /// @details
-///   - ソフトロック：カメラは自由に回せ、画面に見えていて浮島・高台にさえぎられていない相手を狙う。
-///     狙っている相手へ左右だけ少しずつ寄せる（中間ロック。強さは腕ごと。視点で動く技・場外から戻る間は寄せない）。
-///     相手が画面の外へ出ても少しの間は狙い続ける。右スティックをはじく（マウスの素早い横振り・← →）と、
-///     その側にいる相手へロックを移し、少しの間カメラをその相手へ向ける
+///   - ソフトロック：カメラは自由に回せ、相手へは寄せない。かぎ括弧が画面に収まり、浮島・高台にさえぎられていない相手のうち、
+///     視線に近く距離も近い相手を狙う（自分より前の相手を優先する）。画面の外へ出た相手はすぐ外す。
+///     腕の技の間は、相手が画面にいる限り替えない
 ///   - ハードロック：腕が求めている間（レーザーの溜め）だけ。求め始めたときのソフトの相手をロックし、カメラが向き続ける。
 ///     浮島・高台の陰に隠れたら、ほかに画面に見えている相手へ移す（いなければソフトへ戻る）。
 ///     相手がいなくなったら（場外・やられた・スモークで隠れた）ソフトへ戻る。
@@ -92,6 +91,10 @@ public:
 	/// @return 左右の向き（ラジアン。0 で +Z 方向、プラスで右回り）
 	float GetYaw(void) const;
 
+	/// @brief カメラが追いかけている目標の左右の向きを取得する（CPU が視点の入力を作るのに使う）
+	/// @return 目標の左右の向き（ラジアン。視点の入力はこの向きへ足され、GetYaw は少し遅れて追いつく）
+	float GetYawGoal(void) const { return m_YawGoal; }
+
 	/// @brief 操作で決めたカメラの上下の向きを取得する（ナックルの空中の突進・モーニングスターの投げの角度に使う）
 	/// @details 低い地形を越えるために画面の向きを下げている分は含めない（画面の向きは GetDirection）
 	/// @return 上下の向き（ラジアン。プラスで上を見る）
@@ -111,10 +114,11 @@ private:
 	void CollectTargets(CAMERA_FOCUS_TARGET* targets) const;
 	bool IsTargetAvailable(int target, const CAMERA_FOCUS_TARGET* targets) const;
 	VEC3 LockFocusPoint(const VEC3& player, const CAMERA_FOCUS_TARGET* targets) const;
-	void UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets, float assist, float dt); // assist：中間ロックの寄せる強さ（0 より大きければ画面の外へ出た相手も少し保つ）
+	void UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets, float dt);
+	int PickLockTarget(const CAMERA_FOCUS_TARGET* targets, float dt); // ソフトロックの相手を選ぶ（いなければ -1）
 	bool UpdateAttackTurn(const CAMERA_FOCUS_TARGET* targets, float dt);
 	void LeaveHardLock(void); // ハードロックをやめてソフトロックへ戻る
-	int PickSoftTarget(const CAMERA_FOCUS_TARGET* targets, int exclude) const; // 画面に見えている相手を選ぶ（exclude は選ばない。-1 で全員から）
+	int PickSoftTarget(const CAMERA_FOCUS_TARGET* targets, int exclude) const; // 陰に隠れたハードロックの移し先を選ぶ（exclude は選ばない）
 	int PickFlickTarget(const CAMERA_FOCUS_TARGET* targets, int current, int direction) const; // はじいた側にいる、さえぎられていない相手を選ぶ（いなければ -1）
 	void CollectUnblocked(const CAMERA_FOCUS_TARGET* targets, CAMERA_FOCUS_TARGET* unblocked) const; // 浮島・高台にさえぎられた相手を外した写しを作る
 	bool IsBlocked(int target, const CAMERA_FOCUS_TARGET* targets) const; // カメラからその相手までが浮島・高台にさえぎられているか
@@ -151,9 +155,7 @@ private:
 	int m_SavedTarget = -1;	// つかむ前のターゲット番号
 	bool m_WasHolding = false;	// 1つ前のフレームで敵をつかんでいたか
 	float m_SwitchRemaining = 0.0f;	// 切り替え用の速い角度のバネを使う残り秒数
-	float m_SoftKeepSeconds = 0.0f;	// 中間ロック：画面の外へ出た相手を、あと何秒狙い続けるか
-	float m_FlickTurnSeconds = 0.0f;	// ソフトロックではじいて移した相手へ、あと何秒カメラを向けるか
-	float m_HiddenSeconds = 0.0f;	// ハードロックの相手が浮島・高台の陰に隠れている秒数
+	float m_HiddenSeconds = 0.0f;	// 今の相手が浮島・高台の陰に隠れている秒数
 	bool m_AttackTurnPending = false;
 	int m_AttackTurnTarget = -1;
 	float m_AttackTurnSeconds = 0.0f; // 振り向きの残り秒数

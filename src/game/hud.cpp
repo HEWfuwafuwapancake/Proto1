@@ -125,10 +125,6 @@ static constexpr XMFLOAT4 CONTROL_GUIDE_BACKGROUND{ 0.0f, 0.0f, 0.0f, 0.55f };	/
 
 // レティクル（ロックオン中は相手を囲むかぎ括弧。色でハード・ソフトを分ける。狙う相手がいなければ画面の真ん中の十字）
 static constexpr XMFLOAT4 LOCK_RETICLE_COLOR{ 1.0f, 0.78f, 0.2f, 1.0f };	// ハードロックのかぎ括弧・文字の色（黄色）
-static constexpr float LOCK_RETICLE_PADDING = 1.15f;	// 体の上下の幅に対する、かぎ括弧の高さの倍率
-static constexpr float LOCK_RETICLE_ASPECT = 0.8f;		// かぎ括弧の幅 ÷ 高さ
-static constexpr float LOCK_RETICLE_MIN_HALF = 16.0f;	// かぎ括弧の高さの半分の最小（遠い相手）
-static constexpr float LOCK_RETICLE_MAX_HALF = 220.0f;	// かぎ括弧の高さの半分の最大（近い相手）
 static constexpr float LOCK_RETICLE_CORNER = 0.35f;		// 角の線の長さ（幅・高さの半分のうち短い方に対する割合）
 static constexpr float LOCK_RETICLE_THICKNESS = 3.0f;	// 角の線の太さ
 static constexpr float LOCK_TEXT_HEIGHT = 24.0f;		// かぎ括弧の下の距離（「11m」）の文字画像の高さ
@@ -548,9 +544,9 @@ void Hud::DrawReticle(void) const
 		if (!m_Camera->WorldToScreen({ body.Start.X, bottom, body.Start.Z }, &bottomScreen)) return;
 		const float centerX = (topScreen.x + bottomScreen.x) * 0.5f / m_Scale;
 		const float centerY = (topScreen.y + bottomScreen.y) * 0.5f / m_Scale;
-		float halfH = fabsf(bottomScreen.y - topScreen.y) * 0.5f / m_Scale * LOCK_RETICLE_PADDING;
-		halfH = halfH < LOCK_RETICLE_MIN_HALF ? LOCK_RETICLE_MIN_HALF : (halfH > LOCK_RETICLE_MAX_HALF ? LOCK_RETICLE_MAX_HALF : halfH);
-		const float halfW = halfH * LOCK_RETICLE_ASPECT;
+		// 大きさは、ロックできるか（画面に収まるか）の判定と同じ計算を使う。
+		const float halfH = CameraCalcLockFrameHalfHeight(fabsf(bottomScreen.y - topScreen.y) / m_Scale);
+		const float halfW = halfH * CAMERA_LOCK_FRAME_ASPECT;
 		const float corner = (halfW < halfH ? halfW : halfH) * LOCK_RETICLE_CORNER;
 		const float t = LOCK_RETICLE_THICKNESS;
 		const float left = centerX - halfW, right = centerX + halfW;

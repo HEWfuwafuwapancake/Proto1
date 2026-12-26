@@ -46,7 +46,6 @@ static constexpr float RANGE_RING_RADIUS = 0.08f; // 当たる範囲の円に並
 static constexpr ACTION ARM_ACTIONS[] = { ACTION_ARM_LEFT, ACTION_ARM_RIGHT };
 static constexpr PARTICLE_COLOR PICKUP_RING_COLOR{ 0.5f, 1.0f, 0.7f, 1.0f }; // 腕カプセルを拾ったときの足元の輪の色
 static constexpr int WEAR_DURABILITY = 25; // 耐久がこれ以下になったら、腕から煙と火花を出す
-static constexpr float CAMERA_ASSIST = 0.5f; // 中間ロックの強さの基本（素手。ほかの腕は各ファイルの CAMERA_ASSIST）
 static constexpr float WEAR_SMOKE_SECONDS = 0.25f; // その煙を出す間隔
 static constexpr int WEAR_SPARK_EVERY = 3; // 煙の何回に1回、小さな火花も出すか
 // 装備時の耐久は全腕共通。素手は0。
@@ -461,16 +460,6 @@ bool ArmManager::WantsHardLock(void) const
 		if (m_Arms[hand][m_Types[hand]]->WantsHardLock()) return true;
 	}
 	return false;
-}
-
-float Arm::GetCameraAssist() const
-{
-	return CAMERA_ASSIST;
-}
-
-float ArmManager::GetCameraAssist(void) const
-{
-	return fminf(m_Arms[0][m_Types[0]]->GetCameraAssist(), m_Arms[1][m_Types[1]]->GetCameraAssist());
 }
 
 bool ArmManager::AllowsTargetSwitch(void) const

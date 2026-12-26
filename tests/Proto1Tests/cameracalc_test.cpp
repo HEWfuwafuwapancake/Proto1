@@ -21,19 +21,6 @@ namespace Proto1Tests
 		EXPECT_NEAR(0.4f, CameraCalcAttackTurnYaw(0.0f, 0.4f, 0.6f, 1.0f), CAMERA_EPSILON);
 	}
 
-	// 中間ロック：強さ 0 なら寄せず、強さがあれば 1/60 秒刻みでも相手の向きへ短い方向（π をまたぐ側）から寄っていく
-	TEST(CameraCalcTest, AssistYawPullsTowardTarget)
-	{
-		const float start = CAMERA_PI - 0.2f;
-		const float target = -CAMERA_PI + 0.2f; // 短い方向へ 0.4 ラジアン先
-		EXPECT_NEAR(start, CameraCalcAssistYaw(start, target, 0.0f, 4.0f, 1.0f / 60.0f), CAMERA_EPSILON);
-		float yaw = start;
-		for (int i = 0; i < 60; ++i) yaw = CameraCalcAssistYaw(yaw, target, 0.5f, 4.0f, 1.0f / 60.0f);
-		// 1 秒で残りの差は exp(-0.5 × 4) ≒ 0.135 倍（0.4 × 0.135 ≒ 0.054）
-		EXPECT_NEAR(0.4f * expf(-2.0f), fabsf(atan2f(sinf(target - yaw), cosf(target - yaw))), 1.0e-3f);
-		EXPECT_LT(yaw, 0.0f); // π をまたいで寄った
-	}
-
 	// ゲームと同じ形の浮島（30 × 30、上の面 y = 0、厚さ 2）
 	static STAGE MakeCameraStage(void)
 	{
@@ -284,6 +271,52 @@ namespace Proto1Tests
 		CAMERA_FOCUS_TARGET two[2] = { { { 1.0f, 0.0f, 10.0f }, true }, { { -2.0f, 0.0f, 10.0f }, true } };
 		EXPECT_EQ(0, CameraCalcPickVisible({ 0, 0, 0 }, 0.0f, 0.0f, fov, aspect, 0.05f, 40.0f, two, 2, -1, 0.0f));
 		EXPECT_EQ(1, CameraCalcPickVisible({ 0, 0, 0 }, 0.0f, 0.0f, fov, aspect, 0.05f, 40.0f, two, 2, 1, 0.25f));
+	}
+
+	// 自分（原点）の 4.5m 後ろ・少し上から、12° 見下ろして +Z を見るカメラ
+	static int PickLock(const CAMERA_FOCUS_TARGET* targets, int count, int current)
+	{
+		const float pitch = -12.0f * CAMERA_PI / 180.0f;
+		const VEC3 head{ 0.0f, 1.44f, 0.0f };
+		const CAMERA_VIEW view{ CameraCalcOrbitPosition(head, 0.0f, pitch, 4.5f), 0.0f, pitch, CAMERA_PI / 3.0f, 16.0f / 9.0f };
+		return CameraCalcPickLock(view, head, targets, count, current,
+			{ 1.8f, 0.03f, 40.0f, CAMERA_PI / 180.0f, 6.0f * CAMERA_PI / 180.0f });
+	}
+
+	// 自分から見て右へ degrees 度・distance m の相手
+	static CAMERA_FOCUS_TARGET EnemyAt(float degrees, float distance)
+	{
+		const float angle = degrees * CAMERA_PI / 180.0f;
+		return { { sinf(angle) * distance, 0.9f, cosf(angle) * distance }, true };
+	}
+
+	// ソフトロックは視線に近い相手を選び、角度の差が小さければ近い相手を選ぶ。前に相手がいれば後ろの相手は選ばない。
+	TEST(CameraCalcTest, PickLock_PrefersViewDirectionThenDistanceAndFront)
+	{
+		const CAMERA_FOCUS_TARGET farFront[2] = { EnemyAt(0.0f, 20.0f), EnemyAt(15.0f, 3.0f) };
+		EXPECT_EQ(1, PickLock(farFront, 2, -1));
+		const CAMERA_FOCUS_TARGET nearSide[2] = { EnemyAt(0.0f, 10.0f), EnemyAt(40.0f, 3.0f) };
+		EXPECT_EQ(0, PickLock(nearSide, 2, -1));
+		const CAMERA_FOCUS_TARGET behind[2] = { EnemyAt(180.0f, 2.0f), EnemyAt(0.0f, 6.0f) };
+		EXPECT_EQ(1, PickLock(behind, 2, -1));
+		EXPECT_EQ(0, PickLock(behind, 1, -1)); // 後ろの相手しかいなければ選ぶ
+	}
+
+	// かぎ括弧が画面の端に収まらない相手は選ばない。今の相手は、端の余白に入っても収まっている間は保つ。
+	TEST(CameraCalcTest, PickLock_RequiresFrameInsideScreen)
+	{
+		int firstNew = -1, firstKept = -1, firstCenter = -1; // 端へ動かして、選べなくなった最初の角度（0.1° 刻み）
+		const float pitch = -12.0f * CAMERA_PI / 180.0f;
+		const CAMERA_VIEW view{ CameraCalcOrbitPosition({ 0.0f, 1.44f, 0.0f }, 0.0f, pitch, 4.5f), 0.0f, pitch, CAMERA_PI / 3.0f, 16.0f / 9.0f };
+		for (int i = 0; i < 900; ++i) {
+			const CAMERA_FOCUS_TARGET enemy = EnemyAt(i * 0.1f, 10.0f);
+			if (firstNew < 0 && PickLock(&enemy, 1, -1) < 0) firstNew = i;
+			if (firstKept < 0 && PickLock(&enemy, 1, 0) < 0) firstKept = i;
+			if (firstCenter < 0 && !CameraCalcIsOnScreen(view, enemy.Position)) firstCenter = i;
+		}
+		EXPECT_GT(firstNew, 0);
+		EXPECT_LT(firstNew, firstKept);
+		EXPECT_LT(firstKept, firstCenter);
 	}
 
 	// 地形のマップ：見ている点の後ろ（+Z）に、指定した高さの台を1つ置き、残りは高さ 0 の床

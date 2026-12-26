@@ -89,17 +89,6 @@ struct CAMERA_FOCUS_TARGET
 /// @return 水平角（ラジアン。0で+Z方向、プラスで右回り）
 float CameraCalcYawTo(const VEC3& from, const VEC3& to, float fallbackYaw);
 
-/// @brief 中間ロック：左右の向きを、狙っている相手の向きへ少しだけ寄せる
-/// @details 残りの角度の差を、1秒あたり strength × rate の速さで指数的に縮める（フレームの長さによらず同じ寄り方）。
-///          strength が 0 なら寄せない（今のソフトロックと同じ）
-/// @param yaw 今の左右の目標角（ラジアン）
-/// @param targetYaw 相手のいる左右の向き（ラジアン）
-/// @param strength 寄せる強さ（0〜1。0 以下なら寄せない）
-/// @param rate 強さ 1 のときの、1秒あたりに縮める速さ（大きいほど速く寄る）
-/// @param dt 1フレームの秒数（0 以下なら寄せない）
-/// @return 寄せたあとの左右の角度（-π〜π）
-float CameraCalcAssistYaw(float yaw, float targetYaw, float strength, float rate, float dt);
-
 /// @brief 開始角から最短方向へ、角度上限を守って振り向く途中の角度を求める
 /// @param progress 振り向きの進み具合（0 から 1）
 float CameraCalcAttackTurnYaw(float start, float goal, float maxAngle, float progress);
@@ -176,7 +165,69 @@ enum CAMERA_MODE
 	CAMERA_MODE_SOFT,	///< ソフトロック：カメラは自由に回せ、画面に見えている相手を狙う
 };
 
-/// @brief 画面に映っている相手のうち、画面の真ん中にいちばん近い相手を選ぶ（ソフトロック）
+/// @brief カメラの位置・向き・視野（画面のどこに映るかの計算に使う）
+struct CAMERA_VIEW
+{
+	VEC3 Eye;		///< カメラの位置
+	float Yaw;		///< 左右の向き（ラジアン。0 で +Z 方向を見る、プラスで右回り）
+	float Pitch;	///< 上下の向き（ラジアン。プラスで上を見る）
+	float Fov;		///< 縦の視野角（ラジアン）
+	float Aspect;	///< 画面の横幅 ÷ 高さ
+};
+
+/// @brief ソフトロックの相手を選ぶときの値
+struct CAMERA_LOCK_PARAMS
+{
+	float BodyHeight;		///< 相手の体の高さ（かぎ括弧の大きさを決める）
+	float ScreenMargin;		///< 新しく選ぶとき、かぎ括弧の左右と画面の端の間に残す割合（画面の半分の幅を1とする）
+	float MaxDistance;		///< カメラから選ぶ相手までのいちばん遠い距離
+	float DistanceWeight;	///< 自分からの距離 1m を、左右の角度の何ラジアン分とみなすか
+	float KeepBonus;		///< 今の相手を優先する角度（ラジアン。ちらつき防止）
+};
+
+/// @brief かぎ括弧の横幅 ÷ 高さ
+static constexpr float CAMERA_LOCK_FRAME_ASPECT = 0.8f;
+
+/// @brief 相手を囲むかぎ括弧の高さの半分を出す（HUD の表示と、ロックできるかの判定で同じものを使う）
+/// @param bodyPixels 画面に映った体の高さ（高さ 720 の画面でのピクセル）
+/// @return かぎ括弧の高さの半分（高さ 720 の画面でのピクセル。小さすぎ・大きすぎは範囲に収める）
+float CameraCalcLockFrameHalfHeight(float bodyPixels);
+
+/// @brief 点が画面の中に映っているか調べる
+/// @param view カメラの位置・向き・視野
+/// @param point 調べる点（ワールド座標）
+/// @return true：映っている、false：画面の外か、カメラの後ろ
+bool CameraCalcIsOnScreen(const CAMERA_VIEW& view, const VEC3& point);
+
+/// @brief 相手のかぎ括弧の左右が画面に収まり、体の中心が画面の上下の中にあるか調べる
+/// @param view カメラの位置・向き・視野
+/// @param center 相手の体の中心（ワールド座標）
+/// @param bodyHeight 相手の体の高さ
+/// @param margin かぎ括弧の左右と画面の端の間に残す割合（画面の半分の幅を1とする）
+/// @return true：収まっている、false：はみ出している
+bool CameraCalcLockFrameFits(const CAMERA_VIEW& view, const VEC3& center, float bodyHeight, float margin);
+
+/// @brief 相手が、カメラの左右の向きから見て自分より前（左右90°以内）にいるか調べる
+/// @param yaw カメラの左右の向き（ラジアン）
+/// @param player 自分の位置（高さは使わない）
+/// @param target 相手の位置（高さは使わない）
+/// @return true：前にいる（真上・真下も含む）、false：後ろにいる
+bool CameraCalcIsInFront(float yaw, const VEC3& player, const VEC3& target);
+
+/// @brief ソフトロックの相手を選ぶ（視線に近く、自分からの距離も近い相手）
+/// @details かぎ括弧が画面に収まる相手だけを選ぶ。自分より前の相手を先に見て、いなければ後ろの相手から選ぶ
+///          （カメラは自分の後ろにあるので、すぐ後ろの相手も画面に映る）。比べるのは「カメラから見た左右の角度 ＋ 距離 × DistanceWeight」
+/// @param view カメラの位置・向き・視野
+/// @param player 自分の位置
+/// @param targets 候補の配列（Available が false の相手は選ばない）
+/// @param count 候補の数
+/// @param current 今の相手の添字（なしは -1。画面の端の余白を見ず、KeepBonus だけ優先する）
+/// @param params 選ぶときの値
+/// @return 選んだ候補の添字（選べる相手がいなければ -1）
+int CameraCalcPickLock(const CAMERA_VIEW& view, const VEC3& player, const CAMERA_FOCUS_TARGET* targets,
+	int count, int current, const CAMERA_LOCK_PARAMS& params);
+
+/// @brief 画面に映っている相手のうち、画面の真ん中にいちばん近い相手を選ぶ（ハードロックの相手が陰に隠れたときの移し先）
 /// @details 画面の端から margin の割合の内側に中心が入り、eye から maxDistance 以内の相手だけを選ぶ。
 ///          current がまだ映っていれば bonus（画面の半分の幅を1とした距離）だけ優先し、狙いがちらつかないようにする
 /// @param eye カメラの位置
