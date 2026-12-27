@@ -13,6 +13,17 @@
 
 #include "audio/sespatialcalc.h"
 
+/// @brief 試合中に流す曲（マップごとに1曲）
+enum BATTLE_SONG
+{
+	BATTLE_SONG_NONE = -1, ///< 曲を流さない
+	BATTLE_SONG_POST_OFFICE, ///< スター特急便（星くず郵便局）
+	BATTLE_SONG_WORKSHOP, ///< ニッパー・ファンク（放課後のプラモ机）
+	BATTLE_SONG_NEON, ///< ネオン・ドリフト（ネオンビル群）
+	BATTLE_SONG_COLISEUM, ///< 砂と角笛（コロシアム）
+	BATTLE_SONG_COUNT ///< 曲の数（流す名前ではない）
+};
+
 /// @brief 鳴らす効果音の名前
 enum SE_ID
 {
@@ -28,6 +39,7 @@ enum SE_VOLUME
 	SE_VOLUME_MASTER, ///< 全体（ほかのジャンルにも掛かる）
 	SE_VOLUME_MENU, ///< メニューの音（カーソル・決定・戻る）
 	SE_VOLUME_BATTLE, ///< 戦闘の効果音（腕・触手）
+	SE_VOLUME_BGM, ///< 曲（タイトルと試合中）
 	SE_VOLUME_COUNT ///< ジャンルの数（変える名前ではない）
 };
 
@@ -128,6 +140,12 @@ private:
 	float m_Volume = 1.0f; // 表の音量と倍率を掛けた大きさ（場所で決まる倍率を掛ける前）
 	int m_SlotA = -1; // 音に関わる人
 };
+
+/// @brief 試合中の曲を頭から繰り返して流す（前の曲は止める。場外などの効果音より小さく流す）
+/// @param song 流す曲（BATTLE_SONG_NONE なら止めるだけ）
+void SePlayBattleSong(BATTLE_SONG song);
+/// @brief 試合中の曲を止める（流れていなければ何もしない）
+void SeStopBattleSong(void);
 
 /// @brief タイトルの曲を開始・継続する（true：タイトル、false：退出して停止）
 void SeUpdateTitle(bool title);

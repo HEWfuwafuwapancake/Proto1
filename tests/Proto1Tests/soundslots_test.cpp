@@ -5,7 +5,8 @@ TEST(SoundSlotsTest, EffectsReuseOldestAndNeverTakeBackground)
 {
 	SoundSlots slots;
 	const auto playing = [](int) { return false; };
-	const int music = slots.Start(SoundSlots::EFFECTS);
+	const int ambient = slots.Start(SoundSlots::AMBIENT);
+	const int music = slots.Start(SoundSlots::MUSIC);
 	for (int i = 0; i < SoundSlots::EFFECTS; ++i) {
 		ASSERT_EQ(i, slots.SelectEffect(playing));
 		slots.Start(i);
@@ -16,7 +17,8 @@ TEST(SoundSlotsTest, EffectsReuseOldestAndNeverTakeBackground)
 	EXPECT_EQ(12, slots.SelectEffect([](int i) { return i == 12; }));
 	slots.Release(17);
 	EXPECT_EQ(17, slots.SelectEffect(playing));
-	EXPECT_EQ(SoundSlots::EFFECTS, slots.Find(music));
+	EXPECT_EQ(SoundSlots::AMBIENT, slots.Find(ambient));
+	EXPECT_EQ(SoundSlots::MUSIC, slots.Find(music));
 }
 
 TEST(SoundSlotsTest, StaleHandlesCannotStopReplacement)
