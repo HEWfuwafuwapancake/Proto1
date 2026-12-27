@@ -18,7 +18,6 @@
 // 調整用の値
 // 耐久の減る量は physics/armcostcalc の表の刀の行（弱：居合、強：飛んだ瞬間に「強・外れ」、当たったら差の分を足す）。
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_KATANA;
-static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる。長押しの構え〜飛ぶ間は 0）
 static constexpr float BREACH_LEDGE_HEIGHT = 2.0f; // 狙いが足場の壁に当たっても、上のふちからこの高さ以内なら、その足場の上へ着く。
 // 単押しは3段：1段目の斬撃・2段目の斬り返し（当たった瞬間にダメージ。相手を近くに残す）、
 // 3段目は相手を通り抜けて、少しあとから斬撃のダメージが入る。
@@ -678,11 +677,6 @@ void KatanaArm::Draw()
 		}
 	}
 	DrawSlashes();
-}
-
-float KatanaArm::GetCameraAssist() const
-{
-	return m_Breach != BREACH_NONE ? 0.0f : CAMERA_ASSIST;
 }
 
 bool KatanaArm::IsActive() const

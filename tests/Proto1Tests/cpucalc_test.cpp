@@ -1,5 +1,7 @@
 ﻿// physics/cpucalc.h（CPU が状況から入力を作る計算）の単体テスト
 #include <gtest/gtest.h>
+#include <math.h>
+#include "physics/cameracalc.h"
 #include "physics/cpucalc.h"
 
 namespace Proto1Tests
@@ -182,5 +184,22 @@ namespace Proto1Tests
 		const ACTION_AXIS look = ActionCalcPlayerLook(input);
 		EXPECT_GT(look.X, 0.0f);
 		EXPECT_LT(look.X, 1.5707f); // 一度に 90° 回りきらない
+	}
+
+	// 不具合の再現：遅れて追いつくカメラとつないでも、止まっている相手の方で視界が止まる（前は左右に約 12° 振れ続けた）。
+	TEST(CpuCalcTest, SoftLook_SettlesWithSmoothedCamera)
+	{
+		CPU_VIEW view = MakeView();
+		view.Dt = 1.0f / 60.0f;
+		view.Opponents[1] = { true, { 10.0f, 0.0f, 10.0f }, 0.0f }; // 右前 45°
+		CpuCalc cpu;
+		cpu.Reset(7, 0, VERSUS_CPU_NORMAL);
+		float velocity = 0.0f, worst = 0.0f;
+		for (int i = 0; i < 600; ++i) {
+			view.CameraYawGoal += ActionCalcPlayerLook(cpu.Step(view)).X;
+			view.CameraYaw = CameraCalcSmoothDampAngle(view.CameraYaw, view.CameraYawGoal, velocity, 0.12f, view.Dt);
+			if (i >= 300) worst = fmaxf(worst, fabsf(view.CameraYaw - 0.785398f));
+		}
+		EXPECT_LT(worst, 0.01f);
 	}
 }

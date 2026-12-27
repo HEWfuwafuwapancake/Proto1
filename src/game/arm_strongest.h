@@ -36,8 +36,6 @@ public:
 	void Interrupt() override;
 	/// @brief 待機以外なら true を返す
 	bool IsActive() const override;
-	/// @brief 中間ロックの強さを取得する（跳躍の間は 0）
-	float GetCameraAssist() const override;
 	/// @brief 敵をつかまないので、常に false を返す
 	bool IsHolding() const override;
 	/// @brief 跳躍・後隙の間は反対の手の入力を止めるので true を返す

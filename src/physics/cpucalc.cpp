@@ -191,7 +191,8 @@ PLAYER_INPUT CpuCalc::Step(const CPU_VIEW& view)
 	ACTION_AXIS look{};
 	if (!view.CameraHard && m_Target >= 0) {
 		const VEC3& p = view.Opponents[m_Target].Position;
-		float turn = atan2f(p.X - self.X, p.Z - self.Z) - view.CameraYaw;
+		// 入力は目標の向きへ足されるので、遅れて動く今の向きではなく目標の向きとの差を見る（今の向きで見ると行き過ぎて左右に振れ続ける）。
+		float turn = atan2f(p.X - self.X, p.Z - self.Z) - view.CameraYawGoal;
 		turn = atan2f(sinf(turn), cosf(turn));
 		const float limit = LOOK_TURN_SPEED * dt;
 		look.X = turn > limit ? limit : (turn < -limit ? -limit : turn);

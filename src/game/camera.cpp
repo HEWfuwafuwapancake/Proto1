@@ -48,19 +48,16 @@ static constexpr float TARGET_FALL_MARGIN = 0.1f;					// 敵の足元が浮島�
 static constexpr float SHOULDER_OFFSET = 0.9f;						// ロックオン中にカメラを右へ寄せる量（キャラは画面の左へ寄る。AC6 風の肩越し）
 static constexpr float STRAFE_DRIFT = 1.2f;							// 左右へいっぱいに動いたとき、キャラを動く向きへ画面の端へ流す量
 static constexpr float SIDE_SMOOTH_TIME = 0.35f;						// 横へのずれが目標へ追いつくまでのおよその秒数
-static constexpr float SOFT_SCREEN_MARGIN = 0.05f;					// ソフトロック：画面の端からこの割合の内側に見えている相手だけを狙う
+static constexpr float SOFT_SCREEN_MARGIN = 0.05f;					// 陰に隠れたハードロックの移し先：画面の端からこの割合の内側に見えている相手だけを選ぶ
 static constexpr float SOFT_MAX_DISTANCE = 40.0f;					// ソフトロック：これより遠い相手は狙わない
 static constexpr float AIM_DISTANCE = 2.4f;							// レーザーを溜めている間、見ている点からカメラまでの距離（肩越しに寄せる）
 static constexpr float AIM_SHOULDER_OFFSET = 0.75f;					// レーザーを溜めている間、カメラを右へ寄せる量（キャラは画面の左へ寄る）
 static constexpr float AIM_ZOOM_SMOOTH_TIME = 0.12f;					// 溜め始め・やめたときに、寄せる・戻すまでのおよその秒数
-static constexpr float SOFT_KEEP_BONUS = 0.25f;						// ソフトロック：今狙っている相手を優先する量（画面の半分の幅を1とした距離。ちらつき防止）
-// 中間ロック（No.244）：ソフトロックの相手へ、カメラの左右を少しずつ寄せる。寄せる強さ（0〜1）は腕ごとに決める（各腕の CAMERA_ASSIST）
-static constexpr float ASSIST_RATE = 2.0f;							// 強さ 1 のとき、1秒あたりに角度の差を縮める速さ（試遊で 4.0 → 6.0 に強め、2026-12-07 に 5.0 → 2.0 へ緩めた）
-static constexpr float ASSIST_MANUAL_RATE = 0.3f;					// 自分で視点を回している間（とその直後）は、寄せる強さをこの割合に弱める
-static constexpr float ASSIST_MIN_DISTANCE = 1.5f;					// 相手が水平にこれより近いときは寄せない（向きが急に回らないように）
-static constexpr float SOFT_KEEP_SECONDS = 0.6f;						// 相手が画面の外へ出ても、この秒数は狙いを保ってカメラが追う（寄せる強さが 0 より大きいときだけ）
-// 右スティックのはじき（マウスの素早い横振り・← →）でロックを移す（2026-12-07）
-static constexpr float FLICK_TURN_SECONDS = 0.35f;					// ソフトロックではじいて移した相手へ、カメラを向け続ける秒数（そのあとはふつうのソフトロック）
+// ソフトロックの相手選び（No.298）：カメラは相手へ寄せず、視線に近く距離も近い相手を選ぶ
+static constexpr float LOCK_FRAME_MARGIN = 0.03f;					// 新しく選ぶとき、かぎ括弧の左右と画面の端の間に残す割合（画面の半分の幅を1とする。端でのちらつき防止）
+static constexpr float LOCK_DISTANCE_WEIGHT = XMConvertToRadians(1.0f);	// 距離 1m を、視線からの角度の何度分とみなすか（大きいほど近い相手を選ぶ）
+static constexpr float LOCK_KEEP_BONUS = XMConvertToRadians(6.0f);	// 今の相手を優先する角度（似た条件の相手の間で入れ替わり続けないように）
+static constexpr float SOFT_HIDDEN_SECONDS = 0.3f;					// 相手が地形の陰に隠れても、この秒数はロックを保つ（柱の後ろを横切っただけで切れないように）
 static constexpr float HARD_HIDDEN_SECONDS = 0.15f;					// ハードロックの相手が浮島・高台の陰に隠れてから、ほかに見えている相手へ移す（いなければロックを外す）までの秒数
 
 static constexpr float FOV = XMConvertToRadians(60.0f);				// 視野角（縦）
@@ -119,7 +116,7 @@ bool Camera::IsBlocked(int target, const CAMERA_FOCUS_TARGET* targets) const
 	return StageCalcIsBlocked(m_Stage->GetStage(), eye, targets[target].Position);
 }
 
-// 画面に映っていて、浮島・高台にさえぎられていない相手のうち、画面の真ん中にいちばん近い相手（exclude は選ばない）。
+// 陰に隠れたハードロックの移し先：画面に映っていて、浮島・高台にさえぎられていない相手のうち、画面の真ん中にいちばん近い相手（exclude は選ばない）。
 int Camera::PickSoftTarget(const CAMERA_FOCUS_TARGET* targets, int exclude) const
 {
 	CAMERA_FOCUS_TARGET visible[FIGHTER_COUNT];
@@ -127,7 +124,31 @@ int Camera::PickSoftTarget(const CAMERA_FOCUS_TARGET* targets, int exclude) cons
 	if (exclude >= 0 && exclude < FIGHTER_COUNT) visible[exclude].Available = false;
 	const VEC3 eye{ m_Position.x, m_Position.y, m_Position.z };
 	return CameraCalcPickVisible(eye, m_Yaw, GetViewPitch(), FOV, m_ViewWidth / m_ViewHeight, SOFT_SCREEN_MARGIN,
-		SOFT_MAX_DISTANCE, visible, FIGHTER_COUNT, exclude >= 0 ? -1 : m_LockTarget, SOFT_KEEP_BONUS);
+		SOFT_MAX_DISTANCE, visible, FIGHTER_COUNT, -1, 0.0f);
+}
+
+// ソフトロックの相手を選ぶ。画面の外か自分より後ろへ出た相手はすぐ外し、陰に隠れただけなら少しの間保つ。
+int Camera::PickLockTarget(const CAMERA_FOCUS_TARGET* targets, float dt)
+{
+	const CAMERA_VIEW view{ { m_Position.x, m_Position.y, m_Position.z }, m_Yaw, GetViewPitch(), FOV, m_ViewWidth / m_ViewHeight };
+	const float height = m_Player->GetHeight();
+	const bool attacking = m_Arms->GetActiveHands() != 0;
+	int current = IsTargetAvailable(m_LockTarget, targets) ? m_LockTarget : -1;
+	// 技の間は、かぎ括弧が端で切れても体の中心が映っていれば同じ相手を狙い続ける。
+	if (current >= 0 && !(attacking ? CameraCalcIsOnScreen(view, targets[current].Position)
+		: CameraCalcLockFrameFits(view, targets[current].Position, height, 0.0f))) current = -1;
+	if (current >= 0 && !CameraCalcIsInFront(m_Yaw, PlayerHead(), targets[current].Position)) current = -1;
+	if (current >= 0 && IsBlocked(current, targets)) {
+		m_HiddenSeconds += dt;
+		if (m_HiddenSeconds < SOFT_HIDDEN_SECONDS) return current;
+		current = -1;
+	}
+	m_HiddenSeconds = 0.0f;
+	if (current >= 0 && attacking) return current;
+	CAMERA_FOCUS_TARGET unblocked[FIGHTER_COUNT];
+	CollectUnblocked(targets, unblocked);
+	return CameraCalcPickLock(view, PlayerHead(), unblocked, FIGHTER_COUNT, current,
+		{ height, LOCK_FRAME_MARGIN, SOFT_MAX_DISTANCE, LOCK_DISTANCE_WEIGHT, LOCK_KEEP_BONUS });
 }
 
 // はじいた側にいる、さえぎられていない相手（今の相手への向き、いなければカメラの向きから見て、角度のいちばん近い相手）。
@@ -142,7 +163,7 @@ int Camera::PickFlickTarget(const CAMERA_FOCUS_TARGET* targets, int current, int
 }
 
 // いつもはソフトロック。腕が求めている間（レーザーの溜め）だけハードロックにする（F / R3 の切り替えはない）。
-void Camera::UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets, float assist, float dt)
+void Camera::UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets, float dt)
 {
 	const bool holding = m_Arms->IsHolding();
 	// カメラは腕より先に動くので、1つ前のフレームの腕の状態を見る。
@@ -152,48 +173,18 @@ void Camera::UpdateLockTarget(const CAMERA_FOCUS_TARGET* targets, float assist, 
 		m_Mode = CAMERA_MODE_HARD;
 		m_SavedTarget = -1;
 		m_SwitchRemaining = SWITCH_TIME;
-		m_FlickTurnSeconds = 0.0f;
 		m_HiddenSeconds = 0.0f;
 	}
 	else if (!wantsHard && m_Mode == CAMERA_MODE_HARD) {
 		LeaveHardLock();
 	}
 	m_HardRequested = wantsHard;
-	// 右スティックのはじき（マウスの素早い横振り・← →）の向き（-1：左、+1：右、0：なし）。
+	// 右スティックのはじき（マウスの素早い横振り・← →）の向き（-1：左、+1：右、0：なし）。ハードロックだけで使う。
 	const int flick = (m_Player->IsTrigger(ACTION_TARGET_RIGHT) ? 1 : 0) - (m_Player->IsTrigger(ACTION_TARGET_LEFT) ? 1 : 0);
 	if (m_Mode != CAMERA_MODE_HARD) {
-		// はじいたら、その側にいる相手へロックを移し、少しの間カメラをその相手へ向ける。
-		const int flicked = (holding || wantsHard || flick == 0) ? -1 : PickFlickTarget(targets, m_LockTarget, flick);
-		if (flicked >= 0) {
-			m_LockTarget = flicked;
-			m_FlickTurnSeconds = FLICK_TURN_SECONDS;
-			m_SoftKeepSeconds = SOFT_KEEP_SECONDS;
-			m_SwitchRemaining = SWITCH_TIME;
-			m_WasHolding = holding;
-			return;
-		}
-		if (m_FlickTurnSeconds > 0.0f && !holding && !wantsHard && IsTargetAvailable(m_LockTarget, targets)) {
-			m_FlickTurnSeconds = fmaxf(0.0f, m_FlickTurnSeconds - dt);
-			m_SoftKeepSeconds = SOFT_KEEP_SECONDS;
-			m_WasHolding = holding;
-			return;
-		}
-		m_FlickTurnSeconds = 0.0f;
-		// ソフトロックは毎フレーム、画面に見えている相手を選び直す（カメラは動かさない）。
+		// ソフトロックは毎フレーム、画面に見えている相手を選び直す（カメラは動かさない。操作でも移さない）。
 		// 腕がハードロックを求めたまま相手がいなくなったときは、求めるのをやめるまで選び直さない（別の相手を狙わない）。
-		int picked = (holding || wantsHard) ? -1 : PickSoftTarget(targets, -1);
-		if (picked >= 0) {
-			m_SoftKeepSeconds = SOFT_KEEP_SECONDS;
-		}
-		else if (!holding && !wantsHard && assist > 0.0f && m_SoftKeepSeconds > 0.0f && IsTargetAvailable(m_LockTarget, targets)) {
-			// 中間ロック：画面の外へ出た相手も少しの間は狙い続け、カメラが追って画面へ戻す。
-			picked = m_LockTarget;
-			m_SoftKeepSeconds = fmaxf(0.0f, m_SoftKeepSeconds - dt);
-		}
-		else {
-			m_SoftKeepSeconds = 0.0f;
-		}
-		m_LockTarget = picked;
+		m_LockTarget = (holding || wantsHard) ? -1 : PickLockTarget(targets, dt);
 		m_WasHolding = holding;
 		return;
 	}
@@ -257,7 +248,6 @@ void Camera::LeaveHardLock(void)
 	m_YawGoal = m_Yaw;
 	m_SwitchRemaining = 0.0f;
 	m_HiddenSeconds = 0.0f;
-	m_FlickTurnSeconds = 0.0f;
 }
 
 // 復活を待つ間は、落ちた下から浮島の高さへ戻し、場外にした相手（いなければ浮島の中心）を映す。
@@ -332,8 +322,6 @@ void Camera::SnapToPlayer(void)
 	m_SavedTarget = -1;
 	m_WasHolding = false;
 	m_SwitchRemaining = 0.0f;
-	m_SoftKeepSeconds = 0.0f;
-	m_FlickTurnSeconds = 0.0f;
 	m_HiddenSeconds = 0.0f;
 	m_AttackTurnPending = false;
 	m_AttackTurnSeconds = 0.0f;
@@ -383,14 +371,19 @@ void Camera::RequestAttackTurn(const VEC3& direction, int target)
 
 bool Camera::UpdateAttackTurn(const CAMERA_FOCUS_TARGET* targets, float dt)
 {
-	// ロックオンの向きが優先。振り向きの途中で相手を見失った場合も現在角から操作へ戻す。
-	if (GetTarget() >= 0) {
+	// ハードロックの向きが優先。振り向きの途中で相手を見失った場合も現在角から操作へ戻す。
+	if (m_Mode == CAMERA_MODE_HARD && GetTarget() >= 0) {
 		m_AttackTurnPending = false;
 		m_AttackTurnSeconds = 0.0f;
 		return false;
 	}
 	if (m_AttackTurnPending) {
 		m_AttackTurnPending = false;
+		// ロックしている相手（いつも自分より前にいる）がいれば振り向かない。調べるのは始めるときだけで、途中で相手が画面に入っても最後まで回す。
+		if (GetTarget() >= 0) {
+			m_AttackTurnSeconds = 0.0f;
+			return false;
+		}
 		m_AttackTurnSeconds = ATTACK_TURN_SECONDS;
 		m_AttackTurnStart = m_Yaw;
 		if (IsTargetAvailable(m_AttackTurnTarget, targets)) {
@@ -430,33 +423,17 @@ void Camera::Update(void)
 	const float dt = GameTimeGetDeltaTime();
 	CAMERA_FOCUS_TARGET targets[FIGHTER_COUNT];
 	CollectTargets(targets);
-	// 中間ロックの寄せる強さ（腕ごと。視点で動く技の間は 0）。浮島より下へ落ちて戻る間は、どの腕でも寄せない。
-	const float assist = m_Player->GetPosition().y < m_Stage->GetStage().TopY ? 0.0f : m_Arms->GetCameraAssist();
-	UpdateLockTarget(targets, assist, dt);
+	UpdateLockTarget(targets, dt);
 	// カメラが相手を向き続けるのはハードロックだけ（ソフトロックは狙うだけで、カメラは自由に回せる）。
 	const bool hardLock = m_Mode == CAMERA_MODE_HARD && m_LockTarget >= 0;
-	// ソフトロックではじいてロックを移した直後も、少しの間はその相手へ向ける。
-	const bool flickTurn = m_Mode != CAMERA_MODE_HARD && m_FlickTurnSeconds > 0.0f && m_LockTarget >= 0;
 	const bool attackTurn = UpdateAttackTurn(targets, dt);
 	// 手動入力も横移動の sway も、現在角ではなく目標角へ足す。
 	const ACTION_AXIS look = m_Player->GetLookInput();
-	if (hardLock || (flickTurn && !attackTurn)) {
+	if (hardLock) {
 		m_YawGoal = CameraCalcYawTo(PlayerHead(), targets[m_LockTarget].Position, m_YawGoal);
 	}
 	else if (!attackTurn) {
 		m_YawGoal += look.X;
-		// 中間ロック：ソフトロックの相手へ左右だけ少しずつ寄せる（上下は寄せず、見上げる操作の邪魔をしない）。
-		if (GetTarget() >= 0 && assist > 0.0f && m_Match->IsPlaying()) {
-			const VEC3 head = PlayerHead();
-			const VEC3 enemy = targets[m_LockTarget].Position;
-			const float dx = enemy.X - head.X;
-			const float dz = enemy.Z - head.Z;
-			if (dx * dx + dz * dz >= ASSIST_MIN_DISTANCE * ASSIST_MIN_DISTANCE) {
-				const bool manual = look.X != 0.0f || look.Y != 0.0f || m_ManualPause > 0.0f;
-				m_YawGoal = CameraCalcAssistYaw(m_YawGoal, CameraCalcYawTo(head, enemy, m_YawGoal),
-					assist * (manual ? ASSIST_MANUAL_RATE : 1.0f), ASSIST_RATE, dt);
-			}
-		}
 	}
 	m_PitchGoal += look.Y;
 	if (m_PitchGoal > PITCH_MAX) m_PitchGoal = PITCH_MAX;

@@ -57,6 +57,21 @@ namespace Proto1Tests
 		EXPECT_EQ(7, settings.LookSensitivityLevel);
 	}
 
+	// 自分で選んで保存した値は、前の既定値と同じ（視点感度 × 1.0・腕の減る量）でも、次に読んだときに残る。
+	TEST(SettingsCalcTest, SavedValuesEqualToPreviousDefaultsSurvive)
+	{
+		OPTION_SETTINGS saved;
+		saved.LookSensitivityLevel = 3;
+		ArmCostCalcSet(saved.ArmCosts, ARM_COST_ROW_HAMMER, ARM_COST_TAP_HIT, 50);
+		ArmCostCalcSet(saved.ArmCosts, ARM_COST_ROW_LASER, ARM_COST_TAP_MISS, 4);
+		OPTION_SETTINGS loaded;
+		loaded.LookSensitivityLevel = 5;
+		SettingsCalcParse(SettingsCalcFormat(saved), loaded);
+		EXPECT_EQ(3, loaded.LookSensitivityLevel);
+		EXPECT_EQ(50, loaded.ArmCosts.Values[ARM_COST_ROW_HAMMER][ARM_COST_TAP_HIT]);
+		EXPECT_EQ(4, loaded.ArmCosts.Values[ARM_COST_ROW_LASER][ARM_COST_TAP_MISS]);
+	}
+
 	// 2026-12-07 より前の既定値のまま保存された欄は新しい既定値になり、手で変えた欄は残る。
 	TEST(SettingsCalcTest, PreviousDefaultCostsMigrate)
 	{

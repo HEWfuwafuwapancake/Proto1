@@ -16,7 +16,6 @@
 // 耐久はない（ArmManager::IsUnbreakable）。何回使っても壊れない。
 // 吹き飛ばしの強さは、ハンマーの長押し（衝撃の 2.8）を基準に、巨大拳は 2.5 倍・叩きつけは 3.75 倍（最初の 10 倍・15 倍から2回半分にした。管理者が決めた。2026-12-04・2026-12-07）。
 // 持っている人は、受けるダメージと吹っ飛びが増える（fighter.cpp の STRONGEST_HELD_〇〇）。
-static constexpr float CAMERA_ASSIST = 0.6f; // 中間ロックの強さ（0〜1。ソフトロックの相手へカメラを寄せる。跳躍の間は 0）
 static constexpr float BASE_POWER = 2.8f; // 吹き飛ばしの強さの基準（ハンマーの長押しの衝撃）
 // ---- 単押し「異空間の巨大拳」 ----
 static constexpr float WINDUP_SECONDS = 0.15f; // 押してから輪が開き、拳を撃つまでの秒
@@ -542,11 +541,6 @@ ARM_BODY_CLIP StrongestArm::GetBodyClip() const
 bool StrongestArm::PosesBothHands() const
 {
 	return m_State == State::Leap || m_State == State::SlamRecover;
-}
-
-float StrongestArm::GetCameraAssist() const
-{
-	return m_State == State::Leap ? 0.0f : CAMERA_ASSIST;
 }
 
 bool StrongestArm::IsActive() const

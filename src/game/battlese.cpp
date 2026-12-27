@@ -1,5 +1,6 @@
 ﻿#include "game/battlese.h"
 #include "audio/toysoundcalc.h"
+#include "core/gametime.h"
 #include "game/arm.h"
 #include "game/strongestcapsule.h"
 #include "game/armcapsule.h"
@@ -16,6 +17,7 @@ static constexpr SE_ID AMBIENT[] = {
 };
 static_assert(sizeof(AMBIENT) / sizeof(AMBIENT[0]) == STAGE_MAP_COUNT, "マップ別の環境音");
 static constexpr int TIME_WARN_SECONDS = 10; // 残りがこの秒数以下になったら、1秒ごとに警告の音
+static constexpr float LOCK_SE_SECONDS = 0.15f; // ロックの相手が替わってから、この秒数続いたら音で知らせる
 static constexpr float STEP_DISTANCE = 1.6f; // 地上を走って、この距離ごとに足音を1回（走る速さ 6 で 1秒に約4回）
 static constexpr float STEP_MIN_MOVE = 0.01f; // 1フレームにこれより動いていなければ、足音の距離を数えない
 static constexpr float STEP_MAX_MOVE = 1.0f; // 1フレームにこれより大きく動いたら（ワープ・復活など）、足音の距離を数えない
@@ -192,12 +194,21 @@ void BattleSe::UpdateSlot(int slot, const FighterManager& fighters, const Camera
 	// ソフト・ハードの切り替えの音は鳴らさない（レーザーを溜めるたびに鳴るため。状態の名前も出さない）。
 	const bool listener = SeIsListener(slot);
 	const int target = listener ? camera.GetTarget() : -1;
-	if (listener && target != state.LockTarget) {
-		if (state.LockTarget < 0) SePlay(SE_LOCK_ON);
-		else if (target < 0) SePlay(SE_LOCK_OFF);
-		else SePlay(SE_LOCK_CHANGE);
+	// 画面の端や柱の陰での短い出入りでは鳴らさず、替わった相手が少し続いたら知らせる。
+	if (!listener || target == state.LockTarget) {
+		state.LockTarget = target;
+		state.LockPendingSeconds = 0.0f;
 	}
-	state.LockTarget = target;
+	else {
+		if (target != state.LockPending) state.LockPendingSeconds = 0.0f;
+		state.LockPending = target;
+		state.LockPendingSeconds += GameTimeGetDeltaTime();
+		if (state.LockPendingSeconds >= LOCK_SE_SECONDS) {
+			SePlay(state.LockTarget < 0 ? SE_LOCK_ON : target < 0 ? SE_LOCK_OFF : SE_LOCK_CHANGE);
+			state.LockTarget = target;
+			state.LockPendingSeconds = 0.0f;
+		}
+	}
 
 	// つかまれた（つかまれた人に聞こえる）。
 	const bool held = fighter.IsHeld();
