@@ -80,13 +80,11 @@ namespace
 
 namespace
 {
-	constexpr const char* SONGS[] = {
-		"assets/sounds/bgm/A_Open_Box.wav", "assets/sounds/bgm/B_Parade.wav", "assets/sounds/bgm/C_Pocket_Groove.wav"
-	};
-	constexpr int SONG_COUNT = sizeof(SONGS) / sizeof(SONGS[0]);
-	int s_Songs[SONG_COUNT];
+	constexpr const char* TITLE_SONG = "assets/sounds/bgm/M1_TitleCall.wav"; // 終わりと頭がつながる曲（繰り返して流す）
+	constexpr float TITLE_SONG_VOLUME = 0.40f;
+	int s_TitleSong = -1;
 	int s_TitleVoice = -1;
-	int s_Song = -1;
+	bool s_TitleStarted = false; // タイトルに入ってから曲を始めたか（読めなかったときに毎フレーム始め直さない）
 
 	void FileName(char (&name)[96], const SE_ENTRY& entry, int variant)
 	{
@@ -104,7 +102,7 @@ void SeFinalize()
 	SeSetListeners(nullptr, 0);
 	s_Engine.Finalize();
 	for (auto& loaded : s_Loaded) loaded = {};
-	for (int& song : s_Songs) song = -1;
+	s_TitleSong = -1;
 }
 
 void SeUpdate()
@@ -121,7 +119,7 @@ void SeInitialize(void)
 {
 	SeFinalize();
 	if (!s_Engine.Initialize()) return;
-	for (int i = 0; i < SONG_COUNT; ++i) s_Songs[i] = s_Engine.Load(SONGS[i]);
+	s_TitleSong = s_Engine.Load(TITLE_SONG);
 	for (const SE_ENTRY& entry : SE_TABLE) {
 		SE_LOADED& loaded = s_Loaded[entry.Id];
 		loaded.Volume = entry.Volume;
@@ -150,16 +148,14 @@ void SeUpdateTitle(bool title)
 {
 	if (!title) {
 		s_Engine.Stop(s_TitleVoice);
-		s_TitleVoice = s_Song = -1;
+		s_TitleVoice = -1;
+		s_TitleStarted = false;
 		return;
 	}
-	if (s_Engine.IsPlaying(s_TitleVoice) || (s_Song >= 0 && s_TitleVoice < 0)) return;
-	if (s_Song < 0) SePlay(SE_MENU_LOGO, 0.45f);
-	for (int n = 0; n < SONG_COUNT; ++n) {
-		s_Song = ToyNextSong(s_Song, SONG_COUNT);
-		s_TitleVoice = s_Engine.PlayBackground(s_Songs[s_Song], 0.55f * VolumeScale(SE_VOLUME_MENU), false);
-		if (s_TitleVoice >= 0) break;
-	}
+	if (s_TitleStarted) return;
+	s_TitleStarted = true;
+	SePlay(SE_MENU_LOGO, 0.45f);
+	s_TitleVoice = s_Engine.PlayBackground(s_TitleSong, TITLE_SONG_VOLUME * VolumeScale(SE_VOLUME_MENU), true);
 }
 
 void SeVoice::PlayAmbient(SE_ID id)
