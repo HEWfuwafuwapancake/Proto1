@@ -30,6 +30,8 @@ public:
 
 	/// @brief 開始のカウントダウンを飛ばして、すぐに試合中にする（腕の撮影用）
 	void SkipCountdown(void);
+	/// @brief 操作練習を60秒で開始する
+	void StartTutorial();
 
 	/// @brief 試合の終了処理（今は何もしない）
 	void Finalize(void);

@@ -545,7 +545,7 @@ void VisorHud::DrawFront(bool centerBusy) const
 		DrawArmPanel(hand);
 		DrawArmBreak(hand);
 	}
-	for (int hand = 0; hand < 2; ++hand) DrawTutorial(hand);
+	if (!m_Scene->IsTutorial()) for (int hand = 0; hand < 2; ++hand) DrawTutorial(hand);
 	// 時間切れのおおいの上には、拾った瞬間の大きなアイコンは出さない。
 	if (m_Match->GetState() != MATCH_STATE_FINISHED) {
 		// 自分の撃破の文字が真ん中にある間は、そちらを先に読めるよう拾った腕を薄くする。
@@ -849,6 +849,35 @@ void VisorHud::DrawTutorial(int hand) const
 			? FadeColor(MixColor(TUTORIAL_SOLID_COLOR, WHITE, 0.25f), holdAlpha) : FadeColor(WHITE, 0.25f * holdAlpha));
 		Number2DDrawBox({ gx, gaugeY, gaugeW * view.HoldCharge, TUTORIAL_GAUGE_H }, FadeColor(MixColor(theme, WHITE, 0.3f), holdAlpha));
 	}
+}
+
+void VisorHud::DrawPracticeClip(ARM_TYPE type, float elapsed, bool keyboard) const
+{
+	if (type < 0 || type >= ARM_TYPE_NONE) return;
+	const ARM_TUTORIAL_CLIP& clip = m_TutorialClips[type];
+	const XMFLOAT4 white{ 1, 1, 1, 1 };
+	const float x = 902.0f, y = 190.0f;
+	Number2DDrawBox({ x, y, 350, 300 }, { 0.08f, 0.055f, 0.16f, 0.95f });
+	Number2DDrawBox({ x, y, 350, 5 }, ARM_THEME_COLORS[type]);
+	Text2DDraw(m_ArmNames[type], x + 175, y + 14, 24, GLYPH_ALIGN_CENTER, white);
+	const bool hold = elapsed >= 3.5f;
+	const char* operation = hold ? "長押し → 離す" : "単押し";
+	Text2DDraw(Text2DCreate(operation, TEXT2D_FONT_BOLD), x + 175, y + 46, 22, GLYPH_ALIGN_CENTER, white);
+	if (m_TutorialSheets[type] >= 0 && clip.Columns > 0 && clip.Fps > 0) {
+		const int count = hold ? clip.Hold.Frames : clip.Tap.Frames;
+		if (count > 0) {
+			const int frame = (static_cast<int>((hold ? elapsed - 3.5f : elapsed) * clip.Fps) % count) + (hold ? clip.Tap.Frames : 0);
+			const int rows = (clip.Tap.Frames + clip.Hold.Frames + clip.Columns - 1) / clip.Columns;
+			const float u = 1.0f / clip.Columns, v = 1.0f / rows;
+			Text2DDrawQuadUV(m_TutorialSheets[type], QuadCalcRect({ x + 10, y + 75, 330, 185.625f }), white,
+				{ (frame % clip.Columns) * u, (frame / clip.Columns) * v, u, v });
+		}
+	}
+	const bool left = m_Arms->GetType(0) == type;
+	const bool both = left && m_Arms->GetType(1) == type;
+	const char* button = keyboard ? (both ? "左右の腕 J / K" : left ? "左腕 J / 左クリック" : "右腕 K / 右クリック")
+		: (both ? "左右の腕 L1 / R1" : left ? "左腕 L1" : "右腕 R1");
+	Text2DDraw(Text2DCreate(button, TEXT2D_FONT_BOLD), x + 175, y + 270, 19, GLYPH_ALIGN_CENTER, white);
 }
 
 // パッドは「L1」「R1」のボタン、キーボードはマウス（左手は左、右手は右のボタンを光らせる）。押すと沈んで腕の色になる。

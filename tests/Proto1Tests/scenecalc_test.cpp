@@ -68,6 +68,47 @@ namespace Proto1Tests
 		scene.Step({ true, false, 0 }, false);
 	}
 
+	// 練習だけ60秒の終了からモード選択へ戻り、元の対戦ルールを保つ。
+	TEST(SceneCalcTest, TutorialReturnsToModesAndKeepsRule)
+	{
+		SceneCalc scene;
+		scene.Start(false);
+		scene.CycleRule(1);
+		scene.ShowModes();
+		SelectMode(scene, MODE_ITEM_TUTORIAL);
+		EXPECT_EQ(SCENE_EVENT_START_TUTORIAL, scene.Step({ true, false, 0.0f }, false));
+		EXPECT_TRUE(scene.IsTutorial());
+		EXPECT_EQ(SCENE_MATCH, scene.GetScene());
+		EXPECT_EQ(STAGE_MAP_ISLAND, scene.GetMap());
+		EXPECT_EQ(GAME_RULE_GAME, scene.GetRule());
+		EXPECT_EQ(SCENE_EVENT_BACK_MENU, scene.Step({}, true));
+		EXPECT_FALSE(scene.IsTutorial());
+		EXPECT_EQ(SCENE_MODE_SELECT, scene.GetScene());
+		EXPECT_EQ(GAME_RULE_DEBUG, scene.GetRule());
+	}
+
+	// 操作練習のポーズから再開しても開始状態を保ち、途中終了で対戦方法へ戻れる。
+	TEST(SceneCalcTest, TutorialPauseResumeAndExit)
+	{
+		SceneCalc scene;
+		scene.Start(false);
+		scene.ShowModes();
+		SelectMode(scene, MODE_ITEM_TUTORIAL);
+		scene.Step({ true, false, 0.0f }, false);
+		SCENE_INPUT pause{};
+		pause.Pause = true;
+		scene.Step(pause, false);
+		EXPECT_EQ(SCENE_PAUSE, scene.GetScene());
+		scene.Step(pause, false);
+		EXPECT_EQ(SCENE_MATCH, scene.GetScene());
+		scene.Step(pause, false);
+		scene.Step({}, false);
+		scene.Step({ false, false, -1.0f }, false);
+		EXPECT_EQ(SCENE_EVENT_BACK_MENU, scene.Step({ true, false, 0.0f }, false));
+		EXPECT_FALSE(scene.IsTutorial());
+		EXPECT_EQ(SCENE_MODE_SELECT, scene.GetScene());
+	}
+
 	// メニューを上へ戻る移り方だけを「戻る」とし、先へ進む移り方は戻るにしない（戻るの音を結果で選ぶ。No.195）
 	TEST(SceneCalcTest, BackTransition_OnlyWhenReturningUpTheMenu)
 	{

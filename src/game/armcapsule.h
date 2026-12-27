@@ -14,6 +14,10 @@ public:
 	void Initialize(const Stage& stage);
 	/// @brief 試合の種を受け取り、カプセルを最初の配置に戻す
 	void Reset(uint32_t seed);
+	/// @brief 練習用の固定カプセルを用意する
+	void ResetTutorial();
+	/// @brief 練習用の取得と復活を処理する（取得した腕の番号、なければ-1）
+	int UpdateTutorial(FighterManager& fighters, ArmManager& arms);
 	/// @brief 次の試合の最初の個数と出現間隔の秒を設定する
 	void SetAmount(int initialCount, double spawnSeconds) { m_Calc.SetAmount(initialCount, spawnSeconds); }
 	/// @brief 配置を消し、ステージの参照を外す
@@ -31,4 +35,5 @@ public:
 private:
 	const Stage* m_Stage = nullptr;
 	ArmCapsuleCalc m_Calc;
+	float m_TutorialRespawn[ArmCapsuleCalc::CAPACITY]{};
 };

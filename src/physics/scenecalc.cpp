@@ -14,6 +14,7 @@ static constexpr int DEMO_IDLE_FRAMES = 30 * 60; // タイトルの待ち時間
 
 void SceneCalc::Start(bool online)
 {
+	m_Tutorial = false;
 	m_Demo = false;
 	m_IdleFrames = 0;
 	m_LobbyMode = MODE_ITEM_SOLO;
@@ -38,6 +39,7 @@ void SceneCalc::OpenLobby()
 
 void SceneCalc::ShowModes()
 {
+	m_Tutorial = false;
 	m_Online = false;
 	m_Scene = SCENE_MODE_SELECT;
 	m_Cursor = MODE_ITEM_SOLO;
@@ -172,6 +174,10 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 			m_LobbyMode = m_Cursor;
 			return SCENE_EVENT_HOST;
 		case MODE_ITEM_JOIN: m_Scene = SCENE_JOIN_ADDRESS; break;
+		case MODE_ITEM_TUTORIAL:
+			m_Tutorial = true;
+			m_Scene = SCENE_MATCH;
+			return SCENE_EVENT_START_TUTORIAL;
 		case MODE_ITEM_OPTIONS:
 			m_OptionsReturn = SCENE_MODE_SELECT;
 			m_Scene = SCENE_OPTIONS;
@@ -220,6 +226,16 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 			return SCENE_EVENT_NONE;
 		}
 		if (!input.Decide) return SCENE_EVENT_NONE;
+		if (m_Tutorial) {
+			const bool title = m_Cursor == PAUSE_ITEM_TITLE;
+			ShowModes();
+			if (title) {
+				m_Scene = SCENE_GAME_START;
+				return SCENE_EVENT_BACK_MENU;
+			}
+			m_Cursor = MODE_ITEM_TUTORIAL;
+			return SCENE_EVENT_BACK_MENU;
+		}
 		if (m_Cursor == PAUSE_ITEM_LOBBY) {
 			m_Scene = SCENE_TITLE;
 			return SCENE_EVENT_BACK_LOBBY;
@@ -230,13 +246,18 @@ SCENE_EVENT SceneCalc::Step(const SCENE_INPUT& input, bool matchFinished)
 		return SCENE_EVENT_BACK_TITLE;
 	}
 	if (m_Scene == SCENE_MATCH) {
+		if (m_Tutorial && matchFinished) {
+			ShowModes();
+			m_Cursor = MODE_ITEM_TUTORIAL;
+			return SCENE_EVENT_BACK_MENU;
+		}
 		if (input.Pause && !matchFinished) {
 			m_Scene = SCENE_PAUSE;
 			m_Cursor = PAUSE_ITEM_RESUME;
 			m_MenuRepeat.Reset(MenuRepeat::IsNeutral(input.MoveY));
 			return SCENE_EVENT_NONE;
 		}
-		if (input.Restart) return SCENE_EVENT_START_MATCH;
+		if (input.Restart && !m_Tutorial) return SCENE_EVENT_START_MATCH;
 		// 時間切れになったら、ボタンを待たずにそのまま結果へ移る。
 		if (!matchFinished) return SCENE_EVENT_NONE;
 		m_Scene = SCENE_RESULT;

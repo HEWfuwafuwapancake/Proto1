@@ -80,6 +80,13 @@ private:
 	void ConfigurePlayers();
 	void UpdatePadLights() const;
 	void UpdateDebugDummies();
+	void StartTutorial();
+	void UpdateTutorial();
+	void DrawTutorial() const;
+	float m_TutorialClipTime = 0.0f;
+	float m_TutorialFinishTime = 0.0f;
+	ARM_TYPE m_TutorialArm = ARM_TYPE_NONE;
+	int m_TutorialMoves = 0;
 	GAME_RULE GetRule() const;
 	int GetViewSlot() const; // この PC の画面に映すスロット（オンラインは自分、展示デモは映している CPU）
 	uint32_t GetSeed() const;

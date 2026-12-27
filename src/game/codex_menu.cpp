@@ -121,15 +121,16 @@ static constexpr const char* MAP_HELP[STAGE_MAP_COUNT][3] = {
 };
 static constexpr const char* CPU_LEVEL_NAMES[VERSUS_CPU_LEVEL_COUNT] = { "ダミー", "CPU よわい", "CPU ふつう", "CPU つよい" };
 static constexpr const char* MODE_NAMES[] = {
-	"ひとりで遊ぶ", "オンラインを開催", "オンラインに参加", "オプション", "タイトルへ戻る"
+	"ひとりで遊ぶ", "オンラインを開催", "オンラインに参加", "チュートリアル", "オプション", "タイトルへ戻る"
 };
 static constexpr const char* MODE_SUBTITLES[] = {
-	"CPU・ダミーと", "参加者を待つ", "IP を入力", "遊び心地", "最初の画面"
+	"CPU・ダミーと", "参加者を待つ", "IP を入力", "約1分の操作練習", "遊び心地", "最初の画面"
 };
 static constexpr const char* MODE_HELP[][3] = {
 	{ "決定した機器を 1P にして遊びます。", "空いている枠は CPU（強さ3段）かダミー。", "キャラ選択で 1P が選べます。" },
 	{ "この PC をホストにして待機します。", "表示された IP を相手に伝えます。", "離れた相手とは Tailscale で接続。" },
 	{ "ホストの IPv4 アドレスを入力します。", "接続後はロビーで参加を待ちます。", "ホストと同じ版のゲームを使います。" },
+	{ "ジャンプ・ダッシュ・腕の操作を練習。", "カプセルを拾ってダミーに攻撃！", "約1分で何度でも遊べます。" },
 	{ "試合の遊び心地を調整できます。", "変更は次の試合から適用されます。", "オンラインはホストの設定を使用。" },
 	{ "対戦方法は選び直せます。", "オプションは起動中そのまま保持。", "終了は Esc キーから行えます。" }
 };
@@ -451,18 +452,18 @@ void CodexMenu::DrawModeSelect(const SceneCalc& scene) const
 	Header("あそびかた", "MODE SELECT");
 	Bar({ 1010, 34, 220, 36 }, SLANT, WHITE, 3, 5);
 	Word("STEP 1 / 2  キャラへ", 1120, 41, 15, INK, TEXT2D_FONT_BOLD, GLYPH_ALIGN_CENTER);
-	static constexpr float WIDTHS[MODE_ITEM_COUNT] = { 560, 540, 520, 440, 420 };
-	float y = 160.0f;
+	static constexpr float WIDTHS[MODE_ITEM_COUNT] = { 560, 540, 520, 500, 440, 420 };
+	float y = 128.0f;
 	for (int i = 0; i < MODE_ITEM_COUNT; ++i) {
 		const bool settings = i >= MODE_ITEM_OPTIONS; // オプション・戻るは小さな紫のボタン
-		const float height = settings ? 54.0f : 66.0f;
+		const float height = settings ? 48.0f : 58.0f;
 		Button(MODE_NAMES[i], MODE_SUBTITLES[i], scene.GetCursor() == i, settings, -40, y, WIDTHS[i], height, POP_WIDTH);
-		y += height + 16.0f;
+		y += height + 12.0f;
 	}
 	const int cursor = scene.GetCursor();
 	InfoCard(INFO_CARD, MODE_NAMES[cursor], MODE_HELP[cursor][0], MODE_HELP[cursor][1], MODE_HELP[cursor][2]);
 	Bar({ INFO_CARD.X + 10, INFO_CARD.Y + INFO_CARD.Height + 30, 420, 40 }, SLANT, INK, 0, 0);
-	Word("次はキャラ選択。ルールもそこで選びます。", INFO_CARD.X + 30, INFO_CARD.Y + INFO_CARD.Height + 38, 16, LIME);
+	Word(cursor == MODE_ITEM_TUTORIAL ? "すぐに練習を始めます。" : "次はキャラ選択。ルールもそこで選びます。", INFO_CARD.X + 30, INFO_CARD.Y + INFO_CARD.Height + 38, 16, LIME);
 	Footer("↑↓ / W S / 左スティック  選ぶ    Enter / ○  決定    Backspace / ×  戻る");
 }
 
@@ -1164,7 +1165,9 @@ void CodexMenu::DrawPause(const SceneCalc& scene) const
 	static constexpr const char* NAMES[PAUSE_ITEM_COUNT] = { "再開する", "ロビーに戻る", "タイトルに戻る" };
 	static constexpr const char* SUBTITLES[PAUSE_ITEM_COUNT] = { "試合の続きから", "キャラ選択へ", "最初の画面へ" };
 	for (int i = 0; i < PAUSE_ITEM_COUNT; ++i) {
-		Button(NAMES[i], SUBTITLES[i], scene.GetCursor() == i, i == PAUSE_ITEM_TITLE, 560, 230 + i * 84.0f, 470, 66, POP_WIDTH);
+		const char* name = scene.IsTutorial() && i == PAUSE_ITEM_LOBBY ? "練習を終了する" : NAMES[i];
+		const char* subtitle = scene.IsTutorial() && i == PAUSE_ITEM_LOBBY ? "対戦方法の選択へ" : SUBTITLES[i];
+		Button(name, subtitle, scene.GetCursor() == i, i == PAUSE_ITEM_TITLE, 560, 230 + i * 84.0f, 470, 66, POP_WIDTH);
 	}
 	Footer("↑↓ / W S / 左スティック  選ぶ    Enter / ○  決定    R / OPTIONS・Backspace / ×  試合に戻る");
 }
