@@ -1,0 +1,11 @@
+newmtl armor
+Kd 1 1 1
+
+newmtl joint
+Kd 0.12 0.15 0.23
+
+newmtl silver
+Kd 0.82 0.89 1
+
+newmtl gold
+Kd 1 0.75 0.26

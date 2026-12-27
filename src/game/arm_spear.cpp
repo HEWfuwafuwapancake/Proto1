@@ -37,7 +37,6 @@ static constexpr float SPEAR_FRONT = 1.3f;
 static constexpr float LANCE_LENGTH = 127.013035f; // 手首から穂先（cm）
 static constexpr float LANCE_JOINT = 11.717429f; // 手首から柄の付け根（cm）
 static constexpr float LANCE_SCALE = SPEAR_FRONT / LANCE_LENGTH;
-static constexpr XMFLOAT4 GUARD_COLOR{ 1.0f, 0.62f, 0.16f, 1.0f };
 static constexpr XMFLOAT4 LANCE_COLOR{ 0.77f, 0.85f, 0.98f, 1.0f };
 static constexpr ATTACK_CLIP THRUST_CLIPS[] = { ATTACK_CLIP::KnucklePunch, ATTACK_CLIP::KnuckleHook, ATTACK_CLIP::KnucklePunch };
 static constexpr float THRUST_CLIP_SECONDS[][SPEAR_THRUST_PHASE_COUNT] = {
@@ -58,8 +57,8 @@ static constexpr int PREVIEW_RING_SEGMENTS = 16;
 SpearArm::SpearArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 {
 	// yari02 の槍は右手用。装甲が手首の外を向くよう左手だけ反転する。
-	m_ArmModel = ModelLoad("assets/models/arm_spear_base.obj", GetHand() == 0);
-	m_GuardModel = ModelLoad("assets/models/arm_spear_guard.obj", GetHand() == 0);
+	m_ArmModel = ModelLoad("assets/models/arm_spear_base.obj", GetHand() == 0, "armor");
+	m_GuardModel = ModelLoad("assets/models/arm_spear_guard.obj", GetHand() == 0, "armor");
 	m_LanceModel = ModelLoad("assets/models/arm_spear_lance.obj", GetHand() == 0);
 	Reset();
 }
@@ -74,11 +73,11 @@ void SpearArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip
 
 void SpearArm::DrawSpear(const VEC3& wrist, const VEC3& direction, float front, float size) const
 {
-	// 金の装甲は手首に固定し、銀の槍は装甲との接合部から穂先まで伸ばす。
+	// 装甲は手首に固定し、銀の槍は装甲との接合部から穂先まで伸ばす。
 	const VEC3 end = Vec3Add(wrist, Vec3Scale(direction, front));
 	const float thickness = LANCE_SCALE * size;
 	const VEC3 joint = Vec3Add(wrist, Vec3Scale(direction, LANCE_JOINT * thickness));
-	if (m_GuardModel >= 0) DrawAlong(m_GuardModel, wrist, direction, LANCE_LENGTH, thickness, GUARD_COLOR);
+	if (m_GuardModel >= 0) DrawAlong(m_GuardModel, wrist, direction, LANCE_LENGTH, thickness, GetColor(false));
 	if (m_LanceModel >= 0) DrawPiece(m_LanceModel, joint, end, LANCE_LENGTH - LANCE_JOINT, thickness, LANCE_COLOR);
 }
 

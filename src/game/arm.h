@@ -40,6 +40,15 @@ enum ARM_TYPE
 	ARM_TYPE_COUNT ///< 腕の種類の数（装備ではない）
 };
 
+/// @brief 通常カプセルと装甲の共通色。触手・ハンマー・ナックル・レーザー・刀・モーニングスター・槍・ミサイルの順。
+static constexpr XMFLOAT4 ARM_CAPSULE_COLORS[] = {
+	{ 0.82f, 0.25f, 0.72f, 1.0f }, { 1.0f, 0.72f, 0.15f, 1.0f },
+	{ 0.95f, 0.26f, 0.18f, 1.0f }, { 0.20f, 0.90f, 0.42f, 1.0f },
+	{ 0.45f, 0.95f, 1.0f, 1.0f },
+	{ 0.55f, 0.55f, 0.62f, 1.0f }, { 0.85f, 0.65f, 0.4f, 1.0f },
+	{ 0.45f, 0.05f, 0.15f, 1.0f }, // ミサイル：ワインレッド（ナックルの赤より暗く）
+};
+
 /// @brief 腕ごとの色（アイコン・耐久の輪・下の線に使う。並びは ARM_TYPE と同じ）
 static constexpr XMFLOAT4 ARM_THEME_COLORS[ARM_TYPE_COUNT] = {
 	{ 0.85f, 0.45f, 1.0f, 1.0f },	// 触手（紫）
@@ -292,7 +301,7 @@ protected:
 	{
 		StrikePillars([&](const CAPSULE& body) { return CollisionCapsuleCapsule(line, body).Hit; }, damage, direction);
 	}
-	/// @brief 色の選択を設定する（true：効いている色、false：左右の基本色）
+	/// @brief 色の選択を設定する（true：効いている色、false：装甲の基本色）
 	/// @return 選んだ色（RGBA）
 	XMFLOAT4 GetColor(bool active) const;
 	/// @brief モデルの -Y を始点から終点へ向け、長さ・太さ・色・ひねりを指定して描く
@@ -333,6 +342,7 @@ private:
 			if (pillars.GetBody(i, body) && inside(body)) m_Links.StageObject->HitPillar(i, GetSlot() * 2 + m_Hand, GetSlot(), damage, direction(body));
 		}
 	}
+	XMFLOAT4 m_ArmorColor{};
 	int m_Hand;
 	ARM_LINKS m_Links;
 	int m_Used = 0;

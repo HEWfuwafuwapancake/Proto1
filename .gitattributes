@@ -21,6 +21,7 @@
 # 3Dモデル（ビルド結果の .obj は x64/ などにあり .gitignore で除外済み）
 *.fbx   filter=lfs diff=lfs merge=lfs -text
 *.glb   filter=lfs diff=lfs merge=lfs -text
+*.mtl   text eol=lf
 *.obj   filter=lfs diff=lfs merge=lfs -text
 *.blend filter=lfs diff=lfs merge=lfs -text
 *.vrm   filter=lfs diff=lfs merge=lfs -text

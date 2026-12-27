@@ -109,7 +109,7 @@ static constexpr float GRIP_HALF = 4.5f; // つかの中心からつばまでの
 static constexpr float BLADE_LENGTH = 38.7f; // arm_katana_blade の長さ（cm）。
 static constexpr XMFLOAT4 BLADE_COLOR{ 0.85f, 0.88f, 0.92f, 1.0f };
 static constexpr XMFLOAT4 GRIP_COLOR{ 0.12f, 0.12f, 0.16f, 1.0f };
-static constexpr XMFLOAT4 SHEATH_COLOR{ 0.22f, 0.1f, 0.12f, 1.0f };
+static constexpr XMFLOAT4 SHEATH_COLOR{ 0.10f, 0.25f, 0.34f, 1.0f };
 static constexpr float REST_SWORD_PITCH = XMConvertToRadians(-15.0f); // 待機のときの刀の上下の向き。
 static constexpr float HIP_HEIGHT_RATE = 0.5f; // 構えで手を寄せる腰の高さ（体の高さに対する割合）。
 static constexpr float HIP_SIDE = 0.2f; // 構えで手を寄せる、反対の腰の横の距離。

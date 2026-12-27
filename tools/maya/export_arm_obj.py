@@ -30,11 +30,13 @@ ARMS = {
                 "parts": ("pCube5", "pCube7", "pCylinder8", "pPlane7", "polySurface11",
                           "polySurface51", "polySurface5", "polySurface2", "polySurface4",
                           "polySurface8", "polySurface9"),
+                "materials": ("armor", "joint", "joint", "silver", "gold", "joint", "silver", "armor", "silver", "joint", "gold"),
                 "origin": ("world", (37.54, 92.90, 0.0)), "rotate_x": 0.0,
             },
             # 手首を共通の原点にして、少し下を向いた槍を -Y にそろえる。
             "arm_spear_guard.obj": {
                 "parts": ("pCube6", "pCylinder9", "polySurface50"),
+                "materials": ("armor", "silver", "joint"),
                 "origin": ("world", (37.54, 53.56, 4.22)), "rotate_x": 88.75,
             },
             "arm_spear_lance.obj": {
@@ -68,6 +70,7 @@ ARMS = {
         "files": {
             "arm_drill_base.obj": {
                 "parts": ("polySurface4", "pCylinder10", "pCylinder11", "pCylinder12", "pCube8", "pCube7", "pCube5", "pCylinder9", "polySurface5"),
+                "materials": ("armor", "joint", "silver", "joint", "armor", "armor", "armor", "joint", "silver"),
                 "origin": ("pivot", "polySurface4"), "rotate_x": 0.0,
             },
             "arm_drill_bit.obj": {
@@ -83,6 +86,7 @@ ARMS = {
         "files": {
             "arm_shield_base.obj": {
                 "parts": ("pCube14", "pCylinder20", "polySurface11", "polySurface17", "pCube15", "pCylinder22", "polySurface18", "pCube13", "pCube16", "pCube17", "pCube18", "pCube22", "pCube23", "pCube19", "pCube20", "pCube21"),
+                "materials": ("armor", "joint", "armor", "silver", "armor", "joint", "silver", "armor", "armor", "armor", "joint", "joint", "joint", "silver", "silver", "silver"),
                 "origin": ("pivot", "pCube14"), "rotate_x": 0.0,
             },
             "arm_shield_plate.obj": {
@@ -104,18 +108,24 @@ ARMS = {
     },
     # build_weapon_parts.py で作った、腕に足す武器の部品。原点はどれも腕につなぐ所。
     "weapons": {
-        "source": "weapon_parts.mb", "root": "|weapons", "omit": (),
+        "source": "weapon_parts.mb", "root": "|weapons",
+        "omit": (),
+        # 保存済みのシーンには旧部品が残るが、build_weapon_parts.py で作り直すと消える。
+        "optional_omit": ("c4_detonator", "c4_band_a", "c4_band_b", "c4_block"),
         "files": {
             "arm_hammer_head.obj": {
                 "parts": ("hammer_handle", "hammer_head", "hammer_face_a", "hammer_face_b"),
+                "materials": ("joint", "armor", "silver", "silver"),
                 "origin": ("pivot", "hammer_handle"), "rotate_x": 0.0,
             },
             "arm_knuckle_fist.obj": {
                 "parts": ("fist_wrist", "fist_palm", "fist_knuckle0", "fist_knuckle1", "fist_knuckle2", "fist_knuckle3"),
+                "materials": ("joint", "armor", "armor", "armor", "armor", "armor"),
                 "origin": ("pivot", "fist_wrist"), "rotate_x": 0.0,
             },
             "arm_gunlance_barrel.obj": {
                 "parts": ("barrel_tube", "barrel_ring_mid", "barrel_muzzle"),
+                "materials": ("armor", "joint", "silver"),
                 "origin": ("pivot", "barrel_tube"), "rotate_x": 0.0,
             },
             "arm_katana_blade.obj": {
@@ -215,11 +225,13 @@ def inspect_scene():
         print("  %s 親=%s 範囲=%s 三角形=%d" % (node, parent[0], bounds, triangles))
 
 
-def write_obj(path, shapes, origin, degrees):
-    lines = []
+def write_obj(path, shapes, origin, degrees, materials):
+    lines = ["mtllib arm_palette.mtl"] if materials else []
     lo, hi = [float("inf")] * 3, [float("-inf")] * 3
     v_base, n_base, triangles = 1, 1, 0
-    for shape in shapes:
+    for index, shape in enumerate(shapes):
+        if materials:
+            lines.append("usemtl " + materials[index])
         fn = mesh_function(shape)
         points = fn.getPoints(om.MSpace.kWorld)
         normals = fn.getNormals(om.MSpace.kWorld)
@@ -279,12 +291,19 @@ def export_arm(name, source_dir, output_dir, inspect):
     if name == "spear":
         actual = {shape.rsplit("|", 1)[0] for shape in cmds.ls(
             type="mesh", long=True, visible=True, noIntermediate=True)}
+    omitted.extend(n for n in actual if n.rsplit("|", 1)[-1] in arm.get("optional_omit", ()))
     covered = assigned + omitted
     if len(covered) != len(set(covered)) or actual != set(covered):
         raise RuntimeError("部品の表とシーンが違います（二重登録または未登録）: %s" % (actual.symmetric_difference(covered),))
     for filename, spec, nodes, origin in jobs:
         print("  %s ← %s" % (filename, ", ".join(spec["parts"])))
-        write_obj(os.path.join(output_dir, filename), [s for n in nodes for s in mesh_shapes(n)], origin, spec["rotate_x"])
+        materials = spec.get("materials", ())
+        if materials and len(materials) != len(nodes):
+            raise RuntimeError(filename + " の部品と材質の数が合いません")
+        shapes = [mesh_shapes(node) for node in nodes]
+        colors = [material for group, material in zip(shapes, materials) for _ in group]
+        write_obj(os.path.join(output_dir, filename), [shape for group in shapes for shape in group],
+                  origin, spec["rotate_x"], colors)
     ignored = sorted(n for n in cmds.ls(type="transform", long=True)
                      if mesh_shapes(n) and n not in assigned)
     print("  除外（別の腕・非表示の見本・ワイヤー）: " + ", ".join(ignored))

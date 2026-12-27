@@ -34,8 +34,6 @@
 static constexpr float ARM_REST_PITCH = XMConvertToRadians(-75.0f); // 待機の腕を正面から 75° 下げる（体の横に垂らす）
 static constexpr float ARM_REST_SPREAD = XMConvertToRadians(8.0f); // 片側ずつ外へ開く角度
 // メカの胸の高さと横幅に合わせ、Fighter の足元を基準に固定する。
-static constexpr XMFLOAT4 LEFT_COLOR{ 0.8f, 0.3f, 0.65f, 1.0f };
-static constexpr XMFLOAT4 RIGHT_COLOR{ 0.35f, 0.8f, 0.6f, 1.0f };
 static constexpr XMFLOAT4 HOLD_COLOR{ 1.0f, 0.7f, 0.2f, 1.0f };
 static constexpr float STUB_RADIUS = 0.06f; // モデルのない腕の円柱の半径。
 static constexpr float STRIKE_PITCH_MAX = XMConvertToRadians(70.0f); // 狙う相手へ攻撃の当たりを上下に傾ける最大の角度。
@@ -107,7 +105,11 @@ void ArmManager::Initialize(Stage& stage, FighterManager& fighters, int slot, Ca
 	for (auto& durability : m_Uses) durability.Reset(ARM_MAX_DURABILITY);
 	for (int type = 0; type < ARM_TYPE_COUNT; ++type) {
 		if (ARM_FACTORIES[type] == nullptr) continue;
-		for (int hand = 0; hand < 2; ++hand) m_Arms[hand][type] = ARM_FACTORIES[type](hand, m_Links);
+		for (int hand = 0; hand < 2; ++hand) {
+			auto& arm = m_Arms[hand][type];
+			arm = ARM_FACTORIES[type](hand, m_Links);
+			arm->m_ArmorColor = type < ARM_TYPE_STRONGEST ? ARM_CAPSULE_COLORS[type] : ARM_THEME_COLORS[type];
+		}
 	}
 	// 足場への引っぱりは両手で同時に行わず、後から付いた手へ受け持ちを渡す。
 	static_cast<TentacleArm&>(*m_Arms[0][ARM_TYPE_TENTACLE]).ConnectOtherArm(static_cast<TentacleArm&>(*m_Arms[1][ARM_TYPE_TENTACLE]));
@@ -785,7 +787,7 @@ int Arm::Explode(const VEC3& center, float radius, float damage, float power, fl
 
 XMFLOAT4 Arm::GetColor(bool active) const
 {
-	return active ? HOLD_COLOR : (GetHand() == 0 ? LEFT_COLOR : RIGHT_COLOR);
+	return active ? HOLD_COLOR : m_ArmorColor;
 }
 
 void Arm::DrawPiece(int model, VEC3 start, VEC3 end, float sourceLength, float thickness, const XMFLOAT4& color, float roll,
@@ -795,7 +797,7 @@ void Arm::DrawPiece(int model, VEC3 start, VEC3 end, float sourceLength, float t
 	const VEC3 x = Vec3Scale(axes.X, thickness);
 	const VEC3 y = Vec3Scale(axes.Y, Vec3Length(Vec3Sub(end, start)) / sourceLength);
 	const VEC3 z = Vec3Scale(axes.Z, thickness);
-	ModelDraw(model, { start.X, start.Y, start.Z }, { x.X, x.Y, x.Z }, { y.X, y.Y, y.Z }, { z.X, z.Y, z.Z }, color);
+	ModelDrawTinted(model, { start.X, start.Y, start.Z }, { x.X, x.Y, x.Z }, { y.X, y.Y, y.Z }, { z.X, z.Y, z.Z }, color);
 }
 
 VEC3 Arm::DrawAlong(int model, const VEC3& start, const VEC3& direction, float sourceLength, float scale,
@@ -817,7 +819,7 @@ void Arm::DrawRangeRing(const VEC3& center, float radius, const XMFLOAT4& color)
 
 int Arm::LoadModel(const char* path) const
 {
-	return ModelLoad(path, GetHand() == 1);
+	return ModelLoad(path, GetHand() == 1, "armor");
 }
 
 void Arm::Rumble(float smallMotor, float largeMotor, float seconds) const

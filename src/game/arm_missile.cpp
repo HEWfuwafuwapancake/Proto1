@@ -57,8 +57,9 @@ static constexpr float ARM_SHOT_LENGTH = 1.2f; // 飛んでいる腕の弾の長
 static constexpr float ARM_SHOT_WIDTH = 0.18f;
 static constexpr float FLAME_RADIUS = 0.07f; // 弾の後ろの炎
 static constexpr float BLAST_SECONDS = 0.25f; // 爆発を見せる秒数
+static constexpr XMFLOAT4 JOINT_COLOR{ 0.14f, 0.16f, 0.23f, 1.0f };
 static constexpr XMFLOAT4 FINGER_SHOT_COLOR{ 0.8f, 0.8f, 0.85f, 1.0f };
-static constexpr XMFLOAT4 ARM_SHOT_COLOR{ 0.45f, 0.05f, 0.15f, 1.0f };
+static constexpr XMFLOAT4 ARM_SHOT_COLOR = ARM_CAPSULE_COLORS[ARM_TYPE_MISSILE];
 static constexpr XMFLOAT4 FLAME_COLOR{ 1.0f, 0.6f, 0.15f, 1.0f };
 static constexpr XMFLOAT4 BLAST_COLOR{ 1.0f, 0.5f, 0.1f, 0.7f };
 static constexpr float SHOT_AIM_CLIP_SECONDS = 6.0f / 24.0f; // 射撃のクリップの、構え終わるまで（gunlance_shot を使い回す）
@@ -73,13 +74,13 @@ void MissileArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, 
 {
 	const float scale = size;
 	const XMFLOAT4 color = GetColor(false);
-	ShapeDrawSphere(ToFloat3(shoulder), JOINT_RADIUS * scale, color);
+	ShapeDrawSphere(ToFloat3(shoulder), JOINT_RADIUS * scale, JOINT_COLOR);
 	const VEC3 elbow = Vec3Add(shoulder, Vec3Scale(dir, UPPER_LENGTH * scale));
 	const VEC3 wrist = Vec3Add(elbow, Vec3Scale(dir, FORE_LENGTH * scale));
 	ShapeDrawBoxAlong(ToFloat3(shoulder), ToFloat3(elbow), ARM_WIDTH * scale, ARM_WIDTH * scale, color);
 	ShapeDrawBoxAlong(ToFloat3(elbow), ToFloat3(wrist), ARM_WIDTH * scale, ARM_WIDTH * scale, color);
-	ShapeDrawSphere(ToFloat3(elbow), JOINT_RADIUS * scale, color);
-	ShapeDrawSphere(ToFloat3(wrist), JOINT_RADIUS * scale, color);
+	ShapeDrawSphere(ToFloat3(elbow), JOINT_RADIUS * scale, JOINT_COLOR);
+	ShapeDrawSphere(ToFloat3(wrist), JOINT_RADIUS * scale, JOINT_COLOR);
 	// 指は手首の先に横に並べる。
 	VEC3 side{ dir.Z, 0.0f, -dir.X };
 	const float sideLength = Vec3Length(side);
@@ -88,7 +89,7 @@ void MissileArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, 
 	for (int k = 0; k < MISSILE_FINGER_COUNT; ++k) {
 		const VEC3 base = Vec3Add(wrist, Vec3Scale(side, (k - 2) * FINGER_GAP * handSide * scale));
 		const VEC3 tip = Vec3Add(base, Vec3Scale(dir, FINGER_LENGTH * scale));
-		ShapeDrawBoxAlong(ToFloat3(base), ToFloat3(tip), FINGER_WIDTH * scale, FINGER_WIDTH * scale, color);
+		ShapeDrawBoxAlong(ToFloat3(base), ToFloat3(tip), FINGER_WIDTH * scale, FINGER_WIDTH * scale, FINGER_SHOT_COLOR);
 	}
 }
 
@@ -296,7 +297,7 @@ void MissileArm::Draw()
 	const float scale = GetDrawScale();
 	const VEC3 shoulder = GetDrawShoulder();
 	const XMFLOAT4 color = GetColor(IsActive());
-	ShapeDrawSphere(ToFloat3(shoulder), JOINT_RADIUS * scale, color);
+	ShapeDrawSphere(ToFloat3(shoulder), JOINT_RADIUS * scale, JOINT_COLOR);
 	if (m_ArmFired) return; // 腕を撃ったあとは肩だけ残る
 	VEC3 armDirection = ArmCalcBlendDirection(GetRestDirection(), ArmCalcPitchDirection(GetFireDirection(), AIM_PITCH), m_Straighten);
 	VEC3 unusedWeapon = armDirection;
@@ -305,8 +306,8 @@ void MissileArm::Draw()
 	const VEC3 wrist = Vec3Add(elbow, Vec3Scale(armDirection, FORE_LENGTH * scale));
 	ShapeDrawBoxAlong(ToFloat3(shoulder), ToFloat3(elbow), ARM_WIDTH * scale, ARM_WIDTH * scale, color);
 	ShapeDrawBoxAlong(ToFloat3(elbow), ToFloat3(wrist), ARM_WIDTH * scale, ARM_WIDTH * scale, color);
-	ShapeDrawSphere(ToFloat3(elbow), JOINT_RADIUS * scale, color);
-	ShapeDrawSphere(ToFloat3(wrist), JOINT_RADIUS * scale, color);
+	ShapeDrawSphere(ToFloat3(elbow), JOINT_RADIUS * scale, JOINT_COLOR);
+	ShapeDrawSphere(ToFloat3(wrist), JOINT_RADIUS * scale, JOINT_COLOR);
 	// 指は手首の先に横に並べる（撃った指は描かない。小指から撃つ）。
 	VEC3 side{ armDirection.Z, 0.0f, -armDirection.X };
 	const float sideLength = Vec3Length(side);
@@ -315,7 +316,7 @@ void MissileArm::Draw()
 	for (int k = MISSILE_FINGER_COUNT - m_FingersLeft; k < MISSILE_FINGER_COUNT; ++k) {
 		const VEC3 base = Vec3Add(wrist, Vec3Scale(side, (k - 2) * FINGER_GAP * handSide * scale));
 		const VEC3 tip = Vec3Add(base, Vec3Scale(armDirection, FINGER_LENGTH * scale));
-		ShapeDrawBoxAlong(ToFloat3(base), ToFloat3(tip), FINGER_WIDTH * scale, FINGER_WIDTH * scale, color);
+		ShapeDrawBoxAlong(ToFloat3(base), ToFloat3(tip), FINGER_WIDTH * scale, FINGER_WIDTH * scale, FINGER_SHOT_COLOR);
 	}
 }
 
