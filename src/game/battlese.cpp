@@ -16,6 +16,11 @@ static constexpr SE_ID AMBIENT[] = {
 	SE_AMBIENT_ROOM, SE_AMBIENT_MARKET, SE_AMBIENT_CITY, SE_AMBIENT_ARENA, SE_AMBIENT_STATION, SE_AMBIENT_ISLAND
 };
 static_assert(sizeof(AMBIENT) / sizeof(AMBIENT[0]) == STAGE_MAP_COUNT, "マップ別の環境音");
+// マップごとの曲（STAGE_MAP の順。廃駅と浮島は曲がまだない）。
+static constexpr BATTLE_SONG SONGS[] = {
+	BATTLE_SONG_POST_OFFICE, BATTLE_SONG_WORKSHOP, BATTLE_SONG_NEON, BATTLE_SONG_COLISEUM, BATTLE_SONG_NONE, BATTLE_SONG_NONE
+};
+static_assert(sizeof(SONGS) / sizeof(SONGS[0]) == STAGE_MAP_COUNT, "マップ別の曲");
 static constexpr int TIME_WARN_SECONDS = 10; // 残りがこの秒数以下になったら、1秒ごとに警告の音
 static constexpr float LOCK_SE_SECONDS = 0.15f; // ロックの相手が替わってから、この秒数続いたら音で知らせる
 static constexpr float STEP_DISTANCE = 1.6f; // 地上を走って、この距離ごとに足音を1回（走る速さ 6 で 1秒に約4回）
@@ -27,6 +32,8 @@ static constexpr float PLATFORM_PASS_MARGIN = 0.05f; // 高台の上の面を下
 void BattleSe::Reset()
 {
 	m_Ambient.Stop();
+	SeStopBattleSong();
+	m_SongStarted = false;
 	m_Clock.Stop();
 	m_Accent.Stop();
 	m_Strong.Stop();
@@ -60,6 +67,11 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 		return;
 	}
 	const bool finished = match.GetState() == MATCH_STATE_FINISHED;
+	// 「はじめ！」と同時に、マップの曲を流し始める（時間切れ・試合の外では Reset が止める）。
+	if (!m_SongStarted && match.GetState() == MATCH_STATE_PLAYING) {
+		m_SongStarted = true;
+		SePlayBattleSong(SONGS[stage.GetMap()]);
+	}
 	const int remaining = match.GetRemainingSeconds();
 	// HUD と同じく、残り30秒から同点の首位も含めて1回だけ知らせる。
 	unsigned leaders = 0;

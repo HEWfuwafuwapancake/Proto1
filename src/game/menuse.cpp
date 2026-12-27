@@ -81,7 +81,8 @@ void MenuSe::Update(const MENU_SE_STATE& before, const MENU_SE_STATE& after, boo
 	// サウンドの画面で音量を変えたら、そのジャンルの音で大きさを聞かせる。
 	if (after.Scene == SCENE_SOUND && before.Values != after.Values && before.Cursor == after.Cursor) {
 		SePlaySlider(after.Cursor == SOUND_ITEM_BATTLE ? SE_VOLUME_BATTLE :
-			after.Cursor == SOUND_ITEM_MENU ? SE_VOLUME_MENU : SE_VOLUME_MASTER);
+			after.Cursor == SOUND_ITEM_MENU ? SE_VOLUME_MENU :
+			after.Cursor == SOUND_ITEM_BGM ? SE_VOLUME_BGM : SE_VOLUME_MASTER);
 		return;
 	}
 	// IP の入力：1文字入れた・消した。

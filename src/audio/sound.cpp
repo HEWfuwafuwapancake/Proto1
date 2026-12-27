@@ -155,11 +155,12 @@ int SoundEngine::Load(const char* path)
 	return static_cast<int>(m_Clips.size()) - 1;
 }
 
-int SoundEngine::PlayClip(int sound, float volume, float pitch, bool panned, float pan, bool background, bool loop)
+int SoundEngine::PlayClip(int sound, float volume, float pitch, bool panned, float pan, int backgroundSlot)
 {
 	if (m_XAudio == nullptr || sound < 0 || sound >= static_cast<int>(m_Clips.size())) return -1;
-	// 同じフレーム中に鳴り終わった音も回収する。背景音は最後の1枠だけを使う。
-	const int use = background ? SoundSlots::EFFECTS : m_Slots.SelectEffect(
+	// 同じフレーム中に鳴り終わった音も回収する。環境音と曲は専用の枠を使い、繰り返して鳴らす。
+	const bool background = backgroundSlot >= 0;
+	const int use = background ? backgroundSlot : m_Slots.SelectEffect(
 		[this](int i) { return IsFinished(m_Voices[i]); });
 	DestroySlot(use);
 	Voice& slot = m_Voices[use];
@@ -171,7 +172,7 @@ int SoundEngine::PlayClip(int sound, float volume, float pitch, bool panned, flo
 	XAUDIO2_BUFFER buffer{};
 	buffer.AudioBytes = static_cast<UINT32>(clip.DataSize);
 	buffer.pAudioData = clip.File.data() + clip.DataOffset;
-	if (loop) buffer.LoopCount = XAUDIO2_LOOP_INFINITE;
+	if (background) buffer.LoopCount = XAUDIO2_LOOP_INFINITE;
 	buffer.Flags = XAUDIO2_END_OF_STREAM;
 	slot.Source->SetVolume(volume);
 	slot.Channels = clip.Format.nChannels;
@@ -186,12 +187,12 @@ int SoundEngine::PlayClip(int sound, float volume, float pitch, bool panned, flo
 
 int SoundEngine::Play(int sound, float volume, float pitch, bool panned, float pan)
 {
-	return PlayClip(sound, volume, pitch, panned, pan, false, false);
+	return PlayClip(sound, volume, pitch, panned, pan, -1);
 }
 
-int SoundEngine::PlayBackground(int sound, float volume, bool loop)
+int SoundEngine::PlayBackground(int sound, float volume, int slot)
 {
-	return PlayClip(sound, volume, 1.0f, false, 0.0f, true, loop);
+	return PlayClip(sound, volume, 1.0f, false, 0.0f, slot);
 }
 
 void SoundEngine::SetMix(int voice, float volume, float pan)

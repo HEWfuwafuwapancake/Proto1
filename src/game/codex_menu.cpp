@@ -579,11 +579,12 @@ void CodexMenu::DrawOptions(const SceneCalc& scene, const MATCH_TUNING& tuning, 
 void CodexMenu::DrawSound(const SceneCalc& scene) const
 {
 	Header("サウンド", "OPTIONS / SOUND");
-	static constexpr const char* NAMES[SOUND_ITEM_COUNT] = { "全体", "メニューの音", "戦闘の効果音", "戻る" };
+	static constexpr const char* NAMES[SOUND_ITEM_COUNT] = { "全体", "メニューの音", "戦闘の効果音", "BGM", "戻る" };
 	static constexpr const char* HELP[SOUND_ITEM_COUNT][3] = {
-		{ "すべての音の大きさです。", "下の2つのジャンルにも掛かります。", "" },
-		{ "タイトル曲・決定・戻るの音です。", "", "" },
+		{ "すべての音の大きさです。", "下の3つのジャンルにも掛かります。", "" },
+		{ "決定・戻るなどの音です。", "", "" },
 		{ "腕の攻撃や環境音の大きさです。", "", "" },
+		{ "タイトルと試合中の曲の大きさです。", "", "" },
 		{ "オプションへ戻る", "変更した値は、そのまま保持されます。", "" },
 	};
 	const float jut = JUT_WIDTH * fabsf(sinf(GetSeconds() * JUT_SPEED));
@@ -606,9 +607,9 @@ void CodexMenu::DrawSound(const SceneCalc& scene) const
 	}
 	InfoCard(INFO_CARD, NAMES[selected], HELP[selected][0], HELP[selected][1], HELP[selected][2]);
 #ifdef _DEBUG
-	Bar({ 24, 440, 570, 86 }, SLANT, INK, 0, 0);
-	Word(SePreviewLabel(), 46, 452, 16, LIME);
-	Word("PgUp / PgDn  前後   Shift  10音   Home  再生   End  停止", 46, 488, 14, WHITE);
+	Bar({ 24, 500, 570, 86 }, SLANT, INK, 0, 0);
+	Word(SePreviewLabel(), 46, 512, 16, LIME);
+	Word("PgUp / PgDn  前後   Shift  10音   Home  再生   End  停止", 46, 548, 14, WHITE);
 #endif
 	// 段のメーター（オプションの画面と同じ形）。
 	if (selected < SOUND_ITEM_BACK) {
