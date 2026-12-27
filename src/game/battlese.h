@@ -73,6 +73,7 @@ private:
 	SeVoice m_StunSe[FIGHTER_COUNT];
 	SeVoice m_BurnSe[FIGHTER_COUNT]; // 燃えている間の音（くり返す）
 	bool m_CapsuleActive[ArmCapsuleCalc::CAPACITY] = {};
+	bool m_SongStarted = false; // この試合の曲を流し始めたか
 	bool m_Started = false; // 試合を始めてから、環境音を鳴らして今の状態を覚えたか
 	MATCH_SIGN m_Sign = MATCH_SIGN_NONE; // 前のフレームの、開始のカウントダウンの合図（変わった瞬間に音を鳴らす）
 	int m_Remaining = -1; // 前のフレームの残り秒数（表示の秒）

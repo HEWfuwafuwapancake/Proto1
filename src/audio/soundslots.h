@@ -7,10 +7,14 @@
 class SoundSlots
 {
 public:
-	/// @brief 通常の効果音の枠数。最後の1枠は曲・環境音専用。
+	/// @brief 通常の効果音の枠数。後ろの2枠は環境音と曲の専用。
 	static constexpr int EFFECTS = 48;
-	/// @brief 背景音を含む枠数。
-	static constexpr int COUNT = EFFECTS + 1;
+	/// @brief 環境音の専用の枠。
+	static constexpr int AMBIENT = EFFECTS;
+	/// @brief 曲（タイトル・試合）の専用の枠。環境音と同時に鳴らせる。
+	static constexpr int MUSIC = EFFECTS + 1;
+	/// @brief 環境音と曲を含む枠数。
+	static constexpr int COUNT = EFFECTS + 2;
 
 	/// @brief 空きがあれば先頭の空き、なければ最も古い効果音の枠を返す。
 	template<class Finished>

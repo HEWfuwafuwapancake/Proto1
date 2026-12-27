@@ -52,7 +52,7 @@ namespace
 	SE_LISTENER s_Listeners[SE_LISTENER_MAX];
 	int s_ListenerCount = 0;
 	// オプションの音量の段（ジャンルごと。SeInitialize では戻さない）
-	int s_VolumeLevels[SE_VOLUME_COUNT] = { VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL };
+	int s_VolumeLevels[SE_VOLUME_COUNT] = { VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL };
 
 	// ジャンルの音量の倍率（全体は XAudio2 の出口で掛けるので、ここでは掛けない）。
 	float VolumeScale(SE_VOLUME genre)
@@ -80,13 +80,22 @@ namespace
 
 namespace
 {
-	constexpr const char* SONGS[] = {
-		"assets/sounds/bgm/A_Open_Box.wav", "assets/sounds/bgm/B_Parade.wav", "assets/sounds/bgm/C_Pocket_Groove.wav"
+	constexpr const char* TITLE_SONG = "assets/sounds/bgm/M1_TitleCall.wav"; // 終わりと頭がつながる曲（繰り返して流す）
+	constexpr float TITLE_SONG_VOLUME = 0.40f;
+	// 試合中の曲（BATTLE_SONG の順。どれも終わりと頭がつながる）。
+	constexpr const char* BATTLE_SONGS[] = {
+		"assets/sounds/bgm/Post1_StarExpress.wav",
+		"assets/sounds/bgm/Room1_NipperFunk.wav",
+		"assets/sounds/bgm/Neon1_Drift.wav",
+		"assets/sounds/bgm/Colo1_SandHorn.wav",
 	};
-	constexpr int SONG_COUNT = sizeof(SONGS) / sizeof(SONGS[0]);
-	int s_Songs[SONG_COUNT];
+	static_assert(sizeof(BATTLE_SONGS) / sizeof(BATTLE_SONGS[0]) == BATTLE_SONG_COUNT, "試合中の曲の数");
+	constexpr float BATTLE_SONG_VOLUME = 0.35f; // 攻撃・被弾の音が曲に埋もれない大きさ
+	int s_BattleSongs[BATTLE_SONG_COUNT] = { -1, -1, -1, -1 };
+	int s_BattleVoice = -1;
+	int s_TitleSong = -1;
 	int s_TitleVoice = -1;
-	int s_Song = -1;
+	bool s_TitleStarted = false; // タイトルに入ってから曲を始めたか（読めなかったときに毎フレーム始め直さない）
 
 	void FileName(char (&name)[96], const SE_ENTRY& entry, int variant)
 	{
@@ -101,10 +110,12 @@ void SeFinalize()
 	SeStopPreview();
 #endif
 	SeUpdateTitle(false);
+	SeStopBattleSong();
 	SeSetListeners(nullptr, 0);
 	s_Engine.Finalize();
 	for (auto& loaded : s_Loaded) loaded = {};
-	for (int& song : s_Songs) song = -1;
+	s_TitleSong = -1;
+	for (int& song : s_BattleSongs) song = -1;
 }
 
 void SeUpdate()
@@ -121,7 +132,8 @@ void SeInitialize(void)
 {
 	SeFinalize();
 	if (!s_Engine.Initialize()) return;
-	for (int i = 0; i < SONG_COUNT; ++i) s_Songs[i] = s_Engine.Load(SONGS[i]);
+	s_TitleSong = s_Engine.Load(TITLE_SONG);
+	for (int i = 0; i < BATTLE_SONG_COUNT; ++i) s_BattleSongs[i] = s_Engine.Load(BATTLE_SONGS[i]);
 	for (const SE_ENTRY& entry : SE_TABLE) {
 		SE_LOADED& loaded = s_Loaded[entry.Id];
 		loaded.Volume = entry.Volume;
@@ -150,23 +162,34 @@ void SeUpdateTitle(bool title)
 {
 	if (!title) {
 		s_Engine.Stop(s_TitleVoice);
-		s_TitleVoice = s_Song = -1;
+		s_TitleVoice = -1;
+		s_TitleStarted = false;
 		return;
 	}
-	if (s_Engine.IsPlaying(s_TitleVoice) || (s_Song >= 0 && s_TitleVoice < 0)) return;
-	if (s_Song < 0) SePlay(SE_MENU_LOGO, 0.45f);
-	for (int n = 0; n < SONG_COUNT; ++n) {
-		s_Song = ToyNextSong(s_Song, SONG_COUNT);
-		s_TitleVoice = s_Engine.PlayBackground(s_Songs[s_Song], 0.55f * VolumeScale(SE_VOLUME_MENU), false);
-		if (s_TitleVoice >= 0) break;
-	}
+	if (s_TitleStarted) return;
+	s_TitleStarted = true;
+	SePlay(SE_MENU_LOGO, 0.45f);
+	s_TitleVoice = s_Engine.PlayBackground(s_TitleSong, TITLE_SONG_VOLUME * VolumeScale(SE_VOLUME_BGM), SoundSlots::MUSIC);
+}
+
+void SePlayBattleSong(BATTLE_SONG song)
+{
+	SeStopBattleSong();
+	if (song < 0 || song >= BATTLE_SONG_COUNT) return;
+	s_BattleVoice = s_Engine.PlayBackground(s_BattleSongs[song], BATTLE_SONG_VOLUME * VolumeScale(SE_VOLUME_BGM), SoundSlots::MUSIC);
+}
+
+void SeStopBattleSong(void)
+{
+	s_Engine.Stop(s_BattleVoice);
+	s_BattleVoice = -1;
 }
 
 void SeVoice::PlayAmbient(SE_ID id)
 {
 	Stop();
 	if (id < 0 || id >= SE_COUNT || !s_Loaded[id].Count) return;
-	m_Voice = s_Engine.PlayBackground(s_Loaded[id].Sounds[0], s_Loaded[id].Volume * GetGenreScale(id), true);
+	m_Voice = s_Engine.PlayBackground(s_Loaded[id].Sounds[0], s_Loaded[id].Volume * GetGenreScale(id), SoundSlots::AMBIENT);
 }
 
 #ifdef _DEBUG
