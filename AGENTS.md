@@ -24,7 +24,7 @@ Claude と Codex は同じ「引き継ぎメモ」を使って、どちらでも
 - **タスクの状態**は `docs/tasks.md` だけで管理する（2026-12-24、管理者が決めた）。Notion の旧タスク表は No.262 で止めてあり、更新しない。
 - **ビルド**：MSBuild のパスは PC によって違うので、`vswhere.exe` で探してから使う（Notion の開発ログ参照）。テストは `.\tools\run-tests.ps1`。
 - **マージ**：Codex がこの流れで出した PR は、テスト（`run-tests.ps1`）とビルド（Debug / Release、警告 0）が通れば、管理者に聞かずに
-  `gh pr merge <番号> --merge --admin --delete-branch` でマージしてよい（2026-10-23、管理者が決めた。Claude と同じ）。他の人の PR はマージしない。
+  `gh pr merge <番号> --merge --admin --delete-branch` でマージしてよい（2026-10-23、管理者が決めた。Claude と同じ）。他の人の PR は、管理者がマージを明示的に依頼した場合に限り、Codex が変更内容とビルド・テスト結果を確認し、問題がなければ再確認せずにマージする（2026-12-27）。
 - `docs/decisions.md` の「Claude の許可」（`.claude/settings.local.json`）は Claude Code だけの設定なので、Codex は気にしなくてよい。
 
 ## Codex だけのこと
