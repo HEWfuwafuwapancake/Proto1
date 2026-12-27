@@ -8,6 +8,7 @@
 #include "physics/areacalc.h"
 #include "physics/armcalc.h"
 #include "physics/playercalc.h"
+#include "render/model.h"
 #include "render/shape.h"
 
 // 調整用の値
@@ -25,20 +26,19 @@ static constexpr float HIT_RUMBLE = 1.0f;
 static constexpr float HIT_RUMBLE_SECONDS = 0.25f;
 static constexpr float THRUST_SE_VOLUME = 0.6f; // 急降下の風切り音。
 
-// 描画。槍は仮の腕モデルと形の部品を使う。
+// 描画。肩から手首までの長さと突きの射程は従来どおり。
 static constexpr float STRAIGHTEN_SECONDS = 0.1f;
 static constexpr float EXTEND_SECONDS = 0.05f;
 static constexpr float RAISE_PITCH = XMConvertToRadians(25.0f);
 static constexpr float CARRY_PITCH = XMConvertToRadians(10.0f);
-static constexpr float MODEL_SCALE = 0.08f * Arm::MODEL_SIZE;
-static constexpr float ARM_LENGTH = 19.250364f; // arm_shield_base の長さ（cm）。
+static constexpr float ARM_LENGTH = 39.34f; // yari02 の肩から手首（cm）
+static constexpr float MODEL_SCALE = (0.08f * 19.250364f / ARM_LENGTH) * Arm::MODEL_SIZE;
 static constexpr float SPEAR_FRONT = 1.3f;
-static constexpr float SPEAR_BACK = 0.5f;
-static constexpr float SHAFT_RADIUS = 0.03f;
-static constexpr float HEAD_LENGTH = 0.3f;
-static constexpr float HEAD_RADIUS = 0.06f;
-static constexpr XMFLOAT4 SHAFT_COLOR{ 0.55f, 0.4f, 0.25f, 1.0f };
-static constexpr XMFLOAT4 HEAD_COLOR{ 0.85f, 0.88f, 0.95f, 1.0f };
+static constexpr float LANCE_LENGTH = 127.013035f; // 手首から穂先（cm）
+static constexpr float LANCE_JOINT = 11.717429f; // 手首から柄の付け根（cm）
+static constexpr float LANCE_SCALE = SPEAR_FRONT / LANCE_LENGTH;
+static constexpr XMFLOAT4 GUARD_COLOR{ 1.0f, 0.62f, 0.16f, 1.0f };
+static constexpr XMFLOAT4 LANCE_COLOR{ 0.77f, 0.85f, 0.98f, 1.0f };
 static constexpr ATTACK_CLIP THRUST_CLIPS[] = { ATTACK_CLIP::KnucklePunch, ATTACK_CLIP::KnuckleHook, ATTACK_CLIP::KnucklePunch };
 static constexpr float THRUST_CLIP_SECONDS[][SPEAR_THRUST_PHASE_COUNT] = {
 	{ 4.0f / 24.0f, 3.0f / 24.0f, 5.0f / 24.0f },
@@ -57,7 +57,10 @@ static constexpr int PREVIEW_RING_SEGMENTS = 16;
 
 SpearArm::SpearArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 {
-	m_ArmModel = LoadModel("assets/models/arm_shield_base.obj");
+	// yari02 の槍は右手用。装甲が手首の外を向くよう左手だけ反転する。
+	m_ArmModel = ModelLoad("assets/models/arm_spear_base.obj", GetHand() == 0);
+	m_GuardModel = ModelLoad("assets/models/arm_spear_guard.obj", GetHand() == 0);
+	m_LanceModel = ModelLoad("assets/models/arm_spear_lance.obj", GetHand() == 0);
 	Reset();
 }
 
@@ -66,11 +69,17 @@ void SpearArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& tip
 	const float scale = MODEL_SCALE * size;
 	const XMFLOAT4 color = GetColor(false);
 	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color);
-	const VEC3 end = Vec3Add(wrist, Vec3Scale(tip, SPEAR_FRONT * size));
-	const VEC3 head = Vec3Sub(end, Vec3Scale(tip, HEAD_LENGTH * size));
-	const VEC3 butt = Vec3Sub(wrist, Vec3Scale(tip, SPEAR_BACK * size));
-	ShapeDrawCylinder({ butt.X, butt.Y, butt.Z }, { head.X, head.Y, head.Z }, SHAFT_RADIUS * size, SHAFT_COLOR);
-	ShapeDrawCylinder({ head.X, head.Y, head.Z }, { end.X, end.Y, end.Z }, HEAD_RADIUS * size, HEAD_COLOR);
+	DrawSpear(wrist, tip, SPEAR_FRONT * size, size);
+}
+
+void SpearArm::DrawSpear(const VEC3& wrist, const VEC3& direction, float front, float size) const
+{
+	// 金の装甲は手首に固定し、銀の槍は装甲との接合部から穂先まで伸ばす。
+	const VEC3 end = Vec3Add(wrist, Vec3Scale(direction, front));
+	const float thickness = LANCE_SCALE * size;
+	const VEC3 joint = Vec3Add(wrist, Vec3Scale(direction, LANCE_JOINT * thickness));
+	if (m_GuardModel >= 0) DrawAlong(m_GuardModel, wrist, direction, LANCE_LENGTH, thickness, GUARD_COLOR);
+	if (m_LanceModel >= 0) DrawPiece(m_LanceModel, joint, end, LANCE_LENGTH - LANCE_JOINT, thickness, LANCE_COLOR);
 }
 
 void SpearArm::Reset()
@@ -321,15 +330,9 @@ void SpearArm::Draw()
 	const float drawScale = GetDrawScale();
 	const float scale = MODEL_SCALE * drawScale;
 	const VEC3 shoulder = GetDrawShoulder();
-	const VEC3 hand = Vec3Add(shoulder, Vec3Scale(direction, ARM_LENGTH * scale));
-	if (m_ArmModel >= 0) DrawPiece(m_ArmModel, shoulder, hand, ARM_LENGTH, scale, color);
-
+	const VEC3 hand = DrawAlong(m_ArmModel, shoulder, direction, ARM_LENGTH, scale, color);
 	const float front = Lerp(SPEAR_FRONT * drawScale, fmaxf(SPEAR_FRONT * drawScale, SpearThrustCalc::REACH - ARM_LENGTH * scale), m_Extend);
-	const VEC3 tip = Vec3Add(hand, Vec3Scale(weapon, front));
-	const VEC3 head = Vec3Sub(tip, Vec3Scale(weapon, HEAD_LENGTH * drawScale));
-	const VEC3 butt = Vec3Sub(tip, Vec3Scale(weapon, (SPEAR_FRONT + SPEAR_BACK) * drawScale));
-	ShapeDrawCylinder({ butt.X, butt.Y, butt.Z }, { head.X, head.Y, head.Z }, SHAFT_RADIUS * drawScale, SHAFT_COLOR);
-	ShapeDrawCylinder({ head.X, head.Y, head.Z }, { tip.X, tip.Y, tip.Z }, HEAD_RADIUS * drawScale, HEAD_COLOR);
+	DrawSpear(hand, weapon, front, drawScale);
 	if (m_Charging) DrawPreview();
 }
 

@@ -69,7 +69,10 @@ private:
 	bool m_Lunging = false;
 	VEC3 m_Direction{ 0.0f, 0.0f, 1.0f };
 	VEC3 m_StrikeDirection{ 0.0f, 0.0f, 1.0f };
+	void DrawSpear(const VEC3& wrist, const VEC3& direction, float front, float size) const;
 	int m_ArmModel = -1;
+	int m_GuardModel = -1;
+	int m_LanceModel = -1;
 	float m_Straighten = 0.0f;
 	float m_Extend = 0.0f;
 };
