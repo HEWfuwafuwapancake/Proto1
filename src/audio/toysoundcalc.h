@@ -1,11 +1,5 @@
 ﻿#pragma once
 
-/// @brief タイトル曲の次の番号を返す（開始前は -1）
-inline int ToyNextSong(int current, int count)
-{
-	return count > 0 ? (current + 1) % count : -1;
-}
-
 /// @brief 最強アームの予告・出現音を試合ごとに一度ずつ選ぶ
 class ToySpawnCue
 {
