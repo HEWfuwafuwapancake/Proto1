@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""新しいアーム5種を OBJ に書き出す（tools/export-arm-obj.ps1 から mayapy で実行）。
+"""アームを OBJ に書き出す（tools/export-arm-obj.ps1 から mayapy で実行）。
 
 Maya の右手系・cm を保ち、各部品の原点を引いて回転する。拡大・鏡写しはしない。
 v / vn / f v//vn のみを書き、面は三角形に分割しない（ゲームの objcalc が行う）。
@@ -23,6 +23,28 @@ import maya.api.OpenMaya as om
 # メカ3種は肩・上腕が別形状なので共通化しない。別の腕の残骸も混ざっているため
 # root 外は採用しない。非表示の |polySurface12 / |polySurface14 は製作用の見本。
 ARMS = {
+    "spear": {
+        "source": "yari02.mb", "root": "", "omit": (),
+        "files": {
+            "arm_spear_base.obj": {
+                "parts": ("pCube5", "pCube7", "pCylinder8", "pPlane7", "polySurface11",
+                          "polySurface51", "polySurface5", "polySurface2", "polySurface4",
+                          "polySurface8", "polySurface9"),
+                "origin": ("world", (37.54, 92.90, 0.0)), "rotate_x": 0.0,
+            },
+            # 手首を共通の原点にして、少し下を向いた槍を -Y にそろえる。
+            "arm_spear_guard.obj": {
+                "parts": ("pCube6", "pCylinder9", "polySurface50"),
+                "origin": ("world", (37.54, 53.56, 4.22)), "rotate_x": 88.75,
+            },
+            "arm_spear_lance.obj": {
+                "parts": ("polySurface52",),
+                # 装甲を伸ばさずに突けるよう、柄の付け根を原点にする。
+                "offset_y": 11.717429,
+                "origin": ("world", (37.54, 53.56, 4.22)), "rotate_x": 88.75,
+            },
+        },
+    },
     "grapple": {
         "source": "grappling.mb", "root": "|gurappuru",
         "omit": ("pCylinder32",),  # 既存ワイヤー。ゲームで長さを変えて描く。
@@ -161,6 +183,9 @@ def rotate_x(point, degrees):
 
 def piece_origin(root, spec):
     kind, name = spec["origin"]
+    if kind == "world":
+        offset = rotate_x((0, -spec.get("offset_y", 0), 0), -spec["rotate_x"])
+        return tuple(a + b for a, b in zip(name, offset))
     node = find_transform(root, name)
     if kind == "pivot":
         return tuple(cmds.xform(node, q=True, ws=True, rotatePivot=True))
@@ -251,6 +276,9 @@ def export_arm(name, source_dir, output_dir, inspect):
     omitted = [find_transform(arm["root"], n) for n in arm["omit"]]
     actual = {n for n in cmds.ls(type="transform", long=True)
               if n.startswith(arm["root"] + "|") and mesh_shapes(n)}
+    if name == "spear":
+        actual = {shape.rsplit("|", 1)[0] for shape in cmds.ls(
+            type="mesh", long=True, visible=True, noIntermediate=True)}
     covered = assigned + omitted
     if len(covered) != len(set(covered)) or actual != set(covered):
         raise RuntimeError("部品の表とシーンが違います（二重登録または未登録）: %s" % (actual.symmetric_difference(covered),))
