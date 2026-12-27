@@ -35,6 +35,34 @@ namespace Proto1Tests
 		}
 	}
 
+	// カプセル色を付ける装甲と固定色の金属が再出力後も分かれていること。
+	TEST(ObjCalcTest, ArmPalette_HasArmorAndFixedParts)
+	{
+		const std::string sourcePath = __FILE__;
+		const std::string directory = sourcePath.substr(0, sourcePath.find_last_of("/\\") + 1)
+			+ "..\\..\\assets\\models\\";
+		const auto load = [&](const std::string& name) {
+			std::ifstream file(directory + name, std::ios::binary);
+			return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+		};
+		std::vector<OBJ_MATERIAL> materials;
+		ASSERT_TRUE(ObjCalcParseMtl(load("arm_palette.mtl"), materials));
+		for (const char* name : { "arm_shield_base.obj", "arm_drill_base.obj", "arm_knuckle_fist.obj",
+			"arm_hammer_head.obj", "arm_gunlance_barrel.obj", "arm_spear_base.obj", "arm_spear_guard.obj" }) {
+			const auto source = load(name);
+			EXPECT_EQ("arm_palette.mtl", ObjCalcGetMtlLib(source)) << name;
+			std::vector<OBJ_VERTEX> vertices;
+			ASSERT_TRUE(ObjCalcParse(source, materials, vertices)) << name;
+			bool armor = false, fixed = false;
+			for (const auto& v : vertices) {
+				ASSERT_LT(static_cast<size_t>(v.Material), materials.size()) << name;
+				if (materials[v.Material].Name == "armor") armor = true;
+				else fixed = true;
+			}
+			EXPECT_TRUE(armor && fixed) << name;
+		}
+	}
+
 	TEST(ObjCalcTest, Triangle_ReflectsZAndReversesWinding)
 	{
 		std::vector<OBJ_VERTEX> v;

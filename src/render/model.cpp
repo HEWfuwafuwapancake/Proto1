@@ -33,6 +33,7 @@ struct MODEL
 	std::vector<MODEL_PART> Parts; // 色替えする部分は後ろにまとめる
 	std::vector<ID3D11ShaderResourceView*> Textures; // このモデルが読み込んだテクスチャ（Finalize で解放する）
 	std::string Path; // 読み込んだときの引数（同じ引数で呼ばれたら、このモデルを使い回す）
+	bool HasTint = false;
 	bool MirrorX;
 	std::string TintMaterial;
 };
@@ -277,6 +278,9 @@ int ModelLoad(const char* path, bool mirrorX, const char* tintMaterial)
 		ReleaseModel(model);
 		return -1;
 	}
+	for (const auto& part : model.Parts) {
+		if (part.Tinted && part.Count > 0) model.HasTint = true;
+	}
 	model.VertexCount = static_cast<UINT>(vertices.size());
 	D3D11_BUFFER_DESC desc{};
 	desc.Usage = D3D11_USAGE_IMMUTABLE;
@@ -345,5 +349,5 @@ void ModelDrawTinted(int model, const XMFLOAT3& origin, const XMFLOAT3& xAxis,
 	const XMFLOAT3& yAxis, const XMFLOAT3& zAxis, const XMFLOAT4& tint)
 {
 	const MODEL* mesh = SetupDraw(model, origin, xAxis, yAxis, zAxis);
-	if (mesh) DrawParts(*mesh, tint, &tint);
+	if (mesh) DrawParts(*mesh, tint, mesh->HasTint ? &tint : nullptr);
 }

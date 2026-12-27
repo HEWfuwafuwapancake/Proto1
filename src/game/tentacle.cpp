@@ -15,6 +15,7 @@
 #include <algorithm>
 
 // 調整用の値
+static constexpr XMFLOAT4 TIP_COLOR{ 1.0f, 0.69f, 0.92f, 1.0f };
 // 耐久の減る量は physics/armcostcalc の表の触手の行（弱：つかんだ・足場に付いた、強：回転）。
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_TENTACLE;
 static constexpr TENTACLE_PARAMS PARAMS{ 8.0f, 24.0f, 30.0f, 3.0f, 0.18f, 0.35f };
@@ -134,7 +135,7 @@ void TentacleArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& 
 	VEC3 end = DrawAlong(m_BaseModel, shoulder, dir, BASE_LENGTH, scale, color);
 	for (int i = 0; i < BONE_IDLE_SEGMENTS; ++i)
 		end = DrawAlong(m_SegmentModel, end, dir, SEGMENT_LENGTH, scale, color);
-	DrawAlong(m_TipModel, end, tip, TIP_LENGTH, scale, color);
+	DrawAlong(m_TipModel, end, tip, TIP_LENGTH, scale, TIP_COLOR);
 }
 
 VEC3 TentacleArm::HoldPosition(float side, float forward, float height) const
@@ -673,7 +674,7 @@ void TentacleArm::Draw()
 				}
 			}
 			DrawPiece(base ? m_BaseModel : (last ? m_TipModel : m_SegmentModel),
-				start, end, sourceLength, modelScale, color, 0.0f, PieceDown(start, end, right));
+				start, end, sourceLength, modelScale, last ? TIP_COLOR : color, 0.0f, PieceDown(start, end, right));
 			start = end;
 		}
 		return;
