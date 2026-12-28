@@ -52,7 +52,10 @@ public:
 	/// @brief 手前のレイヤー（腕パネル・拾った／壊れた瞬間の演出）を描く（自分のビューポートで、Hud::Draw の後に呼ぶ）
 	/// @param centerBusy 画面の真ん中に、もっと大事な表示（自分の撃破の「たおした！+1」）が出ているか（true なら拾った腕の大きなアイコンを薄くする）
 	void DrawFront(bool centerBusy) const;
-	/// @brief 練習中に拾った腕の単押し・長押し映像を大きく描く
+	/// @brief 練習中に拾った腕の写真カードに単押し・長押しの技と映像を描く
+	/// @param type 拾った腕の種類
+	/// @param elapsed 取得からの経過秒数（ポーズ中を除く）
+	/// @param keyboard ボタンの表示を設定する（true：キーボードとマウス、false：パッド）
 	void DrawPracticeClip(ARM_TYPE type, float elapsed, bool keyboard) const;
 
 	/// @brief 「光と揺れをおさえる」を設定する（true：枠の揺れと耐久わずかの点滅を止める、false：ふつうに出す）

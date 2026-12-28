@@ -47,6 +47,8 @@ public:
 	/// @brief 画面に出す残り秒数を取得する（No.15 の表示用）
 	/// @return 残り秒数（切り上げ。時間切れで 0）
 	int GetRemainingSeconds(void) const;
+	/// @brief 操作できるようになってからの経過秒数を取得する
+	float GetElapsedSeconds() const { return m_Match.GetTimer().Duration - m_Match.GetTimer().Remaining; }
 
 	/// @brief 得点を取得する（No.15 の表示用）
 	/// @param slot 人のスロット番号（0〜3）

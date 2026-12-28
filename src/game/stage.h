@@ -53,6 +53,8 @@ public:
 
 	/// @brief 浮島と高台、または対戦マップの地形を描く（render/shape.h の箱を使う）
 	void Draw(void) const;
+	/// @brief 練習用の浮島を子供部屋の工作机と絵本の高台として描く
+	void DrawTutorial() const;
 
 	/// @brief 浮島・高台・場外の線を取得する（着地や場外の判定に使う）
 	/// @return ステージ
@@ -76,6 +78,8 @@ public:
 	int StepPillars(const CAPSULE (&bodies)[FIGHTER_COUNT], const bool (&hittable)[FIGHTER_COUNT], PILLAR_IMPACT impacts[], int maxImpacts);
 
 private:
+	static ID3D11ShaderResourceView* CreatePracticeMat();
+	ID3D11ShaderResourceView* m_PracticeMat = nullptr;
 	void DrawModelMap(int model) const;
 	void DrawTerrain(void) const;
 	void DrawRegion(const STAGE_REGION& region) const;

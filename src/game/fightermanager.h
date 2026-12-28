@@ -26,6 +26,8 @@ class FighterManager
 public:
 	/// @brief キャラごとの描画モデルを読み込む（起動時に1回）
 	void LoadModels();
+	/// @brief お手本の姿勢を別に再生するため、読み込み済みのモデルを取得する
+	const SkinnedModel& GetModel(CHARACTER_TYPE character) const { return m_Models[character]; }
 	/// @brief キャラごとの描画モデルを解放する
 	void Finalize();
 	/// @brief 参加した機器を各スロットに割り当て、空きはダミーとして初期化する
@@ -41,7 +43,8 @@ public:
 	/// @brief 人のスロットにカメラと腕をつなぐ（どちらのResetより前でもよい）
 	void BindPlayer(int slot, const Camera& camera, const ArmManager& arms);
 	/// @brief 試合のルール・復活先を選ぶ乱数の種・攻撃と配置の設定を渡す
-	void SetMatchSettings(GAME_RULE rule, uint32_t seed, const MATCH_TUNING& tuning);
+	/// @param tutorial 復活先を設定する（true：練習の開始位置、false：通常の復活ルール）
+	void SetMatchSettings(GAME_RULE rule, uint32_t seed, const MATCH_TUNING& tuning, bool tutorial);
 	/// @brief 全員の体・攻撃記録・得点を戻す（割り当てはそのまま）
 	void Reset();
 	/// @brief 全員の体を更新し、場外の得点を記録してから体当たりを解く
@@ -229,6 +232,7 @@ private:
 	VersusCalc m_Versus;
 	const Stage* m_Stage = nullptr;
 	GAME_RULE m_Rule = GAME_RULE_DEBUG;
+	bool m_Tutorial = false;
 	float m_MapScale = 1.0f;
 	SpawnCalc m_Spawn;
 	const Camera* m_Cameras[FIGHTER_COUNT] = {};

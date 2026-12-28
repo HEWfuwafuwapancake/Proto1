@@ -6,6 +6,8 @@
 #include "render/shape.h"
 #include "render/texture.h"
 #include <math.h>
+#include <cstdint>
+#include <vector>
 
 
 //------------------------------------------------------------------------------
@@ -15,6 +17,12 @@ static constexpr float STAGE_WIDTH = 30.0f;		// 浮島の横幅（X）
 static constexpr float STAGE_DEPTH = 30.0f;		// 浮島の奥行き（Z）
 static constexpr float STAGE_THICKNESS = 2.0f;	// 浮島の厚さ（見た目だけ）
 static constexpr float STAGE_TOP_Y = 0.0f;		// 浮島の上の面の高さ
+static constexpr XMFLOAT4 BOOK_COVERS[] = {
+	{ 0.90f, 0.19f, 0.28f, 1 }, { 0.13f, 0.56f, 0.89f, 1 },
+	{ 0.65f, 0.32f, 0.80f, 1 }, { 1.00f, 0.55f, 0.08f, 1 }
+};
+static constexpr XMFLOAT4 PAPER_COLOR{ 1.0f, 0.93f, 0.74f, 1 };
+static constexpr XMFLOAT4 BRASS_COLOR{ 1.0f, 0.76f, 0.23f, 1 };
 static constexpr float OUT_Y = -15.0f;			// 場外の下の線（これより下に落ちたら場外）
 static constexpr float OUT_TOP_Y = 30.0f;		// 場外の天井の線（全マップ共通。ネオンのジャンプ台（約21）から跳んで槍で上がっても届かない高さ）
 static constexpr XMFLOAT4 STAGE_COLOR = { 0.45f, 0.65f, 0.4f, 1.0f };	// 浮島の色（仮。くすんだ緑）
@@ -212,6 +220,7 @@ ID3D11ShaderResourceView* Stage::GetGimmickTexture() const
 
 void Stage::Finalize(void)
 {
+	SAFE_RELEASE(m_PracticeMat);
 	SAFE_RELEASE(m_WorkshopRing);
 	for (ID3D11ShaderResourceView*& texture : m_ToyTextures) SAFE_RELEASE(texture);
 }
@@ -244,6 +253,81 @@ void Stage::Draw(void) const
 	}
 }
 
+// 工作マットの方眼、定規の目盛り、破線を1枚にまとめる。
+// 遠くの細い線はテクスチャのミップマップでなめらかにする。
+ID3D11ShaderResourceView* Stage::CreatePracticeMat()
+{
+	static constexpr int SIDE = 896;
+	static constexpr int UNIT = 32;
+	std::vector<uint32_t> pixels(SIDE * SIDE);
+	for (int row = 0; row < SIDE; ++row) {
+		const int z = (row < SIDE / 2) ? row : SIDE - row - 1;
+		for (int column = 0; column < SIDE; ++column) {
+			const int x = (column < SIDE / 2) ? column : SIDE - column - 1;
+			const int edge = x < z ? x : z;
+			const int along = x < z ? z : x;
+			uint32_t ink = 0xff308d89;
+			if (x % UNIT == 0 || z % UNIT == 0) ink = 0xff54a39c;
+			if (x % (UNIT * 4) == 0 || z % (UNIT * 4) == 0) ink = 0xff72b2a5;
+			if (edge < UNIT) {
+				ink = 0xff1f696e;
+				const int tick = along % UNIT < 2 ? 16 : 8;
+				if (edge < 3 || edge > UNIT - 3 || (along % 8 < 2 && edge >= UNIT - tick))
+					ink = 0xfff6dd96;
+			}
+			else if (edge >= 42 && edge < 45 && along % 23 < 14) ink = 0xffb5d9bb;
+			pixels[row * SIDE + column] = ink;
+		}
+	}
+	return TextureCreateBGRA(pixels.data(), SIDE, SIDE);
+}
+
+void Stage::DrawTutorial() const
+{
+	const float x = m_Stage.HalfWidth, z = m_Stage.HalfDepth;
+	const float y = m_Stage.TopY;
+	const float thickness = m_Stage.Thickness;
+	// 窓から入る日差しと、郵便局の背景にあるロボット・色鉛筆・本棚を共有する。
+	Shader_SetLightEnable(false);
+	Shader_SetToyRoom(m_Scale, SHADER_TOY_MODE_OTHER);
+	ShapeSetTexture(m_ToyTextures[TOY_TEXTURE_WOOD]);
+	ShapeDrawBox({ 0, y - thickness * 0.5f, 0 }, { x * 2, thickness, z * 2 }, TOY_WHITE);
+	ShapeSetTexture(m_PracticeMat);
+	ShapeDrawOctagonTop(x - 0.8f, z - 0.8f, 0.42f, y + OCTAGON_TOP_LIFT,
+		m_PracticeMat ? TOY_WHITE : XMFLOAT4{ 0.19f, 0.55f, 0.54f, 1 });
+	ShapeSetTexture(nullptr);
+
+	// 最初のカプセルへ向かう山形のテープと、ダミーの位置を示す短い線。
+	for (int side = -1; side <= 1; side += 2) {
+		for (int k = 0; k < 2; ++k) {
+			const float tip = -3.45f - k * 0.69f;
+			ShapeDrawBoxAlong({ 0, y + MARK_LIFT, tip }, { side * 0.64f, y + MARK_LIFT, tip - 0.35f },
+				0.16f, MARK_LIFT, BRASS_COLOR);
+		}
+		for (int k = -1; k <= 1; ++k) {
+			ShapeDrawBox({ k * 3.0f, y + MARK_LIFT, 7 + side * 0.8f }, { 1.7f, MARK_LIFT, 0.09f }, PAPER_COLOR);
+		}
+	}
+
+	// 空中の足場は色違いの絵本。表紙の上を実際の着地面に揃える。
+	for (int i = 0; i < m_Stage.PlatformCount; ++i) {
+		const auto& p = m_Stage.Platforms[i];
+		const auto& cover = BOOK_COVERS[i % 4];
+		const float w = p.HalfWidth * 2, d = p.HalfDepth * 2;
+		const float middle = p.TopY - p.Thickness * 0.5f;
+		const float spine = p.CenterX + (p.CenterX < 0 ? -1 : 1) * (p.HalfWidth - 0.22f);
+		ShapeDrawBox({ p.CenterX, middle, p.CenterZ }, { w - 0.18f, p.Thickness - 0.18f, d - 0.18f }, PAPER_COLOR);
+		for (int side = -1; side <= 1; side += 2) {
+			const float coverY = middle + side * (p.Thickness - 0.1f) * 0.5f;
+			ShapeDrawBox({ p.CenterX, coverY, p.CenterZ }, { w, 0.1f, d }, cover);
+		}
+		ShapeDrawBox({ spine, middle, p.CenterZ }, { 0.44f, p.Thickness, d + 0.02f }, cover);
+		for (int side = -1; side <= 1; side += 2)
+			ShapeDrawBox({ spine, middle, p.CenterZ + side * (p.HalfDepth - 0.78f) }, { 0.47f, p.Thickness + 0.03f, 0.23f }, BRASS_COLOR);
+	}
+	DrawToyRoom(); // ライト・霧・テクスチャを元に戻す
+}
+
 const STAGE& Stage::GetStage(void) const
 {
 	return m_Stage;
@@ -251,6 +335,7 @@ const STAGE& Stage::GetStage(void) const
 
 void Stage::Initialize(void)
 {
+	m_PracticeMat = CreatePracticeMat();
 	// 景観のモデルは起動時に1回だけ読む（マップを選び直しても読み直さない）。
 	for (int i = 0; i < STAGE_MAP_COUNT; ++i) m_MapModels[i] = MAP_LOOKS[i].Model ? ModelLoad(MAP_LOOKS[i].Model) : -1;
 	m_ColumnModel = ModelLoad(COLUMN_MODEL);

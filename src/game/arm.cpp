@@ -195,6 +195,18 @@ bool ArmManager::TryEquipPickup(ARM_TYPE type)
 	return false;
 }
 
+void ArmManager::EquipTutorial(ARM_TYPE type)
+{
+	if (type == ARM_TYPE_STRONGEST) {
+		TryEquipStrongest();
+		return;
+	}
+	if (IsUnbreakable(0)) ChangeType(0, ARM_TYPE_NONE);
+	if (IsUnbreakable(1) || (m_Types[0] != ARM_TYPE_NONE && m_Types[1] != ARM_TYPE_NONE))
+		ChangeType(1, ARM_TYPE_NONE);
+	TryEquipPickup(type);
+}
+
 void ArmManager::UpdateEquip(const Fighter& player)
 {
 	bool available[ARM_TYPE_COUNT];
@@ -315,6 +327,7 @@ bool ArmManager::ReplacesLandingDust() const
 
 void ArmManager::Update(bool playing)
 {
+	m_AttackInput = {};
 	const Fighter& player = m_Links.Fighters->GetFighter(m_Links.Slot);
 	if (m_Rule == GAME_RULE_DEBUG) UpdateEquip(player);
 	if (!playing) return;
@@ -354,6 +367,10 @@ void ArmManager::Update(bool playing)
 				input = m_Presses[hand].Step(pressed, dt, arm.CanTakeTap(), arm.CanTakeHold(), arm.GetHoldTiming());
 			}
 			else m_Presses[hand].Reset(pressed);
+			if (m_Types[hand] != ARM_TYPE_NONE) {
+				m_AttackInput.Tap |= input.Tap;
+				m_AttackInput.HoldTriggered |= input.HoldTriggered;
+			}
 			arm.Update(input);
 			if (wasActive != arm.IsActive() && SeIsListener(m_Links.Slot)) {
 				SePlay(arm.IsActive() ? SE_ARM_SET : SE_ARM_STOW, 0.26f);

@@ -83,6 +83,7 @@ bool Game::Initialize(const NET_OPTIONS& options)
 
 void Game::Finalize()
 {
+	m_Book.Finalize();
 	m_CodexMenu.Finalize();
 	m_Net.Finalize();
 	Text2DFinalize();
@@ -267,7 +268,7 @@ void Game::Restart(bool retry)
 	const MATCH_TUNING& tuning = GetTuning();
 	// マップはマップ選択で 1P（オンラインはホスト）が選んだもの。もう一度でも同じマップを使う。
 	m_Stage.SetMap(m_Scene.GetMap(), TuningCalcValue(tuning, TUNING_MAP_SIZE), TuningCalcValue(tuning, TUNING_RING_OUT));
-	m_Fighters.SetMatchSettings(rule, m_MatchSeed, tuning);
+	m_Fighters.SetMatchSettings(rule, m_MatchSeed, tuning, m_Scene.IsTutorial());
 	m_ArmCapsule.SetAmount(TuningCalcCapsuleCount(tuning), TuningCalcCapsuleSeconds(tuning));
 
 	// 敵を戻す前に腕を離し、プレイヤー・敵のあとにカメラを戻す。
@@ -353,22 +354,19 @@ void Game::StartTutorial()
 {
 	m_Participants.Reset();
 	m_Participants.AssignDevice(m_MenuDevice);
+	m_Inputs[0] = m_DeviceInputs[m_MenuDevice];
+	m_PreviousInputs[0] = m_Inputs[0];
+	// 通常のひとり用では空き枠は CPU ふつう。ここだけ反撃しない練習相手にする。
+	for (int i = 1; i < FIGHTER_COUNT; ++i)
+		m_Participants.CycleCpu(i, VERSUS_CPU_NONE - m_Participants.GetCpuLevel(i));
 	m_LobbyCharacters.fill(CHARACTER_DEFAULT);
 	ConfigurePlayers();
 	Restart(false);
 	m_ArmCapsule.ResetTutorial();
-	const float y = m_Stage.GetStage().TopY;
-	m_Fighters.GetFighter(0).PlaceAt({ 0, y, -6 }, 0);
-	m_Fighters.GetFighter(0).SetSpawn({ 0, y, -6 }, 0);
-	for (int slot = 1; slot < FIGHTER_COUNT; ++slot) {
-		m_Fighters.GetFighter(slot).PlaceAt({ (slot - 2) * 3.0f, y, 7 }, XM_PI);
-	}
-	m_Cameras[0].Reset();
 	m_Match.StartTutorial();
 	m_TutorialClipTime = 0;
-	m_TutorialFinishTime = 0;
 	m_TutorialArm = ARM_TYPE_NONE;
-	m_TutorialMoves = 0;
+	m_Book.Reset(m_Fighters.GetModel(CHARACTER_DEFAULT), m_MenuDevice == ACTION_DEVICE_KEYBOARD, m_CalmEffects);
 	for (auto& hud : m_Huds) hud.Reset();
 	for (auto& visor : m_Visors) visor.Reset();
 	UpdatePadLights();
@@ -376,10 +374,10 @@ void Game::StartTutorial()
 
 void Game::UpdateTutorial()
 {
-	m_TutorialMoves |= m_Fighters.GetFighter(0).GetMoveEvents();
 	const int picked = m_ArmCapsule.UpdateTutorial(m_Fighters, m_Arms[0]);
 	if (picked >= 0) {
 		m_TutorialArm = static_cast<ARM_TYPE>(picked);
+		m_Book.Collect(m_TutorialArm);
 		m_TutorialClipTime = 0;
 	}
 	else m_TutorialClipTime += GameTimeGetDeltaTime();
@@ -387,72 +385,25 @@ void Game::UpdateTutorial()
 		auto& dummy = m_Fighters.GetFighter(slot);
 		const auto p = dummy.GetPosition();
 		const bool outsidePracticeArea = p.x * p.x + (p.z - 7) * (p.z - 7) > 100.0f;
-		if (dummy.DidRespawn() || (dummy.IsActive() && outsidePracticeArea && dummy.IsOnGround() && !dummy.IsHeld() && !dummy.IsLaunched()))
-			dummy.PlaceAt({ (slot - 2) * 3.0f, m_Stage.GetStage().TopY, 7 }, XM_PI);
+		if (dummy.IsActive() && outsidePracticeArea && dummy.IsOnGround() && !dummy.IsHeld() && !dummy.IsLaunched())
+			dummy.Reset();
 	}
 }
 
-void Game::DrawTutorial() const
+void Game::UpdateTutorialGuide()
 {
-	const bool keyboard = m_MenuDevice == ACTION_DEVICE_KEYBOARD || m_MenuDevice == VERSUS_DEVICE_COMBINED;
-	const int elapsed = 60 - m_Match.GetRemainingSeconds();
-	const XMFLOAT4 white{ 1, 1, 1, 1 }, lime{ 0.78f, 1, 0.2f, 1 };
-	const auto word = [&](const char* text, float x, float y, float size, const XMFLOAT4& color) {
-		Text2DDraw(Text2DCreate(text, TEXT2D_FONT_BOLD), x, y, size, GLYPH_ALIGN_CENTER, color);
-	};
-	const char* title = "";
-	const char* line = "";
-	if (m_Match.GetState() == MATCH_STATE_FINISHED) {
-		title = "チュートリアル完了！";
-		line = "次は対戦で試してみよう";
-	}
-	else if (elapsed < 8) {
-		title = "1  移動・視点";
-		line = keyboard ? "W A S D  移動     マウス / 矢印キー  視点" : "左スティック  移動     右スティック  視点";
-	}
-	else if (elapsed < 18) {
-		const bool jumped = (m_TutorialMoves & FIGHTER_MOVE_AIR_JUMP) != 0;
-		const bool dashed = (m_TutorialMoves & (FIGHTER_MOVE_DASH | FIGHTER_MOVE_AIR_DASH)) != 0;
-		title = jumped && dashed ? "ジャンプ・ダッシュ成功！" : jumped ? "ダブルジャンプ成功！ ダッシュしよう" : "2  ダブルジャンプ・ダッシュ";
-		line = keyboard ? "Space → 空中で Space     C  ダッシュ" : "× → 空中で ×     ○  ダッシュ";
-	}
-	else if (elapsed < 28) {
-		title = "3  腕を拾ってダミーに攻撃";
-		line = keyboard ? "J / K（クリック）  単押し・長押しして離す" : "L1 / R1  単押し・長押しして離す";
-	}
-	else {
-		title = "4  好きな腕を試そう！";
-		line = "カプセルに触れると装備・交換  ダミーに攻撃";
-	}
-	Number2DDrawBox({ 300, 86, 680, 86 }, { 0.08f, 0.055f, 0.16f, 0.93f });
-	Number2DDrawBox({ 300, 86, 680, 4 }, lime);
-	word(title, 640, 98, 26, lime);
-	word(line, 640, 135, 20, white);
-	if (elapsed < 8) {
-		Number2DDrawBox({ 34, 180, 190, 150 }, { 0.08f, 0.055f, 0.16f, 0.92f });
-		word("移動 / 視点", 129, 188, 20, white);
-		const float angle = GameTimeGetElapsed() * 2.0f;
-		Number2DDrawBox({ 118 + cosf(angle) * 43, 250 + sinf(angle) * 32, 22, 22 }, lime);
-		word("↑", 129, 215, 20, white);
-		word("←       →", 129, 249, 20, white);
-		word("↓", 129, 286, 20, white);
-	}
-	// 空中で2回目のジャンプをすると、さらに上に跳ぶ様子を動く絵で示す。
-	if (elapsed >= 8 && elapsed < 18) {
-		const float phase = fmodf(GameTimeGetElapsed(), 2.8f);
-		const float rise = phase < 0.6f ? phase / 0.6f * 30.0f : phase < 1.2f ? 30.0f + (phase - 0.6f) / 0.6f * 35.0f : (2.8f - phase) / 1.6f * 65.0f;
-		Number2DDrawBox({ 34, 180, 190, 210 }, { 0.08f, 0.055f, 0.16f, 0.92f });
-		word("ダブルジャンプ", 129, 187, 18, white);
-		Number2DDrawBox({ 48, 282, 162, 4 }, white);
-		Number2DDrawBox({ 69 + phase * 34, 255 - rise, 22, 22 }, lime);
-		word("↑  ↑", 129, 219, 22, white);
-		word("ダッシュ", 129, 301, 18, white);
-		Number2DDrawBox({ 48, 370, 162, 4 }, white);
-		Number2DDrawBox({ 54 + fmodf(phase * 3, 1.0f) * 130, 344, 22, 22 }, lime);
-		word("→ → →", 129, 330, 17, white);
-	}
-	if (m_TutorialArm != ARM_TYPE_NONE && m_TutorialClipTime < 8.0f && m_Match.IsPlaying())
-		m_Visors[0].DrawPracticeClip(m_TutorialArm, m_TutorialClipTime, keyboard);
+	const int moves = m_Fighters.GetFighter(0).GetMoveEvents();
+	const auto& attack = m_Arms[0].GetAttackInput();
+	TUTORIAL_ACTIONS actions;
+	actions.Moved = m_Inputs[0].MoveX != 0 || m_Inputs[0].MoveY != 0;
+	actions.Looked = m_Inputs[0].LookX != 0 || m_Inputs[0].LookY != 0;
+	actions.Jumped = (moves & FIGHTER_MOVE_AIR_JUMP) != 0;
+	actions.Dashed = (moves & (FIGHTER_MOVE_DASH | FIGHTER_MOVE_AIR_DASH)) != 0;
+	actions.Tapped = attack.Tap;
+	actions.Held = attack.HoldTriggered;
+	for (int slot = 1; slot < FIGHTER_COUNT; ++slot)
+		actions.Hit |= m_Fighters.GetPercent(slot) > 0;
+	m_Book.Update(GameTimeGetDeltaTime(), m_Match.GetElapsedSeconds(), actions);
 }
 
 bool Game::IsLobbyBack() const
@@ -987,6 +938,12 @@ void Game::UpdateFrame()
 			}
 		}
 	}
+	if (oldScene == SCENE_MATCH && m_Scene.IsTutorial() && m_Book.IsOpening()) {
+		// 最初の見開きとめくりの間は入力の履歴だけを更新する。決定とダッシュはパッドでは同じボタン。
+		if (input.Pause) m_Scene.Step(input, false);
+		else m_Book.UpdateOpening(GameTimeGetDeltaTime(), input.Decide);
+		return;
+	}
 	if (oldScene == SCENE_MATCH) {
 		// 全員の体・体当たり → カプセル → カメラ → キャラの向き → 腕の順を保つ。
 		m_Stage.Update();
@@ -1028,6 +985,7 @@ void Game::UpdateFrame()
 		if (m_Match.IsPlaying()) m_Fighters.UpdateFacing();
 		// DEBUG の装備切り替えは時間切れのあとも受け付ける。
 		for (int k = 0; k < m_FightingCount; ++k) m_Arms[m_Fighting[k]].Update(m_Match.IsPlaying());
+		if (m_Scene.IsTutorial() && m_Match.IsPlaying()) UpdateTutorialGuide();
 		// 当てた人・当てられた人の画面だけを揺らす（描画だけ）。
 		for (int k = 0; k < m_FightingCount; ++k) {
 			const int slot = m_Fighting[k];
@@ -1042,10 +1000,15 @@ void Game::UpdateFrame()
 		if (m_Match.GetState() != MATCH_STATE_FINISHED) m_Fighters.UpdateAnimation();
 	}
 	const bool finished = m_Match.GetState() == MATCH_STATE_FINISHED;
-	if (m_Scene.IsTutorial() && finished) m_TutorialFinishTime += GameTimeGetDeltaTime();
-	if (m_Scene.IsTutorial() && finished) input = {};
-	const SCENE_EVENT event = m_Scene.Step(input, finished && (!m_Scene.IsTutorial() || m_TutorialFinishTime >= 2.0f));
+	bool leave = finished;
+	if (m_Scene.IsTutorial() && finished) {
+		input = {};
+		leave = m_Book.UpdateFinish(GameTimeGetDeltaTime());
+	}
+	const SCENE_EVENT event = m_Scene.Step(input, leave);
 	if (event == SCENE_EVENT_BACK_MENU && oldScene != SCENE_TITLE) {
+		m_Book.Finalize();
+		m_Arms[0].ResetEquip();
 		ResetParticipants();
 		return;
 	}
@@ -1158,6 +1121,15 @@ void Game::Draw() const
 		m_Huds[0].DrawCornerWarning(m_Net);
 		return;
 	}
+	if (m_Scene.IsTutorial() && m_Book.IsSpread()) {
+		SetViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+		SetDepthEnable(false);
+		light.Enable = FALSE;
+		Shader_SetLight(light);
+		m_Book.DrawSpread();
+		if (scene == SCENE_PAUSE) m_CodexMenu.DrawPause(m_Scene);
+		return;
+	}
 	if (scene == SCENE_MATCH && m_StrongestCapsule.GetIntroFrame()) {
 		SetViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 		const VEC3 p = m_StrongestCapsule.GetPosition();
@@ -1198,7 +1170,8 @@ void Game::Draw() const
 	light.Enable = TRUE;
 	Shader_SetLight(light);
 
-	m_Stage.Draw();
+	if (m_Scene.IsTutorial()) m_Stage.DrawTutorial();
+	else m_Stage.Draw();
 #ifdef _DEBUG
 	if (filming) m_Film.DrawFloorGrid();
 #endif
@@ -1214,7 +1187,7 @@ void Game::Draw() const
 		m_RingOutWall.Draw(m_Stage.GetStage(), outs, outCount);
 	}
 	m_Gimmick.Draw(m_HumanCount > 0 ? slot : -1);
-	if (drawCapsules) m_ArmCapsule.Draw();
+	if (drawCapsules) m_ArmCapsule.Draw(m_Scene.IsTutorial());
 	if (drawGuide && !filming) m_CapsuleGuide.DrawFloor(); // 奥行きを書かないので、あとから描く体・腕・光の柱が上に重なる
 	if (drawCapsules && !m_Scene.IsTutorial()) m_StrongestCapsule.Draw();
 	m_Fighters.Draw(filming ? -1 : camera.GetTarget());
@@ -1242,9 +1215,15 @@ void Game::Draw() const
 	if (drawGuide) m_CapsuleGuide.DrawHud(m_Huds[slot].IsCenterBusy());
 	m_Huds[slot].Draw();
 	m_Visors[slot].DrawFront(m_Huds[slot].IsCenterBusy());
-	if (scene == SCENE_MATCH && m_Scene.IsTutorial()) DrawTutorial();
+	if (scene == SCENE_MATCH && m_Scene.IsTutorial()) {
+		m_Book.DrawGuide(m_Arms[0]);
+		if (m_TutorialArm != ARM_TYPE_NONE)
+			m_Visors[0].DrawPracticeClip(m_TutorialArm, m_TutorialClipTime, m_MenuDevice == ACTION_DEVICE_KEYBOARD);
+		m_Book.DrawTurn();
+		if (m_Match.GetState() == MATCH_STATE_FINISHED) m_Book.CaptureFinish();
+	}
 	// 操作一覧は開始のカウントダウンと試合中だけ出す（ポーズ・時間切れでは出さない）。
-	if (scene == SCENE_MATCH && m_Match.GetState() != MATCH_STATE_FINISHED) m_Huds[0].DrawControlGuide(m_ControlGuide);
+	else if (scene == SCENE_MATCH && m_Match.GetState() != MATCH_STATE_FINISHED) m_Huds[0].DrawControlGuide(m_ControlGuide);
 	// 試合中のメニューは、止まった試合の画面の上に重ねる。
 	if (scene == SCENE_PAUSE) m_CodexMenu.DrawPause(m_Scene);
 	if (m_Fullscreen) m_Huds[0].DrawCornerWarning(m_Net);

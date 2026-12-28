@@ -370,6 +370,10 @@ public:
 	void ResetEquip(void);
 	/// @brief 拾った腕を空いている左手、次に右手へ装備し、耐久100を入れる（装備できたら true）
 	bool TryEquipPickup(ARM_TYPE type);
+	/// @brief 練習では両手が埋まっていても右腕を交換できる。最強を選ぶと両手に装備する
+	void EquipTutorial(ARM_TYPE type);
+	/// @brief 装備中の腕がこのフレームに受け付けた単押し・長押しを取得する
+	const ARM_INPUT& GetAttackInput() const { return m_AttackInput; }
 	/// @brief 最強カプセルを拾ったとき、両手の腕を種類や耐久に関係なく最強アームに替える（GAME だけ。替えたら true）
 	bool TryEquipStrongest();
 	/// @brief 場外から復活したときに腕を戻す（ResetForMatch と同じく素手にする。最強アームも残さない）
@@ -485,6 +489,7 @@ private:
 	// 左右それぞれ全種類を起動時に作る。装備切り替えでは作り直さない。
 	std::unique_ptr<Arm> m_Arms[2][ARM_TYPE_COUNT];
 	ArmPressCalc m_Presses[2];
+	ARM_INPUT m_AttackInput{};
 	ArmUseCalc m_Uses[2];
 	float m_WearSeconds[2] = {}; // 耐久わずかの煙を次に出すまでの秒数（見た目だけ）
 	int m_WearCount[2] = {}; // 耐久わずかの煙を出した回数（何回かに1回火花も出す）

@@ -51,6 +51,9 @@ public:
 	/// @brief 試合中のメニュー（再開・ロビーへ・タイトルへ）を、止まった試合の画面の上に重ねて描く（全画面のビューポート・深度無効で呼ぶ）
 	/// @param scene 現在のメニューとカーソル
 	void DrawPause(const SceneCalc& scene) const;
+	/// @brief 2D の指定範囲にプレビュー用の姿勢でキャラを描く。描画後に全画面の2Dへ戻す
+	static void DrawModelPreview(const SkinnedModel& model, const SKINNED_POSE& pose, CHARACTER_TYPE character,
+		const RECT2D& area, float yaw, float viewHeight, int slot);
 	/// @brief 「光と揺れをおさえる」を設定する（true：タイトルの流れる文字を止め、オプションの行に「オン」と出す、false：ふつうに出す）
 	/// @param calm おさえるか
 	void SetCalm(bool calm) { m_Calm = calm; }

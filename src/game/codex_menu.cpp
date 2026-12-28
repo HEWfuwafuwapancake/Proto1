@@ -311,7 +311,12 @@ void CodexMenu::SetBackdropCamera(const STAGE& stage) const
 
 void CodexMenu::DrawCharacterPreview(CHARACTER_TYPE character, const RECT2D& area, float yaw, float viewHeight, int slot) const
 {
-	const auto& model = m_PreviewModels[character];
+	DrawModelPreview(m_PreviewModels[character], m_PreviewPoses[character], character, area, yaw, viewHeight, slot);
+}
+
+void CodexMenu::DrawModelPreview(const SkinnedModel& model, const SKINNED_POSE& pose, CHARACTER_TYPE character,
+	const RECT2D& area, float yaw, float viewHeight, int slot)
+{
 	if (!model.IsLoaded()) {
 		Word("モデルを読み込めません", area.X + 10, area.Y + area.Height * 0.5f, 15, MUTED);
 		return;
@@ -333,7 +338,7 @@ void CodexMenu::DrawCharacterPreview(CHARACTER_TYPE character, const RECT2D& are
 	light.Diffuse = { 0.85f, 0.85f, 0.9f, 1.0f };
 	light.Ambient = { 0.45f, 0.42f, 0.48f, 1.0f };
 	Shader_SetLight(light);
-	model.Draw(m_PreviewPoses[character], world, slot >= 0 ? Fighter::GetPlayerColor(slot) : WHITE);
+	model.Draw(pose, world, slot >= 0 ? Fighter::GetPlayerColor(slot) : WHITE);
 	// 後続のカード・文字・通信警告を、通常の2D描画へ戻す。
 	SetViewport(0.0f, 0.0f, static_cast<float>(SCREEN_WIDTH), static_cast<float>(SCREEN_HEIGHT));
 	SetDepthEnable(false);
@@ -451,7 +456,8 @@ void CodexMenu::DrawModeSelect(const SceneCalc& scene) const
 {
 	Header("あそびかた", "MODE SELECT");
 	Bar({ 1010, 34, 220, 36 }, SLANT, WHITE, 3, 5);
-	Word("STEP 1 / 2  キャラへ", 1120, 41, 15, INK, TEXT2D_FONT_BOLD, GLYPH_ALIGN_CENTER);
+	Word(scene.GetCursor() == MODE_ITEM_TUTORIAL ? "あそびかたブック" : "STEP 1 / 2  キャラへ",
+		1120, 41, 15, INK, TEXT2D_FONT_BOLD, GLYPH_ALIGN_CENTER);
 	static constexpr float WIDTHS[MODE_ITEM_COUNT] = { 560, 540, 520, 500, 440, 420 };
 	float y = 128.0f;
 	for (int i = 0; i < MODE_ITEM_COUNT; ++i) {
@@ -463,7 +469,7 @@ void CodexMenu::DrawModeSelect(const SceneCalc& scene) const
 	const int cursor = scene.GetCursor();
 	InfoCard(INFO_CARD, MODE_NAMES[cursor], MODE_HELP[cursor][0], MODE_HELP[cursor][1], MODE_HELP[cursor][2]);
 	Bar({ INFO_CARD.X + 10, INFO_CARD.Y + INFO_CARD.Height + 30, 420, 40 }, SLANT, INK, 0, 0);
-	Word(cursor == MODE_ITEM_TUTORIAL ? "すぐに練習を始めます。" : "次はキャラ選択。ルールもそこで選びます。", INFO_CARD.X + 30, INFO_CARD.Y + INFO_CARD.Height + 38, 16, LIME);
+	Word(cursor == MODE_ITEM_TUTORIAL ? "本を開いて、ミオと練習しよう！" : "次はキャラ選択。ルールもそこで選びます。", INFO_CARD.X + 30, INFO_CARD.Y + INFO_CARD.Height + 38, 16, LIME);
 	Footer("↑↓ / W S / 左スティック  選ぶ    Enter / ○  決定    Backspace / ×  戻る");
 }
 
