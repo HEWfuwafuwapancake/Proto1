@@ -66,6 +66,9 @@ private:
 	float m_GlowTime = 0.0f; // 溜めの光を点滅させる時間（描画だけ）
 	SeVoice m_ChargeSe; // 溜めている間の音（撃つ・やめるときに止める）
 	bool m_WasFull = false; // 前のフレームで溜めきっていたか（満ちた瞬間に光らせる）
-	VEC3 GetMuzzle() const; // 砲口のおよその位置（エフェクトを出す所）
+	/// @brief 今描いている腕と砲身の向きを取得する（見た目だけ）
+	void GetPose(VEC3& armDirection, VEC3& barrelDirection) const;
+	/// @brief 今描いている砲身の先（エフェクトを出す所。見た目だけ）
+	VEC3 GetMuzzle() const;
 	bool m_ChargeSePlaying = false; // 溜めの音を鳴らし始めたか（溜めている間に何度も鳴らさない）
 };

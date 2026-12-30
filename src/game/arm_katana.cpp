@@ -23,7 +23,7 @@ static constexpr float BREACH_LEDGE_HEIGHT = 2.0f; // 狙いが足場の壁に�
 // 3段目は相手を通り抜けて、少しあとから斬撃のダメージが入る。
 static constexpr int COMBO_STEPS = 3;
 static constexpr int PIERCE_STEP = 2; // 通り抜ける段。
-static constexpr float SLASH_EFFECT_FORWARD = 0.6f; // 振りの白い筋を出す、肩から前への距離（見た目だけ）
+static constexpr float SLASH_EFFECT_FORWARD = 0.3f; // 振りの白い筋を出す、刀身の真ん中から前への距離（見た目だけ）
 static constexpr float WARP_EFFECT_HEIGHT = 0.9f; // ワープの光を出す、足元からの高さ（見た目だけ）
 static constexpr float COMBO_COOLDOWN = 0.5f; // 最後の段を出し終えてから、この腕で攻撃できない秒数。
 static constexpr float COMBO_WINDOW = 0.35f; // 休みが終わってから、次の段の単押しを受け付ける秒数（休みの間も受け付ける）。
@@ -390,8 +390,10 @@ void KatanaArm::StepIai(float dt)
 		// 振った音（当たったら当たった音を重ねる）。2振り目・3振り目は段ごとの音。
 		PlaySe(m_TapStep == 0 ? SE_KATANA_MISS : m_TapStep == 1 ? SE_KATANA_SWING2 : SE_KATANA_SWING3);
 		// 振った向きへ白い筋を広げる（3振り目は大きく。見た目だけ）。
-		const VEC3 slashFrom = Vec3Add(GetShoulder(), Vec3Scale(GetStrikeDirection(m_Direction), SLASH_EFFECT_FORWARD));
-		GetFighters().SpawnEffect(m_TapStep == PIERCE_STEP ? EFFECT_SLASH_LARGE : EFFECT_SLASH, slashFrom, GetStrikeDirection(m_Direction));
+		VEC3 guard, blade;
+		GetBlade(guard, blade);
+		const VEC3 slashFrom = Vec3Add(Vec3Scale(Vec3Add(guard, blade), 0.5f), Vec3Scale(GetStrikeDirection(m_Direction), SLASH_EFFECT_FORWARD));
+		GetFighters().SpawnBodyEffect(GetSlot(), m_TapStep == PIERCE_STEP ? EFFECT_SLASH_LARGE : EFFECT_SLASH, slashFrom, GetStrikeDirection(m_Direction));
 		if (m_TapStep == PIERCE_STEP) StartPierce();
 	}
 	if (m_TapStep == PIERCE_STEP) {
@@ -638,6 +640,22 @@ void KatanaArm::DrawSlashes() const
 			ShapeDrawCylinder({ a.X, a.Y, a.Z }, { b.X, b.Y, b.Z }, width, SLASH_COLOR);
 		}
 	}
+}
+
+void KatanaArm::GetBlade(VEC3& guard, VEC3& tip) const
+{
+	const VEC3 restArm = GetRestDirection();
+	const VEC3 restSword = ArmCalcPitchDirection(GetForward(), REST_SWORD_PITCH);
+	VEC3 armPose = restArm, swordPose = restSword;
+	bool sheathed = false;
+	GetPose(armPose, swordPose, sheathed);
+	VEC3 arm = ArmCalcBlendDirection(restArm, armPose, m_Straighten);
+	VEC3 sword = ArmCalcBlendDirection(restSword, swordPose, m_Straighten);
+	BlendClipPose(arm, sword);
+	const float scale = MODEL_SCALE * GetDrawScale();
+	const VEC3 grip = Vec3Add(GetDrawShoulder(), Vec3Scale(arm, (ARM_LENGTH + PALM_CENTER * FIST_SIZE) * scale));
+	guard = Vec3Add(grip, Vec3Scale(sword, GRIP_HALF * scale));
+	tip = Vec3Add(guard, Vec3Scale(sword, BLADE_LENGTH * scale));
 }
 
 void KatanaArm::Draw()

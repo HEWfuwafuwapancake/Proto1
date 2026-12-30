@@ -188,8 +188,8 @@ bool ArmManager::TryEquipPickup(ARM_TYPE type)
 		ChangeType(hand, type);
 		PlayOwnSe(hand == 0 ? SE_ARM_FIT_L : SE_ARM_FIT_R);
 		if (m_Types[1 - hand] != ARM_TYPE_NONE) PlayOwnSe(SE_ARM_PAIR);
-		m_Links.Fighters->SpawnEffect(EFFECT_SPARKLE, m_Links.Fighters->GetBodyPoint(m_Links.Slot, 0.6f), { 0.0f, 1.0f, 0.0f });
-		m_Links.Fighters->SpawnEffect(EFFECT_FEET_RING, m_Links.Fighters->GetBodyPoint(m_Links.Slot, 0.05f), { 0.0f, 1.0f, 0.0f }, &PICKUP_RING_COLOR);
+		m_Links.Fighters->SpawnBodyEffect(m_Links.Slot, EFFECT_SPARKLE, m_Links.Fighters->GetBodyPoint(m_Links.Slot, 0.6f), { 0.0f, 1.0f, 0.0f });
+		m_Links.Fighters->SpawnBodyEffect(m_Links.Slot, EFFECT_FEET_RING, m_Links.Fighters->GetBodyPoint(m_Links.Slot, 0.05f), { 0.0f, 1.0f, 0.0f }, &PICKUP_RING_COLOR);
 		return true;
 	}
 	return false;

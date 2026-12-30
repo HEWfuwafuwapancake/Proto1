@@ -47,6 +47,15 @@ void ParticleCalc::Step(float dt)
 	}
 }
 
+void ParticleCalc::Carry(int follow, const VEC3& move)
+{
+	if (follow < 0) return;
+	for (PARTICLE& particle : m_Particles) {
+		if (particle.Life <= 0.0f || particle.Follow != follow || particle.Age <= 0.0f) continue;
+		particle.Position = Vec3Add(particle.Position, move);
+	}
+}
+
 int ParticleCalc::GetAliveCount() const
 {
 	int count = 0;

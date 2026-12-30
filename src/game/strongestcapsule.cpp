@@ -76,9 +76,9 @@ void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int re
 		// 取得：全員に見える白金色の光と音。
 		const VEC3 p = m_Calc.GetPosition();
 		fighters.SpawnCapsuleToy(Vec3Add(p, { 0, centerHeight, 0 }), CAPSULE_COLOR, slot);
-		fighters.SpawnEffect(EFFECT_FLASH_WHITE, fighters.GetBodyPoint(slot, 0.6f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
-		fighters.SpawnEffect(EFFECT_SPARKLE, fighters.GetBodyPoint(slot, 0.6f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
-		fighters.SpawnEffect(EFFECT_FEET_RING, fighters.GetBodyPoint(slot, 0.05f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
+		fighters.SpawnBodyEffect(slot, EFFECT_FLASH_WHITE, fighters.GetBodyPoint(slot, 0.6f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
+		fighters.SpawnBodyEffect(slot, EFFECT_SPARKLE, fighters.GetBodyPoint(slot, 0.6f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
+		fighters.SpawnBodyEffect(slot, EFFECT_FEET_RING, fighters.GetBodyPoint(slot, 0.05f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		fighters.SpawnEffect(EFFECT_PILLAR_RESPAWN, { p.X, p.Y + BEAM_HEIGHT, p.Z }, { 0.0f, -1.0f, 0.0f }, &GOLD_TINT);
 		SePlay(SE_STRONG_PICK, 0.6f);
 		SePlay(SE_STRONG_TRANSFORM);

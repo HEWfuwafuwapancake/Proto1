@@ -17,7 +17,6 @@ static constexpr float AIM_RANGE = 60.0f; // フリーカメラの視線で相�
 static constexpr float AIM_RADIUS = 0.3f; // フリーカメラの視線の太さ（レティクルに少しかかれば狙える）。
 static constexpr float SHOT_RANGE = 60.0f; // 単発の届く距離。
 static constexpr float SHOT_RADIUS = 0.3f; // フリーカメラの単発の太さ（ロックオン中は必ず当たる）。
-static constexpr float MUZZLE_DISTANCE = 1.1f; // 肩から砲口までのおよその距離（エフェクトを出す所）
 static constexpr float CANNON_SHAKE = 0.3f; // 砲を撃った人の画面の揺れ
 static constexpr float SHOT_DAMAGE = 5.0f; // 単発は % だけ増やし、吹っ飛ばさない（連射されても歩ける）。6発で30%（2026-12-11 に 10発×3 から）。
 static constexpr float CANNON_RANGE = 60.0f; // 砲の届く距離。
@@ -104,6 +103,7 @@ void LaserArm::Fire(LASER_FIRE fire)
 	const VEC3 aim = GetAimPoint(&target);
 	const VEC3 toAim = Vec3Sub(aim, shoulder);
 	if (Vec3Length(toAim) > 0.001f) m_Direction = Vec3Scale(toAim, 1.0f / Vec3Length(toAim));
+	m_Straighten = 1.0f; // 光線はすぐ出るので、砲身も撃つ瞬間に狙う向きへそろえる（見た目だけ）
 	TENTACLE_TARGET targets[FIGHTER_COUNT];
 	for (int i = 0; i < FIGHTER_COUNT; ++i) targets[i] = GetFighters().GetTarget(i, GetSlot());
 	bool hit = false;
@@ -122,7 +122,7 @@ void LaserArm::Fire(LASER_FIRE fire)
 		StrikePillarsOnLine({ shoulder, m_BeamEnd, SHOT_RADIUS }, SHOT_DAMAGE, m_Direction);
 		GetFighters().ShowHitCapsule({ shoulder, m_BeamEnd, SHOT_RADIUS }); // 当たり判定の表示（見た目だけ）
 		m_BeamSeconds = SHOT_BEAM_SECONDS;
-		GetFighters().SpawnEffect(EFFECT_LASER_SPARK, GetMuzzle(), m_Direction);
+		GetFighters().SpawnBodyEffect(GetSlot(), EFFECT_LASER_SPARK, GetMuzzle(), m_Direction);
 		Rumble(SHOT_RUMBLE, 0.0f, SHOT_RUMBLE_SECONDS);
 	}
 	else {
@@ -143,7 +143,7 @@ void LaserArm::Fire(LASER_FIRE fire)
 		m_BeamSeconds = CANNON_BEAM_SECONDS;
 		PlaySe(SE_LASER_PASS, 0.43f);
 		Rumble(CANNON_RUMBLE, CANNON_RUMBLE, CANNON_RUMBLE_SECONDS);
-		GetFighters().SpawnEffect(EFFECT_LASER_FLASH, GetMuzzle(), m_Direction);
+		GetFighters().SpawnBodyEffect(GetSlot(), EFFECT_LASER_FLASH, GetMuzzle(), m_Direction);
 		GetFighters().AddShake(GetSlot(), CANNON_SHAKE);
 	}
 	m_BeamCannon = fire == LASER_FIRE_CANNON;
@@ -153,9 +153,22 @@ void LaserArm::Fire(LASER_FIRE fire)
 	ConsumeDurability(cannon ? CANNON_COST : GetCost(COST_ROW, hit ? ARM_COST_TAP_HIT : ARM_COST_TAP_MISS)); // 砲は当たっても外れても残りを全部使う
 }
 
+void LaserArm::GetPose(VEC3& armDirection, VEC3& barrelDirection) const
+{
+	// 体のクリップにつられるのは待機のときだけ。狙っている間は、光線と砲身がずれないよう狙う向きにそろえる。
+	armDirection = GetRestDirection();
+	barrelDirection = ArmCalcPitchDirection(GetForward(), CARRY_PITCH);
+	BlendClipPose(armDirection, barrelDirection);
+	armDirection = ArmCalcBlendDirection(armDirection, m_Direction, SmoothStep01(m_Straighten));
+	barrelDirection = ArmCalcBlendDirection(barrelDirection, m_Direction, SmoothStep01(m_Straighten));
+}
+
 VEC3 LaserArm::GetMuzzle() const
 {
-	return Vec3Add(GetShoulder(), Vec3Scale(m_Direction, MUZZLE_DISTANCE));
+	VEC3 arm, barrel;
+	GetPose(arm, barrel);
+	const float scale = MODEL_SCALE * GetDrawScale();
+	return Vec3Add(Vec3Add(GetDrawShoulder(), Vec3Scale(arm, ARM_LENGTH * scale)), Vec3Scale(barrel, BARREL_LENGTH * BARREL_SIZE * scale));
 }
 
 void LaserArm::Update(const ARM_INPUT& input)
@@ -181,10 +194,10 @@ void LaserArm::Update(const ARM_INPUT& input)
 	// 溜めが満ちた瞬間に、砲口を一瞬強く光らせる（見た目だけ）。
 	const bool full = m_Calc.IsCharging() && m_Calc.GetCharge(PARAMS) >= 1.0f;
 	if (full && !m_WasFull) {
-		GetFighters().SpawnEffect(EFFECT_LASER_FLASH, GetMuzzle(), m_Direction);
+		GetFighters().SpawnBodyEffect(GetSlot(), EFFECT_LASER_FLASH, GetMuzzle(), m_Direction);
 		PlaySe(SE_LASER_FULL);
 	}
-	else if (m_Calc.IsCharging() && !full) GetFighters().SpawnEffect(EFFECT_CHARGE_IN, GetMuzzle(), m_Direction);
+	else if (m_Calc.IsCharging() && !full) GetFighters().SpawnBodyEffect(GetSlot(), EFFECT_CHARGE_IN, GetMuzzle(), m_Direction);
 	m_WasFull = full;
 	// 溜めの音は溜め始めに1回鳴らし、撃つ・やめたら止める。
 	if (m_Calc.IsCharging() && !m_ChargeSePlaying) m_ChargeSe.PlayAt(SE_LASER_CHARGE, GetShoulder(), GetSlot());
@@ -198,9 +211,8 @@ void LaserArm::Update(const ARM_INPUT& input)
 
 void LaserArm::Draw()
 {
-	VEC3 armDirection = ArmCalcBlendDirection(GetRestDirection(), m_Direction, SmoothStep01(m_Straighten));
-	VEC3 barrelDirection = ArmCalcBlendDirection(ArmCalcPitchDirection(GetForward(), CARRY_PITCH), m_Direction, SmoothStep01(m_Straighten));
-	BlendClipPose(armDirection, barrelDirection);
+	VEC3 armDirection, barrelDirection;
+	GetPose(armDirection, barrelDirection);
 	const XMFLOAT4 color = GetColor(IsActive());
 	const float scale = MODEL_SCALE * GetDrawScale();
 	const VEC3 hand = DrawAlong(m_ArmModel, GetDrawShoulder(), armDirection, ARM_LENGTH, scale, color, ARM_ROLL);

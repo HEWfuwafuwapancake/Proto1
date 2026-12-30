@@ -48,3 +48,18 @@ TEST(ParticleCalcTest, OldestParticleIsReplacedWhenFull)
 	EXPECT_NEAR(0.0f, calc.Get(0).Age, 1.0e-4f);
 	EXPECT_NEAR(0.5f, calc.Get(1).Age, 1.0e-4f);
 }
+
+// 人に付いた粒だけが、出した次のフレームから、その人と同じ分だけ動く。
+TEST(ParticleCalcTest, CarryMovesOnlyFollowingParticles)
+{
+	ParticleCalc calc;
+	PARTICLE particle = MakeParticle(1.0f);
+	calc.Spawn(particle);
+	particle.Follow = 2;
+	calc.Spawn(particle);
+	calc.Carry(2, { 1.0f, 0.0f, 0.0f });
+	EXPECT_NEAR(calc.Get(0).Position.X, calc.Get(1).Position.X, 1.0e-4f);
+	calc.Step(0.1f);
+	calc.Carry(2, { 1.0f, 0.0f, 0.0f });
+	EXPECT_NEAR(calc.Get(0).Position.X + 1.0f, calc.Get(1).Position.X, 1.0e-4f);
+}

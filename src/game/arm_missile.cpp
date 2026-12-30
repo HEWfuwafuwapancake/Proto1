@@ -41,6 +41,7 @@ static constexpr float TAP_RUMBLE = 0.4f;
 static constexpr float TAP_RUMBLE_SECONDS = 0.1f;
 static constexpr float HOLD_RUMBLE = 0.7f;
 static constexpr float HOLD_RUMBLE_SECONDS = 0.2f;
+static constexpr float MUZZLE_BLEND_SECONDS = 0.12f; // 指先から出た弾の見た目が、計算の軌道へ寄る速さ（短いほど早く合流する）
 // 見た目（仮の形。長さはメカの大きさで、キャラの大きさの倍率を掛ける）
 static constexpr float UPPER_LENGTH = 0.64f; // 肩からひじ（腕・指・弾の長さは、見やすいよう 2026-12-07 に長さ方向だけ2倍にした）
 static constexpr float FORE_LENGTH = 0.6f; // ひじから手首
@@ -180,11 +181,17 @@ void MissileArm::FireVolley(bool all)
 	const int count = volley.Fingers + (volley.Arm ? 1 : 0);
 	const int target = PickTarget();
 	const VEC3 flat = GetFireDirection();
+	// 弾はすぐ出るので、腕も撃つ瞬間に前へそろえ、見た目は指先から出す（当たりの計算は今まで通り肩から）。
+	m_Straighten = 1.0f;
+	const float reach = (UPPER_LENGTH + FORE_LENGTH + FINGER_LENGTH) * GetDrawScale();
+	const VEC3 muzzle = Vec3Add(GetDrawShoulder(), Vec3Scale(GetArmDirection(), reach));
 	for (int k = 0; k < count; ++k) {
 		const float spread = (static_cast<float>(k) - (count - 1) * 0.5f) * FIRE_SPREAD_ANGLE;
 		const VEC3 direction = ArmCalcPitchDirection(AreaCalcRotateYaw(flat, spread), FIRE_UP_ANGLE);
 		const int index = m_Shots.Fire(GetShoulder(), Vec3Scale(direction, SHOT_SPEED), target, SHOT_PARAMS);
-		if (index >= 0) m_ShotIsArm[index] = volley.Arm && k == count - 1;
+		if (index < 0) continue;
+		m_ShotIsArm[index] = volley.Arm && k == count - 1;
+		m_ShotOffsets[index] = Vec3Sub(muzzle, GetShoulder());
 	}
 	m_FingersLeft -= volley.Fingers;
 	if (volley.Arm) {
@@ -193,7 +200,7 @@ void MissileArm::FireVolley(bool all)
 	}
 	else ConsumeDurability(SHOT_COST);
 	// 撃った所に小さな煙（見た目だけ）。
-	if (count > 0) GetFighters().SpawnEffect(EFFECT_MUZZLE_SMOKE, GetShoulder(), ArmCalcPitchDirection(flat, FIRE_UP_ANGLE));
+	if (count > 0) GetFighters().SpawnEffect(EFFECT_MUZZLE_SMOKE, muzzle, ArmCalcPitchDirection(flat, FIRE_UP_ANGLE));
 	if (all) Rumble(HOLD_RUMBLE, HOLD_RUMBLE, HOLD_RUMBLE_SECONDS);
 	else Rumble(TAP_RUMBLE, TAP_RUMBLE, TAP_RUMBLE_SECONDS);
 	PlaySe(count > 1 ? SE_MISSILE_VOLLEY : volley.Arm ? SE_MISSILE_ARM : SE_MISSILE_FIRE);
@@ -219,6 +226,7 @@ void MissileArm::AddBlast(const VEC3& position, float radius)
 void MissileArm::StepEffects(float dt)
 {
 	for (BLAST& blast : m_Blasts) blast.Seconds -= dt;
+	for (VEC3& offset : m_ShotOffsets) offset = Vec3Scale(offset, fmaxf(0.0f, 1.0f - dt / MUZZLE_BLEND_SECONDS));
 	// 飛んでいる弾があれば、その音をくり返し鳴らして弾についていかせる。なければ止める。
 	int flying = -1;
 	for (int i = 0; i < PROJECTILE_MAX && flying < 0; ++i) {
@@ -241,7 +249,7 @@ void MissileArm::StepEffects(float dt)
 	}
 	// 飛んでいる弾の後ろに煙の尾を残す（見た目だけ）。
 	for (int i = 0; i < PROJECTILE_MAX; ++i) {
-		if (m_Shots.Get(i).Active) GetFighters().SpawnEffect(EFFECT_TRAIL_SMOKE, m_Shots.Get(i).Position, { 0.0f, 1.0f, 0.0f });
+		if (m_Shots.Get(i).Active) GetFighters().SpawnEffect(EFFECT_TRAIL_SMOKE, Vec3Add(m_Shots.Get(i).Position, m_ShotOffsets[i]), { 0.0f, 1.0f, 0.0f });
 	}
 	// 当たり判定の表示（見た目だけ）
 	for (int i = 0; i < PROJECTILE_MAX; ++i) {
@@ -292,6 +300,15 @@ void MissileArm::Update(const ARM_INPUT& input)
 	m_Straighten = m_Phase.IsIdle() ? fmaxf(0.0f, m_Straighten - speed) : fminf(1.0f, m_Straighten + speed);
 }
 
+VEC3 MissileArm::GetArmDirection() const
+{
+	// 体のクリップにつられるのは待機のときだけ。撃つ間は、弾と指先がずれないよう撃つ向きにそろえる。
+	VEC3 armDirection = GetRestDirection();
+	VEC3 unusedWeapon = armDirection;
+	BlendClipPose(armDirection, unusedWeapon);
+	return ArmCalcBlendDirection(armDirection, ArmCalcPitchDirection(GetFireDirection(), AIM_PITCH), m_Straighten);
+}
+
 void MissileArm::Draw()
 {
 	const float scale = GetDrawScale();
@@ -299,9 +316,7 @@ void MissileArm::Draw()
 	const XMFLOAT4 color = GetColor(IsActive());
 	ShapeDrawSphere(ToFloat3(shoulder), JOINT_RADIUS * scale, JOINT_COLOR);
 	if (m_ArmFired) return; // 腕を撃ったあとは肩だけ残る
-	VEC3 armDirection = ArmCalcBlendDirection(GetRestDirection(), ArmCalcPitchDirection(GetFireDirection(), AIM_PITCH), m_Straighten);
-	VEC3 unusedWeapon = armDirection;
-	BlendClipPose(armDirection, unusedWeapon);
+	const VEC3 armDirection = GetArmDirection();
 	const VEC3 elbow = Vec3Add(shoulder, Vec3Scale(armDirection, UPPER_LENGTH * scale));
 	const VEC3 wrist = Vec3Add(elbow, Vec3Scale(armDirection, FORE_LENGTH * scale));
 	ShapeDrawBoxAlong(ToFloat3(shoulder), ToFloat3(elbow), ARM_WIDTH * scale, ARM_WIDTH * scale, color);
@@ -330,8 +345,9 @@ void MissileArm::DrawLeftover()
 		const bool isArm = m_ShotIsArm[i];
 		const float half = (isArm ? ARM_SHOT_LENGTH : FINGER_SHOT_LENGTH) * 0.5f;
 		const float width = isArm ? ARM_SHOT_WIDTH : FINGER_SHOT_WIDTH;
-		const VEC3 tail = Vec3Sub(shot.Position, Vec3Scale(direction, half));
-		const VEC3 head = Vec3Add(shot.Position, Vec3Scale(direction, half));
+		const VEC3 center = Vec3Add(shot.Position, m_ShotOffsets[i]);
+		const VEC3 tail = Vec3Sub(center, Vec3Scale(direction, half));
+		const VEC3 head = Vec3Add(center, Vec3Scale(direction, half));
 		ShapeDrawBoxAlong(ToFloat3(tail), ToFloat3(head), width, width, isArm ? ARM_SHOT_COLOR : FINGER_SHOT_COLOR);
 		ShapeDrawSphere(ToFloat3(tail), FLAME_RADIUS * (isArm ? 1.6f : 1.0f), FLAME_COLOR);
 	}

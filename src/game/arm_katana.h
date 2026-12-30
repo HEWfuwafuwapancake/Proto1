@@ -69,6 +69,8 @@ private:
 	void GetPose(VEC3& arm, VEC3& sword, bool& sheathed) const;
 	void DrawRift(const VEC3& feet) const;
 	void DrawCutRift() const;
+	/// @brief 今描いている刀のつばと切っ先の位置を取得する（エフェクトを出す所。見た目だけ）
+	void GetBlade(VEC3& guard, VEC3& tip) const;
 	void DrawSlashes() const;
 	ArmPhaseCalc m_Phase; // 単押しの斬撃の、振りかぶり → 斬る（3段目は通り抜ける） → 休み
 	ComboCalc m_Combo; // 単押しの段階攻撃の段と受付

@@ -147,6 +147,13 @@ public:
 	/// @param direction 向き（火花の飛ぶ向きなど）
 	/// @param tint 粒の色を変えるとき、その色（nullptr なら表の色）
 	void SpawnEffect(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint = nullptr);
+	/// @brief 体や腕に付いて動くエフェクトを出す（溜めの粒・砲口の光など。動いてもその人についていく）
+	/// @param slot 付いていく人の番号
+	/// @param id 出し方の型
+	/// @param position 出す位置（描いている腕の先など、見た目の位置）
+	/// @param direction 向き
+	/// @param tint 粒の色を変えるとき、その色（nullptr なら表の色）
+	void SpawnBodyEffect(int slot, EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint = nullptr);
 	/// @brief 壊れた腕の位置にその腕の色で□を出す
 	void SpawnArmBreak(const VEC3& position, const PARTICLE_COLOR& color);
 	/// @brief 仕掛けが発動した足元から白い＝を出す

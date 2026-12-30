@@ -920,7 +920,7 @@ void Game::UpdateFrame()
 		}
 		m_HitboxView.Update();
 		m_Fighters.FlushDamageEffects();
-		m_Effects.Update();
+		m_Effects.Update(m_Fighters);
 		m_Toys.Update(m_Fighters);
 		// 開始のカウントダウン中は、体を動かさずに立ちのアニメだけ進める。
 		if (m_Match.GetState() != MATCH_STATE_FINISHED) m_Fighters.UpdateAnimation();
