@@ -13,8 +13,8 @@ void ToyRenderer::Initialize()
 		"assets/textures/effects/ringout-side.png",
 		"assets/textures/effects/arm-break.png",
 		"assets/textures/effects/winner-stars.png",
-		"assets/textures/effects/arm-break.png", // 土ぼこりは腕破壊と同じ□の画像を使う
-		"assets/textures/effects/arm-break.png",
+		"assets/textures/effects/smoke-circle.png",
+		"assets/textures/effects/smoke-circle.png",
 		"assets/textures/effects/gimmick-equal.png",
 		"assets/textures/effects/capsule-hex.png",
 		"assets/textures/effects/capsule-hex.png"
@@ -22,7 +22,7 @@ void ToyRenderer::Initialize()
 	for (int i = 0; i < TOY_COUNT; ++i) m_ToyTextures[i] = TextureLoadFromFile(files[i], true);
 	D3D11_BUFFER_DESC buffer{};
 	buffer.Usage = D3D11_USAGE_DYNAMIC;
-	buffer.ByteWidth = sizeof(VERTEX_3D) * TOY_MAX_BURSTS * TOY_MAX_PIECES * 6;
+	buffer.ByteWidth = sizeof(VERTEX_3D) * (TOY_MAX_BURSTS * TOY_MAX_PIECES + ParticleCalc::MAX_PARTICLES) * 6;
 	buffer.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 	buffer.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 	DirectXGetDevice()->CreateBuffer(&buffer, nullptr, &m_ToyVertices);
@@ -41,12 +41,20 @@ void ToyRenderer::Finalize()
 }
 
 // 各ビューのカメラに正対するよう、ビュー座標で板を作り、逆ビュー行列でワールドへ戻す。
-void ToyRenderer::Draw(const ToyBursts& bursts) const
+void ToyRenderer::Draw(const ToyBursts& bursts, const ParticleCalc& particles) const
 {
 	if (!m_ToyVertices || !m_ReadDepth) return;
 	bool active = false;
 	for (const auto& burst : bursts) if (burst.Kind != TOY_COUNT) active = true;
-	if (!active) return;
+	if (!active) {
+		for (int i = 0; i < particles.GetCapacity(); ++i) {
+			if (particles.IsAlive(i) && particles.Get(i).Shape == PARTICLE_SHAPE_CIRCLE) {
+				active = true;
+				break;
+			}
+		}
+		if (!active) return;
+	}
 
 	XMMATRIX view, inverse;
 	XMFLOAT2 projection;
@@ -57,6 +65,15 @@ void ToyRenderer::Draw(const ToyBursts& bursts) const
 	VERTEX_3D* vertices = static_cast<VERTEX_3D*>(mapped.pData);
 	int counts[TOY_COUNT]{};
 	int n = 0;
+	const auto appendQuad = [&](float x, float y, float z, float c, float s, const XMFLOAT4& color) {
+		const XMFLOAT3 normal{ 0, 0, -1 };
+		const VERTEX_3D a{ { x-c-s, y-s+c, z }, normal, color, { 0, 0 } };
+		const VERTEX_3D b{ { x+c-s, y+s+c, z }, normal, color, { 1, 0 } };
+		const VERTEX_3D d{ { x+c+s, y+s-c, z }, normal, color, { 1, 1 } };
+		const VERTEX_3D e{ { x-c+s, y-s-c, z }, normal, color, { 0, 1 } };
+		vertices[n++] = a; vertices[n++] = b; vertices[n++] = e;
+		vertices[n++] = b; vertices[n++] = d; vertices[n++] = e;
+	};
 	for (int kind = 0; kind < TOY_COUNT; ++kind) {
 		const int first = n;
 		for (const auto& burst : bursts) {
@@ -85,13 +102,22 @@ void ToyRenderer::Draw(const ToyBursts& bursts) const
 				XMStoreFloat3(&offset, XMVector3TransformNormal(XMVectorSet(side.X, side.Y, side.Z, 0.0f), view));
 				const float x = center.x + offset.x + scale * pose.X, y = center.y + offset.y + scale * pose.Y, z = center.z + offset.z;
 				const XMFLOAT4 color{ burst.Color.R, burst.Color.G, burst.Color.B, burst.Color.A * pose.Alpha };
-				const XMFLOAT3 normal{ 0, 0, -1 };
-				const VERTEX_3D a{ { x-c-s, y-s+c, z }, normal, color, { 0, 0 } };
-				const VERTEX_3D b{ { x+c-s, y+s+c, z }, normal, color, { 1, 0 } };
-				const VERTEX_3D d{ { x+c+s, y+s-c, z }, normal, color, { 1, 1 } };
-				const VERTEX_3D e{ { x-c+s, y-s-c, z }, normal, color, { 0, 1 } };
-				vertices[n++] = a; vertices[n++] = b; vertices[n++] = e;
-				vertices[n++] = b; vertices[n++] = d; vertices[n++] = e;
+				appendQuad(x, y, z, c, s, color);
+			}
+		}
+		// 通常の煙も土ぼこりの○と同じ画像・深度設定でまとめて描く。
+		if (kind == TOY_DUST && m_ToyTextures[kind]) {
+			for (int i = 0; i < particles.GetCapacity(); ++i) {
+				if (!particles.IsAlive(i)) continue;
+				const PARTICLE& particle = particles.Get(i);
+				if (particle.Shape != PARTICLE_SHAPE_CIRCLE) continue;
+				const VEC3& p = particle.Position;
+				XMFLOAT3 center;
+				XMStoreFloat3(&center, XMVector3TransformCoord(XMVectorSet(p.X, p.Y, p.Z, 1.0f), view));
+				if (center.z <= 0.0f) continue;
+				const PARTICLE_COLOR tint = ParticleCalcColor(particle);
+				appendQuad(center.x, center.y, center.z, ParticleCalcSize(particle) * 0.5f, 0.0f,
+					{ tint.R, tint.G, tint.B, tint.A });
 			}
 		}
 		counts[kind] = n - first;

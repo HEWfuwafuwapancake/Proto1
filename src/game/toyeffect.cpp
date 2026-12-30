@@ -51,7 +51,7 @@ void ToyEffectManager::Update(const FighterManager& fighters)
 	}
 }
 
-void ToyEffectManager::Draw() const
+void ToyEffectManager::Draw(const ParticleCalc& particles) const
 {
-	m_Renderer.Draw(m_Bursts);
+	m_Renderer.Draw(m_Bursts, particles);
 }

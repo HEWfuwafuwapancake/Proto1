@@ -7,12 +7,12 @@ static constexpr int COUNT[TOY_COUNT] = { 6, 13, 10, 7, 10, 20, 8, 7, 7 };
 static constexpr float HALF_TURN = 3.14159265f;
 static constexpr float BREAK_GRAVITY = 7.5f;
 static constexpr float FADE_START = 0.62f;
-// 土ぼこりの□：透けさせずはっきり出し、短い寿命でぱっと消す。横の動き（DUST_DRIFT）は小さく、上の動き（DUST_RISE）を大きくする。
+// 土ぼこりの○：透けさせずはっきり出し、短い寿命でぱっと消す。横の動き（DUST_DRIFT）は小さく、上の動き（DUST_RISE）を大きくする。
 static constexpr float DUST_INNER = 0.15f; // 出る所の、真ん中から横へのいちばん近い距離
 static constexpr float DUST_WIDTH = 0.55f; // 出る所の、横のばらつき
 static constexpr float DUST_DRIFT = 0.15f; // 消えるまでに横へ動く距離
 static constexpr float DUST_RISE = 1.7f; // 消えるまでに上へ動く距離（粒ごとに 1〜1.6 倍）
-static constexpr float DUST_SIZE = 0.46f;
+static constexpr float DUST_SIZE = 0.25f;
 
 int ToyCalcCount(TOY_KIND kind) { return COUNT[kind]; }
 float ToyCalcLife(TOY_KIND kind) { return LIFE[kind]; }

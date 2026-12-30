@@ -19,7 +19,7 @@ public:
 	/// @brief 寿命と星の追従位置を進める
 	void Update(const FighterManager& fighters);
 	/// @brief 各ビューの3D描画の最後に図形を描く
-	void Draw() const;
+	void Draw(const ParticleCalc& particles) const;
 
 private:
 	ToyBursts m_Bursts{};

@@ -37,7 +37,7 @@ static constexpr float FIST_SHAKE = 1.0f; // 当てたときに足す重い画�
 // ---- 長押し「飛び込み叩きつけ」（跳躍の軌道は physics/strongestcalc） ----
 static constexpr float CHARGE_MOVE_SCALE = 0.3f; // 長押しの構えの間の歩く速さの倍率
 static constexpr float SLAM_RADIUS = 3.0f; // 叩きつけの直撃の範囲（叩いた巨大拳の所の、地面の上 1m を中心にした球）
-static_assert(SLAM_RADIUS == TOY_DUST_RING_RADIUS, "散る□の円周は、直撃の範囲に合わせる");
+static_assert(SLAM_RADIUS == TOY_DUST_RING_RADIUS, "散る○の円周は、直撃の範囲に合わせる");
 static constexpr float SLAM_HEIGHT = 1.0f;
 static constexpr float SLAM_DAMAGE = 30.0f;
 static constexpr float SLAM_POWER = BASE_POWER * 3.75f; // 10.5
@@ -232,7 +232,7 @@ void StrongestArm::UpdateFist(float dt)
 	}
 	GetFighters().SpawnEffect(EFFECT_TRAIL, tip, flat, &GOLD_TINT);
 	if (reach >= 1.0f) {
-		// 終点の、自分の足元の高さから、腕と同じ色の□を上へ散らす（空振りでも出す。見た目だけ。地面に広がる輪は、当たりがあるように見えるので使わない）。
+		// 終点の、自分の足元の高さから、腕と同じ色の○を上へ散らす（空振りでも出す。見た目だけ。地面に広がる輪は、当たりがあるように見えるので使わない）。
 		GetFighters().SpawnToyDust({ m_FistPath.End.X, GetPlayer().GetPosition().y, m_FistPath.End.Z }, { GOLD.x, GOLD.y, GOLD.z, GOLD.w });
 		m_State = State::FistRecover;
 		m_Time = 0.0f;
@@ -290,7 +290,7 @@ void StrongestArm::UpdateWave(float dt)
 	if (!m_WaveActive) return;
 	const float before = m_WaveRadius;
 	if (m_WaveDust && before > 0.0f) {
-		// 直撃の止め（ヒットストップ）が明けて輪が広がり始めるのと同時に、直撃の範囲の円周から□を散らす。
+		// 直撃の止め（ヒットストップ）が明けて輪が広がり始めるのと同時に、直撃の範囲の円周から○を散らす。
 		m_WaveDust = false;
 		GetFighters().SpawnToyDustRing(m_WaveCenter, { GOLD.x, GOLD.y, GOLD.z, GOLD.w });
 	}

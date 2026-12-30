@@ -153,13 +153,13 @@ public:
 	void SpawnGimmickToy(const VEC3& feet);
 	/// @brief 本体色の六角形を出す。取得時は拾った人の番号、出現時は -1
 	void SpawnCapsuleToy(const VEC3& center, const XMFLOAT4& color, int slot = -1);
-	/// @brief 地面から上へ瞬間的に散る□を出す（見た目だけ。当たりはない）
+	/// @brief 地面から上へ瞬間的に散る○を出す（見た目だけ。当たりはない）
 	/// @param position 出す地面の位置
-	/// @param color □の色
+	/// @param color ○の色
 	void SpawnToyDust(const VEC3& position, const PARTICLE_COLOR& color);
-	/// @brief 地面の円周（半径 TOY_DUST_RING_RADIUS）から上へ瞬間的に散る□を出す（見た目だけ。当たりはない）
+	/// @brief 地面の円周（半径 TOY_DUST_RING_RADIUS）から上へ瞬間的に散る○を出す（見た目だけ。当たりはない）
 	/// @param center 円の中心の地面の位置
-	/// @param color □の色
+	/// @param color ○の色
 	void SpawnToyDustRing(const VEC3& center, const PARTICLE_COLOR& color);
 	/// @brief 全員の腕の更新後に、同じフレームの被弾を1人1回にまとめる
 	void FlushDamageEffects();

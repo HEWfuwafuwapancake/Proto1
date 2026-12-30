@@ -208,7 +208,7 @@ void MissileArm::AddBlast(const VEC3& position, float radius)
 		if (m_Blasts[i].Seconds < m_Blasts[slot].Seconds) slot = i;
 	}
 	m_Blasts[slot] = { position, radius, BLAST_SECONDS };
-	// 今の爆発の球に、火の玉・黒い煙・破片を足し、撃った人の画面を揺らす（見た目だけ）。
+	// 今の爆発の球に、火の玉・白い煙・破片を足し、撃った人の画面を揺らす（見た目だけ）。
 	GetFighters().SpawnEffect(EFFECT_EXPLOSION_FIRE, position, { 0.0f, 1.0f, 0.0f });
 	GetFighters().SpawnEffect(EFFECT_EXPLOSION_SMOKE, position, { 0.0f, 1.0f, 0.0f });
 	GetFighters().SpawnEffect(EFFECT_ARM_DEBRIS, position, { 0.0f, 1.0f, 0.0f });

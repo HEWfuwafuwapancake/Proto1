@@ -9,8 +9,8 @@ enum TOY_KIND
 	TOY_OUT, ///< 場外位置の×
 	TOY_BREAK, ///< 壊れた腕の□
 	TOY_SCORE, ///< 得点した人の☆
-	TOY_DUST, ///< 地面から上へ瞬間的に散る□（当たりと見間違えないよう、横へ広げず短い時間で消す）
-	TOY_DUST_RING, ///< 水平な円周の上から、上へ瞬間的に散る□（数は TOY_DUST の2倍）
+	TOY_DUST, ///< 地面から上へ瞬間的に散る○（当たりと見間違えないよう、横へ広げず短い時間で消す）
+	TOY_DUST_RING, ///< 水平な円周の上から、上へ瞬間的に散る○（数は TOY_DUST の2倍）
 	TOY_GIMMICK, ///< 足元の白い＝
 	TOY_CAPSULE, ///< カプセル出現時の六角形
 	TOY_PICKUP, ///< 取得した人へ集まる六角形
@@ -29,7 +29,7 @@ struct TOY_POSE
 
 /// @brief 同時に出す図形の最大数
 constexpr int TOY_MAX_PIECES = 20;
-/// @brief TOY_DUST_RING の□が出る円の半径
+/// @brief TOY_DUST_RING の○が出る円の半径
 constexpr float TOY_DUST_RING_RADIUS = 3.0f;
 /// @brief 1回の演出で出す図形の数
 int ToyCalcCount(TOY_KIND kind);

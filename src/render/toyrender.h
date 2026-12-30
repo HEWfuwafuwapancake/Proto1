@@ -29,7 +29,7 @@ public:
 	/// @brief 描画用の資源を解放する
 	void Finalize();
 	/// @brief 現在のビューで有効な図形を描く
-	void Draw(const ToyBursts& bursts) const;
+	void Draw(const ToyBursts& bursts, const ParticleCalc& particles) const;
 
 private:
 	ID3D11ShaderResourceView* m_ToyTextures[TOY_COUNT]{};
