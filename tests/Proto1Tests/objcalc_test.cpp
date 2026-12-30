@@ -48,7 +48,9 @@ namespace Proto1Tests
 		std::vector<OBJ_MATERIAL> materials;
 		ASSERT_TRUE(ObjCalcParseMtl(load("arm_palette.mtl"), materials));
 		for (const char* name : { "arm_shield_base.obj", "arm_drill_base.obj", "arm_knuckle_fist.obj",
-			"arm_hammer_head.obj", "arm_gunlance_barrel.obj", "arm_spear_base.obj", "arm_spear_guard.obj" }) {
+			"arm_hammer_head.obj", "arm_gunlance_barrel.obj", "arm_spear_base.obj", "arm_spear_guard.obj",
+			"claw_base.obj", "claw_link.obj", "claw_hub.obj", "claw_finger.obj",
+			"gauntlet_arm.obj", "gauntlet_fist.obj", "rail_barrel.obj" }) {
 			const auto source = load(name);
 			EXPECT_EQ("arm_palette.mtl", ObjCalcGetMtlLib(source)) << name;
 			std::vector<OBJ_VERTEX> vertices;

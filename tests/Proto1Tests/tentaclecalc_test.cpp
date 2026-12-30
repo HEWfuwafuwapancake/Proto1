@@ -4,6 +4,28 @@
 #include <initializer_list>
 namespace Proto1Tests
 {
+	// 伸ばして開き、つかむと閉じ、投げると再び開く。フレームレートで変わらない。
+	TEST(TentacleCalcTest, ClawFollowsGrabAndRelease)
+	{
+		const float open = TentacleCalcGrip(0.38f, TENTACLE_EXTENDING, false, 0.12f);
+		EXPECT_GT(open, 0.95f);
+		float closed = open;
+		for (int i = 0; i < 6; ++i) closed = TentacleCalcGrip(closed, TENTACLE_HOLDING, false, 1.0f / 60);
+		EXPECT_NEAR(closed, TentacleCalcGrip(open, TENTACLE_HOLDING, false, 0.1f), 0.00001f);
+		EXPECT_LT(closed, 0.05f);
+		EXPECT_GT(TentacleCalcGrip(closed, TENTACLE_RETURNING, false, 0.12f), 0.9f);
+		EXPECT_GT(TentacleCalcGrip(closed, TENTACLE_IDLE, true, 0.12f), 0.9f);
+	}
+
+	// 根元から節が増えても先端側の継ぎ目は飛ばない。
+	TEST(TentacleCalcTest, NewLinkEntersAtBase)
+	{
+		const float before = TentacleCalcLinkEnd(2.99f, 1.0f, 2) * 2.99f;
+		const float after = TentacleCalcLinkEnd(3.01f, 1.0f, 2) * 3.01f;
+		EXPECT_NEAR(after - before, 0.02f, 0.00001f);
+		EXPECT_NEAR(TentacleCalcLinkEnd(3.01f, 1.0f, 3) * 3.01f, 0.01f, 0.00001f);
+	}
+
 	static const STAGE stage{ 0, 0, 15, 15, 0, 2, -15 };
 	static const TENTACLE_PARAMS params{ 8, 24, 30, 3, 0.18f };
 	static const VEC3 origin{ 0, 1.35f, 0 };

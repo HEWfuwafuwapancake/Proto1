@@ -51,6 +51,9 @@ protected:
 	VEC3 GetMountOffset() const override;
 
 private:
+	void DrawClaw(const VEC3& start, const VEC3& end, const VEC3& down, float scale, float opening, const XMFLOAT4& color) const;
+	int m_FingerModel = -1;
+	float m_Opening = 0.38f; // 爪の開き。左右で独立
 	VEC3 HoldPosition(float side, float forward, float height) const;
 	VEC3 GetComboHoldPosition(const VEC3& hold, const VEC3& origin) const;
 	void StepRope(const VEC3& origin, float idleLength, float modelScale);

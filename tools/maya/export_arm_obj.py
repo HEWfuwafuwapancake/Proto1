@@ -23,6 +23,9 @@ import maya.api.OpenMaya as om
 # メカ3種は肩・上腕が別形状なので共通化しない。別の腕の残骸も混ざっているため
 # root 外は採用しない。非表示の |polySurface12 / |polySurface14 は製作用の見本。
 ARMS = {
+    "claw": {"source": "syokusyu.mb"},
+    "gauntlet": {"source": "nakkuru3.mb"},
+    "rail": {"source": "razer.mb"},
     "spear": {
         "source": "yari02.mb", "root": "", "omit": (),
         "files": {
@@ -270,7 +273,7 @@ def write_obj(path, shapes, origin, degrees, materials):
 def export_arm(name, source_dir, output_dir, inspect):
     arm = ARMS[name]
     cmds.file(os.path.join(source_dir, arm["source"]), open=True, force=True,
-              executeScriptNodes=False, ignoreVersion=True)
+              executeScriptNodes=False, ignoreVersion=True, loadReferenceDepth="none" if name == "rail" else "all")
     unit = cmds.currentUnit(q=True, linear=True)
     print("\n%s: 単位=%s 骨=%d アニメ曲線=%d 画像テクスチャ=%d" % (
         name, unit, len(cmds.ls(type="joint")), len(cmds.ls(type="animCurve")), len(cmds.ls(type="file"))))
@@ -278,6 +281,11 @@ def export_arm(name, source_dir, output_dir, inspect):
         raise RuntimeError("cm 以外のシーンです。単位を変更せず停止します。")
     if inspect:
         inspect_scene()
+    if name in ("claw", "gauntlet", "rail"):
+        import runpy
+        export = runpy.run_path(os.path.join(os.path.dirname(__file__), "export_motion_parts.py"))
+        export["export_parts"](name, output_dir)
+        return
     # 表にない追加部品を黙って取りこぼさず、同じメッシュの二重採用も止める。
     assigned = []
     jobs = []

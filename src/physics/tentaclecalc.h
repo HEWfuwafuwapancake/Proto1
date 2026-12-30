@@ -12,6 +12,12 @@ enum TENTACLE_STATE
 	TENTACLE_PULLING ///< 足場のふちに付いて、自分が引っぱられ中
 };
 
+/// @brief 爪の開き（0で閉じ、1で全開）を攻撃状態に合わせて進める
+float TentacleCalcGrip(float opening, TENTACLE_STATE state, bool spinning, float dt);
+
+/// @brief 先端から節を並べ、余った長さを根元で吸収するときの節の終点の割合
+float TentacleCalcLinkEnd(float length, float pitch, int linksAfter);
+
 /// @brief 触腕の調整値
 struct TENTACLE_PARAMS
 {

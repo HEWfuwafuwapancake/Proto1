@@ -9,6 +9,25 @@ static constexpr float WIGGLE_PI = 3.14159265358979323846f;
 static constexpr float WIGGLE_VERTICAL_SCALE = 0.5f;
 static constexpr float AXIS_VERTICAL_THRESHOLD = 0.9f; // 補助軸を切り替える垂直成分
 
+static constexpr float GRIP_REST = 0.38f; // 待機中は少し開く
+static constexpr float GRIP_CLOSE_RATE = 32.0f;
+static constexpr float GRIP_OPEN_RATE = 23.0f;
+static constexpr float GRIP_REST_RATE = 12.0f;
+
+float TentacleCalcGrip(float opening, TENTACLE_STATE state, bool spinning, float dt)
+{
+	const bool gripping = state == TENTACLE_HOLDING || state == TENTACLE_PULLING;
+	const bool resting = state == TENTACLE_IDLE && !spinning;
+	const float target = gripping ? 0.0f : (resting ? GRIP_REST : 1.0f);
+	const float rate = gripping ? GRIP_CLOSE_RATE : (resting ? GRIP_REST_RATE : GRIP_OPEN_RATE);
+	return target + (opening - target) * expf(-rate * dt);
+}
+
+float TentacleCalcLinkEnd(float length, float pitch, int linksAfter)
+{
+	return 1.0f - (linksAfter * pitch) / length;
+}
+
 static VEC3 Cross(const VEC3& a, const VEC3& b)
 {
 	return { a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X };

@@ -42,8 +42,8 @@ static constexpr float RAISE_PITCH = XMConvertToRadians(-15.0f); // 構えの間
 static constexpr float STRAIGHTEN_SECONDS = 0.1f;
 static constexpr float EXTEND_SECONDS = 0.05f;
 static constexpr float MODEL_SCALE = 0.08f * Arm::MODEL_SIZE;
-static constexpr float ARM_LENGTH = 19.250364f; // arm_shield_base の長さ（cm）。
-static constexpr float FIST_LENGTH = 11.7f; // arm_knuckle_fist の長さ（cm）。
+static constexpr float ARM_LENGTH = 19.250364f; // gauntlet_arm の長さ（cm）。
+static constexpr float FIST_LENGTH = 11.7f; // gauntlet_fist の長さ（cm）。
 static constexpr float FIST_SIZE = 1.5f; // 拳だけを大きく描く倍率。
 static constexpr float HIT_RUMBLE_SMALL = 1.0f;
 static constexpr float HIT_RUMBLE_LARGE = 1.0f;
@@ -53,8 +53,8 @@ enum KNUCKLE_PHASE { KNUCKLE_CHARGE, KNUCKLE_STRIKE, KNUCKLE_RECOVER, KNUCKLE_PH
 
 KnuckleArm::KnuckleArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 {
-	m_ArmModel = LoadModel("assets/models/arm_shield_base.obj");
-	m_FistModel = LoadModel("assets/models/arm_knuckle_fist.obj");
+	m_ArmModel = LoadModel("assets/models/gauntlet_arm.obj");
+	m_FistModel = LoadModel("assets/models/gauntlet_fist.obj");
 	Reset();
 }
 
@@ -248,14 +248,14 @@ void KnuckleArm::Draw()
 {
 	const bool striking = m_Phase.GetPhase() == KNUCKLE_STRIKE;
 	const VEC3 aim = striking ? m_Direction : ArmCalcPitchDirection(m_Direction, RAISE_PITCH);
-	VEC3 direction = ArmCalcBlendDirection(GetRestDirection(), aim, m_Straighten);
+	VEC3 direction = ArmCalcBlendDirection(GetRestDirection(), aim, SmoothStep01(m_Straighten));
 	VEC3 unusedWeapon = direction; // 拳は腕の向きのまま描くので、武器の向きは使わない。
 	BlendClipPose(direction, unusedWeapon);
 	if (striking && !m_Rush && !GetPlayer().IsOnGround() && m_TapStep < COMBO_STEPS - 1) direction = GetPunchDirection();
 	const XMFLOAT4 color = GetColor(!m_Phase.IsIdle());
 	const float scale = MODEL_SCALE * GetDrawScale();
 	const float fistLength = FIST_LENGTH * scale * FIST_SIZE;
-	const float armLength = Lerp(ARM_LENGTH * scale, fmaxf(ARM_LENGTH * scale, PUNCH_REACH - fistLength), m_Extend);
+	const float armLength = Lerp(ARM_LENGTH * scale, fmaxf(ARM_LENGTH * scale, PUNCH_REACH - fistLength), SmoothStep01(m_Extend));
 	const VEC3 shoulder = GetDrawShoulder();
 	const VEC3 hand = Vec3Add(shoulder, Vec3Scale(direction, armLength));
 	if (m_ArmModel >= 0) DrawPiece(m_ArmModel, shoulder, hand, ARM_LENGTH, scale, color);
