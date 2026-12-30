@@ -36,6 +36,8 @@ static constexpr float CANNON_BEAM_RADIUS = 0.5f;
 static constexpr XMFLOAT4 SHOT_BEAM_COLOR{ 1.0f, 0.25f, 0.35f, 1.0f };
 static constexpr XMFLOAT4 CANNON_BEAM_COLOR{ 0.55f, 0.95f, 1.0f, 0.8f };
 static constexpr XMFLOAT4 CANNON_CORE_COLOR{ 1.0f, 1.0f, 1.0f, 1.0f };
+static constexpr float RAIL_START = 0.44f; // 銃身の後ろから光が走り始める位置の割合
+static constexpr float RAIL_RADIUS = 0.055f;
 static constexpr float GLOW_MIN_RADIUS = 0.05f; // 溜め始めの砲口の光の半径。
 static constexpr float GLOW_MAX_RADIUS = 0.22f; // 溜めきったときの砲口の光の半径。
 static constexpr float GLOW_BLINK_SPEED = 18.0f; // 溜めきったあとの光の点滅の速さ。
@@ -45,7 +47,7 @@ static constexpr float SHOT_AIM_CLIP_SECONDS = 6.0f / 24.0f; // 射撃のクリ�
 static constexpr float SHOT_RECOIL_CLIP_SECONDS = 8.0f / 24.0f; // 射撃のクリップの、反動の長さ。
 static constexpr float MODEL_SCALE = 0.08f * Arm::MODEL_SIZE;
 static constexpr float ARM_LENGTH = 15.189075f; // arm_drill_base の長さ（cm）。
-static constexpr float BARREL_LENGTH = 24.0f; // arm_gunlance_barrel の長さ（cm）。
+static constexpr float BARREL_LENGTH = 24.0f; // rail_barrel の長さ（cm）。
 static constexpr float BARREL_SIZE = 1.4f; // 砲身の大きさの倍率。
 static constexpr float ARM_ROLL = XMConvertToRadians(180.0f); // 腕のモデルの手のひらを上へ向けるひねり。
 static constexpr float SHOT_RUMBLE = 0.3f;
@@ -56,7 +58,7 @@ static constexpr float CANNON_RUMBLE_SECONDS = 0.4f;
 LaserArm::LaserArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 {
 	m_ArmModel = LoadModel("assets/models/arm_drill_base.obj");
-	m_BarrelModel = LoadModel("assets/models/arm_gunlance_barrel.obj");
+	m_BarrelModel = LoadModel("assets/models/rail_barrel.obj");
 	Reset();
 }
 
@@ -196,8 +198,8 @@ void LaserArm::Update(const ARM_INPUT& input)
 
 void LaserArm::Draw()
 {
-	VEC3 armDirection = ArmCalcBlendDirection(GetRestDirection(), m_Direction, m_Straighten);
-	VEC3 barrelDirection = ArmCalcBlendDirection(ArmCalcPitchDirection(GetForward(), CARRY_PITCH), m_Direction, m_Straighten);
+	VEC3 armDirection = ArmCalcBlendDirection(GetRestDirection(), m_Direction, SmoothStep01(m_Straighten));
+	VEC3 barrelDirection = ArmCalcBlendDirection(ArmCalcPitchDirection(GetForward(), CARRY_PITCH), m_Direction, SmoothStep01(m_Straighten));
 	BlendClipPose(armDirection, barrelDirection);
 	const XMFLOAT4 color = GetColor(IsActive());
 	const float scale = MODEL_SCALE * GetDrawScale();
@@ -208,6 +210,16 @@ void LaserArm::Draw()
 		const float charge = m_Calc.GetCharge(PARAMS);
 		const bool full = charge >= 1.0f;
 		const float blink = full ? 0.85f + 0.15f * sinf(m_GlowTime * GLOW_BLINK_SPEED) : 1.0f;
+		// 上下のレールの隙間を奥から銃口へ満たす。満充電後も芯を残す。
+		const VEC3 axis = Vec3Sub(muzzle, hand);
+		const VEC3 rear = Vec3Add(hand, Vec3Scale(axis, RAIL_START));
+		const VEC3 front = Vec3Add(hand, Vec3Scale(axis, Lerp(RAIL_START, 1.0f, SmoothStep01(charge))));
+		if (charge > 0.01f) {
+			const XMFLOAT3 a{ rear.X, rear.Y, rear.Z }, b{ front.X, front.Y, front.Z };
+			const float radius = RAIL_RADIUS * (0.45f + charge) * blink * GetDrawScale();
+			ShapeDrawCylinder(a, b, radius, GLOW_COLOR);
+			ShapeDrawCylinder(a, b, radius * 0.5f, GLOW_FULL_COLOR);
+		}
 		ShapeDrawSphere({ muzzle.X, muzzle.Y, muzzle.Z }, Lerp(GLOW_MIN_RADIUS, GLOW_MAX_RADIUS, charge) * blink, full ? GLOW_FULL_COLOR : GLOW_COLOR);
 	}
 	if (m_BeamSeconds > 0.0f) {

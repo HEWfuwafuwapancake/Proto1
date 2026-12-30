@@ -12,10 +12,13 @@
 #include "physics/armcalc.h"
 #include "physics/grapplecalc.h"
 #include "render/shape.h"
+#include "render/model.h"
 #include <algorithm>
 
 // 調整用の値
-static constexpr XMFLOAT4 TIP_COLOR{ 1.0f, 0.69f, 0.92f, 1.0f };
+static constexpr float CLAW_CLOSED = 1.02f; // 爪を内側へ倒す角度（ラジアン）
+static constexpr float CLAW_HINGE = 0.86f; // 台座の根元から爪の回転中心まで
+static constexpr float CLAW_RADIUS = 0.98f; // 軸から爪の支点まで
 // 耐久の減る量は physics/armcostcalc の表の触手の行（弱：つかんだ・足場に付いた、強：回転）。
 static constexpr ARM_COST_ROW COST_ROW = ARM_COST_ROW_TENTACLE;
 static constexpr TENTACLE_PARAMS PARAMS{ 8.0f, 24.0f, 30.0f, 3.0f, 0.18f, 0.35f };
@@ -135,7 +138,30 @@ void TentacleArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3& 
 	VEC3 end = DrawAlong(m_BaseModel, shoulder, dir, BASE_LENGTH, scale, color);
 	for (int i = 0; i < BONE_IDLE_SEGMENTS; ++i)
 		end = DrawAlong(m_SegmentModel, end, dir, SEGMENT_LENGTH, scale, color);
-	DrawAlong(m_TipModel, end, tip, TIP_LENGTH, scale, TIP_COLOR);
+	DrawClaw(end, Vec3Add(end, Vec3Scale(tip, TIP_LENGTH * scale)), { 0, -1, 0 }, scale, 0.38f, color);
+}
+
+// 台座は最後の節から伸びる。指は伸縮させず、根元のピンを中心に回す。
+void TentacleArm::DrawClaw(const VEC3& start, const VEC3& end, const VEC3& down, float scale,
+	float opening, const XMFLOAT4& color) const
+{
+	const auto axes = TentacleCalcPieceAxes(start, end, down);
+	const float angle = CLAW_CLOSED * (1.0f - opening);
+	const float c = cosf(angle), s = sinf(angle);
+	const float depth = (1.2f * c + 3.9f * s) * scale;
+	const float socket = fmaxf(CLAW_HINGE * scale, Vec3Length(Vec3Sub(end, start)) - depth);
+	const VEC3 center = Vec3Sub(start, Vec3Scale(axes.Y, socket));
+	DrawPiece(m_TipModel, start, center, CLAW_HINGE, scale, color, 0.0f, down);
+	for (int i = 0; i < 3; ++i) {
+		const auto frame = ArmCalcRollAxes(axes, i * XM_2PI / 3.0f);
+		const VEC3 x = Vec3Scale(frame.X, scale);
+		const VEC3 y = Vec3Scale(Vec3Add(Vec3Scale(frame.Y, c), Vec3Scale(frame.Z, s)), scale);
+		const VEC3 z = Vec3Scale(Vec3Sub(Vec3Scale(frame.Z, c), Vec3Scale(frame.Y, s)), scale);
+		const VEC3 pivot = Vec3Add(center, Vec3Scale(frame.Z, CLAW_RADIUS * scale));
+		const VEC3 origin = Vec3Sub(pivot, Vec3Scale(z, CLAW_RADIUS));
+		ModelDrawTinted(m_FingerModel, { origin.X, origin.Y, origin.Z }, { x.X, x.Y, x.Z },
+			{ y.X, y.Y, y.Z }, { z.X, z.Y, z.Z }, color);
+	}
 }
 
 VEC3 TentacleArm::HoldPosition(float side, float forward, float height) const
@@ -149,9 +175,10 @@ VEC3 TentacleArm::HoldPosition(float side, float forward, float height) const
 TentacleArm::TentacleArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
 {
 	// ゲームの中ではモデルのままが左手に合うので、右手は X を鏡写しにして読む
-	m_BaseModel = LoadModel("assets/models/tentacle_base.obj");
-	m_SegmentModel = LoadModel("assets/models/tentacle_segment.obj");
-	m_TipModel = LoadModel("assets/models/tentacle_tip.obj");
+	m_BaseModel = LoadModel("assets/models/claw_base.obj");
+	m_SegmentModel = LoadModel("assets/models/claw_link.obj");
+	m_TipModel = LoadModel("assets/models/claw_hub.obj");
+	m_FingerModel = LoadModel("assets/models/claw_finger.obj");
 	m_Arm.Reset();
 }
 
@@ -174,6 +201,7 @@ void TentacleArm::Reset()
 	m_Squeezes = 0;
 	m_Cooldown.Reset();
 	m_Spin.Reset();
+	m_SpinReach = 0.0f;
 	StopPulling();
 }
 
@@ -470,6 +498,9 @@ void TentacleArm::Update(const ARM_INPUT& input)
 	// 判定の状態は変えず、描画用の経過秒だけを数える。投げたフレームは後半の先頭を見せる。
 	const float clipDt = fmaxf(0.0f, dt);
 	const TENTACLE_STATE state = arm.GetState();
+	const bool deploying = m_Spin.GetPhase() == SPIN_CHARGE || m_Spin.GetPhase() == SPIN_SWING;
+	m_SpinReach = TentacleCalcSpinReach(m_SpinReach, deploying, clipDt);
+	m_Opening = TentacleCalcGrip(m_Opening, state, deploying, clipDt);
 	if (state != TENTACLE_HOLDING) m_GrabStep = 0;
 	m_StateClipElapsed = state == m_ClipState ? m_StateClipElapsed + clipDt : 0.0f;
 	m_ClipState = state;
@@ -589,7 +620,8 @@ void TentacleArm::Draw()
 	const VEC3 origin = GetDrawShoulder();
 	const VEC3 physicalOrigin = GetShoulder();
 	// 回転中は腕の先を回転の円の上に置いて、伸ばしている腕と同じように描く。
-	const bool spinning = m_Spin.GetPhase() == SPIN_SWING;
+	const float spread = SmoothStep01(m_SpinReach);
+	const bool spinning = spread > 0.0f && arm.GetState() == TENTACLE_IDLE;
 	const bool idle = arm.GetState() == TENTACLE_IDLE && !spinning;
 	VEC3 tip = spinning ? GetSpinTip() : (idle ? physicalOrigin : arm.GetTip());
 	const float modelScale = MODEL_SCALE * GetDrawScale();
@@ -607,7 +639,8 @@ void TentacleArm::Draw()
 	StepRope(origin, idleLength, modelScale);
 	float hanging = 0.0f;
 	if (idle) hanging = 1.0f;
-	else if (!spinning && arm.GetState() != TENTACLE_HOLDING) {
+	else if (spinning) hanging = 1.0f - spread;
+	else if (arm.GetState() != TENTACLE_HOLDING) {
 		hanging = fmaxf(0.0f, 1.0f - Vec3Length(Vec3Sub(arm.GetTip(), physicalOrigin)) / idleLength);
 	}
 	// 付け根の箱は待機中は鎖の最初の節の向き（肩の可動域の中で振れる）。伸ばすほど、箱の真ん中を支点に先端の方へ回す。
@@ -620,7 +653,12 @@ void TentacleArm::Draw()
 	const VEC3 anchor = Vec3Add(baseCenter, Vec3Scale(baseDirection, baseLength * 0.5f)); // 回した箱の下端
 	const VEC3 ropeShift = Vec3Sub(anchor, hangAnchor); // 鎖の形を回した箱の下端へ寄せる
 	const float ropeTotal = baseLength * 0.5f + (idleLength - baseLength); // 鎖の全長（箱の下半分＋節と先っぽ）
-	if (arm.GetState() != TENTACLE_HOLDING) {
+	if (spinning) {
+		// 待機の鎖から円周へ連続的につなぐ。回転の当たりは従来どおり StepSpin だけで決める。
+		const VEC3 tucked = Vec3Add(anchor, Vec3Scale(rest, idleLength - baseLength));
+		tip = Vec3Add(tucked, Vec3Scale(Vec3Sub(tip, tucked), spread));
+	}
+	else if (arm.GetState() != TENTACLE_HOLDING) {
 		// 描画する先端だけを変える。計算上の arm.GetTip()・長さ・判定はそのまま。
 		const VEC3 extended = Vec3Sub(tip, physicalOrigin);
 		const float length = Vec3Length(extended);
@@ -632,34 +670,29 @@ void TentacleArm::Draw()
 	const VEC3 delta = Vec3Sub(tip, baseTop);
 	const int steps = (int)ceilf(Vec3Length(delta) / SPHERE_SPACING) + 1;
 	const XMFLOAT4 color = GetColor(arm.GetTarget() >= 0 || m_Pulling || !m_Spin.IsIdle());
-	if (m_BaseModel >= 0 && m_SegmentModel >= 0 && m_TipModel >= 0) {
+	if (m_BaseModel >= 0 && m_SegmentModel >= 0 && m_TipModel >= 0 && m_FingerModel >= 0) {
 		const float length = Vec3Length(Vec3Sub(tip, anchor)) + baseLength; // 箱の長さ＋箱の下端から先端まで
-		const float remaining = length / modelScale - BASE_LENGTH - TIP_LENGTH;
-		const int segments = remaining > 0.0f ? (int)floorf(remaining / SEGMENT_LENGTH + 0.5f) : 0;
-		const float total = BASE_LENGTH + segments * SEGMENT_LENGTH + TIP_LENGTH;
-		// 短すぎる腕は見た目だけ最低長まで伸ばす。判定や arm.GetTip() は変えない。
-		const float drawLength = fmaxf(length, total * modelScale * MIN_STRETCH);
-		const VEC3 direction = length < MODEL_MIN_LENGTH ? VEC3{ sinf(yaw), 0, cosf(yaw) }
-			: Vec3Scale(delta, 1.0f / length);
 		const VEC3 chainDelta = Vec3Sub(tip, anchor);
 		const float chainLength = Vec3Length(chainDelta);
-		const VEC3 chainDirection = chainLength < MODEL_MIN_LENGTH ? direction : Vec3Scale(chainDelta, 1.0f / chainLength);
-		const VEC3 drawTip = Vec3Add(anchor, Vec3Scale(chainDirection, fmaxf(chainLength, drawLength - baseLength)));
+		const float drawLength = fmaxf(chainLength, TIP_LENGTH * modelScale * MIN_STRETCH);
+		const VEC3 chainDirection = chainLength < MODEL_MIN_LENGTH ? baseDirection : Vec3Scale(chainDelta, 1.0f / chainLength);
+		const VEC3 drawTip = Vec3Add(anchor, Vec3Scale(chainDirection, drawLength));
+		const float pitch = SEGMENT_LENGTH * modelScale;
+		const float links = fmaxf(0.0f, drawLength - TIP_LENGTH * modelScale);
+		const int segments = (int)ceilf(links / pitch);
 		const float phase = GameTimeGetElapsed() * WIGGLE_SPEED + hand * WIGGLE_ARM_PHASE;
 		if (!idle) StepBend(anchor, drawTip, right);
 		// 待機中は揺らさない（揺れは鎖の物理に任せる）。伸ばしている間とつかんでいる間だけ揺らす。
 		const float amplitude = idle ? 0.0f
 			: WIGGLE_AMPLITUDE * fminf(1.0f, length / WIGGLE_FULL_LENGTH)
 			* (arm.GetState() == TENTACLE_HOLDING ? WIGGLE_HOLD_SCALE : 1.0f);
-		float distance = 0.0f;
 		VEC3 start = baseTop;
 		for (int piece = 0; piece < segments + 2; ++piece) {
 			const bool base = piece == 0;
 			const bool last = piece == segments + 1;
 			const float sourceLength = base ? BASE_LENGTH : (last ? TIP_LENGTH : SEGMENT_LENGTH);
-			distance += sourceLength;
 			// 付け根の箱は肩で回した向きへ。その先は、伸ばした形（箱の下端→先端）と鎖の形を混ぜる。
-			const float s = last ? 1.0f : (distance - BASE_LENGTH) / (total - BASE_LENGTH);
+			const float s = base ? 0.0f : (last ? 1.0f : TentacleCalcLinkEnd(links, pitch, segments - piece) * links / drawLength);
 			VEC3 end = anchor;
 			if (!base) {
 				// しなりの点を通る曲線（Catmull-Rom）に、まっすぐな線からの揺れの分を足す。待機中はしならせない。
@@ -673,8 +706,10 @@ void TentacleArm::Draw()
 					end = Vec3Add(Vec3Scale(end, 1.0f - hanging), Vec3Scale(Vec3Add(hangPoint, ropeShift), hanging));
 				}
 			}
-			DrawPiece(base ? m_BaseModel : (last ? m_TipModel : m_SegmentModel),
-				start, end, sourceLength, modelScale, last ? TIP_COLOR : color, 0.0f, PieceDown(start, end, right));
+			const VEC3 down = PieceDown(start, end, right);
+			if (last) DrawClaw(start, end, down, modelScale, m_Opening, color);
+			else if (Vec3Length(Vec3Sub(end, start)) > MODEL_MIN_LENGTH)
+				DrawPiece(base ? m_BaseModel : m_SegmentModel, start, end, sourceLength, modelScale, color, 0.0f, down);
 			start = end;
 		}
 		return;

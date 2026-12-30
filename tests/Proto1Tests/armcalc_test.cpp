@@ -4,6 +4,16 @@
 
 namespace Proto1Tests
 {
+	// 後ろに引いた拳は途中で弧を描き、打撃時には判定と同じ方向を向く。
+	TEST(ArmCalcTest, PunchFollowsArcAndMeetsTarget)
+	{
+		const VEC3 pose{ 0, 0, -1 }, aim{ 0, 0, 1 };
+		EXPECT_LT(ArmCalcPunchDirection(pose, aim, 0, 0.5f).Y, -0.9f);
+		EXPECT_GT(ArmCalcPunchDirection(pose, aim, 1, 0.5f).X, 0.9f);
+		EXPECT_LT(ArmCalcPunchDirection(pose, aim, -1, 0.5f).X, -0.9f);
+		EXPECT_NEAR(ArmCalcPunchDirection(pose, aim, 0, 1.0f).Z, 1.0f, 0.00001f);
+	}
+
 	TEST(ArmCalcTest, Cycle_MovesBothWaysSkipsUnavailableAndWraps)
 	{
 		const bool available[] = { true, true, false, true };
