@@ -74,6 +74,21 @@ private:
 		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
 	void DrawPodium(const SceneCalc& scene, const VersusCalc& participants,
 		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
+	/// @brief 結果の画面の1人を、体と装備した腕で描く
+	/// @param slot 参加枠（姿勢・腕・色）
+	/// @param character キャラ
+	/// @param place 足元を原点・正面を +Z とした体を置く行列
+	/// @param bright 体の色の明るさ（1 でそのまま）
+	void DrawPodiumFighter(int slot, CHARACTER_TYPE character, const XMMATRIX& place, float bright) const;
+	/// @brief 結果の画面の1人の、腕の付け根と向きを今の姿勢から求める
+	/// @param slot 参加枠
+	/// @param character キャラ
+	/// @param hand 手（0：左、1：右）
+	/// @param place 体を置く行列
+	/// @param shoulder 腕の付け根
+	/// @param dir 腕の向き
+	/// @param tip 手先の向き
+	void GetPodiumShoulder(int slot, CHARACTER_TYPE character, int hand, const XMMATRIX& place, VEC3& shoulder, VEC3& dir, VEC3& tip) const;
 	void DrawResult(const SceneCalc& scene, const VersusCalc& participants,
 		const std::array<CHARACTER_TYPE, FIGHTER_COUNT>& characters) const;
 	void DrawMapSelect(const SceneCalc& scene, const NetSession& net, float sizeScale) const;

@@ -1,6 +1,7 @@
 ﻿// タイトル・試合・結果の遷移とメニューの主な動き（DirectX なし）
 #include <gtest/gtest.h>
 #include "physics/scenecalc.h"
+#include "physics/podiumcalc.h"
 
 namespace Proto1Tests
 {
@@ -131,7 +132,7 @@ namespace Proto1Tests
 		scene.Start(true);
 		StartMatch(scene);
 		scene.Step({}, true);
-		for (int i = 0; i < 150; ++i) {
+		for (int i = 0; i < PodiumCalc::FRAMES; ++i) {
 			EXPECT_TRUE(scene.IsPodium());
 			scene.Step({}, true);
 		}

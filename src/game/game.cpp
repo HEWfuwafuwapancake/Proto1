@@ -598,6 +598,7 @@ MENU_SE_STATE Game::GetMenuSeState() const
 	state.Map = static_cast<int>(m_Scene.GetMap());
 	state.Rule = static_cast<int>(GetRule());
 	state.Focus = m_Participants.GetLobbyFocus();
+	state.Podium = m_Scene.GetPodiumFrame();
 	// 設定のどれかが変わったと分かればよいので、段と表の値を重みをつけて足す。
 	unsigned values = static_cast<unsigned>(ActionGetLookSensitivityLevel());
 	values = values * 31u + static_cast<unsigned>(m_ControlGuide);
@@ -851,6 +852,11 @@ void Game::UpdateFrame()
 		}
 		// 戻る（キャラ選択へ）はオフラインだけ。1P の機器の Backspace / ×。
 		if (!m_Net.IsOnline()) input.Back = ActionGetMenuInput(m_Participants.GetDevice(0)).Back;
+	}
+	if (oldScene == SCENE_RESULT && !m_Net.IsOnline()) {
+		// 結果のメニューは、試合の移動（W / S・左スティック）のほかに ↑ ↓ キーでも動かせる（1P の機器だけ）。
+		const float moveY = ActionGetMenuInput(m_Participants.GetDevice(0)).MoveY;
+		if (fabsf(moveY) > fabsf(input.MoveY)) input.MoveY = moveY;
 	}
 	if (!m_Net.IsOnline() && (oldScene == SCENE_MATCH || oldScene == SCENE_PAUSE)) {
 		// オフラインの OPTIONS（キーボードは R）は、試合を止めるメニューを開く・閉じる。参加しているだれが押してもよい。
