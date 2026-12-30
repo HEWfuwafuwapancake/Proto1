@@ -54,6 +54,11 @@ public:
 	/// @param pan 左右（-1：左、0：真ん中、+1：右）
 	void SetMix(int voice, float volume, float pan);
 
+	/// @brief 鳴らしている音の大きさだけを変える（左右はそのまま）
+	/// @param voice Play・PlayBackground で受け取った番号（鳴り終わっていれば何もしない）
+	/// @param volume 音量
+	void SetVolume(int voice, float volume);
+
 	/// @brief 鳴らしている音を止める（鳴り終わった・-1 なら何もしない）
 	/// @param voice Play で受け取った番号
 	void Stop(int voice);

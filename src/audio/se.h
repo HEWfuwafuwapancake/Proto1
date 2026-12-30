@@ -39,7 +39,7 @@ enum SE_VOLUME
 	SE_VOLUME_MASTER, ///< 全体（ほかのジャンルにも掛かる）
 	SE_VOLUME_MENU, ///< メニューの音（カーソル・決定・戻る）
 	SE_VOLUME_BATTLE, ///< 戦闘の効果音（腕・触手）
-	SE_VOLUME_BGM, ///< 曲（タイトルと試合中）
+	SE_VOLUME_BGM, ///< 曲（メニューと試合中）
 	SE_VOLUME_COUNT ///< ジャンルの数（変える名前ではない）
 };
 
@@ -147,8 +147,10 @@ void SePlayBattleSong(BATTLE_SONG song);
 /// @brief 試合中の曲を止める（流れていなければ何もしない）
 void SeStopBattleSong(void);
 
-/// @brief タイトルの曲を開始・継続する（true：タイトル、false：退出して停止）
-void SeUpdateTitle(bool title);
+/// @brief タイトルの曲を、メニューの間ずっと続けて流す（毎フレーム呼ぶ。画面が替わっても頭に戻さない）
+/// @param title タイトルの画面か（true：入ったときにロゴの音を鳴らす、false：鳴らさない）
+/// @param menu 曲を流す画面か（true：始める・続ける、false：止める）
+void SeUpdateTitle(bool title, bool menu);
 #ifdef _DEBUG
 /// @brief 試聴候補を移動して再生する（0 は選択中を再生）
 void SePreview(int offset);

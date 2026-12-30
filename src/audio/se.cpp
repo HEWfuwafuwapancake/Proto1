@@ -98,7 +98,8 @@ namespace
 	int s_BattleVoice = -1;
 	int s_TitleSong = -1;
 	int s_TitleVoice = -1;
-	bool s_TitleStarted = false; // タイトルに入ってから曲を始めたか（読めなかったときに毎フレーム始め直さない）
+	bool s_LogoPlayed = false; // タイトルに入ってからロゴの音を鳴らしたか
+	bool s_TitleStarted = false; // メニューに入ってから曲を始めたか（読めなかったときに毎フレーム始め直さない）
 
 	void FileName(char (&name)[96], const SE_ENTRY& entry, int variant)
 	{
@@ -112,7 +113,7 @@ void SeFinalize()
 #ifdef _DEBUG
 	SeStopPreview();
 #endif
-	SeUpdateTitle(false);
+	SeUpdateTitle(false, false);
 	SeStopBattleSong();
 	SeSetListeners(nullptr, 0);
 	s_Engine.Finalize();
@@ -161,9 +162,11 @@ void SePlaySlider(SE_VOLUME volume)
 	if (sound >= 0 && scale > 0.0f) s_Engine.Play(sound, slider.Volume * scale);
 }
 
-void SeUpdateTitle(bool title)
+void SeUpdateTitle(bool title, bool menu)
 {
-	if (!title) {
+	if (title && !s_LogoPlayed) SePlay(SE_MENU_LOGO, 0.45f);
+	s_LogoPlayed = title;
+	if (!menu) {
 		s_Engine.Stop(s_TitleVoice);
 		s_TitleVoice = -1;
 		s_TitleStarted = false;
@@ -171,7 +174,6 @@ void SeUpdateTitle(bool title)
 	}
 	if (s_TitleStarted) return;
 	s_TitleStarted = true;
-	SePlay(SE_MENU_LOGO, 0.45f);
 	s_TitleVoice = s_Engine.PlayBackground(s_TitleSong, TITLE_SONG_VOLUME * VolumeScale(SE_VOLUME_BGM), SoundSlots::MUSIC);
 }
 
@@ -270,6 +272,8 @@ void SeSetVolumeLevel(SE_VOLUME volume, int level)
 	s_VolumeLevels[volume] = level;
 	// 全体は出口の音量なので、鳴っている音にもすぐ効く。
 	if (volume == SE_VOLUME_MASTER) s_Engine.SetMasterVolume(static_cast<float>(level) / VOLUME_STEPS);
+	// メニューで流れている曲も、サウンドの画面で変えたらすぐ変わるようにする。
+	if (volume == SE_VOLUME_BGM) s_Engine.SetVolume(s_TitleVoice, TITLE_SONG_VOLUME * VolumeScale(SE_VOLUME_BGM));
 }
 
 int SeGetVolumePercent(SE_VOLUME volume)

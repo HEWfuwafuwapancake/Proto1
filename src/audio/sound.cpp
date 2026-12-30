@@ -203,6 +203,12 @@ void SoundEngine::SetMix(int voice, float volume, float pan)
 	ApplyPan(m_Voices[slot], pan);
 }
 
+void SoundEngine::SetVolume(int voice, float volume)
+{
+	const int slot = m_Slots.Find(voice);
+	if (slot >= 0) m_Voices[slot].Source->SetVolume(volume);
+}
+
 void SoundEngine::Stop(int voice)
 {
 	const int slot = m_Slots.Find(voice);

@@ -489,7 +489,8 @@ void Game::Update()
 	UpdateFrame();
 	m_MenuSe.Update(before, GetMenuSeState(), back, decide, side, m_TuningResetSe, m_OptionsSaveSe);
 	const SCENE scene = m_Scene.GetScene();
-	SeUpdateTitle(scene == SCENE_GAME_START);
+	// タイトルの曲は、試合と結果のほかの画面（対戦方法・オプション・キャラ選択・マップ選択など）で続けて流す。
+	SeUpdateTitle(scene == SCENE_GAME_START, scene != SCENE_MATCH && scene != SCENE_PAUSE && scene != SCENE_RESULT);
 #ifdef _DEBUG
 	if (scene == SCENE_SOUND) {
 		if (KeyboardIsTrigger(VK_PRIOR)) SePreview(KeyboardWasShiftDown(VK_PRIOR) ? -10 : -1);
