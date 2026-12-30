@@ -14,6 +14,7 @@ struct MENU_SE_STATE
 	int Map = 0; ///< マップ選択で選んでいるマップ
 	int Rule = 0; ///< キャラ選択で選んでいる試合のルール
 	int Focus = 0; ///< キャラ選択で 1P が選んでいるカード（ルールの行は VERSUS_LOBBY_FOCUS_RULE）
+	int Podium = 0; ///< 結果の画面に入ってからのフレーム数（勝者の登場の時間割）
 	unsigned Values = 0; ///< オプションの設定・耐久の表・視点感度・音量をまとめた数（どれかが変わると変わる）
 	std::array<int, FIGHTER_COUNT> Characters{}; ///< スロットごとのキャラ
 	std::array<int, FIGHTER_COUNT> CpuLevels{}; ///< スロットごとの CPU の強さ（ダミーは VERSUS_CPU_NONE）

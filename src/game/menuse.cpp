@@ -1,5 +1,6 @@
 ﻿#include "game/menuse.h"
 #include "audio/se.h"
+#include "physics/podiumcalc.h"
 
 namespace
 {
@@ -51,6 +52,21 @@ void MenuSe::Update(const MENU_SE_STATE& before, const MENU_SE_STATE& after, boo
 		return;
 	}
 	if (after.Scene == SCENE_MATCH) return;
+	// 勝者の登場：着地・決めポーズ・文字の衝撃・順位の行に音を合わせる（スキップで飛ばした分は鳴らさない）。
+	if (after.Scene == SCENE_RESULT && after.Podium == before.Podium + 1 && after.Podium < PodiumCalc::FRAMES) {
+		if (after.Podium == PodiumCalc::LAND_FRAME) {
+			SePlay(SE_RESULT_LAND);
+			SePlay(SE_HIT_WALL, 0.7f);
+		}
+		else if (after.Podium == PodiumCalc::POSE_FRAME) SePlay(SE_RESULT_POSE, 0.7f);
+		else if (after.Podium == PodiumCalc::TEXT_FRAME) {
+			SePlay(SE_HIT_FINISH, 0.8f);
+			SePlay(SE_RESULT_POPPER, 0.7f);
+		}
+		const int row = after.Podium - PodiumCalc::LIST_FRAME;
+		if (row >= 0 && row % PodiumCalc::ROW_GAP == 0 && row / PodiumCalc::ROW_GAP < CountBits(after.Joined)) SePlay(SE_RESULT_RANK, 0.6f);
+		return;
+	}
 	// 「保存」：ファイルに書けたら保存の音。
 	if (optionsSaved) {
 		SePlay(SE_MENU_SAVED);
