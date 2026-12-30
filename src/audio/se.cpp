@@ -54,6 +54,8 @@ namespace
 	// オプションの音量の段（ジャンルごと。SeInitialize では戻さない）
 	int s_VolumeLevels[SE_VOLUME_COUNT] = { VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL };
 
+	constexpr float BATTLE_SE_SCALE = 0.80f; // 戦闘の効果音全体に掛ける倍率（曲を上げた分、重なったときの合計を増やさない）
+
 	// ジャンルの音量の倍率（全体は XAudio2 の出口で掛けるので、ここでは掛けない）。
 	float VolumeScale(SE_VOLUME genre)
 	{
@@ -62,7 +64,8 @@ namespace
 
 	float GetGenreScale(SE_ID id)
 	{
-		return VolumeScale(SE_TABLE[id].Genre);
+		const SE_VOLUME genre = SE_TABLE[id].Genre;
+		return VolumeScale(genre) * (genre == SE_VOLUME_BATTLE ? BATTLE_SE_SCALE : 1.0f);
 	}
 
 	// 候補を1つ選んで、決めた大きさ・左右で鳴らす。
@@ -90,7 +93,7 @@ namespace
 		"assets/sounds/bgm/Colo1_SandHorn.wav",
 	};
 	static_assert(sizeof(BATTLE_SONGS) / sizeof(BATTLE_SONGS[0]) == BATTLE_SONG_COUNT, "試合中の曲の数");
-	constexpr float BATTLE_SONG_VOLUME = 0.35f; // 攻撃・被弾の音が曲に埋もれない大きさ
+	constexpr float BATTLE_SONG_VOLUME = 0.65f; // 攻撃の合間に曲がはっきり聞こえる大きさ（0.35 では攻撃音より10dB以上小さく、聞こえなかった）
 	int s_BattleSongs[BATTLE_SONG_COUNT] = { -1, -1, -1, -1 };
 	int s_BattleVoice = -1;
 	int s_TitleSong = -1;

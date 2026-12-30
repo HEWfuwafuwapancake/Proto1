@@ -225,7 +225,7 @@ bool Game::StartArmFilm(const std::string& setup, std::string& error)
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 		for (int i = 0; i < VERSUS_CPU_LEVEL_COUNT && m_Participants.IsCpu(slot); ++i) m_Participants.CycleCpu(slot, 1);
 	}
-	m_Scene.DebugStartMatch(GAME_RULE_DEBUG, STAGE_MAP_ISLAND);
+	m_Scene.DebugStartMatch(GAME_RULE_DEBUG, STAGE_MAP_DEFAULT);
 	ConfigurePlayers();
 	Restart(false);
 	m_Match.SkipCountdown(); // 撮影の手順は、始めてすぐ動ける前提で書いてある

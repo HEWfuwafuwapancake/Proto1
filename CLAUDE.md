@@ -59,8 +59,8 @@ DX11 の土台は `HEW2026GitTest` から持ってきた（水のレイトレー
 - C++（`.cpp` / `.h`）は **BOM付きUTF-8・CRLF**。シェーダー（`.hlsl` / `.hlsli`）は **BOMなしUTF-8**（fxc は BOM があると `X3000` で失敗する）。
 - 文字セットは **マルチバイト**（ひな形が `char` 文字列のため）。`/utf-8` オプションは付けない。サブシステムは Windows。
 - 定数バッファは `src/core/shader.h` / `shader.cpp` の構造体と `shaders/shaderCommon.hlsli`（b0〜b6）の並び・番号をそろえる。
-- ステージは空に浮かぶ四角い浮島が1つと、下から通り抜けられる高台が4つ（`src/game/stage.cpp`）。浮島の大きさ・高台の配置・場外の下の線は `stage.cpp` の「調整用の値」、計算は `src/physics/stagecalc.h`。
-  浮島の上に物を置くときは `Stage::GetStage().TopY` の高さ、浮島の範囲かは `StageCalcIsOnPlatform`、その高さに足場（浮島・高台）があるかは `StageCalcHasSupport`、場外かは `StageCalcIsRingOut`（体。下の線・横の壁・天井の線）・`StageCalcIsOut`（高さだけ）で調べる。
+- 対戦マップは4つ（星くず郵便局・放課後のプラモ机・ネオンビル群・コロシアム）。地形の台帳は `src/physics/mapcalc.cpp`、見た目と場外の天井の線は `src/game/stage.cpp`、計算は `src/physics/stagecalc.h`。
+  床の高さは `StageCalcGroundHeight`、床の範囲かは `StageCalcIsOnPlatform`、その高さに足場があるかは `StageCalcHasSupport`、場外かは `StageCalcIsRingOut`（体。下の線・横の壁・天井の線）・`StageCalcIsOut`（高さだけ）で調べる。
 - ファイルを足したら `.vcxproj` と `.vcxproj.filters` にも追加する（`save-work.ps1` も登録漏れを止める）。
 - ビルド確認：
   `& "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" Proto1.vcxproj /p:Configuration=Debug /p:Platform=x64 /v:minimal /nologo`

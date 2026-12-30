@@ -111,7 +111,7 @@ namespace Proto1Tests
 		scene.Step(left, false);
 		scene.Step({ false, false, 0 }, false);
 		scene.Step(left, false);
-		EXPECT_EQ(STAGE_MAP_ISLAND, scene.GetMap());
+		EXPECT_EQ(STAGE_MAP_COLISEUM, scene.GetMap());
 		EXPECT_EQ((int)SCENE_EVENT_BACK_LOBBY, (int)scene.Step({ false, false, 0, true }, false));
 		EXPECT_EQ((int)SCENE_TITLE, (int)scene.GetScene());
 		scene.Step({ true, false, 0 }, false);

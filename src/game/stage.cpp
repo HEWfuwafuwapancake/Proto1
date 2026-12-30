@@ -11,21 +11,13 @@
 //------------------------------------------------------------------------------
 //	調整用の値
 //------------------------------------------------------------------------------
-static constexpr float STAGE_WIDTH = 30.0f;		// 浮島の横幅（X）
-static constexpr float STAGE_DEPTH = 30.0f;		// 浮島の奥行き（Z）
-static constexpr float STAGE_THICKNESS = 2.0f;	// 浮島の厚さ（見た目だけ）
-static constexpr float STAGE_TOP_Y = 0.0f;		// 浮島の上の面の高さ
+static constexpr float STAGE_WIDTH = 30.0f;		// 平らな床の横幅（X。マップを決める前と、撮影用の床に使う）
+static constexpr float STAGE_DEPTH = 30.0f;		// 平らな床の奥行き（Z）
+static constexpr float STAGE_THICKNESS = 2.0f;	// 平らな床の厚さ（見た目だけ）
+static constexpr float STAGE_TOP_Y = 0.0f;		// 平らな床の上の面の高さ
 static constexpr float OUT_Y = -15.0f;			// 場外の下の線（これより下に落ちたら場外）
 static constexpr float OUT_TOP_Y = 30.0f;		// 場外の天井の線（全マップ共通。ネオンのジャンプ台（約21）から跳んで槍で上がっても届かない高さ）
-static constexpr XMFLOAT4 STAGE_COLOR = { 0.45f, 0.65f, 0.4f, 1.0f };	// 浮島の色（仮。くすんだ緑）
-static constexpr STAGE_PLATFORM STAGE_PLATFORMS[] = {
-	{ -8.0f,  8.0f, 3.0f, 3.0f, 4.0f, 0.6f },
-	{  8.0f, -8.0f, 3.0f, 3.0f, 4.0f, 0.6f },
-	{  8.0f,  8.0f, 3.0f, 3.0f, 6.5f, 0.6f },
-	{ -8.0f, -8.0f, 3.0f, 3.0f, 6.5f, 0.6f },
-};
-static constexpr int STAGE_PLATFORM_COUNT = sizeof(STAGE_PLATFORMS) / sizeof(STAGE_PLATFORMS[0]);
-static_assert(STAGE_PLATFORM_COUNT <= STAGE_PLATFORM_MAX, "Too many stage platforms");
+static constexpr XMFLOAT4 STAGE_COLOR = { 0.45f, 0.65f, 0.4f, 1.0f };	// 平らな床の色（くすんだ緑）
 // 対戦マップの色（メニューと同じピンク・黄緑・紫を軸にした、ポップな色。2026-11-24 に管理者の依頼で設計書の色から変えた）
 // 郵便局の区画・ダッシュ板の帯は白で描き、色は子供部屋のテクスチャとシェーダー（shaders/toyRoom.hlsli）で付ける（No.268）
 static constexpr XMFLOAT4 POST_EDGE_COLOR = { 1.00f, 0.80f, 0.15f, 1.0f };		// 外周の帯（黄色）
@@ -48,12 +40,10 @@ static constexpr float MARKET_LINE_WIDTH = 0.15f;		// 市場の縁の白線の�
 static constexpr float MARKET_LINE_DASH = 1.2f;			// 欠けた白線の1本の長さ（同じだけ空ける）
 static constexpr float SQRT2 = 1.41421356f;
 // 空の色と、モデルで描くマップの景観（並びは STAGE_MAP と同じ。モデルは頂点の色にライトを焼き込んだ GLB）
-static constexpr XMFLOAT4 DEFAULT_SKY_COLOR = { 0.4f, 0.6f, 0.9f, 1.0f };	// 郵便局・市場・浮島の空（今までの青）
+static constexpr XMFLOAT4 DEFAULT_SKY_COLOR = { 0.4f, 0.6f, 0.9f, 1.0f };	// 郵便局の空（青）
 // 景観の霧（届いた元のゲームのシェーダーと同じ。カメラから FOG_DISTANCE 離れると、霧の色へ FOG_AMOUNT だけ寄せる）
 static constexpr float FOG_DISTANCE = 65.0f;
 static constexpr float FOG_AMOUNT = 0.55f;
-static constexpr float STATION_FOG_DISTANCE = 40.0f;	// 廃駅だけ霧を濃くする（元より近くで霧が一番濃くなり）
-static constexpr float STATION_FOG_AMOUNT = 0.8f;		// （霧の色へ強く寄せる）
 static constexpr float NEON_GAMMA = 0.55f;			// ネオンの景観は色を 0.55 乗で明るく持ち上げて焼き込んである
 static constexpr float NEON_GLOW_STRENGTH = 0.13f;	// ネオンの中央（原点）のまわりに足す赤い光の強さ
 static constexpr float NEON_GLOW_RADIUS = 10.0f;		// その光が弱まる距離
@@ -72,9 +62,6 @@ static constexpr MAP_LOOK MAP_LOOKS[STAGE_MAP_COUNT] = {
 		{ { 0.22f, 0.09f, 0.32f, FOG_AMOUNT }, FOG_DISTANCE, NEON_GAMMA, NEON_GLOW_STRENGTH, NEON_GLOW_RADIUS } },
 	{ { 0.63f, 0.43f, 0.31f, 1.0f }, "assets/models/maps/coliseum.glb",	// コロシアム（砂岩の色の空と、赤茶の霧）
 		{ { 0.57f, 0.41f, 0.30f, FOG_AMOUNT }, FOG_DISTANCE, 1.0f, 0.0f, 1.0f } },
-	{ { 0.57f, 0.83f, 0.90f, 1.0f }, "assets/models/maps/station.glb",		// 廃駅（晴天の水色の空と、青緑の霧）
-		{ { 0.54f, 0.71f, 0.69f, STATION_FOG_AMOUNT }, STATION_FOG_DISTANCE, 1.0f, 0.0f, 1.0f } },
-	{ DEFAULT_SKY_COLOR, nullptr, NO_FOG },	// 浮島
 };
 static constexpr const char* COLUMN_MODEL = "assets/models/maps/coliseum_column.glb";	// 倒れる柱（根元が原点、+Y が柱の先）
 static constexpr float COLUMN_DAMAGE_SHADE = 0.35f;	// 柱の耐久が尽きたときに暗くする割合（傷みを色で見せる）
@@ -129,7 +116,7 @@ static constexpr TOY_FURNITURE TOY_FURNITURES[] = {
 };
 
 
-STAGE Stage::MakeIsland(void)
+STAGE Stage::MakeFlatFloor(void)
 {
 	STAGE stage{};
 	stage.CenterX = 0.0f;
@@ -139,17 +126,13 @@ STAGE Stage::MakeIsland(void)
 	stage.TopY = STAGE_TOP_Y;
 	stage.Thickness = STAGE_THICKNESS;
 	stage.OutY = OUT_Y;
-	stage.PlatformCount = STAGE_PLATFORM_COUNT;
-	for (int i = 0; i < stage.PlatformCount; ++i) {
-		stage.Platforms[i] = STAGE_PLATFORMS[i];
-	}
 	return stage;
 }
 
 void Stage::Reset(void)
 {
-	m_Stage = MakeIsland();
-	m_Map = STAGE_MAP_ISLAND;
+	m_Stage = MakeFlatFloor();
+	m_Map = STAGE_MAP_DEFAULT;
 	m_Scale = 1.0f;
 	m_Pillars.Setup(m_Stage);
 	SetClearColor(MAP_LOOKS[m_Map].Sky);
@@ -157,12 +140,7 @@ void Stage::Reset(void)
 
 void Stage::SetMap(STAGE_MAP map, float scale, float ringOutDistance)
 {
-	if (!MapCalcBuild(map, scale, m_Stage)) {
-		SetSizeScale(scale);
-		m_Stage.SideOutDistance = ringOutDistance;
-		m_Stage.OutTopY = OUT_TOP_Y;
-		return;
-	}
+	if (!MapCalcBuild(map, scale, m_Stage)) return;
 	m_Stage.SideOutDistance = ringOutDistance;
 	m_Stage.OutTopY = OUT_TOP_Y;
 	m_Map = map;
@@ -175,9 +153,13 @@ void Stage::SetMap(STAGE_MAP map, float scale, float ringOutDistance)
 #ifdef _DEBUG
 void Stage::DebugSetFlatFloor(float halfSize)
 {
-	m_Stage.HalfWidth = halfSize;
-	m_Stage.HalfDepth = halfSize;
-	m_Stage.PlatformCount = 0;
+	// 場外の線は、試合の始めに SetMap で決めたものを使う。
+	STAGE floor = MakeFlatFloor();
+	floor.SideOutDistance = m_Stage.SideOutDistance;
+	floor.OutTopY = m_Stage.OutTopY;
+	floor.HalfWidth = halfSize;
+	floor.HalfDepth = halfSize;
+	m_Stage = floor;
 	m_Pillars.Setup(m_Stage);
 }
 #endif
@@ -190,18 +172,6 @@ void Stage::HitPillar(int index, int source, int attacker, float damage, const V
 int Stage::StepPillars(const CAPSULE (&bodies)[FIGHTER_COUNT], const bool (&hittable)[FIGHTER_COUNT], PILLAR_IMPACT impacts[], int maxImpacts)
 {
 	return m_Pillars.Step(GameTimeGetDeltaTime(), bodies, hittable, m_Stage, impacts, maxImpacts);
-}
-
-void Stage::SetSizeScale(float scale)
-{
-	Reset();
-	m_Scale = scale;
-	m_Stage.HalfWidth *= scale;
-	m_Stage.HalfDepth *= scale;
-	for (int i = 0; i < m_Stage.PlatformCount; ++i) {
-		m_Stage.Platforms[i].CenterX *= scale;
-		m_Stage.Platforms[i].CenterZ *= scale;
-	}
 }
 
 ID3D11ShaderResourceView* Stage::GetGimmickTexture() const
@@ -231,17 +201,9 @@ void Stage::Draw(void) const
 		DrawTerrain();
 		return;
 	}
-	const auto drawPlatform = [](const STAGE_PLATFORM& platform) {
-		// 上の面が TopY になるように、箱の中心を厚さの半分だけ下げる
-		const XMFLOAT3 center = { platform.CenterX, platform.TopY - platform.Thickness * 0.5f, platform.CenterZ };
-		const XMFLOAT3 size = { platform.HalfWidth * 2.0f, platform.Thickness, platform.HalfDepth * 2.0f };
-		ShapeDrawBox(center, size, STAGE_COLOR);
-	};
-	drawPlatform({ m_Stage.CenterX, m_Stage.CenterZ, m_Stage.HalfWidth, m_Stage.HalfDepth,
-		m_Stage.TopY, m_Stage.Thickness });
-	for (int i = 0; i < m_Stage.PlatformCount; ++i) {
-		drawPlatform(m_Stage.Platforms[i]);
-	}
+	// 平らな床：上の面が TopY になるように、箱の中心を厚さの半分だけ下げる。
+	ShapeDrawBox({ m_Stage.CenterX, m_Stage.TopY - m_Stage.Thickness * 0.5f, m_Stage.CenterZ },
+		{ m_Stage.HalfWidth * 2.0f, m_Stage.Thickness, m_Stage.HalfDepth * 2.0f }, STAGE_COLOR);
 }
 
 const STAGE& Stage::GetStage(void) const
