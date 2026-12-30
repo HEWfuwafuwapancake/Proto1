@@ -158,6 +158,7 @@ void MapGimmick::UpdateBelts()
 		}
 		if (onBelt && !m_OnBelt[slot]) {
 			fighter.Boost({ 0.0f, BOOST_UP_SPEED, (p.z > 0.0f ? -1.0f : 1.0f) * BOOST_SPEED });
+			m_Fighters->SpawnGimmickToy({ p.x, p.y, p.z });
 			SePlayAt(SE_GIMMICK_BELT, { p.x, p.y, p.z }, slot);
 		}
 		m_OnBelt[slot] = onBelt;
@@ -176,6 +177,7 @@ void MapGimmick::UpdatePads()
 		if (StageCalcFindMover(stage, { p.x, p.y, p.z }) != STAGE_MOVER_PAD) continue;
 		fighter.Boost({ 0.0f, upSpeed, 0.0f });
 		m_PadReadyFrame[slot] = m_Frame + PAD_COOLDOWN_FRAMES;
+		m_Fighters->SpawnGimmickToy({ p.x, p.y, p.z });
 		SePlayAt(SE_GIMMICK_PAD, { p.x, p.y, p.z }, slot);
 		m_Fighters->SpawnEffect(EFFECT_PAD_BURST, { p.x, p.y, p.z }, { 0.0f, 1.0f, 0.0f });
 	}

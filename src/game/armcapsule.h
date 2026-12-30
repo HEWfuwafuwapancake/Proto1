@@ -31,4 +31,5 @@ public:
 private:
 	const Stage* m_Stage = nullptr;
 	ArmCapsuleCalc m_Calc;
+	std::array<bool, ArmCapsuleCalc::CAPACITY> m_Shown{}; // 出現演出を出した枠
 };

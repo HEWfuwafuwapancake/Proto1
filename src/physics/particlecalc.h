@@ -20,6 +20,7 @@ struct PARTICLE_COLOR
 enum PARTICLE_SHAPE
 {
 	PARTICLE_SHAPE_SPHERE, ///< 球
+	PARTICLE_SHAPE_CIRCLE, ///< カメラに正対した煙の○（大きさは直径）
 	PARTICLE_SHAPE_BOX, ///< 箱（破片など）
 };
 

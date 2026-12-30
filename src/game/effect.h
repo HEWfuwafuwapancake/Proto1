@@ -22,7 +22,7 @@ enum EFFECT_ID
 	EFFECT_FEET_RING, ///< 足元に広がる輪（復活など）
 	EFFECT_SPARKLE, ///< 体から散る小さな光の粒（無敵が切れた）
 	EFFECT_SMOKE_GRAY, ///< 体から上がる灰色の煙（% が高い）
-	EFFECT_SMOKE_BLACK, ///< 体から上がる黒い煙（% がとても高い）
+	EFFECT_SMOKE_BLACK, ///< 体から上がる白い○（% がとても高い）
 	EFFECT_DUST_RING, ///< 足元から横へ広がる土ぼこりの輪（地上のジャンプ・軽い着地）
 	EFFECT_DUST_RING_LARGE, ///< 大きな土ぼこりの輪（重い着地・叩きつけ・衝撃）
 	EFFECT_AIR_RING, ///< 空気を蹴った白い輪（空中ジャンプ・空中ダッシュ。向きは輪の面の向き）
@@ -35,7 +35,7 @@ enum EFFECT_ID
 	EFFECT_EXPLOSION_FIRE, ///< ミサイルの爆発のオレンジの火の玉
 	EFFECT_EXPLOSION_SMOKE, ///< ミサイルの爆発のあとに上がる黒い煙
 	EFFECT_TRAIL, ///< その場に残って消える白い粒（鉄球・刀などの軌跡）
-	EFFECT_TRAIL_SMOKE, ///< その場に残って広がる灰色の煙（吹っ飛び中の尾・ミサイルの尾）
+	EFFECT_TRAIL_SMOKE, ///< その場に残って広がる白い○（吹っ飛び中の尾・ミサイルの尾）
 	EFFECT_SLASH, ///< 刀を振った向きへ広がる白い筋
 	EFFECT_SLASH_LARGE, ///< 刀の3振り目の大きな白い筋
 	EFFECT_CHARGE_IN, ///< まわりから吸い込まれる水色の粒（レーザーの溜め）
@@ -70,6 +70,8 @@ public:
 	void Update();
 	/// @brief 生きている粒を描く（3D描画の中、不透明な物のあとに呼ぶ）
 	void Draw() const;
+	/// @brief 図形の描画に使う粒の一覧を取得する
+	const ParticleCalc& GetParticles() const { return m_Particles; }
 	/// @brief エフェクトを出す
 	/// @param id 出し方の型
 	/// @param position 出す位置

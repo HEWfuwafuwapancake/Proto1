@@ -1098,7 +1098,7 @@ void Game::Draw() const
 	for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].DrawFading();
 	if (m_HumanCount > 0) m_Arms[slot].DrawGuide(); // 技の案内は、使っている本人の画面だけに出す
 	m_Effects.Draw(); // 半透明の粒は、不透明な物のあとに描く
-	m_Toys.Draw();
+	m_Toys.Draw(m_Effects.GetParticles());
 
 	// ---- 2D描画（UI）：3Dの上に重ねるので最後に描く ----
 	SetDepthEnable(false);

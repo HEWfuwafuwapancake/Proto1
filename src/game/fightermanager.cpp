@@ -381,6 +381,16 @@ void FighterManager::SpawnArmBreak(const VEC3& position, const PARTICLE_COLOR& c
 	if (m_Toys) m_Toys->Spawn(TOY_BREAK, position, color);
 }
 
+void FighterManager::SpawnGimmickToy(const VEC3& feet)
+{
+	if (m_Toys) m_Toys->Spawn(TOY_GIMMICK, feet, { 1, 1, 1, 1 });
+}
+
+void FighterManager::SpawnCapsuleToy(const VEC3& center, const XMFLOAT4& color, int slot)
+{
+	if (m_Toys) m_Toys->Spawn(slot < 0 ? TOY_CAPSULE : TOY_PICKUP, center, { color.x, color.y, color.z, color.w }, slot);
+}
+
 void FighterManager::SpawnToyDust(const VEC3& position, const PARTICLE_COLOR& color)
 {
 	if (m_Toys) m_Toys->Spawn(TOY_DUST, position, color);
