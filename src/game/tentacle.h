@@ -67,6 +67,7 @@ private:
 	ArmPhaseCalc m_Spin; // 長押しの溜め → 回転 → 休み
 	HitRecord m_SpinHits; // 1回の回転で当たった相手
 	VEC3 m_SpinForward = { 0.0f, 0.0f, 1.0f }; // 回転を始めた向き
+	float m_SpinReach = 0.0f; // 回転前後の展開率（描画専用）
 	float m_SpinAngle = 0.0f; // 回転し終わった角度（ラジアン）
 	bool m_ReachPending = false; // 単押しの結果が未確定ならtrue
 	bool m_SpinConsumed = false; // 今の回転で耐久を消費したか

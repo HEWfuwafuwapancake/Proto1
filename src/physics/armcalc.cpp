@@ -1,5 +1,17 @@
 ﻿#include "physics/armcalc.h"
 
+static constexpr float PUNCH_SWEEP = 0.42f; // 引きから打点までの弧の深さ
+
+VEC3 ArmCalcPunchDirection(const VEC3& pose, const VEC3& aim, int hook, float reach)
+{
+	const float sweep = PUNCH_SWEEP * 4.0f * reach * (1.0f - reach);
+	const VEC3 side{ aim.Z, 0.0f, -aim.X };
+	const VEC3 arc = hook ? Vec3Scale(side, hook * sweep) : VEC3{ 0.0f, -sweep, 0.0f };
+	const VEC3 mixed = Vec3Add(Vec3Add(Vec3Scale(pose, 1.0f - reach), Vec3Scale(aim, reach)), arc);
+	const float length = Vec3Length(mixed);
+	return length > 0.00001f ? Vec3Scale(mixed, 1.0f / length) : aim;
+}
+
 int ArmCalcSelect(int number, const bool* available, int count)
 {
 	if (available == nullptr || number < 0 || number >= count) return -1;

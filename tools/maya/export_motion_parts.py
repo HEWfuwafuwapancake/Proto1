@@ -12,10 +12,19 @@ def write(directory, name, meshes, transform, paint):
         points.extend(positions)
         counts, indices = mesh.getTriangles()
         offset = 0
-        for count in counts:
-            for _ in range(count):
-                ids = indices[offset:offset+3]
-                offset += 3
+        for face, count in enumerate(counts):
+            triangles = [indices[j:j+3] for j in range(offset, offset + count*3, 3)]
+            offset += count*3
+            # 肩の円柱のふたは Maya が毎回違う頂点から扇状に割る。凸の平面だけ始点を固定する。
+            if name == "gauntlet_arm" and count > 10:
+                ring = list(mesh.getPolygonVertices(face))
+                polygon = om.MItMeshPolygon(mesh.object())
+                polygon.setIndex(face)
+                if len(ring) == count + 2 and polygon.isConvex() and polygon.isPlanar():
+                    first = ring.index(min(ring))
+                    ring = ring[first:] + ring[:first]
+                    triangles = [(ring[0], ring[j], ring[j+1]) for j in range(1, len(ring)-1)]
+            for ids in triangles:
                 a, b, c = (positions[j] for j in ids)
                 normal = (b-a) ^ (c-a)
                 if normal.length() < 1e-8:

@@ -40,7 +40,7 @@ static constexpr float AIR_RUSH_PITCH = XMConvertToRadians(40.0f); // 空中の�
 static constexpr float CHARGE_MOVE_SCALE = 0.5f; // 突進のためと休みの間の歩く速さの倍率。
 static constexpr float RAISE_PITCH = XMConvertToRadians(-15.0f); // 構えの間の腕の上下の角度。
 static constexpr float STRAIGHTEN_SECONDS = 0.1f;
-static constexpr float EXTEND_SECONDS = 0.05f;
+static constexpr float PUNCH_RETURN_SECONDS = 0.09f; // 拳を引き戻す秒数
 static constexpr float MODEL_SCALE = 0.08f * Arm::MODEL_SIZE;
 static constexpr float ARM_LENGTH = 19.250364f; // gauntlet_arm の長さ（cm）。
 static constexpr float FIST_LENGTH = 11.7f; // gauntlet_fist の長さ（cm）。
@@ -240,8 +240,11 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 	}
 	const float speed = dt / STRAIGHTEN_SECONDS;
 	m_Straighten = m_Phase.IsIdle() ? fmaxf(0.0f, m_Straighten - speed) : fminf(1.0f, m_Straighten + speed);
-	const float extendSpeed = dt / EXTEND_SECONDS;
-	m_Extend = (!m_Rush && m_Phase.GetPhase() == KNUCKLE_STRIKE) ? fminf(1.0f, m_Extend + extendSpeed) : fmaxf(0.0f, m_Extend - extendSpeed);
+	// 判定が出るのは殴りの最初のフレーム。ためのうちに振り始め、そこで伸び切る。
+	if (m_Phase.GetPhase() == KNUCKLE_CHARGE)
+		m_Extend = fminf(1.0f, m_Phase.GetTime() / GetSeconds()[KNUCKLE_CHARGE]);
+	else if (m_Phase.GetPhase() == KNUCKLE_STRIKE) m_Extend = 1.0f;
+	else m_Extend = fmaxf(0.0f, m_Extend - dt / PUNCH_RETURN_SECONDS);
 }
 
 void KnuckleArm::Draw()
@@ -251,11 +254,17 @@ void KnuckleArm::Draw()
 	VEC3 direction = ArmCalcBlendDirection(GetRestDirection(), aim, SmoothStep01(m_Straighten));
 	VEC3 unusedWeapon = direction; // 拳は腕の向きのまま描くので、武器の向きは使わない。
 	BlendClipPose(direction, unusedWeapon);
-	if (striking && !m_Rush && !GetPlayer().IsOnGround() && m_TapStep < COMBO_STEPS - 1) direction = GetPunchDirection();
+	// 体のクリップの手首がまだ後ろにあっても、拳は攻撃の向きに届かせる。
+	// 引きから正反対へ向く途中に下向きの弧を入れ、フックだけは外から回す。
+	const float reach = SmoothStep01(m_Extend);
+	if (reach > 0.0f) {
+		const int hook = !m_Rush && m_TapStep == 1 ? (GetHand() ? 1 : -1) : 0;
+		direction = ArmCalcPunchDirection(direction, GetPunchDirection(), hook, reach);
+	}
 	const XMFLOAT4 color = GetColor(!m_Phase.IsIdle());
 	const float scale = MODEL_SCALE * GetDrawScale();
 	const float fistLength = FIST_LENGTH * scale * FIST_SIZE;
-	const float armLength = Lerp(ARM_LENGTH * scale, fmaxf(ARM_LENGTH * scale, PUNCH_REACH - fistLength), SmoothStep01(m_Extend));
+	const float armLength = Lerp(ARM_LENGTH * scale, fmaxf(ARM_LENGTH * scale, PUNCH_REACH - fistLength), m_Rush ? 0.0f : reach * reach);
 	const VEC3 shoulder = GetDrawShoulder();
 	const VEC3 hand = Vec3Add(shoulder, Vec3Scale(direction, armLength));
 	if (m_ArmModel >= 0) DrawPiece(m_ArmModel, shoulder, hand, ARM_LENGTH, scale, color);

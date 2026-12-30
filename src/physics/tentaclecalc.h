@@ -12,6 +12,9 @@ enum TENTACLE_STATE
 	TENTACLE_PULLING ///< 足場のふちに付いて、自分が引っぱられ中
 };
 
+/// @brief 回転攻撃用の腕の展開率。展開中（true）と収納中（false）で速さを替える
+float TentacleCalcSpinReach(float reach, bool deploying, float dt);
+
 /// @brief 爪の開き（0で閉じ、1で全開）を攻撃状態に合わせて進める
 float TentacleCalcGrip(float opening, TENTACLE_STATE state, bool spinning, float dt);
 

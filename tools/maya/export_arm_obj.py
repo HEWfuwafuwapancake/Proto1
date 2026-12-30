@@ -3,6 +3,7 @@
 
 Maya の右手系・cm を保ち、各部品の原点を引いて回転する。拡大・鏡写しはしない。
 v / vn / f v//vn のみを書き、面は三角形に分割しない（ゲームの objcalc が行う）。
+claw / gauntlet / rail は export_motion_parts.py で寸法を合わせ、三角形に分割する。
 元の .mb は保存しない。シーンのスクリプトも実行しない。
 """
 import argparse

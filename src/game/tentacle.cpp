@@ -201,6 +201,7 @@ void TentacleArm::Reset()
 	m_Squeezes = 0;
 	m_Cooldown.Reset();
 	m_Spin.Reset();
+	m_SpinReach = 0.0f;
 	StopPulling();
 }
 
@@ -497,7 +498,9 @@ void TentacleArm::Update(const ARM_INPUT& input)
 	// 判定の状態は変えず、描画用の経過秒だけを数える。投げたフレームは後半の先頭を見せる。
 	const float clipDt = fmaxf(0.0f, dt);
 	const TENTACLE_STATE state = arm.GetState();
-	m_Opening = TentacleCalcGrip(m_Opening, state, m_Spin.GetPhase() == SPIN_SWING, clipDt);
+	const bool deploying = m_Spin.GetPhase() == SPIN_CHARGE || m_Spin.GetPhase() == SPIN_SWING;
+	m_SpinReach = TentacleCalcSpinReach(m_SpinReach, deploying, clipDt);
+	m_Opening = TentacleCalcGrip(m_Opening, state, deploying, clipDt);
 	if (state != TENTACLE_HOLDING) m_GrabStep = 0;
 	m_StateClipElapsed = state == m_ClipState ? m_StateClipElapsed + clipDt : 0.0f;
 	m_ClipState = state;
@@ -617,7 +620,8 @@ void TentacleArm::Draw()
 	const VEC3 origin = GetDrawShoulder();
 	const VEC3 physicalOrigin = GetShoulder();
 	// 回転中は腕の先を回転の円の上に置いて、伸ばしている腕と同じように描く。
-	const bool spinning = m_Spin.GetPhase() == SPIN_SWING;
+	const float spread = SmoothStep01(m_SpinReach);
+	const bool spinning = spread > 0.0f && arm.GetState() == TENTACLE_IDLE;
 	const bool idle = arm.GetState() == TENTACLE_IDLE && !spinning;
 	VEC3 tip = spinning ? GetSpinTip() : (idle ? physicalOrigin : arm.GetTip());
 	const float modelScale = MODEL_SCALE * GetDrawScale();
@@ -635,7 +639,8 @@ void TentacleArm::Draw()
 	StepRope(origin, idleLength, modelScale);
 	float hanging = 0.0f;
 	if (idle) hanging = 1.0f;
-	else if (!spinning && arm.GetState() != TENTACLE_HOLDING) {
+	else if (spinning) hanging = 1.0f - spread;
+	else if (arm.GetState() != TENTACLE_HOLDING) {
 		hanging = fmaxf(0.0f, 1.0f - Vec3Length(Vec3Sub(arm.GetTip(), physicalOrigin)) / idleLength);
 	}
 	// 付け根の箱は待機中は鎖の最初の節の向き（肩の可動域の中で振れる）。伸ばすほど、箱の真ん中を支点に先端の方へ回す。
@@ -648,7 +653,12 @@ void TentacleArm::Draw()
 	const VEC3 anchor = Vec3Add(baseCenter, Vec3Scale(baseDirection, baseLength * 0.5f)); // 回した箱の下端
 	const VEC3 ropeShift = Vec3Sub(anchor, hangAnchor); // 鎖の形を回した箱の下端へ寄せる
 	const float ropeTotal = baseLength * 0.5f + (idleLength - baseLength); // 鎖の全長（箱の下半分＋節と先っぽ）
-	if (arm.GetState() != TENTACLE_HOLDING) {
+	if (spinning) {
+		// 待機の鎖から円周へ連続的につなぐ。回転の当たりは従来どおり StepSpin だけで決める。
+		const VEC3 tucked = Vec3Add(anchor, Vec3Scale(rest, idleLength - baseLength));
+		tip = Vec3Add(tucked, Vec3Scale(Vec3Sub(tip, tucked), spread));
+	}
+	else if (arm.GetState() != TENTACLE_HOLDING) {
 		// 描画する先端だけを変える。計算上の arm.GetTip()・長さ・判定はそのまま。
 		const VEC3 extended = Vec3Sub(tip, physicalOrigin);
 		const float length = Vec3Length(extended);

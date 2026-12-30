@@ -9,10 +9,18 @@ static constexpr float WIGGLE_PI = 3.14159265358979323846f;
 static constexpr float WIGGLE_VERTICAL_SCALE = 0.5f;
 static constexpr float AXIS_VERTICAL_THRESHOLD = 0.9f; // 補助軸を切り替える垂直成分
 
+static constexpr float SPIN_DEPLOY_SECONDS = 0.12f;
+static constexpr float SPIN_RETRACT_SECONDS = 0.15f;
 static constexpr float GRIP_REST = 0.38f; // 待機中は少し開く
 static constexpr float GRIP_CLOSE_RATE = 32.0f;
 static constexpr float GRIP_OPEN_RATE = 23.0f;
 static constexpr float GRIP_REST_RATE = 12.0f;
+
+float TentacleCalcSpinReach(float reach, bool deploying, float dt)
+{
+	return deploying ? fminf(1.0f, reach + dt / SPIN_DEPLOY_SECONDS)
+		: fmaxf(0.0f, reach - dt / SPIN_RETRACT_SECONDS);
+}
 
 float TentacleCalcGrip(float opening, TENTACLE_STATE state, bool spinning, float dt)
 {

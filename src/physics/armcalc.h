@@ -5,6 +5,9 @@
 /// @file armcalc.h
 /// @brief 使える腕の選択・共通の取付位置と構え（DirectX と Windows を使わない）
 
+/// @brief 構えから打点へ弧を描く拳の向き。hook は左フックが -1、右が 1、縦の振りは 0。reach は 0～1。
+VEC3 ArmCalcPunchDirection(const VEC3& pose, const VEC3& aim, int hook, float reach);
+
 /// @brief 指定した番号の腕が使えるか調べる
 /// @param number 選びたい腕の番号
 /// @param available 腕ごとの使用可否（true：使える、false：使えない）の並び

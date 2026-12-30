@@ -4,6 +4,17 @@
 #include <initializer_list>
 namespace Proto1Tests
 {
+	// 回転の前後で伸び切るまでと収納までの数フレームを使う。
+	TEST(TentacleCalcTest, SpinDeploysAndRetracts)
+	{
+		const float half = TentacleCalcSpinReach(0.0f, true, 0.06f);
+		EXPECT_NEAR(half, 0.5f, 0.00001f);
+		const float full = TentacleCalcSpinReach(half, true, 0.10f);
+		EXPECT_EQ(full, 1.0f);
+		EXPECT_NEAR(TentacleCalcSpinReach(full, false, 0.075f), 0.5f, 0.00001f);
+		EXPECT_EQ(TentacleCalcSpinReach(full, false, 0.15f), 0.0f);
+	}
+
 	// 伸ばして開き、つかむと閉じ、投げると再び開く。フレームレートで変わらない。
 	TEST(TentacleCalcTest, ClawFollowsGrabAndRelease)
 	{
