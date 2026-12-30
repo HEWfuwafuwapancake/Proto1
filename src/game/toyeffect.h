@@ -14,7 +14,7 @@ public:
 	void Reset();
 	/// @brief 描画用の資源を解放する
 	void Finalize();
-	/// @brief 図形を1組出す。follow は得点した人の番号、固定位置なら -1
+	/// @brief 図形を1組出す。follow は得点・取得した人の番号、固定位置なら -1
 	void Spawn(TOY_KIND kind, const VEC3& position, const PARTICLE_COLOR& color, int follow = -1);
 	/// @brief 寿命と星の追従位置を進める
 	void Update(const FighterManager& fighters);

@@ -149,6 +149,10 @@ public:
 	void SpawnEffect(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint = nullptr);
 	/// @brief 壊れた腕の位置にその腕の色で□を出す
 	void SpawnArmBreak(const VEC3& position, const PARTICLE_COLOR& color);
+	/// @brief 仕掛けが発動した足元から白い＝を出す
+	void SpawnGimmickToy(const VEC3& feet);
+	/// @brief 本体色の六角形を出す。取得時は拾った人の番号、出現時は -1
+	void SpawnCapsuleToy(const VEC3& center, const XMFLOAT4& color, int slot = -1);
 	/// @brief 地面から上へ瞬間的に散る□を出す（見た目だけ。当たりはない）
 	/// @param position 出す地面の位置
 	/// @param color □の色

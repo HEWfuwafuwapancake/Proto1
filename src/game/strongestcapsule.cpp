@@ -46,6 +46,7 @@ void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int re
 	// 最強アームは1本だけ：誰かが持っている間は出さず、持ち主がやられて外れたら、もう一度出す。
 	bool held = false;
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) held = held || arms[slot].IsUnbreakable(0) || arms[slot].IsUnbreakable(1);
+	constexpr float centerHeight = CAPSULE_FLOAT_HEIGHT + CAPSULE_HEIGHT * 0.5f;
 	const bool spawned = m_Calc.Step(m_Stage->GetStage(), remainingSeconds, held);
 	const auto cue = m_Cue.Step(remainingSeconds, StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS, spawned);
 	if (cue == ToySpawnCue::Warning) {
@@ -55,6 +56,7 @@ void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int re
 	if (spawned) {
 		// 出現：全員に見える白金色の光の柱と音。
 		const VEC3 p = m_Calc.GetPosition();
+		fighters.SpawnCapsuleToy(Vec3Add(p, { 0, centerHeight, 0 }), CAPSULE_COLOR);
 		fighters.SpawnEffect(EFFECT_PILLAR_FALL, p, { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		fighters.SpawnEffect(EFFECT_FLASH_WHITE, { p.X, p.Y + 1.0f, p.Z }, { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		if (cue == ToySpawnCue::First) SePlay(SE_MATCH_CLIMAX, 0.56f);
@@ -73,6 +75,7 @@ void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int re
 		if (!m_Calc.IsTouching(fighter.GetBody()) || !arms[slot].TryEquipStrongest()) continue;
 		// 取得：全員に見える白金色の光と音。
 		const VEC3 p = m_Calc.GetPosition();
+		fighters.SpawnCapsuleToy(Vec3Add(p, { 0, centerHeight, 0 }), CAPSULE_COLOR, slot);
 		fighters.SpawnEffect(EFFECT_FLASH_WHITE, fighters.GetBodyPoint(slot, 0.6f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		fighters.SpawnEffect(EFFECT_SPARKLE, fighters.GetBodyPoint(slot, 0.6f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
 		fighters.SpawnEffect(EFFECT_FEET_RING, fighters.GetBodyPoint(slot, 0.05f), { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);

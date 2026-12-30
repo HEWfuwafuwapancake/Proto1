@@ -11,8 +11,9 @@ struct TOY_BURST
 	TOY_KIND Kind = TOY_COUNT; ///< 空きは TOY_COUNT
 	VEC3 Position{}; ///< 発生位置または追従先
 	PARTICLE_COLOR Color{}; ///< 発生時に決めた色
-	int Follow = -1; ///< 星が追従する人
+	int Follow = -1; ///< 星・取得演出が追従する人
 	float Age = 0.0f; ///< 経過秒数
+	VEC3 Origin{}; ///< 取得時のカプセルの位置
 };
 
 /// @brief 同時に表示できる演出の組数

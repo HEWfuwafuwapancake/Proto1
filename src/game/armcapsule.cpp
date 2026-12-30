@@ -25,6 +25,7 @@ void ArmCapsule::Initialize(const Stage& stage)
 
 void ArmCapsule::Reset(uint32_t seed)
 {
+	m_Shown.fill(false);
 	m_Calc.Start(m_Stage->GetStage(), seed);
 }
 
@@ -39,6 +40,13 @@ void ArmCapsule::Update(FighterManager& fighters, ArmManager* arms, int remainin
 	// 最強カプセルが出る残り時間からは、最強アームにすぐやられても腕を拾い直せるよう、出る速さを上げる。
 	const bool strongestPhase = remainingSeconds <= StrongestCapsuleCalc::SPAWN_REMAINING_SECONDS;
 	m_Calc.Step(m_Stage->GetStage(), GameTimeGetDeltaTime(), strongestPhase ? STRONGEST_PHASE_SPAWN_RATE : 1.0f);
+	constexpr float centerHeight = CAPSULE_FLOAT_HEIGHT + CAPSULE_HEIGHT * 0.5f;
+	for (int i = 0; i < ArmCapsuleCalc::CAPACITY; ++i) {
+		const auto& item = m_Calc.GetItems()[i];
+		if (!item.Active || m_Shown[i]) continue;
+		fighters.SpawnCapsuleToy(Vec3Add(item.Position, { 0, centerHeight, 0 }), ARM_CAPSULE_COLORS[item.Type]);
+		m_Shown[i] = true;
+	}
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 		const Fighter& fighter = fighters.GetFighter(slot);
 		if (!fighter.IsHuman() || !fighter.CanUseArms()) continue;
@@ -51,6 +59,8 @@ void ArmCapsule::Update(FighterManager& fighters, ArmManager* arms, int remainin
 			const auto& item = m_Calc.GetItems()[index];
 			SePlayAt(equip[item.Type], item.Position, slot, -1, 0.55f);
 			fighters.RecordPickup(slot);
+			fighters.SpawnCapsuleToy(Vec3Add(item.Position, { 0, centerHeight, 0 }), ARM_CAPSULE_COLORS[item.Type], slot);
+			m_Shown[index] = false;
 			m_Calc.Remove(index);
 		}
 	}

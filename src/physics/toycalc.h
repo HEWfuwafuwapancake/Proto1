@@ -11,6 +11,9 @@ enum TOY_KIND
 	TOY_SCORE, ///< 得点した人の☆
 	TOY_DUST, ///< 地面から上へ瞬間的に散る□（当たりと見間違えないよう、横へ広げず短い時間で消す）
 	TOY_DUST_RING, ///< 水平な円周の上から、上へ瞬間的に散る□（数は TOY_DUST の2倍）
+	TOY_GIMMICK, ///< 足元の白い＝
+	TOY_CAPSULE, ///< カプセル出現時の六角形
+	TOY_PICKUP, ///< 取得した人へ集まる六角形
 	TOY_COUNT ///< 種類の数
 };
 

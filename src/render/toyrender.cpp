@@ -14,7 +14,10 @@ void ToyRenderer::Initialize()
 		"assets/textures/effects/arm-break.png",
 		"assets/textures/effects/winner-stars.png",
 		"assets/textures/effects/arm-break.png", // 土ぼこりは腕破壊と同じ□の画像を使う
-		"assets/textures/effects/arm-break.png"
+		"assets/textures/effects/arm-break.png",
+		"assets/textures/effects/gimmick-equal.png",
+		"assets/textures/effects/capsule-hex.png",
+		"assets/textures/effects/capsule-hex.png"
 	};
 	for (int i = 0; i < TOY_COUNT; ++i) m_ToyTextures[i] = TextureLoadFromFile(files[i], true);
 	D3D11_BUFFER_DESC buffer{};

@@ -2,8 +2,8 @@
 #include <math.h>
 
 // 調整用の値。長さはワールド座標。遠くの場外でも×を見分けられるよう大きくする。
-static constexpr float LIFE[TOY_COUNT] = { 0.6f, 1.2f, 1.0f, 1.5f, 0.25f, 0.25f };
-static constexpr int COUNT[TOY_COUNT] = { 6, 13, 10, 7, 10, 20 };
+static constexpr float LIFE[TOY_COUNT] = { 0.6f, 1.2f, 1.0f, 1.5f, 0.25f, 0.25f, 0.42f, 0.62f, 0.48f };
+static constexpr int COUNT[TOY_COUNT] = { 6, 13, 10, 7, 10, 20, 8, 7, 7 };
 static constexpr float HALF_TURN = 3.14159265f;
 static constexpr float BREAK_GRAVITY = 7.5f;
 static constexpr float FADE_START = 0.62f;
@@ -34,6 +34,26 @@ TOY_POSE ToyCalcPose(TOY_KIND kind, int piece, float seconds)
 	const float scale = 0.68f + 0.16f * (piece % 3);
 	const float angle = 2.0f * HALF_TURN * piece / COUNT[kind] + 0.28f;
 	switch (kind) {
+	case TOY_GIMMICK: {
+		// 足元から左右へ。高さを交互に変えて＝の二本線を読みやすくする。
+		constexpr float rise[] = { 0.86f, 0.52f, 0.72f, 0.32f };
+		const int lane = piece / 2;
+		const float side = piece % 2 == 0 ? 1.0f : -1.0f;
+		return { side * (0.06f + (0.25f + 0.25f * lane) * spread),
+			0.07f + (rise[lane] + side * 0.06f) * EaseOut(t) - 0.16f * t * t,
+			0.32f * scale * pop, side * (0.08f + 0.09f * lane) * spread, alpha };
+	}
+	case TOY_CAPSULE: {
+		if (piece == 0) return { 0, 0.28f * sinf(t * HALF_TURN), 1.22f * pop, 0, alpha };
+		const float a = HALF_TURN * (piece - 1) / 3.0f + 0.2f;
+		return { 1.04f * spread * cosf(a), 0.22f * spread + 0.78f * spread * sinf(a),
+			0.35f * scale * pop, spin * 2.0f, alpha };
+	}
+	case TOY_PICKUP: {
+		const float r = 0.88f * scale * EaseOut(t * 4.0f) * (1.0f - t * t);
+		return { r * cosf(angle), r * sinf(angle) + 0.3f * sinf(t * HALF_TURN),
+			0.36f * scale * pop, angle + spin * 2.0f, alpha };
+	}
 	case TOY_DUST: {
 		const float side = piece % 2 == 0 ? 1.0f : -1.0f;
 		const float lane = static_cast<float>(piece / 2) / (COUNT[kind] / 2 - 1); // 0：内側、1：外側
