@@ -2,6 +2,9 @@
 
 #include "physics/particlecalc.h"
 #include "physics/randomcalc.h"
+#include "physics/versuscalc.h"
+
+class FighterManager;
 
 /// @brief 出すエフェクトの型（出し方は effect.cpp の「調整用の値」の表で決める）
 enum EFFECT_ID
@@ -66,8 +69,9 @@ public:
 	void Reset();
 	/// @brief 何もしない（持っている資源はない）
 	void Finalize();
-	/// @brief 粒を1フレーム進める
-	void Update();
+	/// @brief 粒を1フレーム進める（人に付いている粒は、その人が動いた分も動かす）
+	/// @param fighters 粒が付いていく人たち
+	void Update(const FighterManager& fighters);
 	/// @brief 生きている粒を描く（3D描画の中、不透明な物のあとに呼ぶ）
 	void Draw() const;
 	/// @brief 図形の描画に使う粒の一覧を取得する
@@ -77,10 +81,12 @@ public:
 	/// @param position 出す位置
 	/// @param direction 向き（火花の飛ぶ向き・輪の面の向き・筋や柱の向き。長さは問わない。0 なら上向き）
 	/// @param tint 粒の色を変えるとき、その色（RGB だけ使い、不透明さは表のまま。nullptr なら表の色）
-	void Spawn(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint = nullptr);
+	/// @param follow 粒が一緒に動く人の番号（-1 ならその場に残る）
+	void Spawn(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint = nullptr, int follow = -1);
 
 private:
 	VEC3 RandomInCone(const VEC3& axis, float halfAngle);
 	ParticleCalc m_Particles; ///< 出ている粒
+	VEC3 m_LastFeet[FIGHTER_COUNT]{}; ///< 前のフレームの足元（付いている粒を動かす量を求める）
 	RandomCalc m_Random; ///< 粒のばらつき専用の乱数（試合の乱数とは別）
 };

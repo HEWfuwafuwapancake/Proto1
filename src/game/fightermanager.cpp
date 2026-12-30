@@ -193,7 +193,7 @@ void FighterManager::Update()
 			SePlayAt(SE_MOVE_REBUILD, feet, i);
 		}
 		else if (wasInvincible && !m_Fighters[i].IsInvincible() && m_Fighters[i].IsActive()) {
-			SpawnEffect(EFFECT_SPARKLE, GetBodyPoint(i, HIT_EFFECT_HEIGHT), { 0.0f, 1.0f, 0.0f });
+			SpawnBodyEffect(i, EFFECT_SPARKLE, GetBodyPoint(i, HIT_EFFECT_HEIGHT), { 0.0f, 1.0f, 0.0f });
 			SePlayAt(SE_INVINCIBLE_END, GetBodyPoint(i, HIT_EFFECT_HEIGHT), i);
 		}
 		UpdateDamageEffects(i, dt);
@@ -374,6 +374,11 @@ void FighterManager::AddShake(int index, float strength)
 void FighterManager::SpawnEffect(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint)
 {
 	if (m_Effects != nullptr) m_Effects->Spawn(id, position, direction, tint);
+}
+
+void FighterManager::SpawnBodyEffect(int slot, EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint)
+{
+	if (m_Effects != nullptr) m_Effects->Spawn(id, position, direction, tint, slot);
 }
 
 void FighterManager::SpawnArmBreak(const VEC3& position, const PARTICLE_COLOR& color)

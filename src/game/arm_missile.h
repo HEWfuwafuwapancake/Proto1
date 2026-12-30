@@ -71,4 +71,7 @@ private:
 	bool m_ArmFired = false; // 腕を撃ったら true（撃つ動きが終わったら指と腕を戻す）
 	bool m_Hold = false; // 今の動作が長押しなら true
 	float m_Straighten = 0.0f; // 描画だけのまっすぐ度（0：待機、1：撃つ向き）
+	/// @brief 今描いている腕の向き（見た目だけ）
+	VEC3 GetArmDirection() const;
+	VEC3 m_ShotOffsets[PROJECTILE_MAX]{}; // 弾の見た目を、計算の位置から指先の側へずらす量（だんだん 0 になる）
 };

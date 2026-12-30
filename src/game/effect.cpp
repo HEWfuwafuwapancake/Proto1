@@ -1,5 +1,6 @@
 ﻿#include "game/effect.h"
 #include "core/gametime.h"
+#include "game/fightermanager.h"
 #include "render/shape.h"
 #include <math.h>
 
@@ -94,6 +95,7 @@ namespace
 		{ 40, EFFECT_SPREAD_RING, 0.0f, 20.0f, 20.0f, 0.0f, 3.0f, 0.5f, 0.5f, 0.35f, 0.08f, PILLAR_COLOR, { 1.0f, 1.0f, 1.0f, 0.0f }, PARTICLE_SHAPE_SPHERE }, // 決め手の衝撃の輪
 		{ 3, EFFECT_SPREAD_CONE, PI, 2.0f, 5.0f, 4.0f, 3.0f, 0.2f, 0.35f, 0.1f, 0.0f, { 1.0f, 0.9f, 0.45f, 1.0f }, { 1.0f, 0.5f, 0.1f, 0.0f }, PARTICLE_SHAPE_SPHERE }, // 決め手の吹っ飛びの火花
 	};
+	constexpr float FOLLOW_MAX_MOVE = 2.0f; // 1フレームにこれより動いたら、ワープや復活とみなして粒を連れていかない
 	constexpr uint32_t EFFECT_SEED = 20261127u; // 粒のばらつき専用の乱数の種
 
 	VEC3 Normalize(const VEC3& v, const VEC3& fallback)
@@ -131,8 +133,14 @@ void EffectManager::Finalize()
 {
 }
 
-void EffectManager::Update()
+void EffectManager::Update(const FighterManager& fighters)
 {
+	for (int i = 0; i < FIGHTER_COUNT; ++i) {
+		const VEC3 feet = fighters.GetBodyPoint(i, 0.0f);
+		const VEC3 move = Vec3Sub(feet, m_LastFeet[i]);
+		if (Vec3Length(move) <= FOLLOW_MAX_MOVE) m_Particles.Carry(i, move);
+		m_LastFeet[i] = feet;
+	}
 	m_Particles.Step(GameTimeGetDeltaTime());
 }
 
@@ -147,7 +155,7 @@ VEC3 EffectManager::RandomInCone(const VEC3& axis, float halfAngle)
 	return Vec3Add(Vec3Scale(axis, cosf(tilt)), Vec3Scale(spread, sinf(tilt)));
 }
 
-void EffectManager::Spawn(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint)
+void EffectManager::Spawn(EFFECT_ID id, const VEC3& position, const VEC3& direction, const PARTICLE_COLOR* tint, int follow)
 {
 	if (id < 0 || id >= EFFECT_COUNT) return;
 	const EFFECT_DESC& desc = EFFECT_TABLE[id];
@@ -190,6 +198,7 @@ void EffectManager::Spawn(EFFECT_ID id, const VEC3& position, const VEC3& direct
 			particle.EndColor = { tint->R, tint->G, tint->B, desc.EndColor.A };
 		}
 		particle.Shape = desc.Shape;
+		particle.Follow = follow;
 		m_Particles.Spawn(particle);
 	}
 }

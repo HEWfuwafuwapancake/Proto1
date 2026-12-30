@@ -193,7 +193,7 @@ void KnuckleArm::Update(const ARM_INPUT& input)
 		}
 		if (!m_Rush) {
 			// 拳の先に小さな白い輪（空振りでも出す。見た目だけ）。
-			GetFighters().SpawnEffect(EFFECT_PUNCH_RING, Vec3Add(GetShoulder(), Vec3Scale(GetPunchDirection(), PUNCH_REACH)), GetPunchDirection());
+			GetFighters().SpawnBodyEffect(GetSlot(), EFFECT_PUNCH_RING, Vec3Add(GetDrawShoulder(), Vec3Scale(GetPunchDirection(), PUNCH_REACH)), GetPunchDirection());
 			StrikePillarsOnPunch(PUNCH_REACH, PUNCH_RADIUS, PUNCH_DAMAGE[m_TapStep]);
 			const int target = FindTarget(PUNCH_REACH, PUNCH_RADIUS);
 			if (target >= 0) Strike(target, PUNCH_UP[m_TapStep], PUNCH_DAMAGE[m_TapStep], PUNCH_POWER[m_TapStep]);

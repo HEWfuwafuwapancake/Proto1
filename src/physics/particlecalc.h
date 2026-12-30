@@ -38,6 +38,7 @@ struct PARTICLE
 	PARTICLE_COLOR StartColor = {}; ///< 出たときの色
 	PARTICLE_COLOR EndColor = {}; ///< 消えるときの色
 	PARTICLE_SHAPE Shape = PARTICLE_SHAPE_SPHERE; ///< 形
+	int Follow = -1; ///< 一緒に動く人の番号（-1 ならその場に残る）
 };
 
 /// @brief 粒を決まった数まで持ち、動かして寿命で消す計算
@@ -55,6 +56,10 @@ public:
 	/// @brief 全部の粒を進め、寿命が来た粒を消す
 	/// @param dt 進める秒数
 	void Step(float dt);
+	/// @brief 人が動いた分だけ、その人に付いている粒を動かす（Step の前に呼ぶ）
+	/// @param follow 動いた人の番号
+	/// @param move 前のフレームから動いた量（このフレームに出した粒は、もう今の位置にあるので動かさない）
+	void Carry(int follow, const VEC3& move);
 	/// @brief 枠の数（MAX_PARTICLES）を取得する
 	int GetCapacity() const { return MAX_PARTICLES; }
 	/// @brief 生きている粒の数を取得する
