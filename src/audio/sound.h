@@ -45,14 +45,20 @@ public:
 	/// @param sound Load で受け取った音の番号（-1 なら鳴らさない）
 	/// @param volume 音量（1.0 で元の大きさ）
 	/// @param slot 使う枠（SoundSlots::AMBIENT か SoundSlots::MUSIC）
+	/// @param intro 先に1回だけ鳴らす音の番号（終わると切れ目なく sound の繰り返しへ続く。-1・形式が違うときは鳴らさない）
 	/// @return 鳴らした音の番号（鳴らせなかったら -1）
-	int PlayBackground(int sound, float volume, int slot);
+	int PlayBackground(int sound, float volume, int slot, int intro = -1);
 
 	/// @brief 鳴らしている音の大きさと左右を変える（溜め・回転など、鳴っている間に動く音に使う）
 	/// @param voice Play で受け取った番号（鳴り終わっていれば何もしない）
 	/// @param volume 音量
 	/// @param pan 左右（-1：左、0：真ん中、+1：右）
 	void SetMix(int voice, float volume, float pan);
+
+	/// @brief 鳴らしている音の大きさだけを変える（左右はそのまま）
+	/// @param voice Play・PlayBackground で受け取った番号（鳴り終わっていれば何もしない）
+	/// @param volume 音量
+	void SetVolume(int voice, float volume);
 
 	/// @brief 鳴らしている音を止める（鳴り終わった・-1 なら何もしない）
 	/// @param voice Play で受け取った番号
@@ -80,7 +86,7 @@ private:
 	void DestroySlot(int index);
 	void ApplyPan(const Voice& slot, float pan);
 	static bool IsFinished(const Voice& slot);
-	int PlayClip(int sound, float volume, float pitch, bool panned, float pan, int backgroundSlot);
+	int PlayClip(int sound, float volume, float pitch, bool panned, float pan, int backgroundSlot, int intro);
 	void ApplyVolume();
 
 	IXAudio2* m_XAudio = nullptr;

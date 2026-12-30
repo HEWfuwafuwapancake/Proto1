@@ -225,10 +225,10 @@ namespace Proto1Tests
 		EXPECT_NEAR(26.0f * 48.0f - 12.0f * 8.0f, area, 0.01f);
 	}
 
-	// 追加の3面：どの倍率でも、P1〜P4 の開始位置が床の上にあり、障害物に重ならない（少し歩いても壁に止められない）。
+	// ネオンビル群とコロシアム：どの倍率でも、P1〜P4 の開始位置が床の上にあり、障害物に重ならない（少し歩いても壁に止められない）。
 	TEST(MapCalcTest, NewMaps_SpawnsStandOnFloorAtEveryScale)
 	{
-		const STAGE_MAP maps[] = { STAGE_MAP_NEON, STAGE_MAP_COLISEUM, STAGE_MAP_STATION };
+		const STAGE_MAP maps[] = { STAGE_MAP_NEON, STAGE_MAP_COLISEUM };
 		const float scales[] = { 0.7f, 1.0f, 1.5f };
 		for (STAGE_MAP map : maps) {
 			for (float scale : scales) {
@@ -287,52 +287,5 @@ namespace Proto1Tests
 		const float c = cosf(-0.25f), s = sinf(-0.25f);
 		ExpectHeight(stage, -4.7f + 1.8f * c, -17.1f - 1.8f * s, 1.16f);
 		ExpectHeight(stage, -4.7f + 1.85f, -17.1f + 0.55f, 0.0f);	// 回さない箱の角なら入っていた所
-	}
-
-	// 廃駅：線路とホームは坂でつながり、坂のない所のホームのふちは壁になる。
-	TEST(MapCalcTest, Station_AccessRampsConnectTrackAndPlatform)
-	{
-		const STAGE stage = Build(STAGE_MAP_STATION);
-		float y = 0.0f;
-		for (float z = 0.0f; z <= 10.0f; z += 0.1f) {
-			float ground = 0.0f;
-			ASSERT_TRUE(StageCalcFollowGround(stage, -1.8f, y, z, ground)) << z;
-			y = ground;
-		}
-		EXPECT_NEAR(1.5f, y, 0.001f);
-		float x = 0.0f, z = 0.0f;
-		EXPECT_EQ(STAGE_STOP_X | STAGE_STOP_Z, StageCalcMoveBody(stage, -10.0f, 0.0f, 7.0f, 0.0f, 0.6f, true, x, z));
-	}
-
-	// 廃駅の倒壊ビル：片方のホームから歩いて登り、いちばん高い所（6.4）を越えて反対のホームへ渡れる。
-	// 線路の上では、下をくぐる体は線路に立ち、上から落ちてきた体は足場に着地する。
-	TEST(MapCalcTest, Station_CollapsedBuildingIsWalkableAndPassableBelow)
-	{
-		const STAGE stage = Build(STAGE_MAP_STATION);
-		const float s = sinf(0.435f), c = cosf(0.435f);
-		const auto onLine = [&](float along) { return VEC3{ 10.0f + along * s, 0.0f, along * c }; };
-		float y = 1.5f, highest = 0.0f;
-		for (float along = -18.0f; along <= 18.0f; along += 0.1f) {
-			const VEC3 p = onLine(along);
-			float ground = 0.0f;
-			ASSERT_TRUE(StageCalcFollowGround(stage, p.X, y, p.Z, ground)) << along;
-			y = ground;
-			highest = fmaxf(highest, y);
-		}
-		EXPECT_NEAR(6.4f, highest, 0.05f);
-		EXPECT_NEAR(1.5f, y, 0.05f);
-
-		const VEC3 over = onLine(-6.0f);	// 線路の上（足場の高さは約 4）
-		float ground = 0.0f;
-		ASSERT_TRUE(StageCalcFollowGround(stage, over.X, 0.0f, over.Z, ground));
-		EXPECT_NEAR(0.0f, ground, 0.001f);
-		float x = 0.0f, z = 0.0f;
-		EXPECT_EQ(0, StageCalcMoveBody(stage, over.X, 0.0f, over.Z, 0.5f, 0.0f, true, x, z));
-		float landing = 0.0f;
-		ASSERT_TRUE(StageCalcFindLanding(stage, over.X, over.Z, 6.0f, 3.0f, landing));
-		EXPECT_GT(landing, 3.5f);
-		EXPECT_FALSE(StageCalcFindLanding(stage, over.X, over.Z, 3.0f, 2.0f, landing));	// 足場より下を落ちる体は足場に乗らない
-		ASSERT_TRUE(StageCalcFindLanding(stage, over.X, over.Z, 0.2f, -0.1f, landing));
-		EXPECT_NEAR(0.0f, landing, 0.001f);
 	}
 }

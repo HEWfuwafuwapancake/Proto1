@@ -289,7 +289,6 @@ bool SceneCalc::StepDemo(bool input, bool finished)
 	m_Rule = GAME_RULE_GAME;
 	m_Map = m_NextDemoMap;
 	m_NextDemoMap = MapCalcCycle(m_Map, 1);
-	if (m_NextDemoMap == STAGE_MAP_ISLAND) m_NextDemoMap = STAGE_MAP_POST_OFFICE;
 	m_Scene = SCENE_MATCH;
 	return true;
 }

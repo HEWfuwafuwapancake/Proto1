@@ -106,18 +106,16 @@ static constexpr float MAP_PLAN_HEIGHT = 210.0f; // カードの中の上から�
 static constexpr int MAP_CARDS_SHOWN = 3; // 一度に並べるマップのカードの数（選んだマップが入るように横へ送る）
 // 並びは STAGE_MAP と同じ。
 static constexpr const char* MAP_NAMES[STAGE_MAP_COUNT] = {
-	"星くず郵便局", "放課後のプラモ机", "ネオンビル群", "コロシアム", "廃駅", "浮島（標準）"
+	"星くず郵便局", "放課後のプラモ机", "ネオンビル群", "コロシアム"
 };
 static constexpr const char* MAP_SUBTITLES[STAGE_MAP_COUNT] = {
-	"子ども部屋　52 × 52", "プラモ工作部屋　60 × 48", "ネオン街の交差点　56 × 48", "古代の闘技場　直径 42", "荒廃した世界　56 × 48", "練習ステージ　30 × 30"
+	"子ども部屋　52 × 52", "プラモ工作部屋　60 × 48", "ネオン街の交差点　56 × 48", "古代の闘技場　直径 42"
 };
 static constexpr const char* MAP_HELP[STAGE_MAP_COUNT][3] = {
 	{ "中央の仕分け台を奪い合う。", "屋根へはＧの輪で触手を押して上がる。", "ダッシュ板に乗ると中央へ飛ぶ。" },
 	{ "折り尺・説明書・カッターの橋で対戦。", "机のすき間に落ちると場外。", "高い橋へはＧの輪で触手を押す。" },
 	{ "ビルに囲まれた広い交差点で戦う。", "青いジャンプ台に乗ると屋上まで跳ぶ。", "外周から落ちると場外。" },
 	{ "円い闘技場に石の柱が4本。", "柱は攻撃で倒れ、下にいる全員に当たる。", "倒れた柱は低い壁になって残る。" },
-	{ "ホームと線路の高低差で戦う。", "倒壊ビルの足場を登って反対へ渡れる。", "ホームへは3か所の坂から上がる。" },
-	{ "四角い足場でシンプルな対戦。", "下から通れる高台が4つ。", "腕を試すのに向いている。" },
 };
 static constexpr const char* CPU_LEVEL_NAMES[VERSUS_CPU_LEVEL_COUNT] = { "ダミー", "CPU よわい", "CPU ふつう", "CPU つよい" };
 static constexpr const char* MODE_NAMES[] = {
@@ -584,7 +582,7 @@ void CodexMenu::DrawSound(const SceneCalc& scene) const
 		{ "すべての音の大きさです。", "下の3つのジャンルにも掛かります。", "" },
 		{ "決定・戻るなどの音です。", "", "" },
 		{ "腕の攻撃や環境音の大きさです。", "", "" },
-		{ "タイトルと試合中の曲の大きさです。", "", "" },
+		{ "メニューと試合中の曲の大きさです。", "", "" },
 		{ "オプションへ戻る", "変更した値は、そのまま保持されます。", "" },
 	};
 	const float jut = JUT_WIDTH * fabsf(sinf(GetSeconds() * JUT_SPEED));
@@ -996,37 +994,24 @@ void CodexMenu::DrawMiniMap(STAGE_MAP map, const RECT2D& area) const
 	};
 	static constexpr XMFLOAT4 SHORE_COLOR{ 0.24f, 0.56f, 0.46f, 1.0f };
 	static constexpr XMFLOAT4 MARKET_RAMP_COLOR{ 0.86f, 0.70f, 0.32f, 1.0f };
-	static constexpr XMFLOAT4 ISLAND_COLOR{ 0.45f, 0.65f, 0.40f, 1.0f };
-	// 追加の3面は、景観のモデルの色に近づける。
+	// ネオンビル群とコロシアムは、景観のモデルの色に近づける。
 	static constexpr XMFLOAT4 NEW_SURFACE_COLORS[] = {
-		{ 0.30f, 0.27f, 0.45f, 1.0f }, // 車道・線路
-		{ 0.55f, 0.36f, 0.85f, 1.0f }, // 上に乗れる障害物（ビル・車・電車など）
+		{ 0.30f, 0.27f, 0.45f, 1.0f }, // 車道
+		{ 0.55f, 0.36f, 0.85f, 1.0f }, // 上に乗れる障害物（ビル・車など）
 		{ 0.35f, 1.00f, 1.00f, 1.0f }, // ジャンプ台
 		{ 0.96f, 0.86f, 0.66f, 1.0f }, // 倒れる柱
-		{ 0.70f, 0.82f, 0.76f, 1.0f }, // 片面の足場（倒壊ビル・屋根）
 	};
 	static constexpr XMFLOAT4 NEON_SIDEWALK_COLOR{ 0.62f, 0.55f, 0.75f, 1.0f };
 	static constexpr XMFLOAT4 COLISEUM_FLOOR_COLOR{ 0.80f, 0.64f, 0.46f, 1.0f };
-	static constexpr XMFLOAT4 STATION_PLATFORM_COLOR{ 0.84f, 0.88f, 0.82f, 1.0f };
 	static_assert(sizeof(SURFACE_COLORS) / sizeof(SURFACE_COLORS[0]) == STAGE_SURFACE_ROAD, "SURFACE_COLORS must cover the first surfaces");
 	STAGE stage{};
-	if (!MapCalcBuild(map, 1.0f, stage)) stage = Stage::MakeIsland();
 	Number2DDrawBox(area, VOID_COLOR);
-	const float halfWidth = stage.HalfWidth + (stage.HasTerrain ? 0.0f : 2.0f);
-	const float halfDepth = stage.HalfDepth + (stage.HasTerrain ? 0.0f : 2.0f);
-	const float scale = (std::min)(area.Width / (halfWidth * 2.0f), area.Height / (halfDepth * 2.0f)) * 0.92f;
+	if (!MapCalcBuild(map, 1.0f, stage)) return;
+	const float scale = (std::min)(area.Width / (stage.HalfWidth * 2.0f), area.Height / (stage.HalfDepth * 2.0f)) * 0.92f;
 	const float centerX = area.X + area.Width * 0.5f, centerY = area.Y + area.Height * 0.5f;
 	const auto box = [&](float minX, float maxX, float minZ, float maxZ, const XMFLOAT4& color) {
 		Number2DDrawBox({ centerX + minX * scale, centerY - maxZ * scale, (maxX - minX) * scale, (maxZ - minZ) * scale }, color);
 	};
-	if (!stage.HasTerrain) {
-		box(stage.CenterX - stage.HalfWidth, stage.CenterX + stage.HalfWidth, stage.CenterZ - stage.HalfDepth, stage.CenterZ + stage.HalfDepth, ISLAND_COLOR);
-		for (int i = 0; i < stage.PlatformCount; ++i) {
-			const STAGE_PLATFORM& p = stage.Platforms[i];
-			box(p.CenterX - p.HalfWidth, p.CenterX + p.HalfWidth, p.CenterZ - p.HalfDepth, p.CenterZ + p.HalfDepth, { 0.32f, 0.50f, 0.30f, 1.0f });
-		}
-		return;
-	}
 	// 区画は上から順に調べるので、下の行（基準の床）から描いて上の行を重ねる。
 	// 区画のふち（回した区画・円・四隅を切った区画も）を多角形にし、1つ目の角からの三角形に分けて描く。
 	for (int i = stage.RegionCount - 1; i >= 0; --i) {
@@ -1044,7 +1029,6 @@ void CodexMenu::DrawMiniMap(STAGE_MAP map, const RECT2D& area) const
 		if (map == STAGE_MAP_MARKET && region.Surface == STAGE_SURFACE_BASE) color = SHORE_COLOR;
 		if (map == STAGE_MAP_NEON && region.Surface == STAGE_SURFACE_FLOOR) color = NEON_SIDEWALK_COLOR;
 		if (map == STAGE_MAP_COLISEUM && region.Surface == STAGE_SURFACE_FLOOR) color = COLISEUM_FLOOR_COLOR;
-		if (map == STAGE_MAP_STATION && region.Surface == STAGE_SURFACE_FLOOR) color = STATION_PLATFORM_COLOR;
 		float corners[STAGE_OUTLINE_MAX][2];
 		const int count = StageCalcRegionOutline(region, corners);
 		QUAD2D triangles[STAGE_OUTLINE_MAX];

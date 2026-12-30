@@ -13,12 +13,12 @@
 ------------------------------------------------------------------------------*/
 // STAGE_MAP の順。郵便局の見た目は子供部屋。
 static constexpr SE_ID AMBIENT[] = {
-	SE_AMBIENT_ROOM, SE_AMBIENT_MARKET, SE_AMBIENT_CITY, SE_AMBIENT_ARENA, SE_AMBIENT_STATION, SE_AMBIENT_ISLAND
+	SE_AMBIENT_ROOM, SE_AMBIENT_MARKET, SE_AMBIENT_CITY, SE_AMBIENT_ARENA
 };
 static_assert(sizeof(AMBIENT) / sizeof(AMBIENT[0]) == STAGE_MAP_COUNT, "マップ別の環境音");
-// マップごとの曲（STAGE_MAP の順。廃駅と浮島は曲がまだない）。
+// マップごとの曲（STAGE_MAP の順）。
 static constexpr BATTLE_SONG SONGS[] = {
-	BATTLE_SONG_POST_OFFICE, BATTLE_SONG_WORKSHOP, BATTLE_SONG_NEON, BATTLE_SONG_COLISEUM, BATTLE_SONG_NONE, BATTLE_SONG_NONE
+	BATTLE_SONG_POST_OFFICE, BATTLE_SONG_WORKSHOP, BATTLE_SONG_NEON, BATTLE_SONG_COLISEUM
 };
 static_assert(sizeof(SONGS) / sizeof(SONGS[0]) == STAGE_MAP_COUNT, "マップ別の曲");
 static constexpr int TIME_WARN_SECONDS = 10; // 残りがこの秒数以下になったら、1秒ごとに警告の音
@@ -140,7 +140,7 @@ void BattleSe::Update(bool inMatch, const FighterManager& fighters, const Camera
 			static constexpr SE_ID room[] = { SE_AMBIENT_CLOCK, SE_AMBIENT_BLOCKS, SE_AMBIENT_WINDUP,
 				SE_AMBIENT_BIRDS, SE_AMBIENT_CURTAIN, SE_AMBIENT_MUSICBOX };
 			const SE_ID accents[] = { room[(remaining / 13) % 6], SE_AMBIENT_CHATTER, SE_AMBIENT_TRAFFIC,
-				SE_COUNT, remaining % 2 ? SE_AMBIENT_TRAIN : SE_AMBIENT_BEAM, SE_AMBIENT_GUST };
+				SE_COUNT };
 			static_assert(sizeof(accents) / sizeof(accents[0]) == STAGE_MAP_COUNT);
 			const SE_ID accent = accents[stage.GetMap()];
 			if (accent != SE_COUNT) m_Accent.Play(accent, 0.64f);
@@ -278,7 +278,7 @@ void BattleSe::UpdateSlot(int slot, const FighterManager& fighters, const Camera
 			// 接地素材を持たない床はマップの代表音を使う。
 			static constexpr SE_ID steps[STAGE_MAP_COUNT] = {
 				SE_MOVE_STEP_DESK, SE_MOVE_STEP_BLOCK, SE_MOVE_STEP_PLASTIC,
-				SE_MOVE_STEP_RUBBER, SE_MOVE_STEP_BOOK, SE_MOVE_STEP_CLOTH
+				SE_MOVE_STEP_RUBBER
 			};
 			SePlayAt(steps[stage.GetMap()], feet, slot);
 		}

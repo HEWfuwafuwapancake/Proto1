@@ -54,6 +54,8 @@ namespace
 	// オプションの音量の段（ジャンルごと。SeInitialize では戻さない）
 	int s_VolumeLevels[SE_VOLUME_COUNT] = { VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL, VOLUME_DEFAULT_LEVEL };
 
+	constexpr float BATTLE_SE_SCALE = 0.80f; // 戦闘の効果音全体に掛ける倍率（曲を上げた分、重なったときの合計を増やさない）
+
 	// ジャンルの音量の倍率（全体は XAudio2 の出口で掛けるので、ここでは掛けない）。
 	float VolumeScale(SE_VOLUME genre)
 	{
@@ -62,7 +64,8 @@ namespace
 
 	float GetGenreScale(SE_ID id)
 	{
-		return VolumeScale(SE_TABLE[id].Genre);
+		const SE_VOLUME genre = SE_TABLE[id].Genre;
+		return VolumeScale(genre) * (genre == SE_VOLUME_BATTLE ? BATTLE_SE_SCALE : 1.0f);
 	}
 
 	// 候補を1つ選んで、決めた大きさ・左右で鳴らす。
@@ -81,6 +84,7 @@ namespace
 namespace
 {
 	constexpr const char* TITLE_SONG = "assets/sounds/bgm/M1_TitleCall.wav"; // 終わりと頭がつながる曲（繰り返して流す）
+	constexpr const char* VICTORY_SONG = "assets/sounds/bgm/V1_Victory.wav"; // 結果の画面の頭で1回流す（終わるとタイトル曲の頭につながる）
 	constexpr float TITLE_SONG_VOLUME = 0.40f;
 	// 試合中の曲（BATTLE_SONG の順。どれも終わりと頭がつながる）。
 	constexpr const char* BATTLE_SONGS[] = {
@@ -90,12 +94,14 @@ namespace
 		"assets/sounds/bgm/Colo1_SandHorn.wav",
 	};
 	static_assert(sizeof(BATTLE_SONGS) / sizeof(BATTLE_SONGS[0]) == BATTLE_SONG_COUNT, "試合中の曲の数");
-	constexpr float BATTLE_SONG_VOLUME = 0.35f; // 攻撃・被弾の音が曲に埋もれない大きさ
+	constexpr float BATTLE_SONG_VOLUME = 0.65f; // 攻撃の合間に曲がはっきり聞こえる大きさ（0.35 では攻撃音より10dB以上小さく、聞こえなかった）
 	int s_BattleSongs[BATTLE_SONG_COUNT] = { -1, -1, -1, -1 };
 	int s_BattleVoice = -1;
 	int s_TitleSong = -1;
+	int s_VictorySong = -1;
 	int s_TitleVoice = -1;
-	bool s_TitleStarted = false; // タイトルに入ってから曲を始めたか（読めなかったときに毎フレーム始め直さない）
+	bool s_LogoPlayed = false; // タイトルに入ってからロゴの音を鳴らしたか
+	bool s_TitleStarted = false; // メニューに入ってから曲を始めたか（読めなかったときに毎フレーム始め直さない）
 
 	void FileName(char (&name)[96], const SE_ENTRY& entry, int variant)
 	{
@@ -109,12 +115,13 @@ void SeFinalize()
 #ifdef _DEBUG
 	SeStopPreview();
 #endif
-	SeUpdateTitle(false);
+	SeUpdateTitle(false, false, false);
 	SeStopBattleSong();
 	SeSetListeners(nullptr, 0);
 	s_Engine.Finalize();
 	for (auto& loaded : s_Loaded) loaded = {};
 	s_TitleSong = -1;
+	s_VictorySong = -1;
 	for (int& song : s_BattleSongs) song = -1;
 }
 
@@ -133,6 +140,7 @@ void SeInitialize(void)
 	SeFinalize();
 	if (!s_Engine.Initialize()) return;
 	s_TitleSong = s_Engine.Load(TITLE_SONG);
+	s_VictorySong = s_Engine.Load(VICTORY_SONG);
 	for (int i = 0; i < BATTLE_SONG_COUNT; ++i) s_BattleSongs[i] = s_Engine.Load(BATTLE_SONGS[i]);
 	for (const SE_ENTRY& entry : SE_TABLE) {
 		SE_LOADED& loaded = s_Loaded[entry.Id];
@@ -158,9 +166,11 @@ void SePlaySlider(SE_VOLUME volume)
 	if (sound >= 0 && scale > 0.0f) s_Engine.Play(sound, slider.Volume * scale);
 }
 
-void SeUpdateTitle(bool title)
+void SeUpdateTitle(bool title, bool menu, bool victory)
 {
-	if (!title) {
+	if (title && !s_LogoPlayed) SePlay(SE_MENU_LOGO, 0.45f);
+	s_LogoPlayed = title;
+	if (!menu) {
 		s_Engine.Stop(s_TitleVoice);
 		s_TitleVoice = -1;
 		s_TitleStarted = false;
@@ -168,8 +178,8 @@ void SeUpdateTitle(bool title)
 	}
 	if (s_TitleStarted) return;
 	s_TitleStarted = true;
-	SePlay(SE_MENU_LOGO, 0.45f);
-	s_TitleVoice = s_Engine.PlayBackground(s_TitleSong, TITLE_SONG_VOLUME * VolumeScale(SE_VOLUME_BGM), SoundSlots::MUSIC);
+	s_TitleVoice = s_Engine.PlayBackground(s_TitleSong, TITLE_SONG_VOLUME * VolumeScale(SE_VOLUME_BGM), SoundSlots::MUSIC,
+		victory ? s_VictorySong : -1);
 }
 
 void SePlayBattleSong(BATTLE_SONG song)
@@ -267,6 +277,8 @@ void SeSetVolumeLevel(SE_VOLUME volume, int level)
 	s_VolumeLevels[volume] = level;
 	// 全体は出口の音量なので、鳴っている音にもすぐ効く。
 	if (volume == SE_VOLUME_MASTER) s_Engine.SetMasterVolume(static_cast<float>(level) / VOLUME_STEPS);
+	// メニューで流れている曲も、サウンドの画面で変えたらすぐ変わるようにする。
+	if (volume == SE_VOLUME_BGM) s_Engine.SetVolume(s_TitleVoice, TITLE_SONG_VOLUME * VolumeScale(SE_VOLUME_BGM));
 }
 
 int SeGetVolumePercent(SE_VOLUME volume)

@@ -225,7 +225,7 @@ bool Game::StartArmFilm(const std::string& setup, std::string& error)
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {
 		for (int i = 0; i < VERSUS_CPU_LEVEL_COUNT && m_Participants.IsCpu(slot); ++i) m_Participants.CycleCpu(slot, 1);
 	}
-	m_Scene.DebugStartMatch(GAME_RULE_DEBUG, STAGE_MAP_ISLAND);
+	m_Scene.DebugStartMatch(GAME_RULE_DEBUG, STAGE_MAP_DEFAULT);
 	ConfigurePlayers();
 	Restart(false);
 	m_Match.SkipCountdown(); // 撮影の手順は、始めてすぐ動ける前提で書いてある
@@ -489,7 +489,8 @@ void Game::Update()
 	UpdateFrame();
 	m_MenuSe.Update(before, GetMenuSeState(), back, decide, side, m_TuningResetSe, m_OptionsSaveSe);
 	const SCENE scene = m_Scene.GetScene();
-	SeUpdateTitle(scene == SCENE_GAME_START);
+	// 曲が止まるのは試合の始めの「3・2・1」だけ。試合のほかの画面はタイトルの曲を続け、結果の画面は勝利の曲から入る。
+	SeUpdateTitle(scene == SCENE_GAME_START, scene != SCENE_MATCH && scene != SCENE_PAUSE, scene == SCENE_RESULT);
 #ifdef _DEBUG
 	if (scene == SCENE_SOUND) {
 		if (KeyboardIsTrigger(VK_PRIOR)) SePreview(KeyboardWasShiftDown(VK_PRIOR) ? -10 : -1);

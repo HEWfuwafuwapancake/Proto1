@@ -1,5 +1,4 @@
-﻿#include <initializer_list>
-#include <math.h>
+﻿#include <math.h>
 #include "physics/mapcalc.h"
 
 //------------------------------------------------------------------------------
@@ -105,49 +104,6 @@ static constexpr float COLISEUM_RUINS[][2] = { { -4.7f, -17.1f }, { 4.7f, 17.1f 
 static constexpr float RUIN_WIDTH = 3.8f, RUIN_DEPTH = 1.2f, RUIN_TOP = 1.16f, RUIN_YAW = -0.25f;
 static constexpr VEC3 COLISEUM_SPAWNS[STAGE_SPAWN_MAX] = { { -16.0f, 0.0f, 0.0f }, { 16.0f, 0.0f, 0.0f }, { -12.0f, 0.0f, 9.0f }, { 12.0f, 0.0f, -9.0f } };
 
-// ---- 廃駅（仕様書 03。線路 Y = 0、ホーム Y = 1.5。戦闘範囲 X ±28・Z ±24） ----
-static constexpr float STATION_HALF_WIDTH = 28.0f, STATION_HALF_DEPTH = 24.0f;
-static constexpr float PLATFORM_TOP = 1.5f;			// ホームの上面
-static constexpr float PLATFORM_EDGE = 8.0f;		// ホームの線路側のふち（|Z|）
-static constexpr float ACCESS_X[] = { -25.0f, -1.8f, 24.4f };	// ホームと線路をつなぐ坂の中心の X
-static constexpr float ACCESS_WIDTH = 3.3f, ACCESS_LENGTH = 4.4f;
-static constexpr float TRAIN_X[] = { -18.5f, -8.3f };	// 廃電車の中心の X
-static constexpr float TRAIN_Z = -3.6f;
-static constexpr float TRAIN_LENGTH = 9.62f, TRAIN_WIDTH = 3.05f, TRAIN_TOP = 3.22f;	// 車体
-static constexpr float TRAIN_ROOF_INSET = 0.35f, TRAIN_ROOF_WIDTH = 2.7f, TRAIN_ROOF_TOP = 3.5f;	// 屋根
-/// @brief 屋根付き待合所（中心と幅）
-struct STATION_SHELTER
-{
-	float X, Z, Width;	// 中心の X・Z と、屋根の全体の幅
-};
-static constexpr STATION_SHELTER SHELTERS[] = { { -10.0f, -21.1f, 16.0f }, { 1.5f, 21.1f, 13.0f } };
-static constexpr float SHELTER_POST_INSET = 1.1f;		// 柱を屋根の端から内側へ置く距離
-static constexpr float SHELTER_POST_WIDTH = 0.24f, SHELTER_POST_DEPTH = 0.26f, SHELTER_POST_TOP = 5.22f;
-static constexpr float SHELTER_ROOF_DEPTH = 3.7f, SHELTER_ROOF_TOP = 5.52f;
-static constexpr float SHELTER_LEFT_RATE = 0.54f, SHELTER_RIGHT_RATE = 0.27f;	// 屋根の左右の板の幅（真ん中は抜けている）
-static constexpr float BENCH_WIDTH = 3.65f, BENCH_DEPTH = 0.64f, BENCH_TOP = 2.16f;
-static constexpr float STATION_TREES[][2] = { { -25.0f, -21.0f }, { 8.0f, -22.7f }, { 25.6f, -14.0f }, { -26.0f, 12.8f }, { -12.4f, 22.4f }, { 25.0f, 22.2f } };
-static constexpr float TRUNK_SIZE = 0.30f, TRUNK_HEIGHT = 2.92f;
-/// @brief 瓦礫1つ（中心・幅・高さ・奥行き。ホームの上に置く）
-struct STATION_RUBBLE
-{
-	float X, Z, Width, Height, Depth;	// 中心の X・Z、幅（X）・高さ・奥行き（Z）
-};
-static constexpr STATION_RUBBLE RUBBLE[] = {
-	{ -14.6f, -11.2f, 3.8f, 1.12f, 0.82f }, { 7.2f, -18.8f, 2.5f, 1.3f, 0.85f },
-	{ -3.4f, 12.4f, 3.6f, 1.25f, 0.9f }, { 25.3f, 9.7f, 2.3f, 0.85f, 1.1f },
-};
-static constexpr float VIADUCT_X = 10.0f;			// 倒壊ビルの中心線の中心の X（Z は 0）
-static constexpr float VIADUCT_YAW = 0.435f;		// 倒壊ビルの中心線の向き
-static constexpr float VIADUCT_WIDTH = 5.8f;
-static constexpr float VIADUCT_HALF_LENGTH = 18.0f;
-static constexpr float VIADUCT_PEAK_AT = 3.8f;		// 中心線に沿って、いちばん高い所の位置
-static constexpr float VIADUCT_PEAK_TOP = 6.4f;		// いちばん高い所の上面
-static constexpr VEC3 STATION_SPAWNS[STAGE_SPAWN_MAX] = {
-	{ -22.0f, PLATFORM_TOP, -16.0f }, { 22.0f, PLATFORM_TOP, 16.0f }, { 22.0f, PLATFORM_TOP, -16.0f }, { -22.0f, PLATFORM_TOP, 16.0f },
-};
-
-
 STAGE_MAP MapCalcCycle(STAGE_MAP map, int direction)
 {
 	return static_cast<STAGE_MAP>((map + direction % STAGE_MAP_COUNT + STAGE_MAP_COUNT) % STAGE_MAP_COUNT);
@@ -155,9 +111,9 @@ STAGE_MAP MapCalcCycle(STAGE_MAP map, int direction)
 
 // 中心・大きさ・上面の高さから、平らな箱の区画を作る（回すときは中心のまわりに回す）。
 static STAGE_REGION BoxRegion(float x, float z, float width, float depth, float top, STAGE_SURFACE surface,
-	bool solid = true, float yaw = 0.0f)
+	float yaw = 0.0f)
 {
-	STAGE_REGION region{ x - width * 0.5f, x + width * 0.5f, z - depth * 0.5f, z + depth * 0.5f, 0.0f, top, 0.0f, 0.0f, solid, surface };
+	STAGE_REGION region{ x - width * 0.5f, x + width * 0.5f, z - depth * 0.5f, z + depth * 0.5f, 0.0f, top, 0.0f, 0.0f, true, surface };
 	region.Yaw = yaw;
 	return region;
 }
@@ -241,80 +197,12 @@ static void BuildColiseum(STAGE& stage)
 		AddRegion(stage, BoxRegion(COLISEUM_COLUMNS[i][0], COLISEUM_COLUMNS[i][1], COLUMN_WIDTH, COLUMN_WIDTH, COLUMN_HEIGHT, STAGE_SURFACE_PILLAR));
 	}
 	for (const auto& ruin : COLISEUM_RUINS) {
-		AddRegion(stage, BoxRegion(ruin[0], ruin[1], RUIN_WIDTH, RUIN_DEPTH, RUIN_TOP, STAGE_SURFACE_BLOCK, true, RUIN_YAW));
+		AddRegion(stage, BoxRegion(ruin[0], ruin[1], RUIN_WIDTH, RUIN_DEPTH, RUIN_TOP, STAGE_SURFACE_BLOCK, RUIN_YAW));
 	}
 	STAGE_REGION floor = BoxRegion(0.0f, 0.0f, COLISEUM_RADIUS * 2.0f, COLISEUM_RADIUS * 2.0f, 0.0f, STAGE_SURFACE_FLOOR);
 	floor.Radius = COLISEUM_RADIUS;
 	AddRegion(stage, floor);
 	SetSpawns(stage, COLISEUM_SPAWNS);
-}
-
-// 倒壊ビルの中心線に沿った位置での上面の高さ（両端がホームの高さ、VIADUCT_PEAK_AT がいちばん高い）。
-static float ViaductTop(float along)
-{
-	const float rate = along < VIADUCT_PEAK_AT
-		? (along + VIADUCT_HALF_LENGTH) / (VIADUCT_PEAK_AT + VIADUCT_HALF_LENGTH)
-		: (VIADUCT_HALF_LENGTH - along) / (VIADUCT_HALF_LENGTH - VIADUCT_PEAK_AT);
-	return PLATFORM_TOP + (VIADUCT_PEAK_TOP - PLATFORM_TOP) * rate;
-}
-
-// 倒壊ビルの1区間（中心線に沿った位置 start〜end）を、中心線の向きに上り下りする片面の坂にする。
-static STAGE_REGION ViaductRegion(float start, float end)
-{
-	const float s = sinf(VIADUCT_YAW), c = cosf(VIADUCT_YAW);
-	const float middle = (start + end) * 0.5f;
-	const float grade = (ViaductTop(end) - ViaductTop(start)) / (end - start);
-	STAGE_REGION region = BoxRegion(VIADUCT_X + middle * s, middle * c, VIADUCT_WIDTH, end - start, 0.0f, STAGE_SURFACE_DECK, false, VIADUCT_YAW);
-	// 中心線に沿った位置は along = (x − VIADUCT_X) sin ＋ z cos。高さ = 始まりの高さ ＋ grade × (along − start) を x・z の式にする。
-	region.BaseY = ViaductTop(start) - grade * (start + VIADUCT_X * s);
-	region.SlopeX = grade * s;
-	region.SlopeZ = grade * c;
-	return region;
-}
-
-static void BuildStation(STAGE& stage)
-{
-	BeginTerrain(stage, STATION_HALF_WIDTH, STATION_HALF_DEPTH, 0.0f);
-	// 片面の足場（倒壊ビル・待合所の屋根）は、下をくぐれるように、下の区画より先に調べる。
-	AddRegion(stage, ViaductRegion(-VIADUCT_HALF_LENGTH, VIADUCT_PEAK_AT));
-	AddRegion(stage, ViaductRegion(VIADUCT_PEAK_AT, VIADUCT_HALF_LENGTH));
-	for (const STATION_SHELTER& shelter : SHELTERS) {
-		const float left = shelter.Width * SHELTER_LEFT_RATE, right = shelter.Width * SHELTER_RIGHT_RATE;
-		AddRegion(stage, BoxRegion(shelter.X - (shelter.Width - left) * 0.5f, shelter.Z, left, SHELTER_ROOF_DEPTH, SHELTER_ROOF_TOP, STAGE_SURFACE_DECK, false));
-		AddRegion(stage, BoxRegion(shelter.X + (shelter.Width - right) * 0.5f, shelter.Z, right, SHELTER_ROOF_DEPTH, SHELTER_ROOF_TOP, STAGE_SURFACE_DECK, false));
-	}
-	for (float x : TRAIN_X) {
-		AddRegion(stage, BoxRegion(x, TRAIN_Z, TRAIN_LENGTH - TRAIN_ROOF_INSET, TRAIN_ROOF_WIDTH, TRAIN_ROOF_TOP, STAGE_SURFACE_BLOCK));
-		AddRegion(stage, BoxRegion(x, TRAIN_Z, TRAIN_LENGTH, TRAIN_WIDTH, TRAIN_TOP, STAGE_SURFACE_BLOCK));
-	}
-	for (const STATION_SHELTER& shelter : SHELTERS) {
-		for (float side : { -1.0f, 1.0f }) {
-			const float x = shelter.X + side * (shelter.Width * 0.5f - SHELTER_POST_INSET);
-			AddRegion(stage, BoxRegion(x, shelter.Z, SHELTER_POST_WIDTH, SHELTER_POST_DEPTH, SHELTER_POST_TOP, STAGE_SURFACE_BLOCK));
-		}
-		AddRegion(stage, BoxRegion(shelter.X, shelter.Z, BENCH_WIDTH, BENCH_DEPTH, BENCH_TOP, STAGE_SURFACE_BLOCK));
-	}
-	for (const auto& tree : STATION_TREES) AddRegion(stage, BoxRegion(tree[0], tree[1], TRUNK_SIZE, TRUNK_SIZE, PLATFORM_TOP + TRUNK_HEIGHT, STAGE_SURFACE_BLOCK));
-	for (const STATION_RUBBLE& rubble : RUBBLE) {
-		AddRegion(stage, BoxRegion(rubble.X, rubble.Z, rubble.Width, rubble.Depth, PLATFORM_TOP + rubble.Height, STAGE_SURFACE_BLOCK));
-	}
-	// ホームと線路をつなぐ坂（線路側の端が高さ 0、ホーム側の端がホームの高さ）。
-	const float grade = PLATFORM_TOP / ACCESS_LENGTH;
-	const float rampZ = PLATFORM_EDGE - ACCESS_LENGTH * 0.5f;
-	for (float sign : { -1.0f, 1.0f }) {
-		for (float x : ACCESS_X) {
-			STAGE_REGION ramp = BoxRegion(x, sign * rampZ, ACCESS_WIDTH, ACCESS_LENGTH, 0.0f, STAGE_SURFACE_RAMP);
-			ramp.BaseY = -(PLATFORM_EDGE - ACCESS_LENGTH) * grade;	// H = grade × (|z| − 線路側の端の |z|)
-			ramp.SlopeZ = sign * grade;
-			AddRegion(stage, ramp);
-		}
-	}
-	const float platformDepth = STATION_HALF_DEPTH - PLATFORM_EDGE;
-	for (float sign : { -1.0f, 1.0f }) {
-		AddRegion(stage, BoxRegion(0.0f, sign * (PLATFORM_EDGE + platformDepth * 0.5f), STATION_HALF_WIDTH * 2.0f, platformDepth, PLATFORM_TOP, STAGE_SURFACE_FLOOR));
-	}
-	AddRegion(stage, BoxRegion(0.0f, 0.0f, STATION_HALF_WIDTH * 2.0f, STATION_HALF_DEPTH * 2.0f, 0.0f, STAGE_SURFACE_ROAD));
-	SetSpawns(stage, STATION_SPAWNS);
 }
 
 // 標準倍率で作ったステージの XZ を倍率倍にする（坂の傾きは 1/倍率 にして、台帳を x = 世界X ÷ s で引くのと同じにする。高さはそのまま）。
@@ -357,7 +245,6 @@ bool MapCalcBuild(STAGE_MAP map, float scale, STAGE& stage)
 	case STAGE_MAP_MARKET: BuildLedger(MARKET_ROWS, MARKET_POINTS, stage); break;
 	case STAGE_MAP_NEON: BuildNeon(stage); break;
 	case STAGE_MAP_COLISEUM: BuildColiseum(stage); break;
-	case STAGE_MAP_STATION: BuildStation(stage); break;
 	default: return false;
 	}
 	ScaleStage(stage, scale);

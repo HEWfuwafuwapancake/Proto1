@@ -4,12 +4,19 @@
 #include <xaudio2.h>
 #include <cstdio>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 #include "audio/wavcalc.h"
 #include "audio/sespatialcalc.h"
 #include "core/debug_ostream.h"
 
 #pragma comment (lib, "xaudio2.lib")
+
+/*------------------------------------------------------------------------------
+	調整用の値
+------------------------------------------------------------------------------*/
+// ゲーム全体の音の大きさ（オプションの「全体」が 100% のときの倍率。音が重なっても割れにくくする余裕にもなる）
+static constexpr float OUTPUT_VOLUME = 0.5f;
 
 /// 読み込んだ1つの音（ファイルの中身をそのまま持ち、波形はその中を指す）
 struct SoundEngine::Clip
@@ -155,7 +162,7 @@ int SoundEngine::Load(const char* path)
 	return static_cast<int>(m_Clips.size()) - 1;
 }
 
-int SoundEngine::PlayClip(int sound, float volume, float pitch, bool panned, float pan, int backgroundSlot)
+int SoundEngine::PlayClip(int sound, float volume, float pitch, bool panned, float pan, int backgroundSlot, int intro)
 {
 	if (m_XAudio == nullptr || sound < 0 || sound >= static_cast<int>(m_Clips.size())) return -1;
 	// 同じフレーム中に鳴り終わった音も回収する。環境音と曲は専用の枠を使い、繰り返して鳴らす。
@@ -178,6 +185,16 @@ int SoundEngine::PlayClip(int sound, float volume, float pitch, bool panned, flo
 	slot.Channels = clip.Format.nChannels;
 	if (pitch > 0.0f && pitch != 1.0f) slot.Source->SetFrequencyRatio(pitch);
 	if (panned) ApplyPan(slot, pan);
+	// 前奏があれば先に並べ、終わると同じ声のまま繰り返しへ続ける（形式が同じ音だけ）。
+	if (background && intro >= 0 && intro < static_cast<int>(m_Clips.size())) {
+		const Clip& head = m_Clips[intro];
+		if (memcmp(&head.Format, &clip.Format, sizeof(WAVEFORMATEX)) == 0) {
+			XAUDIO2_BUFFER first{};
+			first.AudioBytes = static_cast<UINT32>(head.DataSize);
+			first.pAudioData = head.File.data() + head.DataOffset;
+			slot.Source->SubmitSourceBuffer(&first);
+		}
+	}
 	if (FAILED(slot.Source->SubmitSourceBuffer(&buffer)) || FAILED(slot.Source->Start(0))) {
 		DestroySlot(use);
 		return -1;
@@ -187,12 +204,12 @@ int SoundEngine::PlayClip(int sound, float volume, float pitch, bool panned, flo
 
 int SoundEngine::Play(int sound, float volume, float pitch, bool panned, float pan)
 {
-	return PlayClip(sound, volume, pitch, panned, pan, -1);
+	return PlayClip(sound, volume, pitch, panned, pan, -1, -1);
 }
 
-int SoundEngine::PlayBackground(int sound, float volume, int slot)
+int SoundEngine::PlayBackground(int sound, float volume, int slot, int intro)
 {
-	return PlayClip(sound, volume, 1.0f, false, 0.0f, slot);
+	return PlayClip(sound, volume, 1.0f, false, 0.0f, slot, intro);
 }
 
 void SoundEngine::SetMix(int voice, float volume, float pan)
@@ -201,6 +218,12 @@ void SoundEngine::SetMix(int voice, float volume, float pan)
 	if (slot < 0) return;
 	m_Voices[slot].Source->SetVolume(volume);
 	ApplyPan(m_Voices[slot], pan);
+}
+
+void SoundEngine::SetVolume(int voice, float volume)
+{
+	const int slot = m_Slots.Find(voice);
+	if (slot >= 0) m_Voices[slot].Source->SetVolume(volume);
 }
 
 void SoundEngine::Stop(int voice)
@@ -234,5 +257,5 @@ void SoundEngine::SetMuted(bool muted)
 
 void SoundEngine::ApplyVolume()
 {
-	if (m_Master) m_Master->SetVolume(m_Muted ? 0.0f : m_MasterVolume);
+	if (m_Master) m_Master->SetVolume(m_Muted ? 0.0f : m_MasterVolume * OUTPUT_VOLUME);
 }

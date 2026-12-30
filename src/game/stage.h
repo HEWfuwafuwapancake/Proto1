@@ -10,25 +10,23 @@ struct ID3D11ShaderResourceView;
 /// @file stage.h
 /// @brief ステージ（浮島と高台・対戦マップの地形）。場外の線は下だけ
 /// @details 浮島の大きさ・高台の配置・場外の下の線は stage.cpp の「調整用の値」にある。計算は physics/stagecalc.h・mapcalc.h。
-///          ネオンビル群・コロシアム・廃駅は、見た目を assets/models/maps/ のモデル（頂点の色にライトを焼き込んだ GLB）で描く。
+///          ネオンビル群・コロシアムは、見た目を assets/models/maps/ のモデル（頂点の色にライトを焼き込んだ GLB）で描く。
 ///          郵便局は区画の箱にテクスチャを貼り、まわりに子供部屋（壁・窓・Maya のセット・家具。assets/models/maps/toyroom/）を描く（見た目だけ）
 
-/// @brief 浮島・高台・場外の線と、対戦マップの地形・倒れる柱を管理する
+/// @brief 対戦マップの地形・場外の線・倒れる柱を管理する
 class Stage
 {
 public:
 
-	/// @brief 浮島・高台・場外の線を「調整用の値」から決め、マップのモデルを読む（ShapeInitialize・ModelInitialize のあと、FighterManager::Initialize の前に呼ぶ）
+	/// @brief 平らな床を用意し、マップのモデルを読む（ShapeInitialize・ModelInitialize のあと、FighterManager::Initialize の前に呼ぶ）
 	void Initialize(void);
 
-	/// @brief 状態を最初に戻す（浮島にし、空の色も浮島の色にする）
+	/// @brief 状態を最初に戻す（マップを決める前の平らな床にし、空の色もはじめの色にする）
 	void Reset(void);
-	/// @brief 標準の広さの浮島と高台のステージを作る（マップ選択の上から見た図にも使う）
-	/// @return 浮島のステージ
-	static STAGE MakeIsland(void);
-	/// @brief 浮島の幅・奥行きと高台の配置を元の値から指定倍率にする（高さと高台の大きさはそのまま）
-	void SetSizeScale(float scale);
-	/// @brief 試合で使うマップを、指定の広さの倍率で作り直す（浮島は SetSizeScale と同じ）
+	/// @brief 段差のない平らな床のステージを作る（マップを決める前と、撮影用の床に使う）
+	/// @return 平らな床のステージ
+	static STAGE MakeFlatFloor(void);
+	/// @brief 試合で使うマップを、指定の広さの倍率で作り直す
 	/// @param map マップ
 	/// @param scale マップの広さの倍率
 	/// @param ringOutDistance 外周から横の場外の壁までの距離（0 より小さければ横の壁なし）
@@ -36,7 +34,7 @@ public:
 	/// @brief 今のマップを取得する
 	STAGE_MAP GetMap() const { return m_Map; }
 #ifdef _DEBUG
-	/// @brief 撮影用（Debug だけ）：浮島を、高台のない広い平らな床にする（SetMap で浮島にしたあとに呼ぶ）
+	/// @brief 撮影用（Debug だけ）：ステージを、段差のない広い平らな床に替える（場外の線を決める SetMap のあとに呼ぶ）
 	/// @param halfSize 床の横幅・奥行きの半分
 	void DebugSetFlatFloor(float halfSize);
 #endif
@@ -51,10 +49,10 @@ public:
 	/// @brief ステージを更新する（毎フレーム呼ぶ。今は何もしない。崩れる・縮むなどは入れないと決まっている）
 	void Update(void);
 
-	/// @brief 浮島と高台、または対戦マップの地形を描く（render/shape.h の箱を使う）
+	/// @brief 対戦マップの地形（撮影用なら平らな床）を描く（render/shape.h の箱を使う）
 	void Draw(void) const;
 
-	/// @brief 浮島・高台・場外の線を取得する（着地や場外の判定に使う）
+	/// @brief 地形と場外の線を取得する（着地や場外の判定に使う）
 	/// @return ステージ
 	const STAGE& GetStage(void) const;
 
@@ -101,7 +99,7 @@ private:
 	static constexpr int TOY_FURNITURE_MAX = 10;	// 家具の数（stage.cpp の TOY_FURNITURE と同じ）
 
 	STAGE m_Stage = {};		// 浮島・高台・場外の線
-	STAGE_MAP m_Map = STAGE_MAP_ISLAND;	// 今のマップ
+	STAGE_MAP m_Map = STAGE_MAP_DEFAULT;	// 今のマップ
 	float m_Scale = 1.0f;	// 今のマップの広さの倍率
 	PillarCalc m_Pillars;	// 倒れる柱（コロシアム）
 	int m_MapModels[STAGE_MAP_COUNT] = {};	// マップごとの景観のモデル（モデルで描かないマップと読めなかったマップは -1）

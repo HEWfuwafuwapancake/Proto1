@@ -21,7 +21,7 @@ struct STAGE_PLATFORM
 	float Thickness;	///< 高台の描画上の厚さ
 };
 
-/// @brief 地形の区画の最大数（廃駅が 35）
+/// @brief 地形の区画の最大数（今いちばん多いのはネオンビル群の 27）
 static constexpr int STAGE_REGION_MAX = 40;
 /// @brief 開始・復活の候補（P1〜P4）の数
 static constexpr int STAGE_SPAWN_MAX = 4;
@@ -62,11 +62,10 @@ enum STAGE_SURFACE
 	STAGE_SURFACE_TRAM,			///< 市場の北の高い橋（市電の屋根）
 	STAGE_SURFACE_SHUTTER,		///< 市場の南の高い橋（シャッター）
 	STAGE_SURFACE_BASE,			///< 市場の建物の基礎
-	STAGE_SURFACE_ROAD,			///< ネオンビル群の車道と、廃駅の線路（いちばん低い通り道）
-	STAGE_SURFACE_BLOCK,		///< 上に乗れる障害物（ビル・車・電車・柱・瓦礫など。カプセルは出さない）
+	STAGE_SURFACE_ROAD,			///< ネオンビル群の車道
+	STAGE_SURFACE_BLOCK,		///< 上に乗れる障害物（ビル・車・石壁など。カプセルは出さない）
 	STAGE_SURFACE_PAD,			///< ジャンプ台（立って乗ると真上へ打ち上げる）
 	STAGE_SURFACE_PILLAR,		///< 攻撃で倒れる柱（コロシアム。倒れ方は physics/pillarcalc.h）
-	STAGE_SURFACE_DECK,			///< 片面の足場（廃駅の倒壊ビル・待合所の屋根）
 };
 
 /// @brief 地形の1区画（範囲の中なら上面の高さ H = BaseY + SlopeX × x + SlopeZ × z）
