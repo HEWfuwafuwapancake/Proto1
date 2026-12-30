@@ -489,8 +489,8 @@ void Game::Update()
 	UpdateFrame();
 	m_MenuSe.Update(before, GetMenuSeState(), back, decide, side, m_TuningResetSe, m_OptionsSaveSe);
 	const SCENE scene = m_Scene.GetScene();
-	// タイトルの曲は、試合と結果のほかの画面（対戦方法・オプション・キャラ選択・マップ選択など）で続けて流す。
-	SeUpdateTitle(scene == SCENE_GAME_START, scene != SCENE_MATCH && scene != SCENE_PAUSE && scene != SCENE_RESULT);
+	// 曲が止まるのは試合の始めの「3・2・1」だけ。試合のほかの画面はタイトルの曲を続け、結果の画面は勝利の曲から入る。
+	SeUpdateTitle(scene == SCENE_GAME_START, scene != SCENE_MATCH && scene != SCENE_PAUSE, scene == SCENE_RESULT);
 #ifdef _DEBUG
 	if (scene == SCENE_SOUND) {
 		if (KeyboardIsTrigger(VK_PRIOR)) SePreview(KeyboardWasShiftDown(VK_PRIOR) ? -10 : -1);

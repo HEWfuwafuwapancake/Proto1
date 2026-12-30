@@ -147,10 +147,11 @@ void SePlayBattleSong(BATTLE_SONG song);
 /// @brief 試合中の曲を止める（流れていなければ何もしない）
 void SeStopBattleSong(void);
 
-/// @brief タイトルの曲を、メニューの間ずっと続けて流す（毎フレーム呼ぶ。画面が替わっても頭に戻さない）
+/// @brief タイトルの曲を、試合のほかの画面でずっと続けて流す（毎フレーム呼ぶ。画面が替わっても頭に戻さない）
 /// @param title タイトルの画面か（true：入ったときにロゴの音を鳴らす、false：鳴らさない）
 /// @param menu 曲を流す画面か（true：始める・続ける、false：止める）
-void SeUpdateTitle(bool title, bool menu);
+/// @param victory 曲を始めるときに勝利の曲から入るか（true：勝利の曲を1回流してからタイトルの曲へ続ける、false：タイトルの曲から）
+void SeUpdateTitle(bool title, bool menu, bool victory);
 #ifdef _DEBUG
 /// @brief 試聴候補を移動して再生する（0 は選択中を再生）
 void SePreview(int offset);

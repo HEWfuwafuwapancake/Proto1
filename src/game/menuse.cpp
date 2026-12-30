@@ -30,10 +30,9 @@ void MenuSe::Update(const MENU_SE_STATE& before, const MENU_SE_STATE& after, boo
 		}
 	}
 	if (before.Scene != after.Scene) {
-		// 結果画面に移ったら、順位を出す音（時間切れで移るのでボタンは見ない）。
+		// 結果画面に移ったら、幕が開く音（時間切れで移るのでボタンは見ない。優勝のメロディは勝利の曲が受け持つ）。
 		if (after.Scene == SCENE_RESULT) {
 			SePlay(SE_RESULT_CURTAIN, 0.45f);
-			SePlay(SE_RESULT_FIRST);
 			return;
 		}
 		// 試合が時間切れで結果へ移るときなど、ボタンを押していない切り替えでは鳴らさない。

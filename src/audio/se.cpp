@@ -84,6 +84,7 @@ namespace
 namespace
 {
 	constexpr const char* TITLE_SONG = "assets/sounds/bgm/M1_TitleCall.wav"; // 終わりと頭がつながる曲（繰り返して流す）
+	constexpr const char* VICTORY_SONG = "assets/sounds/bgm/V1_Victory.wav"; // 結果の画面の頭で1回流す（終わるとタイトル曲の頭につながる）
 	constexpr float TITLE_SONG_VOLUME = 0.40f;
 	// 試合中の曲（BATTLE_SONG の順。どれも終わりと頭がつながる）。
 	constexpr const char* BATTLE_SONGS[] = {
@@ -97,6 +98,7 @@ namespace
 	int s_BattleSongs[BATTLE_SONG_COUNT] = { -1, -1, -1, -1 };
 	int s_BattleVoice = -1;
 	int s_TitleSong = -1;
+	int s_VictorySong = -1;
 	int s_TitleVoice = -1;
 	bool s_LogoPlayed = false; // タイトルに入ってからロゴの音を鳴らしたか
 	bool s_TitleStarted = false; // メニューに入ってから曲を始めたか（読めなかったときに毎フレーム始め直さない）
@@ -113,12 +115,13 @@ void SeFinalize()
 #ifdef _DEBUG
 	SeStopPreview();
 #endif
-	SeUpdateTitle(false, false);
+	SeUpdateTitle(false, false, false);
 	SeStopBattleSong();
 	SeSetListeners(nullptr, 0);
 	s_Engine.Finalize();
 	for (auto& loaded : s_Loaded) loaded = {};
 	s_TitleSong = -1;
+	s_VictorySong = -1;
 	for (int& song : s_BattleSongs) song = -1;
 }
 
@@ -137,6 +140,7 @@ void SeInitialize(void)
 	SeFinalize();
 	if (!s_Engine.Initialize()) return;
 	s_TitleSong = s_Engine.Load(TITLE_SONG);
+	s_VictorySong = s_Engine.Load(VICTORY_SONG);
 	for (int i = 0; i < BATTLE_SONG_COUNT; ++i) s_BattleSongs[i] = s_Engine.Load(BATTLE_SONGS[i]);
 	for (const SE_ENTRY& entry : SE_TABLE) {
 		SE_LOADED& loaded = s_Loaded[entry.Id];
@@ -162,7 +166,7 @@ void SePlaySlider(SE_VOLUME volume)
 	if (sound >= 0 && scale > 0.0f) s_Engine.Play(sound, slider.Volume * scale);
 }
 
-void SeUpdateTitle(bool title, bool menu)
+void SeUpdateTitle(bool title, bool menu, bool victory)
 {
 	if (title && !s_LogoPlayed) SePlay(SE_MENU_LOGO, 0.45f);
 	s_LogoPlayed = title;
@@ -174,7 +178,8 @@ void SeUpdateTitle(bool title, bool menu)
 	}
 	if (s_TitleStarted) return;
 	s_TitleStarted = true;
-	s_TitleVoice = s_Engine.PlayBackground(s_TitleSong, TITLE_SONG_VOLUME * VolumeScale(SE_VOLUME_BGM), SoundSlots::MUSIC);
+	s_TitleVoice = s_Engine.PlayBackground(s_TitleSong, TITLE_SONG_VOLUME * VolumeScale(SE_VOLUME_BGM), SoundSlots::MUSIC,
+		victory ? s_VictorySong : -1);
 }
 
 void SePlayBattleSong(BATTLE_SONG song)
