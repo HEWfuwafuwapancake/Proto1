@@ -80,6 +80,9 @@ struct ARM_BODY_CLIP
 	ATTACK_CLIP Kind = ATTACK_CLIP::KatanaIai; ///< 攻撃の種類
 	float Time = 0.0f; ///< クリップの再生位置の秒
 	bool FullBody = false; ///< 重ねる範囲を設定する（true：全身、false：上半身だけ）
+	float Legs = 1.0f; ///< FullBody のとき、下半身に重ねる重み（0〜1）
+	ATTACK_CLIP Mix = ATTACK_CLIP::KatanaIai; ///< 同じ再生位置で混ぜる攻撃の種類（MixWeight が 0 なら使わない）
+	float MixWeight = 0.0f; ///< Mix の重み（0〜1）
 };
 
 /// @brief 使った人の画面に見せる、大きな技の後隙（腕を使えない時間）
@@ -104,6 +107,11 @@ public:
 	virtual void Draw() = 0;
 	/// @brief 表彰台の肩位置・腕と手先の向き・倍率で、装備本体だけを描く
 	virtual void DrawPodium(const VEC3&, const VEC3&, const VEC3&, float) const {}
+	/// @brief カプセルに飾る形を描く（基本は表彰台と同じ形）
+	/// @param root 根元の位置
+	/// @param dir 根元から先への向き
+	/// @param size 大きさの倍率
+	virtual void DrawDisplay(const VEC3& root, const VEC3& dir, float size) const { DrawPodium(root, dir, dir, size); }
 	/// @brief 待機に戻す（保持している敵はダメージなしで離す）
 	virtual void Reset() = 0;
 	/// @brief 吹っ飛びやしびれで動作を中断する（基本は待機に戻す）
@@ -191,6 +199,8 @@ protected:
 	FighterManager& GetFighters() const { return *m_Links.Fighters; }
 	/// @brief 自分のスロット番号を取得する
 	int GetSlot() const { return m_Links.Slot; }
+	/// @brief 腕の管理への参照を取得する（もう片方の手の動きを読む）
+	const ArmManager& GetArms() const { return *m_Links.Arms; }
 	/// @brief カメラへの参照を取得する
 	const Camera& GetCamera() const { return *m_Links.CameraObject; }
 	/// @brief 通り抜けの終了方向と命中相手をカメラへ渡す

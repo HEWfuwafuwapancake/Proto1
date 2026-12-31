@@ -65,6 +65,14 @@ struct SKINNED_BONES
 	XMFLOAT4X4 Matrices[SHADER_MAX_BONES]; ///< HLSL の列優先の並びにした行列
 };
 
+/// @brief b7 に送る、部品のモデルの切り取り・光と、輪の膜の値
+struct SHADER_RIG
+{
+	XMFLOAT4 ClipA; ///< 部品のモデル：切り取る面1（法線が 0 なら切らない）。膜：渦の秒・回る速さの倍率・穴の半径・拳の模様の濃さ
+	XMFLOAT4 ClipB; ///< 部品のモデル：切り取る面2（法線が 0 なら切らない）
+	XMFLOAT4 Mode; ///< x：合図の光の明るさ、y：切り口の光の幅、z：部品のモデルなら 1、w：膜の見えている側（0：膜ではない、1：表、2：裏）
+};
+
 /// @brief シェーダーと定数バッファを作る
 /// @param pDevice デバイス
 /// @param pContext デバイスコンテキスト
@@ -139,6 +147,9 @@ void Shader_Begin();
 
 /// @brief スキニング用の頂点シェーダーとレイアウトに切り替える
 void Shader_BeginSkinned();
+
+/// @brief 部品のモデルと輪の膜の値を設定する（描き終えたら {} で戻す）
+void Shader_SetRig(const SHADER_RIG& rig);
 
 /// @brief 今描くメッシュの骨のパレットを設定する
 void Shader_SetSkinnedBones(const SKINNED_BONES& bones);

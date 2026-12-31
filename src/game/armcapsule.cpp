@@ -21,7 +21,7 @@ static_assert(ArmCapsuleCalc::TYPE_COUNT == ARM_TYPE_STRONGEST, "袋には最強
 static_assert(sizeof(ARM_CAPSULE_COLORS) / sizeof(ARM_CAPSULE_COLORS[0]) == ArmCapsuleCalc::TYPE_COUNT, "腕ごとに色を設定する");
 
 // 静止ポーズの全長の目安（m）。触手・ハンマー・拳・レーザー・刀・鉄球・槍・ミサイル・最強。
-static constexpr float DISPLAY_LENGTH[] = { 1.90f, 2.20f, 1.60f, 2.10f, 3.10f, 1.90f, 2.35f, 1.68f, 0.92f };
+static constexpr float DISPLAY_LENGTH[] = { 1.90f, 2.20f, 1.60f, 2.10f, 3.10f, 1.90f, 2.35f, 1.68f, 1.5f };
 static_assert(sizeof(DISPLAY_LENGTH) / sizeof(float) == ARM_TYPE_STRONGEST + 1);
 static constexpr XMFLOAT4 WHITE{ 1, 1, 1, 1 };
 static constexpr XMFLOAT4 GOLD{ 1, 0.68f, 0.08f, 1 };
@@ -97,21 +97,8 @@ void ArmCapsule::DrawShell(const ArmManager& arms, int type, const VEC3& center,
 		pose.Shoulder.Y = 0.55f * r;
 	}
 	const VEC3 shoulder = Vec3Add(center, pose.Shoulder);
-	arms.GetDisplayArm(static_cast<ARM_TYPE>(type)).DrawPodium(shoulder, pose.Direction, pose.Direction, pose.Scale);
-	if (rare) {
-		ShapeDrawSphere({ shoulder.X, shoulder.Y, shoulder.Z }, 0.08f * pose.Scale, GOLD);
-		const VEC3 fist = Vec3Add(shoulder, Vec3Scale(pose.Direction, 0.55f * pose.Scale));
-		// 現在の最強装備は箱の拳。光る指と親指を添えて輪郭を出す。
-		const VEC3 side{ pose.Direction.Z, 0, -pose.Direction.X };
-		const VEC3 front = Vec3Add(fist, Vec3Scale(pose.Direction, 0.20f * r));
-		for (int i = 0; i < 4; ++i) {
-			const VEC3 finger = Vec3Add(front, Vec3Scale(side, (i - 1.5f) * 0.135f * r));
-			ShapeDrawEllipsoid({ finger.X, finger.Y, finger.Z }, { 0.087f * r, 0.17f * r, 0.087f * r }, GOLD);
-		}
-		const VEC3 thumb = Vec3Add(fist, Vec3Scale(side, 0.22f * r));
-		ShapeDrawSphere({ thumb.X, thumb.Y, thumb.Z }, 0.135f * r, GOLD);
-		ShapeDrawSphere({ fist.X, fist.Y, fist.Z }, 0.37f * r, { 1, 0.86f, 0.25f, 0.30f });
-	}
+	arms.GetDisplayArm(static_cast<ARM_TYPE>(type)).DrawDisplay(shoulder, pose.Direction, pose.Scale);
+	if (rare) ShapeDrawSphere(c, 0.80f * r, { 1, 0.86f, 0.25f, 0.16f }); // 拳のまわりの金色の光
 	ShapeDrawHemisphere(c, r, true, { 0.70f, 0.94f, 1, 0.22f });
 
 	// ドームの曲面に沿う二つの反射光。

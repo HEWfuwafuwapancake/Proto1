@@ -161,6 +161,9 @@
     <ClCompile Include="src\render\animcalc.cpp" />
     <ClCompile Include="src\render\motioncalc.cpp" />
     <ClCompile Include="src\render\skinnedmodel.cpp" />
+    <ClCompile Include="src\render\rigcalc.cpp" />
+    <ClCompile Include="src\render\rigmodel.cpp" />
+    <ClCompile Include="src\game\strongestlook.cpp" />
     <ClCompile Include="src\game\hud.cpp" />
     <ClCompile Include="src\game\visorhud.cpp" />
     <ClCompile Include="src\core\shader.cpp" />
@@ -216,6 +219,7 @@
     <ClCompile Include="src\physics\lasercalc.cpp" />
     <ClCompile Include="src\physics\spearcalc.cpp" />
     <ClCompile Include="src\physics\strongestcalc.cpp" />
+    <ClCompile Include="src\physics\strongestlookcalc.cpp" />
     <ClCompile Include="src\physics\missilecalc.cpp" />
     <ClCompile Include="src\physics\armusecalc.cpp" />
     <ClCompile Include="src\physics\breachcalc.cpp" />
@@ -282,6 +286,9 @@
     <ClInclude Include="src\render\animcalc.h" />
     <ClInclude Include="src\render\motioncalc.h" />
     <ClInclude Include="src\render\skinnedmodel.h" />
+    <ClInclude Include="src\render\rigcalc.h" />
+    <ClInclude Include="src\render\rigmodel.h" />
+    <ClInclude Include="src\game\strongestlook.h" />
     <ClInclude Include="src\game\hud.h" />
     <ClInclude Include="src\game\visorhud.h" />
     <ClInclude Include="src\core\shader.h" />
@@ -341,6 +348,7 @@
     <ClInclude Include="src\physics\lasercalc.h" />
     <ClInclude Include="src\physics\spearcalc.h" />
     <ClInclude Include="src\physics\strongestcalc.h" />
+    <ClInclude Include="src\physics\strongestlookcalc.h" />
     <ClInclude Include="src\physics\missilecalc.h" />
     <ClInclude Include="src\physics\armusecalc.h" />
     <ClInclude Include="src\physics\breachcalc.h" />
@@ -379,6 +387,7 @@
   <ItemGroup>
     <None Include="shaders\shaderCommon.hlsli" />
     <None Include="shaders\toyRoom.hlsli" />
+    <None Include="shaders\portalFilm.hlsli" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shaders\shaderVertex3D.hlsl">

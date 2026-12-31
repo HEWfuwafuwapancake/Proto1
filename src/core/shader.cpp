@@ -30,6 +30,7 @@ static LIGHT g_Light = {};	// 最後に設定したライト（Shader_SetLightEn
 static ID3D11Buffer* g_pLightBuffer = nullptr;		// b4
 static ID3D11Buffer* g_pSkinnedBoneBuffer = nullptr;	// b5
 static ID3D11Buffer* g_pFogBuffer = nullptr;		// b6
+static ID3D11Buffer* g_pRigBuffer = nullptr;	// b7：部品のモデルと輪の膜
 static XMFLOAT4X4 g_View{}, g_InverseView{};
 static XMFLOAT2 g_ProjectionScale{};
 static XMFLOAT3 g_Eye = {};	// 最後に設定したビュー行列のカメラの位置（霧の距離を測る）
@@ -180,7 +181,8 @@ bool Shader_Initialize(ID3D11Device* pDevice, ID3D11DeviceContext* pContext)
 	g_pLightBuffer = CreateConstantBuffer(sizeof(LIGHT));
 	g_pSkinnedBoneBuffer = CreateConstantBuffer(sizeof(SKINNED_BONES));
 	g_pFogBuffer = CreateConstantBuffer(sizeof(FOG_BUFFER));
-	if (!g_pWorldBuffer || !g_pViewBuffer || !g_pProjectionBuffer || !g_pMaterialBuffer || !g_pLightBuffer || !g_pSkinnedBoneBuffer || !g_pFogBuffer) {
+	g_pRigBuffer = CreateConstantBuffer(sizeof(SHADER_RIG));
+	if (!g_pWorldBuffer || !g_pViewBuffer || !g_pProjectionBuffer || !g_pMaterialBuffer || !g_pLightBuffer || !g_pSkinnedBoneBuffer || !g_pFogBuffer || !g_pRigBuffer) {
 		hal::dout << "Shader_Initialize() : 定数バッファの作成に失敗しました" << std::endl;
 		return false;
 	}
@@ -198,6 +200,7 @@ bool Shader_Initialize(ID3D11Device* pDevice, ID3D11DeviceContext* pContext)
 	LIGHT light{};
 	Shader_SetLight(light);
 	Shader_SetFog({});
+	Shader_SetRig({});
 
 
 	// サンプラーステート設定
@@ -223,6 +226,7 @@ void Shader_Finalize()
 {
 	SAFE_RELEASE(g_SamplerState);
 	SAFE_RELEASE(g_pFogBuffer);
+	SAFE_RELEASE(g_pRigBuffer);
 	SAFE_RELEASE(g_pSkinnedBoneBuffer);
 	SAFE_RELEASE(g_pSkinnedInputLayout);
 	SAFE_RELEASE(g_pSkinnedVertexShader);
@@ -332,6 +336,8 @@ void Shader_Begin()
 	g_pContext->VSSetConstantBuffers(0, ARRAYSIZE(buffers), buffers);
 	g_pContext->PSSetConstantBuffers(0, ARRAYSIZE(buffers), buffers);
 	g_pContext->PSSetConstantBuffers(6, 1, &g_pFogBuffer);	// b6 の霧はピクセルシェーダーだけが使う
+	g_pContext->VSSetConstantBuffers(7, 1, &g_pRigBuffer);
+	g_pContext->PSSetConstantBuffers(7, 1, &g_pRigBuffer);
 }
 
 void Shader_BeginSkinned()
@@ -339,6 +345,11 @@ void Shader_BeginSkinned()
 	g_pContext->VSSetShader(g_pSkinnedVertexShader, nullptr, 0);
 	g_pContext->IASetInputLayout(g_pSkinnedInputLayout);
 	g_pContext->VSSetConstantBuffers(5, 1, &g_pSkinnedBoneBuffer);
+}
+
+void Shader_SetRig(const SHADER_RIG& rig)
+{
+	g_pContext->UpdateSubresource(g_pRigBuffer, 0, nullptr, &rig, 0, 0);
 }
 
 void Shader_SetSkinnedBones(const SKINNED_BONES& bones)

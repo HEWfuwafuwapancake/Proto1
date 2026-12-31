@@ -72,6 +72,8 @@ public:
 	/// @brief 「光と揺れをおさえる」を設定する（true：画面の揺れを弱くする、false：ふつうに揺らす）
 	/// @param calm おさえるか
 	void SetCalm(bool calm) { m_Calm = calm; }
+	/// @brief 「光と揺れをおさえる」なら true を返す
+	bool IsCalm() const { return m_Calm; }
 
 	/// @brief ビュー行列とプロジェクション行列をシェーダーに設定する
 	/// @details 3D描画の前に呼ぶ

@@ -460,6 +460,11 @@ void Fighter::UpdateAnimation(const ArmManager* arms, float dt)
 			request.Upper = AnimCalcAttackClip(attack.Kind, hand);
 			request.UpperTime = attack.Time;
 			request.UpperFull = attack.FullBody;
+			request.UpperLegs = attack.Legs;
+			if (attack.MixWeight > 0.0f) {
+				request.UpperMix = AnimCalcAttackClip(attack.Mix, hand);
+				request.UpperMixWeight = attack.MixWeight;
+			}
 			m_AttackHand = hand;
 		}
 		else request.Upper = hand == 0 ? SKINNED_CLIP::Left : SKINNED_CLIP::Right;

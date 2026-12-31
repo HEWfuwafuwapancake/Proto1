@@ -34,6 +34,7 @@ foreach ($dir in 'fonts','textures','models\maps','sounds\bgm','sounds\se\Toybox
 Get-ChildItem -LiteralPath (Join-Path $root 'assets\models') -File |
     Where-Object { $_.Extension -in '.fbx','.obj','.mtl','.glb' } |
     Copy-Item -Destination (Join-Path $game 'assets\models')
+Copy-Item -LiteralPath (Join-Path $root 'assets\models\strongest') -Destination (Join-Path $game 'assets\models') -Recurse
 
 # DLL の配布条件は同梱のヘッダー先頭にある。
 $header = Get-Content -LiteralPath (Join-Path $root 'third_party\assimp\include\assimp\Importer.hpp') -Raw -Encoding UTF8
