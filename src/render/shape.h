@@ -74,3 +74,11 @@ void ShapeDrawBoxAlong(const XMFLOAT3& start, const XMFLOAT3& end, float width, 
 /// @param color 色（RGBA）
 void ShapeDrawSlopedBox(float minX, float maxX, float minZ, float maxZ, float bottomY,
 	float centerTopY, float slopeX, float slopeZ, const XMFLOAT4& color);
+
+/// @brief 半球を描く（upper が true なら上、false なら下）
+void ShapeDrawHemisphere(const XMFLOAT3& center, float radius, bool upper, const XMFLOAT4& color);
+/// @brief カメラを向く円形の台に白いアイコンを描く
+void ShapeDrawBadge(const XMFLOAT3& center, float size, ID3D11ShaderResourceView* icon, const XMFLOAT4& color);
+
+/// @brief 中心と各軸の半径を指定して楕円体を描く
+void ShapeDrawEllipsoid(const XMFLOAT3& center, const XMFLOAT3& radii, const XMFLOAT4& color);

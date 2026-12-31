@@ -2,23 +2,22 @@
 #include "audio/se.h"
 #include "core/gametime.h"
 #include "game/arm.h"
+#include "game/armcapsule.h"
 #include "game/fightermanager.h"
 #include "game/stage.h"
 #include "render/shape.h"
 #include <math.h>
 
 // 調整用の値（描画だけ）
-static constexpr float CAPSULE_RADIUS = 0.5f;
+static constexpr float CAPSULE_RADIUS = 0.72f;
 static constexpr float CAPSULE_HEIGHT = 1.4f;
 static constexpr float CAPSULE_FLOAT_HEIGHT = 0.25f; // 床から少し浮かせる高さ
 static constexpr float CAPSULE_BOB_HEIGHT = 0.12f;
 static constexpr float CAPSULE_BOB_SPEED = 2.5f;
-static constexpr float FRAME_GROW = 0.12f; // 太い枠を本体より大きくする量
 static constexpr float BEAM_HEIGHT = 12.0f; // 上へ伸びる光の長さ
 static constexpr float BEAM_RADIUS = 0.35f;
 static constexpr float SPARKLE_SECONDS = 0.12f; // 上へ昇る粒を出す間隔
 static constexpr XMFLOAT4 CAPSULE_COLOR = { 1.0f, 0.82f, 0.3f, 1.0f }; // 金色
-static constexpr XMFLOAT4 FRAME_COLOR = { 1.0f, 0.96f, 0.8f, 0.45f }; // 白金色の枠（半透明）
 static constexpr XMFLOAT4 BEAM_COLOR = { 1.0f, 0.9f, 0.55f, 0.3f }; // 上へ伸びる光（半透明）
 static constexpr PARTICLE_COLOR GOLD_TINT = { 1.0f, 0.88f, 0.45f, 1.0f };
 
@@ -88,14 +87,44 @@ void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int re
 	}
 }
 
-void StrongestCapsule::Draw() const
+void StrongestCapsule::DrawCrown(const ArmManager& arms, float height, float scale) const
+{
+	const VEC3 p = GetPosition();
+	const float r = CAPSULE_RADIUS * scale;
+	const float y = height + CAPSULE_HEIGHT * 0.5f;
+	ArmCapsule::DrawShell(arms, ARM_TYPE_STRONGEST, { p.X, y, p.Z }, r);
+	// 王冠の帯と、外に開く五つの飾り。
+	const float base = y + 0.92f * r;
+	ShapeDrawCylinder({ p.X, base, p.Z }, { p.X, base + 0.16f * r, p.Z }, r * 0.40f, CAPSULE_COLOR);
+	for (int i = 0; i < 5; ++i) {
+		const float a = XM_2PI * i / 5;
+		const float x = r * cosf(a), z = r * sinf(a);
+		const XMFLOAT3 top{ p.X + x * 0.46f, base + 0.38f * r, p.Z + z * 0.46f };
+		ShapeDrawBoxAlong({ p.X + x * 0.32f, base + 0.06f * r, p.Z + z * 0.32f }, top, r * 0.14f, r * 0.14f, CAPSULE_COLOR);
+		ShapeDrawSphere(top, r * 0.085f, CAPSULE_COLOR);
+	}
+	// 紫の器を一周する金の五芒星。
+	for (int i = 0; i < 4; ++i) {
+		const float a = XM_PIDIV2 * i + 0.5f;
+		auto point = [&](int k) {
+			const float b = XM_2PI * k / 5;
+			const float u = 0.29f * sinf(b);
+			const float v = -0.43f + 0.29f * cosf(b);
+			const float depth = sqrtf(1.10f - u * u - v * v);
+			return XMFLOAT3{ p.X + r * (depth * sinf(a) + u * cosf(a)), y + r * v,
+				p.Z + r * (-depth * cosf(a) + u * sinf(a)) };
+		};
+		for (int k = 0; k < 5; ++k) ShapeDrawCylinder(point(k), point(k + 2), 0.047f * r, CAPSULE_COLOR);
+	}
+}
+
+void StrongestCapsule::Draw(const ArmManager& arms) const
 {
 	if (!m_Calc.IsActive()) return;
 	const VEC3 p = m_Calc.GetPosition();
 	const float y = p.Y + CAPSULE_FLOAT_HEIGHT + CAPSULE_BOB_HEIGHT * sinf(GameTimeGetElapsed() * CAPSULE_BOB_SPEED);
+	DrawCrown(arms, y, 1.0f);
 	ShapeDrawCylinder({ p.X, p.Y, p.Z }, { p.X, p.Y + BEAM_HEIGHT, p.Z }, BEAM_RADIUS, BEAM_COLOR);
-	ShapeDrawCapsule({ p.X, y, p.Z }, CAPSULE_RADIUS, CAPSULE_HEIGHT, CAPSULE_COLOR);
-	ShapeDrawCapsule({ p.X, y - FRAME_GROW, p.Z }, CAPSULE_RADIUS + FRAME_GROW, CAPSULE_HEIGHT + FRAME_GROW * 2.0f, FRAME_COLOR);
 }
 
 bool StrongestCapsule::StepIntro(int seconds)
@@ -109,15 +138,13 @@ bool StrongestCapsule::StepIntro(int seconds)
 	return true;
 }
 
-void StrongestCapsule::DrawIntro(bool calm) const
+void StrongestCapsule::DrawIntro(const ArmManager& arms, bool calm) const
 {
 	const VEC3 p = GetPosition();
 	const float t = fminf(1.0f, (float)GetIntroFrame() / GROW_FRAMES);
 	const float scale = t * (2.0f - t);
-	const float y = p.Y + CAPSULE_FLOAT_HEIGHT + 0.5f * CAPSULE_HEIGHT * (1.0f - scale);
-	const float rim = FRAME_GROW * scale;
-	ShapeDrawCapsule({ p.X, y, p.Z }, CAPSULE_RADIUS * scale, CAPSULE_HEIGHT * scale, CAPSULE_COLOR);
-	ShapeDrawCapsule({ p.X, y - rim, p.Z }, CAPSULE_RADIUS * scale + rim, CAPSULE_HEIGHT * scale + rim * 2, FRAME_COLOR);
+	const float y = p.Y + CAPSULE_FLOAT_HEIGHT;
+	DrawCrown(arms, y, scale);
 	XMFLOAT4 beam = BEAM_COLOR;
 	beam.w *= calm ? 0.3f : 2.0f - t;
 	ShapeDrawCylinder({ p.X, p.Y, p.Z }, { p.X, p.Y + BEAM_HEIGHT * scale, p.Z }, BEAM_RADIUS * (2.0f - t), beam);

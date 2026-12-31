@@ -433,6 +433,8 @@ public:
 	/// @param hand 左 0・右 1
 	/// @return 装備している種類。手が範囲外なら ARM_TYPE_COUNT
 	ARM_TYPE GetType(int hand) const;
+	/// @brief カプセル用に装備と同じ右腕を参照する（攻撃や装備変更は行わない）
+	const Arm& GetDisplayArm(ARM_TYPE type) const { return *m_Arms[1][type]; }
 	/// @brief 結果用に現在の装備を参照する。腕本体の寿命は管理クラスと同じ。
 	const Arm* GetPodiumArm(int hand) const
 	{

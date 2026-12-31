@@ -209,7 +209,7 @@ static void CreateCylinder(void)
 }
 
 // 形を、ワールド行列と色を指定して描く
-static void DrawMesh(const MESH& mesh, const XMMATRIX& world, const XMFLOAT4& color)
+static void DrawMesh(const MESH& mesh, const XMMATRIX& world, const XMFLOAT4& color, UINT first = 0, UINT count = 0)
 {
 	Shader_SetWorldMatrix(world);
 
@@ -225,7 +225,7 @@ static void DrawMesh(const MESH& mesh, const XMMATRIX& world, const XMFLOAT4& co
 	DirectXGetDeviceContext()->IASetVertexBuffers(0, 1, &mesh.VertexBuffer, &stride, &offset);
 	DirectXGetDeviceContext()->IASetIndexBuffer(mesh.IndexBuffer, DXGI_FORMAT_R16_UINT, 0);
 	DirectXGetDeviceContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-	DirectXGetDeviceContext()->DrawIndexed(mesh.IndexCount, 0, 0);
+	DirectXGetDeviceContext()->DrawIndexed(count ? count : mesh.IndexCount, first, 0);
 }
 
 
@@ -278,6 +278,36 @@ void ShapeDrawOctagonTop(float halfX, float halfZ, float cut, float y, const XMF
 void ShapeDrawBox(const XMFLOAT3& center, const XMFLOAT3& size, const XMFLOAT4& color)
 {
 	DrawMesh(g_Box, XMMatrixScaling(size.x, size.y, size.z) * XMMatrixTranslation(center.x, center.y, center.z), color);
+}
+
+void ShapeDrawHemisphere(const XMFLOAT3& center, float radius, bool upper, const XMFLOAT4& color)
+{
+	// 球のインデックスは北極から赤道、赤道から南極の順。
+	static_assert(SPHERE_STACKS % 2 == 0);
+	const UINT half = g_Sphere.IndexCount / 2;
+	DrawMesh(g_Sphere, XMMatrixScaling(radius, radius, radius) * XMMatrixTranslation(center.x, center.y, center.z),
+		color, upper ? 0 : half, half);
+}
+
+void ShapeDrawBadge(const XMFLOAT3& center, float size, ID3D11ShaderResourceView* icon, const XMFLOAT4& color)
+{
+	XMMATRIX view, inverse;
+	XMFLOAT2 projection;
+	Shader_GetBillboardCamera(view, inverse, projection);
+	inverse.r[3] = XMVectorSet(center.x, center.y, center.z, 1);
+	// 白いリングとアイコンが重なっても読めるよう、薄い円形の台を敷く。
+	auto* previous = g_Texture;
+	ShapeSetTexture(nullptr);
+	DrawMesh(g_Sphere, XMMatrixScaling(size * 0.59f, size * 0.59f, size * 0.025f) * inverse, color);
+	ShapeSetTexture(icon);
+	// 箱の手前の面だけを台の表に移して使う。
+	DrawMesh(g_Box, XMMatrixTranslation(0, 0, 0.47f) * XMMatrixScaling(size, size, size) * inverse, { 1, 1, 1, 1 }, 0, 6);
+	ShapeSetTexture(previous);
+}
+
+void ShapeDrawEllipsoid(const XMFLOAT3& center, const XMFLOAT3& radii, const XMFLOAT4& color)
+{
+	DrawMesh(g_Sphere, XMMatrixScaling(radii.x, radii.y, radii.z) * XMMatrixTranslation(center.x, center.y, center.z), color);
 }
 
 void ShapeDrawSphere(const XMFLOAT3& center, float radius, const XMFLOAT4& color)

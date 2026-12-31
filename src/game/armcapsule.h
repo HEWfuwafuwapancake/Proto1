@@ -2,6 +2,7 @@
 
 #include "physics/capsulecalc.h"
 
+struct ID3D11ShaderResourceView;
 class ArmManager;
 class FighterManager;
 class Stage;
@@ -26,9 +27,13 @@ public:
 	/// @brief 配置の一覧を取得する（Active の枠だけが拾える。CPU が拾いに行く先を探すのに使う）
 	const std::array<ARM_CAPSULE_ITEM, ArmCapsuleCalc::CAPACITY>& GetItems() const { return m_Calc.GetItems(); }
 	/// @brief 有効なカプセルを種類ごとの色で描く
-	void Draw() const;
+	void Draw(const ArmManager& arms) const;
+
+	/// @brief 通常・最強の共通外装と回転する装備を描く（type は通常8種または最強）
+	static void DrawShell(const ArmManager& arms, int type, const VEC3& center, float radius);
 
 private:
+	ID3D11ShaderResourceView* m_Icons[ArmCapsuleCalc::TYPE_COUNT]{};
 	const Stage* m_Stage = nullptr;
 	ArmCapsuleCalc m_Calc;
 	std::array<bool, ArmCapsuleCalc::CAPACITY> m_Shown{}; // 出現演出を出した枠

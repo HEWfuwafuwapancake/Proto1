@@ -153,3 +153,33 @@ TEST(ArmCapsuleCalcTest, TerrainMap_AvoidsBeltsAndPads)
 		EXPECT_EQ(movers, 400); // どちらのマップにも、動かす床が2つある
 	}
 }
+
+// 長い腕も短い腕も両端がドームの内側にあり、回転しても中心がずれない。
+TEST(CapsulePoseTest, CentersAndFits)
+{
+	for (float r : { 0.52f, 0.72f }) {
+		for (float length : { 0.7f, 1.5f, 3.2f }) {
+			for (float t : { 0.0f, 0.8f, 3.0f }) {
+				const auto pose = CapsulePose::Make(r, t, length);
+				const VEC3 end = Vec3Add(pose.Shoulder, Vec3Scale(pose.Direction, length * pose.Scale));
+				EXPECT_NEAR(pose.Shoulder.X + end.X, 0, 0.0001f);
+				EXPECT_NEAR(pose.Shoulder.Z + end.Z, 0, 0.0001f);
+				EXPECT_NEAR(pose.Shoulder.Y + end.Y, r * 0.9f, 0.0001f);
+				for (VEC3 point : { pose.Shoulder, end }) {
+					EXPECT_GT(point.Y, 0);
+					EXPECT_LT(Vec3Dot(point, point), r * r);
+				}
+			}
+		}
+	}
+}
+
+TEST(CapsulePoseTest, QuarterTurn)
+{
+	const auto a = CapsulePose::Make(1, 0, 1);
+	const auto b = CapsulePose::Make(1, 1.5707963f / 1.7f, 1);
+	EXPECT_NEAR(a.Direction.X, 0.96f, 0.0001f);
+	EXPECT_NEAR(b.Direction.Z, a.Direction.X, 0.0001f);
+	EXPECT_NEAR(b.Direction.X, 0, 0.0001f);
+	EXPECT_NEAR(Vec3Dot(b.Direction, b.Direction), 1, 0.0001f);
+}

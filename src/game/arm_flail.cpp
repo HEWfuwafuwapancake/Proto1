@@ -73,7 +73,7 @@ void FlailArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, fl
 	const VEC3 wrist = DrawAlong(m_ArmModel, shoulder, dir, ARM_LENGTH, scale, color);
 	const VEC3 ball = Vec3Add(wrist, { 0.0f, -HANG_LENGTH * size, 0.0f });
 	DrawChain(wrist, ball, size);
-	DrawBall(ball, size);
+	DrawBall(ball, size, 0.0f);
 }
 
 // 鉄球の重い衝撃：火花（大）・重い土ぼこり・画ぶれ（plan/11 の 2-6。見た目だけ）
@@ -321,12 +321,12 @@ void FlailArm::DrawChain(const VEC3& from, const VEC3& to, float scale) const
 	}
 }
 
-void FlailArm::DrawBall(const VEC3& center, float scale) const
+void FlailArm::DrawBall(const VEC3& center, float scale, float spin) const
 {
 	ShapeDrawSphere({ center.X, center.Y, center.Z }, BALL_DRAW_RADIUS * scale, BALL_COLOR);
 	// 上下・左右・前後と斜めにトゲを出す（回して見えるように、回す角度で少しひねる）。
 	for (int k = 0; k < BALL_SPIKE_COUNT; ++k) {
-		const float yaw = XM_2PI * k / 4.0f + m_SpinAngle * 0.5f;
+		const float yaw = XM_2PI * k / 4.0f + spin * 0.5f;
 		const float pitch = k < 4 ? XMConvertToRadians(35.0f) : XMConvertToRadians(-35.0f);
 		const VEC3 out{ sinf(yaw) * cosf(pitch), sinf(pitch), cosf(yaw) * cosf(pitch) };
 		const VEC3 start = Vec3Add(center, Vec3Scale(out, BALL_DRAW_RADIUS * scale * 0.8f));
@@ -363,7 +363,7 @@ void FlailArm::Draw()
 		ball = Vec3Add(GetDrawShoulder(), Vec3Scale(out, FAN_RADIUS * 0.8f));
 	}
 	DrawChain(hand, ball, drawScale);
-	DrawBall(ball, m_Ball.IsFlying() || m_Spinning || !m_Phase.IsIdle() ? 1.0f : drawScale);
+	DrawBall(ball, m_Ball.IsFlying() || m_Spinning || !m_Phase.IsIdle() ? 1.0f : drawScale, m_SpinAngle);
 }
 
 bool FlailArm::IsActive() const
