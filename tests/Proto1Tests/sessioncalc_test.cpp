@@ -226,6 +226,24 @@ namespace Proto1Tests
 		}
 	}
 
+	// 4人のうち2人が同じキャラを選んでも、全員の選択が枠ごとに届く。
+	TEST(SessionCalcTest, State_PreservesFourSlotsWithSharedCharacter)
+	{
+		SessionCalc host;
+		host.Initialize({ NET_MODE_HOST }, 100, CHARACTER_MEKAGIRL);
+		// 版58のキャラ番号は意味が異なるので、参加枠を渡さない。
+		EXPECT_EQ(-1, host.Join(104, 58));
+		const CHARACTER_TYPE choices[] = { CHARACTER_MEKAGIRL, CHARACTER_GOTSUROBO, CHARACTER_RG123, CHARACTER_MEKAGIRL };
+		for (int i = 1; i < FIGHTER_COUNT; ++i) {
+			ASSERT_EQ(i, host.Join(100 + i, LOCKSTEP_VERSION, LOCKSTEP_CURRENT_BUILD, SessionCalcGetProgram(), choices[i]));
+		}
+		std::vector<uint8_t> bytes;
+		ASSERT_TRUE(SessionCalc::Encode(host.MakeControl(1), bytes));
+		SESSION_MESSAGE decoded;
+		ASSERT_TRUE(SessionCalc::Decode(bytes.data(), bytes.size(), decoded));
+		for (int i = 0; i < FIGHTER_COUNT; ++i) EXPECT_EQ(choices[i], decoded.Characters[i]);
+	}
+
 	// JOIN と機器選択で自分のキャラを送り、開始通知で全員のキャラとホストのルール・種を受け取る。
 	TEST(SessionCalcTest, State_SharesLobbyCharactersAndHostRuleAndSeed)
 	{

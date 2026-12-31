@@ -5,6 +5,16 @@
 
 namespace Proto1Tests
 {
+	// キャラ選択はミオ、ガンテツ、ノヴァの3体を左右に循環する。
+	TEST(SceneCalcTest, CycleCharacter_ThreeFightersInBothDirections)
+	{
+		EXPECT_EQ(CHARACTER_MEKAGIRL, CHARACTER_DEFAULT);
+		EXPECT_EQ(CHARACTER_GOTSUROBO, SceneCalc::CycleCharacter(CHARACTER_DEFAULT, 1));
+		EXPECT_EQ(CHARACTER_RG123, SceneCalc::CycleCharacter(CHARACTER_GOTSUROBO, 1));
+		EXPECT_EQ(CHARACTER_DEFAULT, SceneCalc::CycleCharacter(CHARACTER_RG123, 1));
+		EXPECT_EQ(CHARACTER_RG123, SceneCalc::CycleCharacter(CHARACTER_DEFAULT, -1));
+	}
+
 	TEST(SceneCalcTest, Options_HoldRepeatsAfterDelayAndStopsAtEnds)
 	{
 		SceneCalc scene;

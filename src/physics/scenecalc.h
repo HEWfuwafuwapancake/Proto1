@@ -13,7 +13,6 @@
 /// @brief キャラ選択の画面で使うキャラ番号
 enum CHARACTER_TYPE
 {
-	CHARACTER_RG11, ///< RG11
 	CHARACTER_MEKAGIRL, ///< MekaGirl
 	CHARACTER_GOTSUROBO, ///< ゴツロボ
 	CHARACTER_RG123, ///< RG123
