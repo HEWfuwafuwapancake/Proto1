@@ -3,9 +3,11 @@
 作業を始めるときに読みます。ここには**今の状態と次にやることだけ**を書きます。
 タスクの一覧は [tasks.md](tasks.md)（タスクの状態はここだけで管理する）、決まりは [decisions.md](decisions.md)。
 
-- 最終更新：2026-12-31（Shota、Codex、No.302）
+- 最終更新：2027-01-01（Shota、Codex、No.316）
 
 ## 1. 今の状態
+
+- No.316 レイの削除プランを作成。feature/remove-rg11 で作業。
 
 - No.302 通常8種と最強のガチャ風カプセルを実装。表彰台と同じ装備の静止ポーズを使う。腕の長さが変わるときは armcapsule.cpp の DISPLAY_LENGTH とドーム内の収まりを確認する。Debug・Release 警告0、各568件成功。次の未着手はサウンド担当の素材待ち（No.208〜222）。
 
@@ -69,6 +71,14 @@
 - タスクの状態は tasks.md だけで管理することにした（2026-12-24）。Notion のタスク表は No.262 で止め、更新しない（無料のブロック数の上限）。PR #351 はマージ済み、`release/1.1`・`feature/toy-hit-effects` は削除済み。
 
 ## 2. 次にやること
+
+### No.316 レイ（RG11）を完全に外す
+
+- 残す順番はミオ（旧メカガール）・ガンテツ（ゴツロボ）・ノヴァ（RG123）。4人対戦は維持し、重複選択を許す。Mayaの最強アーム制作はローカル作業で別管理。
+- scenecalc.h の列挙と character.cpp の台帳、codex_menu.cpp の表彰台を同じ順にする。選択、タイトル、CPU、デモ、ロビー、キャラ番号の保存や送受信で4体前提の添字が残らないか調べる。番号変更に合わせて LOCKSTEP_VERSION を58から59に上げる。
+- assets/models の rg11_idle.fbx、rg11_victory.fbx、rg11_runnerup.fbx、source/meka2_rg11.ma を削除。共有するメカガールのモーションは維持。build_rg_models.py、build_podium_clips.py、paint_fighters.py からレイ用処理を外し、開発手引きとコマンド一覧を更新。過去のGit履歴は維持。
+- 検証は3体の選択循環、4枠でのキャラ設定、通信の旧版拒否、表彰台の参照、生成スクリプトの構文。Debug / Release 警告0、両構成のテスト、AIテスト画面で確認。
+
 
 ### No.298 カメラとロックの感想をチームに聞く
 
