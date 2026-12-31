@@ -46,7 +46,6 @@ static CHARACTER_DATA MakeRG(const char* name, const char* idle, float outward)
 }
 
 static const CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
-	MakeRG("レイ", "assets/models/rg11_idle.fbx", 0.17f),
 	MEKAGIRL_DATA,
 	{ "ガンテツ", { "assets/models/gotsurobo_idle.fbx", "assets/models/gotsurobo_run.fbx",
 		"assets/models/gotsurobo_armL_forward.fbx", "assets/models/gotsurobo_armR_forward.fbx",

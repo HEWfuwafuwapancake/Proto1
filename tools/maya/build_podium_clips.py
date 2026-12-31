@@ -67,7 +67,7 @@ def export(joints, filename):
 
 
 for name, source in [('mekagirl', 'mekagirl_motion'), ('gotsurobo', 'gotsurobo_rig_motion'),
-                     ('rg11', 'mekagirl_motion'), ('rg123', 'mekagirl_motion')]:
+                     ('rg123', 'mekagirl_motion')]:
     for win in [True, False]:
         c.file(models + '/source/' + source + '.mb', open=True, force=True, executeScriptNodes=False, prompt=False)
         c.currentTime(1)
@@ -93,9 +93,9 @@ for name, source in [('mekagirl', 'mekagirl_motion'), ('gotsurobo', 'gotsurobo_r
         c.cutKey(joints, clear=True)
         # 構え、ため、伸び上がり、着地、静止。足元はジャンプの間だけ移動。
         # フレーム、前傾、頭、腕、跳躍、ひねり、しゃがみ。構えから一気に解放して揺り戻す。
-        wind = {'mekagirl': 38, 'rg11': -48, 'rg123': -58, 'gotsurobo': 12}[name]
-        peak = {'mekagirl': 13, 'rg11': 15, 'rg123': 12, 'gotsurobo': 17}[name]
-        height = {'mekagirl': 31, 'rg11': 0, 'rg123': 12, 'gotsurobo': 0}[name]
+        wind = {'mekagirl': 38, 'rg123': -58, 'gotsurobo': 12}[name]
+        peak = {'mekagirl': 13, 'rg123': 12, 'gotsurobo': 17}[name]
+        height = {'mekagirl': 31, 'rg123': 12, 'gotsurobo': 0}[name]
         beats = [(0,0,0,0,0,0,0), (peak-7,32,-10,.03,0,wind,10 if robot else 7),
                  (peak-4,15,-13,.45,height*.32,wind*.35,1),
                  (peak,-17,3,1,height,-wind*.62,0), (peak+5,6,-8,.73,0,-wind*.14,6),
@@ -119,9 +119,7 @@ for name, source in [('mekagirl', 'mekagirl_motion'), ('gotsurobo', 'gotsurobo_r
                 c.rotate(jump*.66,0,0,'thigh_r',r=True,ws=True)
             for side, sign in [('_l',1),('_r',-1)]:
                 up = lift if robot or sign < 0 else lift * .24
-                if name == 'rg11':
-                    up = lift * .62  # 両腕を左右に大きく開く
-                elif name == 'rg123':
+                if name == 'rg123':
                     up = lift if sign > 0 else lift * .4  # 左を掲げて右は横へ
                 # 外側を通って上げる。腕の軌道の途中でも顔を隠さない。
                 ang = math.radians(19 + (126 if robot else 139)*up)

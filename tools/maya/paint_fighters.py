@@ -1,4 +1,4 @@
-"""4体の待機FBXに塗装と材質の頂点カラーを追加する。Python 3・外部依存なし。"""
+"""3体の待機FBXに塗装と材質の頂点カラーを追加する。Python 3・外部依存なし。"""
 from pathlib import Path
 from struct import pack, unpack_from
 import zlib
@@ -116,27 +116,6 @@ def mio(i, x, y, z):
     if i in (3, 12, 25, 32):
         return silver
     return navy
-
-
-def rei(i, x, y, z):
-    teal = ('00bba7', 1)
-    if y > 92:
-        if 94 < y < 99 and z > 4:
-            return ('89ffff', 3)
-        return teal if x < 1.8 or y > 103 else IVORY
-    if y > 78:
-        if x > 14:
-            return teal
-        return PLAYER if y > 81 else JOINT
-    if y > 62:
-        return teal if x > 4 or z < -5 else JOINT
-    if y > 42:
-        return IVORY if x > 5 else JOINT
-    if y > 32:
-        return JOINT
-    if y > 18:
-        return PLAYER
-    return teal if y > 8 else JOINT
 
 
 def nova(i, x, y, z):
@@ -301,5 +280,5 @@ def export(path, paint):
 
 if __name__ == '__main__':
     models = Path(__file__).resolve().parents[2] / 'assets/models'
-    for name, paint in [('mekagirl', mio), ('rg11', rei), ('rg123', nova), ('gotsurobo', gantetsu)]:
+    for name, paint in [('mekagirl', mio), ('rg123', nova), ('gotsurobo', gantetsu)]:
         export(models / (name + '_idle.fbx'), paint)

@@ -274,7 +274,6 @@ void CodexMenu::Initialize()
 		std::array<const char*, static_cast<size_t>(SKINNED_CLIP::Count)> paths{};
 		// 通常のプレビューと表彰台でモデルを共有する。
 		static constexpr const char* podiumFiles[CHARACTER_COUNT][2] = {
-			{ "assets/models/rg11_victory.fbx", "assets/models/rg11_runnerup.fbx" },
 			{ "assets/models/mekagirl_victory.fbx", "assets/models/mekagirl_runnerup.fbx" },
 			{ "assets/models/gotsurobo_victory.fbx", "assets/models/gotsurobo_runnerup.fbx" },
 			{ "assets/models/rg123_victory.fbx", "assets/models/rg123_runnerup.fbx" },

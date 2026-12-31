@@ -25,18 +25,16 @@ def skin_data(cluster, mesh):
     return skin, path, vertices
 
 
-def match(path, first):
+def match(path):
     # 脚の子は左右で同名なので、親を含むフルパスで区別する。
     chain = path.fullPathName().split('|')[1:]
-    if len(chain) > 1 and chain[1] in ('joint13', 'joint23', 'joint8', 'joint18'):
-        if (first and chain[1] in ('joint13', 'joint23')) or (not first and chain[1] in ('joint8','joint18')):
-            side = '_l' if chain[1] in ('joint13','joint8') else '_r'
-            return ['thigh','knee_upper','knee_lower','foot','foot'][len(chain)-2] + side
+    if len(chain) > 1 and chain[1] in ('joint8', 'joint18'):
+        side = '_l' if chain[1] == 'joint8' else '_r'
+        return ['thigh','knee_upper','knee_lower','foot','foot'][len(chain)-2] + side
     return ['pelvis','spine_01','spine_02','chest','neck','head','head'][len(chain)-1]
 
 
 def build(name, source):
-    first = name == 'rg11'
     with tempfile.TemporaryDirectory() as work:
         # Maya 2024 には polyBoolean の gav 属性がない。変換用コピーだけで除く。
         copy = Path(work) / 'input.ma'
@@ -46,7 +44,7 @@ def build(name, source):
         mesh, = c.skinCluster(cluster, q=True, geometry=True)
         skin, path, comp = skin_data(cluster, mesh)
         old, count = skin.getWeights(path, comp)
-        targets = [match(j, first) for j in skin.influenceObjects()]
+        targets = [match(j) for j in skin.influenceObjects()]
         fn = om.MFnMesh(path)
         points = fn.getPoints(om.MSpace.kWorld)
         counts, indices = fn.getVertices()
@@ -105,6 +103,5 @@ def build(name, source):
         print('EXPORTED', name, flush=True)
 
 
-build('rg11','meka2_rg11.ma')
 build('rg123','meka2_rg123ma.ma')
 ms.uninitialize()
