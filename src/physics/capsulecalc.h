@@ -4,6 +4,7 @@
 #include "physics/randomcalc.h"
 #include "physics/stagecalc.h"
 #include <array>
+#include <cmath>
 
 /// @brief 足場に置かれた腕カプセルの状態
 struct ARM_CAPSULE_ITEM
@@ -51,4 +52,21 @@ private:
 	double m_SpawnElapsed = 0.0;
 	int m_InitialCount = 8;
 	double m_SpawnSeconds = 1.5;
+};
+
+/// @brief ドーム内で回転する腕の静止ポーズ
+struct CapsulePose
+{
+	VEC3 Shoulder; ///< 赤道の中心から肩までの変位
+	VEC3 Direction; ///< 肩から手先へ向かう単位ベクトル
+	float Scale; ///< 装備に対する倍率
+
+	/// @brief 腕の長さに合わせて中心をそろえ、秒数に応じて回す
+	static CapsulePose Make(float radius, float seconds, float length)
+	{
+		const float angle = seconds * 1.7f;
+		const VEC3 dir{ 0.96f * cosf(angle), 0.28f, 0.96f * sinf(angle) };
+		const float half = radius * 0.66f;
+		return { { -dir.X * half, radius * 0.45f - dir.Y * half, -dir.Z * half }, dir, 2 * half / length };
+	}
 };

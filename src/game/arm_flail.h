@@ -55,7 +55,7 @@ private:
 	void StrikeOut(); // 行きの鉄球が通った所の相手と柱に当てる
 	VEC3 GetSpinCenter() const;
 	VEC3 GetThrowDirection() const;
-	void DrawBall(const VEC3& center, float scale) const;
+	void DrawBall(const VEC3& center, float scale, float spin) const;
 	void DrawChain(const VEC3& from, const VEC3& to, float scale) const;
 	ArmPhaseCalc m_Phase; // 扇の段階
 	FlailCalc m_Ball; // 投げた鉄球

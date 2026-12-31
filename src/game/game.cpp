@@ -1052,8 +1052,8 @@ void Game::Draw() const
 		light.Enable = TRUE;
 		Shader_SetLight(light);
 		m_Stage.Draw();
+		m_StrongestCapsule.DrawIntro(m_Arms[0], m_CalmEffects);
 		SetDepthEnable(false);
-		m_StrongestCapsule.DrawIntro(m_CalmEffects);
 		light.Enable = FALSE;
 		Shader_SetLight(light);
 		Hud::DrawIntro(m_Match.GetRemainingSeconds(), m_StrongestCapsule.GetIntroFrame());
@@ -1097,9 +1097,9 @@ void Game::Draw() const
 		m_RingOutWall.Draw(m_Stage.GetStage(), outs, outCount);
 	}
 	m_Gimmick.Draw(m_HumanCount > 0 ? slot : -1);
-	if (drawCapsules) m_ArmCapsule.Draw();
+	if (drawCapsules) m_ArmCapsule.Draw(m_Arms[0]);
 	if (drawGuide && !filming) m_CapsuleGuide.DrawFloor(); // 奥行きを書かないので、あとから描く体・腕・光の柱が上に重なる
-	if (drawCapsules) m_StrongestCapsule.Draw();
+	if (drawCapsules) m_StrongestCapsule.Draw(m_Arms[0]);
 	m_Fighters.Draw(filming ? -1 : camera.GetTarget());
 	for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].Draw();
 	for (int j = 0; j < m_FightingCount; ++j) m_Arms[m_Fighting[j]].DrawFading();

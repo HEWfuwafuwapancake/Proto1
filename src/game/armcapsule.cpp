@@ -5,12 +5,14 @@
 #include "game/stage.h"
 #include "physics/strongestcalc.h"
 #include "render/shape.h"
+#include "render/texture.h"
+#include "core/shader.h"
 
 // 調整用の値
 static constexpr float STRONGEST_PHASE_SPAWN_RATE = 2.0f; // 最強カプセルが出る残り時間（残り60秒）からの、出る速さの倍率（2026-12-10）
 
 // 調整用の値（描画だけ）
-static constexpr float CAPSULE_RADIUS = 0.38f;
+static constexpr float CAPSULE_RADIUS = 0.52f;
 static constexpr float CAPSULE_HEIGHT = 1.1f;
 static constexpr float CAPSULE_FLOAT_HEIGHT = 0.15f;
 static constexpr float CAPSULE_BOB_HEIGHT = 0.1f;
@@ -18,9 +20,18 @@ static constexpr float CAPSULE_BOB_SPEED = 3.0f;
 static_assert(ArmCapsuleCalc::TYPE_COUNT == ARM_TYPE_STRONGEST, "袋には最強アームと素手以外の腕を入れる");
 static_assert(sizeof(ARM_CAPSULE_COLORS) / sizeof(ARM_CAPSULE_COLORS[0]) == ArmCapsuleCalc::TYPE_COUNT, "腕ごとに色を設定する");
 
+// 静止ポーズの全長の目安（m）。触手・ハンマー・拳・レーザー・刀・鉄球・槍・ミサイル・最強。
+static constexpr float DISPLAY_LENGTH[] = { 1.90f, 2.20f, 1.60f, 2.10f, 3.10f, 1.90f, 2.35f, 1.68f, 0.92f };
+static_assert(sizeof(DISPLAY_LENGTH) / sizeof(float) == ARM_TYPE_STRONGEST + 1);
+static constexpr XMFLOAT4 WHITE{ 1, 1, 1, 1 };
+static constexpr XMFLOAT4 GOLD{ 1, 0.68f, 0.08f, 1 };
+static constexpr XMFLOAT4 PURPLE{ 0.47f, 0.09f, 0.86f, 1 };
+
 void ArmCapsule::Initialize(const Stage& stage)
 {
 	m_Stage = &stage;
+	for (int i = 0; i < ArmCapsuleCalc::TYPE_COUNT; ++i)
+		m_Icons[i] = TextureLoadFromFile(ArmGetIconFile(static_cast<ARM_TYPE>(i)));
 }
 
 void ArmCapsule::Reset(uint32_t seed)
@@ -33,6 +44,7 @@ void ArmCapsule::Finalize()
 {
 	m_Calc = {};
 	m_Stage = nullptr;
+	for (auto& icon : m_Icons) SAFE_RELEASE(icon);
 }
 
 void ArmCapsule::Update(FighterManager& fighters, ArmManager* arms, int remainingSeconds)
@@ -66,12 +78,75 @@ void ArmCapsule::Update(FighterManager& fighters, ArmManager* arms, int remainin
 	}
 }
 
-void ArmCapsule::Draw() const
+void ArmCapsule::DrawShell(const ArmManager& arms, int type, const VEC3& center, float r)
 {
-	const float height = CAPSULE_FLOAT_HEIGHT + CAPSULE_BOB_HEIGHT * sinf(GameTimeGetElapsed() * CAPSULE_BOB_SPEED);
+	const bool rare = type == ARM_TYPE_STRONGEST;
+	const XMFLOAT3 c{ center.X, center.Y, center.Z };
+	const auto& trim = rare ? GOLD : WHITE;
+	ShapeDrawHemisphere(c, r, false, rare ? PURPLE : ARM_CAPSULE_COLORS[type]);
+	ShapeDrawCylinder({ c.x, c.y - r * 0.09f, c.z }, { c.x, c.y + r * 0.04f, c.z }, r * 1.02f, trim);
+
+	// カメラが上を向いても下を向いても器の内側から床が透けないようにする。
+	ShapeDrawEllipsoid(c, { r, r * 0.045f, r }, rare ? PURPLE : ARM_CAPSULE_COLORS[type]);
+
+	// 表彰台と同じ静止ポーズ。鉄球は手首から下がるため、肩を上げて中央に寄せる。
+	auto pose = CapsulePose::Make(r, GameTimeGetElapsed(), DISPLAY_LENGTH[type]);
+	if (type == ARM_TYPE_KNUCKLE) pose.Shoulder.Y += 0.045f * r; // 拳の下の装甲を底から離す
+	if (type == ARM_TYPE_FLAIL) {
+		pose.Shoulder = Vec3Scale(pose.Direction, -0.30f * r);
+		pose.Shoulder.Y = 0.55f * r;
+	}
+	const VEC3 shoulder = Vec3Add(center, pose.Shoulder);
+	arms.GetDisplayArm(static_cast<ARM_TYPE>(type)).DrawPodium(shoulder, pose.Direction, pose.Direction, pose.Scale);
+	if (rare) {
+		ShapeDrawSphere({ shoulder.X, shoulder.Y, shoulder.Z }, 0.08f * pose.Scale, GOLD);
+		const VEC3 fist = Vec3Add(shoulder, Vec3Scale(pose.Direction, 0.55f * pose.Scale));
+		// 現在の最強装備は箱の拳。光る指と親指を添えて輪郭を出す。
+		const VEC3 side{ pose.Direction.Z, 0, -pose.Direction.X };
+		const VEC3 front = Vec3Add(fist, Vec3Scale(pose.Direction, 0.20f * r));
+		for (int i = 0; i < 4; ++i) {
+			const VEC3 finger = Vec3Add(front, Vec3Scale(side, (i - 1.5f) * 0.135f * r));
+			ShapeDrawEllipsoid({ finger.X, finger.Y, finger.Z }, { 0.087f * r, 0.17f * r, 0.087f * r }, GOLD);
+		}
+		const VEC3 thumb = Vec3Add(fist, Vec3Scale(side, 0.22f * r));
+		ShapeDrawSphere({ thumb.X, thumb.Y, thumb.Z }, 0.135f * r, GOLD);
+		ShapeDrawSphere({ fist.X, fist.Y, fist.Z }, 0.37f * r, { 1, 0.86f, 0.25f, 0.30f });
+	}
+	ShapeDrawHemisphere(c, r, true, { 0.70f, 0.94f, 1, 0.22f });
+
+	// ドームの曲面に沿う二つの反射光。
+	XMMATRIX view, inverse;
+	XMFLOAT2 projection;
+	Shader_GetBillboardCamera(view, inverse, projection);
+	const XMVECTOR origin = XMVectorSet(c.x, c.y, c.z, 1);
+	const XMVECTOR toward = XMVector3Normalize(inverse.r[3] - origin);
+	for (int i = 0; i < 2; ++i) {
+		const float size = r * (i ? 0.032f : 0.066f);
+		const XMVECTOR normal = XMVector3Normalize(toward - inverse.r[0] * (i ? 1.1f : 0.84f) + inverse.r[1] * (i ? 0.46f : 0.78f));
+		if (XMVectorGetY(normal) < 0.16f) continue;
+		XMFLOAT3 spot;
+		XMStoreFloat3(&spot, origin + normal * r);
+		ShapeDrawSphere(spot, size, { 1, 1, 1, 0.82f });
+	}
+}
+
+void ArmCapsule::Draw(const ArmManager& arms) const
+{
+	const float height = CAPSULE_FLOAT_HEIGHT + CAPSULE_HEIGHT * 0.5f + CAPSULE_BOB_HEIGHT * sinf(GameTimeGetElapsed() * CAPSULE_BOB_SPEED);
+	XMMATRIX view, inverse;
+	XMFLOAT2 projection;
+	Shader_GetBillboardCamera(view, inverse, projection);
 	for (const auto& item : m_Calc.GetItems()) {
 		if (!item.Active) continue;
-		const VEC3& p = item.Position;
-		ShapeDrawCapsule({ p.X, p.Y + height, p.Z }, CAPSULE_RADIUS, CAPSULE_HEIGHT, ARM_CAPSULE_COLORS[item.Type]);
+		const VEC3 c = Vec3Add(item.Position, { 0, height, 0 });
+		DrawShell(arms, item.Type, c, CAPSULE_RADIUS);
+		if (!m_Icons[item.Type]) continue;
+		// 視点側の下半球に白い腕マークを付ける。
+		const XMVECTOR toward = XMVector3Normalize(inverse.r[3] - XMVectorSet(c.X, c.Y, c.Z, 1));
+		XMFLOAT3 badge;
+		XMStoreFloat3(&badge, XMVectorSet(c.X, c.Y, c.Z, 1) + CAPSULE_RADIUS * (toward * 1.04f - inverse.r[1] * 0.47f));
+		const auto& color = ARM_CAPSULE_COLORS[item.Type];
+		ShapeDrawBadge(badge, CAPSULE_RADIUS * 0.56f, m_Icons[item.Type],
+			{ color.x * 0.30f, color.y * 0.30f, color.z * 0.30f, 1 });
 	}
 }
