@@ -36,6 +36,10 @@ public:
 	int FindTouching(const CAPSULE& body) const;
 	/// @brief 拾われたカプセルの枠を空ける
 	void Remove(int index);
+	/// @brief 練習用の固定カプセルを指定する
+	void SetFixedItems(const std::array<ARM_CAPSULE_ITEM, CAPACITY>& items) { m_Items = items; }
+	/// @brief 指定した固定カプセルを復活させる
+	void Restore(int index) { m_Items[index].Active = true; }
 	/// @brief 配置の一覧を取得する（Active の枠だけが拾える）
 	const std::array<ARM_CAPSULE_ITEM, CAPACITY>& GetItems() const { return m_Items; }
 

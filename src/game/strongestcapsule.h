@@ -28,6 +28,10 @@ public:
 	void Update(FighterManager& fighters, ArmManager* arms, int remainingSeconds);
 	/// @brief 出ていれば、王冠付きカプセル・上へ伸びる光を描く
 	void Draw(const ArmManager& arms) const;
+	/// @brief 王冠付きカプセルと上へ伸びる光を、指定の場所に描く（練習場に置く最強カプセルにも使う）
+	/// @param arms 中に入れる腕のモデルを持つ腕
+	/// @param position 置き場所（床の上面の点）
+	static void DrawAt(const ArmManager& arms, const VEC3& position);
 	/// @brief 初出現を進め、試合を止める間だけ true を返す
 	bool StepIntro(int seconds);
 	/// @brief 初出現のコマ番号（通常時は0）
@@ -42,7 +46,7 @@ public:
 	const VEC3& GetPosition() const { return m_Calc.GetPosition(); }
 
 private:
-	void DrawCrown(const ArmManager& arms, float height, float scale) const;
+	static void DrawCrown(const ArmManager& arms, const VEC3& position, float height, float scale);
 	const Stage* m_Stage = nullptr;
 	StrongestCapsuleCalc m_Calc;
 	ToySpawnCue m_Cue;

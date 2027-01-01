@@ -30,6 +30,8 @@ public:
 
 	/// @brief 開始のカウントダウンを飛ばして、すぐに試合中にする（腕の撮影用）
 	void SkipCountdown(void);
+	/// @brief 操作練習を60秒で開始する
+	void StartTutorial();
 
 	/// @brief 試合の終了処理（今は何もしない）
 	void Finalize(void);
@@ -45,6 +47,8 @@ public:
 	/// @brief 画面に出す残り秒数を取得する（No.15 の表示用）
 	/// @return 残り秒数（切り上げ。時間切れで 0）
 	int GetRemainingSeconds(void) const;
+	/// @brief 操作できるようになってからの経過秒数を取得する
+	float GetElapsedSeconds() const { return m_Match.GetTimer().Duration - m_Match.GetTimer().Remaining; }
 
 	/// @brief 得点を取得する（No.15 の表示用）
 	/// @param slot 人のスロット番号（0〜3）

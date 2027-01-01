@@ -87,9 +87,8 @@ void StrongestCapsule::Update(FighterManager& fighters, ArmManager* arms, int re
 	}
 }
 
-void StrongestCapsule::DrawCrown(const ArmManager& arms, float height, float scale) const
+void StrongestCapsule::DrawCrown(const ArmManager& arms, const VEC3& p, float height, float scale)
 {
-	const VEC3 p = GetPosition();
 	const float r = CAPSULE_RADIUS * scale;
 	const float y = height + CAPSULE_HEIGHT * 0.5f;
 	ArmCapsule::DrawShell(arms, ARM_TYPE_STRONGEST, { p.X, y, p.Z }, r);
@@ -120,10 +119,13 @@ void StrongestCapsule::DrawCrown(const ArmManager& arms, float height, float sca
 
 void StrongestCapsule::Draw(const ArmManager& arms) const
 {
-	if (!m_Calc.IsActive()) return;
-	const VEC3 p = m_Calc.GetPosition();
+	if (m_Calc.IsActive()) DrawAt(arms, m_Calc.GetPosition());
+}
+
+void StrongestCapsule::DrawAt(const ArmManager& arms, const VEC3& p)
+{
 	const float y = p.Y + CAPSULE_FLOAT_HEIGHT + CAPSULE_BOB_HEIGHT * sinf(GameTimeGetElapsed() * CAPSULE_BOB_SPEED);
-	DrawCrown(arms, y, 1.0f);
+	DrawCrown(arms, p, y, 1.0f);
 	ShapeDrawCylinder({ p.X, p.Y, p.Z }, { p.X, p.Y + BEAM_HEIGHT, p.Z }, BEAM_RADIUS, BEAM_COLOR);
 }
 
@@ -144,7 +146,7 @@ void StrongestCapsule::DrawIntro(const ArmManager& arms, bool calm) const
 	const float t = fminf(1.0f, (float)GetIntroFrame() / GROW_FRAMES);
 	const float scale = t * (2.0f - t);
 	const float y = p.Y + CAPSULE_FLOAT_HEIGHT;
-	DrawCrown(arms, y, scale);
+	DrawCrown(arms, p, y, scale);
 	XMFLOAT4 beam = BEAM_COLOR;
 	beam.w *= calm ? 0.3f : 2.0f - t;
 	ShapeDrawCylinder({ p.X, p.Y, p.Z }, { p.X, p.Y + BEAM_HEIGHT * scale, p.Z }, BEAM_RADIUS * (2.0f - t), beam);

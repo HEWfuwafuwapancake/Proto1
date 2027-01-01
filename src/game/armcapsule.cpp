@@ -1,12 +1,13 @@
 ﻿#include "game/armcapsule.h"
 #include "core/gametime.h"
+#include "core/shader.h"
 #include "game/arm.h"
 #include "game/fightermanager.h"
 #include "game/stage.h"
+#include "game/strongestcapsule.h"
 #include "physics/strongestcalc.h"
 #include "render/shape.h"
 #include "render/texture.h"
-#include "core/shader.h"
 
 // 調整用の値
 static constexpr float STRONGEST_PHASE_SPAWN_RATE = 2.0f; // 最強カプセルが出る残り時間（残り60秒）からの、出る速さの倍率（2026-12-10）
@@ -45,6 +46,51 @@ void ArmCapsule::Finalize()
 	m_Calc = {};
 	m_Stage = nullptr;
 	for (auto& icon : m_Icons) SAFE_RELEASE(icon);
+}
+
+void ArmCapsule::ResetTutorial()
+{
+	const STAGE& stage = m_Stage->GetStage();
+	std::array<ARM_CAPSULE_ITEM, ArmCapsuleCalc::CAPACITY> items{};
+	static constexpr VEC3 positions[TUTORIAL_COUNT] = {
+		{ -4, 0, -2 }, { 0, 0, -2 }, { 4, 0, -2 },
+		{ -4, 0, 3 }, { 0, 0, 3 }, { 4, 0, 3 },
+		{ -12, 0, 11 }, { 12, 0, -11 }, { 12, 0, 11 }
+	};
+	for (int i = 0; i < TUTORIAL_COUNT; ++i) {
+		VEC3 p = positions[i];
+		p.X *= stage.HalfWidth / 15.0f;
+		p.Z *= stage.HalfDepth / 15.0f;
+		p.Y = stage.TopY;
+		items[i] = { p, i, true };
+		m_TutorialRespawn[i] = 0;
+	}
+	m_Calc.SetFixedItems(items);
+}
+
+int ArmCapsule::UpdateTutorial(FighterManager& fighters, ArmManager& arms)
+{
+	const Fighter& player = fighters.GetFighter(0);
+	const auto position = player.GetPosition();
+	for (int i = 0; i < TUTORIAL_COUNT; ++i) {
+		const auto& item = m_Calc.GetItems()[i];
+		if (item.Active) continue;
+		m_TutorialRespawn[i] -= GameTimeGetDeltaTime();
+		const float dx = position.x - item.Position.X, dz = position.z - item.Position.Z;
+		if (m_TutorialRespawn[i] <= 0 && dx * dx + dz * dz > 2.25f) m_Calc.Restore(i);
+	}
+	if (!player.CanUseArms()) return -1;
+	const int index = m_Calc.FindTouching(player.GetBody());
+	if (index < 0) return -1;
+	const auto type = static_cast<ARM_TYPE>(m_Calc.GetItems()[index].Type);
+	arms.EquipTutorial(type);
+	if (type == ARM_TYPE_STRONGEST) {
+		SePlay(SE_STRONG_PICK, 0.55f);
+		fighters.SpawnEffect(EFFECT_SPARKLE, m_Calc.GetItems()[index].Position, { 0, 1, 0 });
+	}
+	m_Calc.Remove(index);
+	m_TutorialRespawn[index] = 2.0f;
+	return type;
 }
 
 void ArmCapsule::Update(FighterManager& fighters, ArmManager* arms, int remainingSeconds)
@@ -125,6 +171,11 @@ void ArmCapsule::Draw(const ArmManager& arms) const
 	Shader_GetBillboardCamera(view, inverse, projection);
 	for (const auto& item : m_Calc.GetItems()) {
 		if (!item.Active) continue;
+		if (item.Type == ARM_TYPE_STRONGEST) {
+			// 練習場だけは、最強カプセルもほかの腕と同じ一覧に並んでいる。
+			StrongestCapsule::DrawAt(arms, item.Position);
+			continue;
+		}
 		const VEC3 c = Vec3Add(item.Position, { 0, height, 0 });
 		DrawShell(arms, item.Type, c, CAPSULE_RADIUS);
 		if (!m_Icons[item.Type]) continue;

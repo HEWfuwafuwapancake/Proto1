@@ -28,6 +28,11 @@ void Match::SkipCountdown(void)
 	Start(false);
 }
 
+void Match::StartTutorial()
+{
+	m_Match.Start(60.0f, GetTotalScore(), false);
+}
+
 void Match::Reset(bool demo)
 {
 	m_Demo = demo;

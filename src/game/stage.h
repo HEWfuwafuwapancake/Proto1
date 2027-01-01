@@ -33,6 +33,8 @@ public:
 	void SetMap(STAGE_MAP map, float scale, float ringOutDistance);
 	/// @brief 今のマップを取得する
 	STAGE_MAP GetMap() const { return m_Map; }
+	/// @brief 地形を練習場（平らな工作机と、絵本の高台4つ）に替える（SetMap で郵便局にしたあとに呼ぶ。まわりの部屋と場外の線は郵便局のもの）
+	void SetTutorial();
 #ifdef _DEBUG
 	/// @brief 撮影用（Debug だけ）：ステージを、段差のない広い平らな床に替える（場外の線を決める SetMap のあとに呼ぶ）
 	/// @param halfSize 床の横幅・奥行きの半分
@@ -51,6 +53,8 @@ public:
 
 	/// @brief 対戦マップの地形（撮影用なら平らな床）を描く（render/shape.h の箱を使う）
 	void Draw(void) const;
+	/// @brief 練習場を、子供部屋の工作机と絵本の高台として描く
+	void DrawTutorial() const;
 
 	/// @brief 地形と場外の線を取得する（着地や場外の判定に使う）
 	/// @return ステージ
@@ -74,6 +78,8 @@ public:
 	int StepPillars(const CAPSULE (&bodies)[FIGHTER_COUNT], const bool (&hittable)[FIGHTER_COUNT], PILLAR_IMPACT impacts[], int maxImpacts);
 
 private:
+	static ID3D11ShaderResourceView* CreatePracticeMat();
+	ID3D11ShaderResourceView* m_PracticeMat = nullptr;
 	void DrawModelMap(int model) const;
 	void DrawTerrain(void) const;
 	void DrawRegion(const STAGE_REGION& region) const;

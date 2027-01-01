@@ -102,15 +102,21 @@ void FighterManager::BindPlayer(int slot, const Camera& camera, const ArmManager
 	m_Arms[slot] = &arms;
 }
 
-void FighterManager::SetMatchSettings(GAME_RULE rule, uint32_t seed, const MATCH_TUNING& tuning)
+void FighterManager::SetMatchSettings(GAME_RULE rule, uint32_t seed, const MATCH_TUNING& tuning, bool tutorial)
 {
 	m_Rule = rule;
+	m_Tutorial = tutorial;
 	m_Spawn.SetSeed(seed);
 	m_MapScale = TuningCalcValue(tuning, TUNING_MAP_SIZE);
 	const STAGE& stage = m_Stage->GetStage();
 	for (int i = 0; i < FIGHTER_COUNT; ++i) {
 		m_Fighters[i].SetTuningScales(TuningCalcValue(tuning, TUNING_DAMAGE), TuningCalcValue(tuning, TUNING_KNOCKBACK));
-		if (i < stage.SpawnCount) {
+		if (m_Tutorial) {
+			// ダミーの復活の光や音も、マットの目印の上に出す。
+			if (i == 0) m_Fighters[i].SetSpawn({ 0, stage.TopY, -6 }, 0);
+			else m_Fighters[i].SetSpawn({ (i - 2) * 3.0f, stage.TopY, 7 }, XM_PI);
+		}
+		else if (i < stage.SpawnCount) {
 			// 対戦マップは P1〜P4 の台帳の点から、体の正面を原点へ向けて始める。
 			const VEC3& spawn = stage.Spawns[i];
 			m_Fighters[i].SetSpawn(spawn, atan2f(-spawn.X, -spawn.Z));
@@ -182,7 +188,7 @@ void FighterManager::Update()
 				m_Toys->Spawn(TOY_SCORE, GetBodyPoint(last, 1.25f), GetToyColor(last), last);
 			}
 		}
-		else if (event == DUMMY_EVENT_RESPAWN && m_Rule == GAME_RULE_GAME) RespawnAtSafePoint(i);
+		else if (event == DUMMY_EVENT_RESPAWN && m_Rule == GAME_RULE_GAME && !m_Tutorial) RespawnAtSafePoint(i);
 		if (event == DUMMY_EVENT_RESPAWN) {
 			// 復活した所へ、上から光の柱を降ろし、足元に輪を広げる。
 			const PARTICLE_COLOR color = GetEffectColor(i);
