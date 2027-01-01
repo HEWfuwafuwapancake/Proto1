@@ -69,6 +69,12 @@
     <ClCompile Include="src\game\codex_menu.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
+    <ClCompile Include="src\game\tutorialbook.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\pageturn.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
     <ClCompile Include="src\game\game.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
@@ -271,6 +277,15 @@
     </ClInclude>
     <ClInclude Include="src\game\codex_menu.h">
       <Filter>src\game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\tutorialbook.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\pageturn.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\physics\tutorialcalc.h">
+      <Filter>src\physics</Filter>
     </ClInclude>
     <ClInclude Include="src\game\game.h">
       <Filter>src\game</Filter>

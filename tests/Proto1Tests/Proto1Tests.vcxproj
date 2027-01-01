@@ -172,6 +172,8 @@
     <ClCompile Include="tentaclecalc_test.cpp" />
     <ClCompile Include="matchcalc_test.cpp" />
     <ClCompile Include="scenecalc_test.cpp" />
+    <ClCompile Include="tutorialcalc_test.cpp" />
+    <ClInclude Include="..\..\src\physics\tutorialcalc.h" />
     <ClCompile Include="podiumcalc_test.cpp" />
     <ClCompile Include="settingscalc_test.cpp" />
     <ClCompile Include="randomcalc_test.cpp" />

@@ -181,6 +181,26 @@ static constexpr float TUTORIAL_PRESS_SINK = 3.0f;	// 押したときにボタ�
 static constexpr float TUTORIAL_LABEL_H = 16.0f;	// 「長押し」の文字の高さ
 static constexpr float TUTORIAL_GAUGE_H = 3.0f;		// ためのゲージの太さ
 
+// 練習用の写真カード。動画に合わせて、両方の技のうち実演中の行にマーカーを引く。
+static constexpr float PRACTICE_HOLD_START = 3.5f;
+static constexpr float PRACTICE_END = 8.0f;
+static constexpr float PRACTICE_STICK_SECONDS = 0.22f;
+static constexpr XMFLOAT4 PRACTICE_INK{ 0.16f, 0.09f, 0.29f, 1 };
+static constexpr XMFLOAT4 PRACTICE_PAPER{ 1, 0.98f, 0.89f, 1 };
+static constexpr XMFLOAT4 PRACTICE_TAPE{ 1, 0.74f, 0.16f, 0.96f };
+static constexpr XMFLOAT4 PRACTICE_MARKERS[] = { { 0.77f, 1, 0.23f, 1 }, { 0.40f, 0.90f, 1, 1 } };
+static constexpr const char* PRACTICE_MOVES[ARM_TYPE_NONE][2] = {
+	{ "つかんで投げる", "回転攻撃" },
+	{ "たたきつけ", "しびれる衝撃波" },
+	{ "連打で３連パンチ", "突進パンチ" },
+	{ "レーザー銃", "３秒ためて貫通砲" },
+	{ "斬りつけ", "ワープして居合斬り" },
+	{ "鉄球を振る", "鉄球を投げる" },
+	{ "連打で３連突き", "跳んでもう一度押す" },
+	{ "追尾ミサイル", "一斉発射" },
+	{ "巨大パンチ", "飛び込みスマッシュ" }
+};
+
 // 2つの色を混ぜる（t = 0 で a、1 で b）。
 static XMFLOAT4 MixColor(const XMFLOAT4& a, const XMFLOAT4& b, float t)
 {
@@ -362,7 +382,8 @@ void VisorHud::Update(void)
 			}
 		}
 	}
-	UpdateTutorial(dt);
+	// 練習では専用のカードを出す。非表示の小窓の再生音も止めておく。
+	if (!m_Scene->IsTutorial()) UpdateTutorial(dt);
 }
 
 // このフレームに、その機器のボタンかスティックの入力があったか。
@@ -545,7 +566,7 @@ void VisorHud::DrawFront(bool centerBusy) const
 		DrawArmPanel(hand);
 		DrawArmBreak(hand);
 	}
-	for (int hand = 0; hand < 2; ++hand) DrawTutorial(hand);
+	if (!m_Scene->IsTutorial()) for (int hand = 0; hand < 2; ++hand) DrawTutorial(hand);
 	// 時間切れのおおいの上には、拾った瞬間の大きなアイコンは出さない。
 	if (m_Match->GetState() != MATCH_STATE_FINISHED) {
 		// 自分の撃破の文字が真ん中にある間は、そちらを先に読めるよう拾った腕を薄くする。
@@ -848,6 +869,99 @@ void VisorHud::DrawTutorial(int hand) const
 		Number2DDrawBox({ gx, gaugeY, gaugeW, TUTORIAL_GAUGE_H }, TUTORIAL_BUTTONS_OPAQUE
 			? FadeColor(MixColor(TUTORIAL_SOLID_COLOR, WHITE, 0.25f), holdAlpha) : FadeColor(WHITE, 0.25f * holdAlpha));
 		Number2DDrawBox({ gx, gaugeY, gaugeW * view.HoldCharge, TUTORIAL_GAUGE_H }, FadeColor(MixColor(theme, WHITE, 0.3f), holdAlpha));
+	}
+}
+
+void VisorHud::DrawPracticeClip(ARM_TYPE type, float elapsed, bool keyboard) const
+{
+	if (type < 0 || type >= ARM_TYPE_NONE || elapsed < 0 || elapsed >= PRACTICE_END) return;
+	const bool left = m_Arms->GetType(0) == type;
+	const bool right = m_Arms->GetType(1) == type;
+	if ((!left && !right) || !m_Fighters->GetFighter(m_Slot).IsActive()) return;
+	const bool both = left && right;
+	const bool hold = elapsed >= PRACTICE_HOLD_START;
+	const XMFLOAT4 marker = PRACTICE_MARKERS[hold ? 1 : 0];
+	const ARM_TUTORIAL_CLIP& clip = m_TutorialClips[type];
+	const ARM_TUTORIAL_SECTION& section = hold ? clip.Hold : clip.Tap;
+	const bool hasVideo = m_TutorialSheets[type] >= 0 && section.Frames > 0 && clip.Columns > 0 && clip.Fps > 0;
+	const float time = hold ? elapsed - PRACTICE_HOLD_START : elapsed;
+	const int frame = hasVideo ? static_cast<int>(time * clip.Fps) % section.Frames : 0;
+
+	// 紙、フィルム、文字を同じ支点で傾け、貼る瞬間だけ小さく弾ませる。
+	const float enter = fminf(elapsed / PRACTICE_STICK_SECONDS, 1.0f);
+	const float alpha = fminf(1.0f, (PRACTICE_END - elapsed) / PRACTICE_STICK_SECONDS);
+	const float scale = m_Calm ? 1.0f : 0.88f + 0.12f * enter + 0.065f * sinf(enter * XM_PI);
+	const float angle = 0.024f + (m_Calm ? 0.0f : (enter - 1.0f) * 0.09f);
+	const auto card = [&](const QUAD2D& shape) {
+		QUAD2D q = QuadCalcRotate(shape, 160, 166, angle);
+		for (int i = 0; i < 4; ++i) {
+			q.X[i] = 1078 + (q.X[i] - 160) * scale;
+			q.Y[i] = 349 + (q.Y[i] - 166) * scale;
+		}
+		return q;
+	};
+	const auto paper = [&](RECT2D rect, const XMFLOAT4& color, float lean = 0.0f) {
+		Number2DDrawQuad(card(QuadCalcSkew(rect, lean)), FadeColor(color, alpha));
+	};
+	const auto print = [&](int id, float cx, float cy, float size, float maxWidth, const XMFLOAT4& color) {
+		const float aspect = Text2DGetAspect(id);
+		if (aspect <= 0) return;
+		const float h = fminf(size, maxWidth / aspect);
+		const float w = aspect * h;
+		Text2DDrawQuad(id, card(QuadCalcRect({ cx - w * 0.5f, cy - h * 0.5f, w, h })), FadeColor(color, alpha));
+	};
+	paper({ 4, 6, 323, 335 }, { 0.08f, 0.03f, 0.17f, 0.42f });
+	paper({ -3, -3, 326, 338 }, PRACTICE_INK);
+	paper({ 0, 0, 320, 332 }, PRACTICE_PAPER);
+	paper({ 0, 328, 320, 4 }, { 0.90f, 0.79f, 0.63f, 1 });
+	// 黄色いマスキングテープの斜線をまとめて描く。
+	const auto tape = [&](RECT2D rect, float lean) {
+		return card(QuadCalcRotate(QuadCalcSkew(rect, lean), 160, 0, -0.078f));
+	};
+	Number2DDrawQuad(tape({ 104, -10, 112, 20 }, 0), FadeColor(PRACTICE_TAPE, alpha));
+	QUAD2D stripes[7];
+	for (int i = 0; i < 7; ++i) stripes[i] = tape({ 111 + i * 15.0f, -10, 7, 20 }, 12);
+	Number2DDrawQuads(stripes, 7, FadeColor(WHITE, 0.4f * alpha));
+
+	// 上段の腕名シールと入力キー。映像の押したコマに合わせてキーを沈める。
+	paper({ 12, 16, 39, 38 }, PRACTICE_INK, 6);
+	print(m_ArmIcons[type], 31, 35, 33, 33, ARM_THEME_COLORS[type]);
+	print(m_ArmNames[type], 130, 35, 28, 145, PRACTICE_INK);
+	bool pressed = false;
+	for (int i = 0; i < section.PressCount; ++i)
+		if (frame >= section.Press[i] && frame < section.Release[i]) pressed = true;
+	const float sink = pressed && !m_Calm ? 3.0f : 0.0f;
+	const char* key = keyboard ? (both ? "左右  J / K" : left ? "J / 左クリック" : "K / 右クリック")
+		: (both ? "左右 L1 / R1" : left ? "左腕 L1" : "右腕 R1");
+	paper({ 203, 17, 104, 36 }, PRACTICE_INK);
+	paper({ 206, 20 + sink, 98, 27 }, marker);
+	print(Text2DCreate(key, TEXT2D_FONT_BOLD), 255, 33 + sink, 21, 94, PRACTICE_INK);
+
+	// 隣のコマが縁に映り込まないように、両端を半ピクセルだけ内側に取る。
+	paper({ 9, 61, 302, 179 }, PRACTICE_INK);
+	if (hasVideo) {
+		const int cell = frame + (hold ? clip.Tap.Frames : 0);
+		const int rows = (clip.Tap.Frames + clip.Hold.Frames + clip.Columns - 1) / clip.Columns;
+		const float du = 1.0f / clip.Columns, dv = 1.0f / rows;
+		const float padU = du * 0.5f / clip.FrameWidth, padV = dv * 0.5f / clip.FrameHeight;
+		Text2DDrawQuadUV(m_TutorialSheets[type], card(QuadCalcRect({ 12, 64, 296, 166.5f })), FadeColor(WHITE, alpha),
+			{ cell % clip.Columns * du + padU, cell / clip.Columns * dv + padV, du - 2 * padU, dv - 2 * padV });
+	}
+	else print(m_ArmIcons[type], 160, 148, 120, 160, ARM_THEME_COLORS[type]);
+	const float duration = hold ? PRACTICE_END - PRACTICE_HOLD_START : PRACTICE_HOLD_START;
+	paper({ 12, 233, 296 * time / duration, 5 }, marker);
+
+	for (int i = 0; i < 2; ++i) {
+		const float y = 264 + i * 40.0f;
+		const bool active = i == (hold ? 1 : 0);
+		if (active) {
+			paper({ 13, y - 17, 294, 34 }, marker, 9);
+			paper({ 10, y - 17, 6, 34 }, { 1, 0.22f, 0.42f, 1 }, 9);
+		}
+		const char* action = i == 0 ? "単押し" : "長押し→離す";
+		print(Text2DCreate(action, TEXT2D_FONT_BOLD), 72, y, 21, 111, PRACTICE_INK);
+		paper({ 131, y - 10, 2, 20 }, FadeColor(PRACTICE_INK, 0.40f));
+		print(Text2DCreate(PRACTICE_MOVES[type][i], TEXT2D_FONT_POP), 217, y, 23, 158, PRACTICE_INK);
 	}
 }
 

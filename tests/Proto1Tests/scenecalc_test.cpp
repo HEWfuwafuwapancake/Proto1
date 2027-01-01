@@ -66,9 +66,10 @@ namespace Proto1Tests
 
 	static void SelectMode(SceneCalc& scene, MODE_ITEM item)
 	{
-		for (int i = 0; i < item; ++i) {
+		while (scene.GetCursor() != item) {
+			const float direction = scene.GetCursor() < item ? -1.0f : 1.0f;
 			scene.Step({ false, false, 0.0f }, false);
-			scene.Step({ false, false, -1.0f }, false);
+			scene.Step({ false, false, direction }, false);
 		}
 	}
 
@@ -77,6 +78,47 @@ namespace Proto1Tests
 	{
 		scene.Step({ true, false, 0 }, false);
 		scene.Step({ true, false, 0 }, false);
+	}
+
+	// 練習だけ60秒の終了からモード選択へ戻り、元の対戦ルールを保つ。
+	TEST(SceneCalcTest, TutorialReturnsToModesAndKeepsRule)
+	{
+		SceneCalc scene;
+		scene.Start(false);
+		scene.CycleRule(1);
+		scene.ShowModes();
+		SelectMode(scene, MODE_ITEM_TUTORIAL);
+		EXPECT_EQ(SCENE_EVENT_START_TUTORIAL, scene.Step({ true, false, 0.0f }, false));
+		EXPECT_TRUE(scene.IsTutorial());
+		EXPECT_EQ(SCENE_MATCH, scene.GetScene());
+		EXPECT_EQ(STAGE_MAP_POST_OFFICE, scene.GetMap());
+		EXPECT_EQ(GAME_RULE_GAME, scene.GetRule());
+		EXPECT_EQ(SCENE_EVENT_BACK_MENU, scene.Step({}, true));
+		EXPECT_FALSE(scene.IsTutorial());
+		EXPECT_EQ(SCENE_MODE_SELECT, scene.GetScene());
+		EXPECT_EQ(GAME_RULE_DEBUG, scene.GetRule());
+	}
+
+	// 操作練習のポーズから再開しても開始状態を保ち、途中終了で対戦方法へ戻れる。
+	TEST(SceneCalcTest, TutorialPauseResumeAndExit)
+	{
+		SceneCalc scene;
+		scene.Start(false);
+		scene.ShowModes();
+		SelectMode(scene, MODE_ITEM_TUTORIAL);
+		scene.Step({ true, false, 0.0f }, false);
+		SCENE_INPUT pause{};
+		pause.Pause = true;
+		scene.Step(pause, false);
+		EXPECT_EQ(SCENE_PAUSE, scene.GetScene());
+		scene.Step(pause, false);
+		EXPECT_EQ(SCENE_MATCH, scene.GetScene());
+		scene.Step(pause, false);
+		scene.Step({}, false);
+		scene.Step({ false, false, -1.0f }, false);
+		EXPECT_EQ(SCENE_EVENT_BACK_MENU, scene.Step({ true, false, 0.0f }, false));
+		EXPECT_FALSE(scene.IsTutorial());
+		EXPECT_EQ(SCENE_MODE_SELECT, scene.GetScene());
 	}
 
 	// メニューを上へ戻る移り方だけを「戻る」とし、先へ進む移り方は戻るにしない（戻るの音を結果で選ぶ。No.195）
@@ -447,7 +489,7 @@ namespace Proto1Tests
 		scene.OpenLobby();
 		EXPECT_EQ((int)SCENE_TITLE, (int)scene.GetScene());
 		scene.Step({ false, false, 0, true }, false);
-		SelectMode(scene, static_cast<MODE_ITEM>(MODE_ITEM_JOIN - MODE_ITEM_HOST));
+		SelectMode(scene, MODE_ITEM_JOIN);
 		scene.Step({ true, false, 0 }, false);
 		EXPECT_EQ((int)SCENE_JOIN_ADDRESS, (int)scene.GetScene());
 		EXPECT_EQ((int)SCENE_EVENT_NONE, (int)scene.Step({ true, false, 0, false, false }, false));

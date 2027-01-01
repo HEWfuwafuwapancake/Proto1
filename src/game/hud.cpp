@@ -701,7 +701,6 @@ void Hud::Draw(void) const
 	Shader_Set2DSize(m_Width, m_Height);
 	DrawScreenFlash();
 	const float centerX = m_Width * 0.5f;
-	const int score = m_Fighters->GetScore(m_Slot);
 
 	for (int i = 0; i < FIGHTER_COUNT; i++) DrawFighterPercent(i);
 
@@ -711,11 +710,14 @@ void Hud::Draw(void) const
 		DrawGrabPrompt();
 	}
 
-	// 時間切れになると、ボタンを待たずにすぐ結果へ移るので、時間切れだけの画面は出さない。
-	DrawLabel(SCORE_LABEL, SCORE_X, HUD_LABEL_Y, SCORE_LABEL_HEIGHT, GLYPH_ALIGN_LEFT, TEXT_COLOR);
-	// 相手を場外にした（KO 数が増えた）瞬間は、数字を大きくして黄色く光らせる。
-	const XMFLOAT4 scoreColor = m_ScorePop > 0.0f ? SCORE_POP_COLOR : TEXT_COLOR;
-	Number2DDrawNumber(score, 1, SCORE_X, SCORE_Y, SCORE_DIGIT_WIDTH * (1.0f + SCORE_POP_SCALE * m_ScorePop), GLYPH_ALIGN_LEFT, scoreColor);
+	// 練習の左上は操作の見本にあけておく。
+	if (!m_Scene->IsTutorial()) {
+		const int score = m_Fighters->GetScore(m_Slot);
+		DrawLabel(SCORE_LABEL, SCORE_X, HUD_LABEL_Y, SCORE_LABEL_HEIGHT, GLYPH_ALIGN_LEFT, TEXT_COLOR);
+		// 相手を場外にした（KO 数が増えた）瞬間は、数字を大きくして黄色く光らせる。
+		const XMFLOAT4 scoreColor = m_ScorePop > 0.0f ? SCORE_POP_COLOR : TEXT_COLOR;
+		Number2DDrawNumber(score, 1, SCORE_X, SCORE_Y, SCORE_DIGIT_WIDTH * (1.0f + SCORE_POP_SCALE * m_ScorePop), GLYPH_ALIGN_LEFT, scoreColor);
+	}
 	// 右上：右から 余白 → 王冠 → すき間 → 「1P」。王冠の高さは「1P」の文字の高さ、上端もそろえる。
 	const float selfTagHeight = SELF_PERCENT_WIDTH * 2.0f;
 	const float selfCrownRight = m_Width - SELF_CROWN_MARGIN;
@@ -727,7 +729,7 @@ void Hud::Draw(void) const
 	// 残り秒数（時間切れでも 0 のまま、おおいの上に出す）
 	Number2DDrawNumber(m_Match->GetRemainingSeconds(), 1, centerX, SECONDS_Y, SECONDS_DIGIT_WIDTH, GLYPH_ALIGN_CENTER, TEXT_COLOR);
 	// 撃破の「KO!」とお知らせは、ほかの表示の上に重ねる（No.272）。
-	DrawKoNotices();
+	if (!m_Scene->IsTutorial()) DrawKoNotices();
 	DrawKoBanner();
 	DrawCountdown();
 	Shader_Set2DSize((float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);

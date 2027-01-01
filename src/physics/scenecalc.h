@@ -51,6 +51,7 @@ enum SCENE_EVENT
 {
 	SCENE_EVENT_NONE, ///< 何もしない
 	SCENE_EVENT_START_MATCH, ///< 試合を最初から始める
+	SCENE_EVENT_START_TUTORIAL, ///< オフラインの操作練習を始める
 	SCENE_EVENT_SHOW_RESULT, ///< 今の得点で結果を表示する
 	SCENE_EVENT_BACK_TITLE, ///< 初期配置に戻してタイトルを表示する
 	SCENE_EVENT_BACK_LOBBY, ///< 参加者を保ったまま準備OKを消し、キャラ選択を表示する
@@ -81,6 +82,7 @@ enum CONTROL_GUIDE
 /// @brief モード選択の項目
 enum MODE_ITEM
 {
+	MODE_ITEM_TUTORIAL, ///< 1分の操作練習
 	MODE_ITEM_SOLO, ///< 決定した機器だけでキャラ選択へ進む
 	MODE_ITEM_HOST, ///< オンラインのホストを開いてキャラ選択（ロビー）へ進む
 	MODE_ITEM_JOIN, ///< 参加先の IP を入力する
@@ -196,7 +198,9 @@ public:
 	/// @brief キャラ選択に、決定した機器のほかは参加できないか取得する（true：SOLO、false：オンライン）
 	bool IsSolo() const { return !m_Online && m_LobbyMode == MODE_ITEM_SOLO; }
 	/// @brief キャラ選択で選んでいる試合のルールを取得する
-	GAME_RULE GetRule() const { return m_Rule; }
+	GAME_RULE GetRule() const { return m_Tutorial ? GAME_RULE_GAME : m_Rule; }
+	/// @brief 操作練習中か取得する
+	bool IsTutorial() const { return m_Tutorial; }
 	/// @brief 左右の入力でキャラを一周させる（左 -1、右 +1、なし 0）
 	static CHARACTER_TYPE CycleCharacter(CHARACTER_TYPE character, int direction);
 	/// @brief 画面の移り方が「前の画面へ戻った」か調べる（戻るの音を、押したボタンでなく結果で選ぶため）
@@ -205,8 +209,8 @@ public:
 	/// @param to 移ったあとの画面
 	/// @return メニューの階層を上へ戻る移り方なら true
 	static bool IsBackTransition(SCENE from, SCENE to);
-	/// @brief マップ選択で選んでいるマップ（もう一度・試合中は、その試合のマップ）を取得する
-	STAGE_MAP GetMap() const { return m_Map; }
+	/// @brief マップ選択で選んでいるマップ（もう一度・試合中は、その試合のマップ。操作練習中は、部屋と音を借りる郵便局）を取得する
+	STAGE_MAP GetMap() const { return m_Tutorial ? STAGE_MAP_POST_OFFICE : m_Map; }
 #ifdef _DEBUG
 	/// @brief 撮影用（Debug だけ）：メニューを飛ばして、オフラインの試合の画面にする
 	/// @param rule ルール
@@ -227,6 +231,7 @@ private:
 	MenuRepeat m_MapRepeat;
 	int m_LobbyMode = MODE_ITEM_SOLO; // 選んだ対戦方法（SOLO・HOST。キャラ選択から戻るときの行）
 	GAME_RULE m_Rule = GAME_RULE_GAME;
+	bool m_Tutorial = false;
 	int m_PodiumFrame = 0;
 	SCENE m_Scene = SCENE_GAME_START;
 	SCENE m_OptionsReturn = SCENE_GAME_START;

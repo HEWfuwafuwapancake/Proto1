@@ -6,6 +6,7 @@ struct ID3D11ShaderResourceView;
 class ArmManager;
 class FighterManager;
 class Stage;
+struct ID3D11ShaderResourceView;
 
 /// @brief GAME で拾う腕カプセルの配置・装備・描画をまとめる
 class ArmCapsule
@@ -15,6 +16,10 @@ public:
 	void Initialize(const Stage& stage);
 	/// @brief 試合の種を受け取り、カプセルを最初の配置に戻す
 	void Reset(uint32_t seed);
+	/// @brief 練習用の固定カプセルを用意する
+	void ResetTutorial();
+	/// @brief 練習用の取得と復活を処理する（取得した腕の番号、なければ-1）
+	int UpdateTutorial(FighterManager& fighters, ArmManager& arms);
 	/// @brief 次の試合の最初の個数と出現間隔の秒を設定する
 	void SetAmount(int initialCount, double spawnSeconds) { m_Calc.SetAmount(initialCount, spawnSeconds); }
 	/// @brief 配置を消し、ステージの参照を外す
@@ -33,8 +38,10 @@ public:
 	static void DrawShell(const ArmManager& arms, int type, const VEC3& center, float radius);
 
 private:
+	static constexpr int TUTORIAL_COUNT = ArmCapsuleCalc::TYPE_COUNT + 1; // 練習場に置く数（通常の腕と最強アーム）
 	ID3D11ShaderResourceView* m_Icons[ArmCapsuleCalc::TYPE_COUNT]{};
 	const Stage* m_Stage = nullptr;
 	ArmCapsuleCalc m_Calc;
 	std::array<bool, ArmCapsuleCalc::CAPACITY> m_Shown{}; // 出現演出を出した枠
+	float m_TutorialRespawn[ArmCapsuleCalc::CAPACITY]{}; // 練習場で、拾われた枠がもう一度出るまでの秒数
 };

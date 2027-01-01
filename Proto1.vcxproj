@@ -133,6 +133,8 @@
   <ItemGroup>
     <ClCompile Include="src\game\game.cpp" />
     <ClCompile Include="src\game\codex_menu.cpp" />
+    <ClCompile Include="src\game\tutorialbook.cpp" />
+    <ClCompile Include="src\render\pageturn.cpp" />
     <ClCompile Include="src\game\camera.cpp" />
     <ClCompile Include="src\core\debug_ostream.cpp" />
     <ClCompile Include="src\core\debugwindow.cpp" />
@@ -256,6 +258,9 @@
   <ItemGroup>
     <ClInclude Include="src\game\game.h" />
     <ClInclude Include="src\game\codex_menu.h" />
+    <ClInclude Include="src\game\tutorialbook.h" />
+    <ClInclude Include="src\render\pageturn.h" />
+    <ClInclude Include="src\physics\tutorialcalc.h" />
     <ClInclude Include="src\game\camera.h" />
     <ClInclude Include="src\core\debug_ostream.h" />
     <ClInclude Include="src\core\debugwindow.h" />
