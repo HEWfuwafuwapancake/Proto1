@@ -10,7 +10,19 @@ struct SKINNED_IN
 	float3 Surface : COLOR1;
 };
 
-PS_IN main(SKINNED_IN input)
+struct SKINNED_OUT
+{
+	PS_IN Pixel;
+	float2 Clip : SV_ClipDistance0; // 負の側は描かない（部品のモデルだけが使う）
+};
+
+// 切り取る面からの距離。法線がない面は切らない。
+float ClipSide(float4 plane, float3 world)
+{
+	return dot(plane.xyz, plane.xyz) > 0.0f ? dot(plane.xyz, world) + plane.w : 1.0f;
+}
+
+SKINNED_OUT main(SKINNED_IN input)
 {
 	VS_IN vertex;
 	vertex.Position = 0.0f;
@@ -26,6 +38,7 @@ PS_IN main(SKINNED_IN input)
 		vertex.Position += mul(float4(input.Position, 1.0f), bone) * input.Weights[i];
 		vertex.Normal += mul(input.Normal, (float3x3)bone) * input.Weights[i];
 	}
+	SKINNED_OUT result;
 	PS_IN output = TransformAndLight(vertex);
 	// 残像と軌道案内は従来どおり全体を指定色で描く。
 	if (Material.Diffuse.a >= 1.0f)
@@ -33,5 +46,7 @@ PS_IN main(SKINNED_IN input)
 		output.Diffuse.rgb = lerp(input.Paint, Material.Diffuse.rgb, input.Surface.y);
 		output.Surface = float4(input.Surface, 1.0f);
 	}
-	return output;
+	result.Pixel = output;
+	result.Clip = float2(ClipSide(RigClipA, output.WorldPosition), ClipSide(RigClipB, output.WorldPosition));
+	return result;
 }

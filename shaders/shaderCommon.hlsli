@@ -58,6 +58,14 @@ cbuffer FogBuffer : register(b6)
 	                // w：子供部屋の描き方（0：使わない。1 以上は src/core/shader.h の SHADER_TOY_MODE。toyRoom.hlsli）
 }
 
+// 部品のモデル（最強アーム）の切り取り・光と、輪の膜（shader.h の SHADER_RIG）
+cbuffer RigBuffer : register(b7)
+{
+	float4 RigClipA;	// 切り取る面1。膜のときは x：秒、y：回る速さの倍率、z：穴の半径、w：拳の模様の濃さ
+	float4 RigClipB;	// 切り取る面2
+	float4 RigMode;		// x：合図の光、y：切り口の光の幅、z：部品のモデルなら 1、w：膜の側（1：表、2：裏）
+}
+
 // 頂点シェーダーの入力（VERTEX_3D と同じ並び）
 struct VS_IN
 {

@@ -24,6 +24,7 @@ struct ARM_FILM_SETUP
 	float Distance = 9.0f;			///< 見る点からカメラまでの距離（distance=）
 	float Ahead = 1.5f;				///< 見る点の、1P から前への距離（ahead=）
 	float Height = 1.0f;			///< 見る点の、床からの高さ（height=）
+	int Character = 0;				///< 1P のキャラ（character=。0：ミオ、1：ガンテツ、2：ノヴァ）
 };
 
 /// @brief 腕のチュートリアル映像の撮影モード

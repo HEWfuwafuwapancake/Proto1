@@ -8,6 +8,7 @@
 #include "physics/areacalc.h"
 #include "physics/armcalc.h"
 #include "physics/playercalc.h"
+#include "physics/strongestlookcalc.h"
 #include "physics/toycalc.h"
 #include "render/shape.h"
 #include <math.h>
@@ -25,7 +26,6 @@ static constexpr float RING_BACK = 0.5f; // 輪の中心の、足元から後ろ
 static constexpr float RING_UP = 2.9f; // 輪の中心の、足元からの高さ
 static constexpr float RING_RADIUS = 1.3f; // 開き切った輪の半径（見た目だけ）
 static constexpr float RING_OPEN_SECONDS = 0.09f; // 押してから輪が開き切るまでの秒（見た目だけ）
-static constexpr float BIG_ARM_PEEK = 1.2f; // 撃つ前に輪から出てくる巨大な腕の長さ（見た目だけ）
 static constexpr float FIST_REACH = 4.0f; // 拳の終点の、足元からの水平の距離（ロックした相手との距離にかかわらず固定）
 static constexpr float FIST_END_UP = 1.0f; // 拳の終点の、足元からの高さ
 static constexpr float FIST_SECONDS = 0.15f; // 拳が輪を出てから終点に着くまでの秒
@@ -48,21 +48,12 @@ static constexpr float WAVE_SPEED = 25.0f; // 衝撃波が地面に沿って広�
 static constexpr float WAVE_STUN_SECONDS = 1.0f; // 衝撃波が当たった瞬間からのスタンの秒
 // ---- 見た目 ----
 static constexpr XMFLOAT4 GOLD = { 1.0f, 0.8f, 0.3f, 1.0f }; // 腕の金色
-static constexpr XMFLOAT4 GOLD_CORE = { 1.0f, 0.97f, 0.85f, 1.0f }; // 白を芯にした光
-static constexpr XMFLOAT4 PORTAL_INSIDE = { 0.12f, 0.04f, 0.2f, 0.55f }; // 輪の中の異空間（半透明）
 static constexpr XMFLOAT4 WAVE_COLOR = { 3.0f, 2.3f, 0.7f, 1.0f }; // 広がる衝撃波と着地点の輪（陰でも金色に見えるよう 1 より明るくする）
 static constexpr PARTICLE_COLOR GOLD_TINT = { 1.0f, 0.85f, 0.4f, 1.0f }; // 粒の白金色
 static constexpr PARTICLE_COLOR DARK_TINT = { 0.25f, 0.2f, 0.3f, 1.0f }; // 防がれたときの暗い火花
-static constexpr float ARM_LENGTH = 0.55f; // 仮の腕の円柱の長さ
-static constexpr float FIST_BOX = 0.24f; // 仮の腕の拳の箱の大きさ
 static constexpr float BIG_ARM_RADIUS = 0.45f; // 巨大な腕の太さ（半径。単押しの腕の当たりも同じ大きさ）
 static constexpr float BIG_FIST_RADIUS = 0.9f; // 巨大な拳の大きさ（半径。単押しの拳の当たりも同じ大きさ）
-static constexpr int RING_BEADS = 24; // 輪を描く球の数
-static constexpr float RING_BEAD_RADIUS = 0.08f;
 static constexpr float RING_HITBOX_RADIUS = 0.08f; // F8 で輪の十字を描く太さ
-static constexpr float LEAP_ARM_PITCH = XMConvertToRadians(70.0f); // 構えの間、拳を振り上げる角度
-static constexpr float LEAP_CLIP_TIME = 22.0f / 24.0f; // 飛び込み中に止めて見せる位置（hammer_slam の両腕を振り上げた所＝万歳）
-static constexpr float SLAM_CLIP_TIME = 27.0f / 24.0f; // 着地後に止めて見せる位置（hammer_slam の叩きつけた所＝低くかがむ）
 static constexpr float SLAM_RING_SIDE = 1.7f; // 長押しの左右の輪の、足元から横へのずれ
 static constexpr float SLAM_RING_FORWARD = 2.2f; // 長押しの輪の、足元から前への距離（視界をふさがないよう体の前に開く）
 static constexpr float SLAM_RING_UP = 3.6f; // 長押しの輪の、足元からの高さ（下を向いて開く）
@@ -70,9 +61,6 @@ static constexpr float SLAM_FIST_PEEK = 0.9f; // 飛び込み中に輪から下�
 static constexpr float SLAM_FIST_SIDE = 0.85f; // 叩きつけた2つの巨大拳の、真ん中から左右へのずれ（拳どうしが合わさる）
 static constexpr float SLAM_FIST_FORWARD = 1.7f; // 叩きつけた巨大拳の、足元から前への距離（直撃と衝撃波の中心。狙った相手の手前にこの分だけ空けて着地する）
 static constexpr float SLAM_FIST_GROUND_UP = 0.7f; // 叩きつけた巨大拳の中心の、地面からの高さ（少しめり込む）
-static constexpr float PORTAL_THICKNESS = 0.05f; // 長押しの輪の中の異空間の厚さ
-static constexpr float SLAM_SWING_SECONDS = 0.12f; // 着地の何秒前から振り下ろすか（着地の瞬間に地面へ届く）
-static constexpr float SLAM_FADE_SECONDS = SLAM_RECOVER_SECONDS - 0.1f; // 叩きつけたあと、2つの巨大な腕と輪が薄れて消えるまでの秒（後隙が終わる少し前に消えきる）
 static constexpr int WAVE_SEGMENTS = 64; // 衝撃波の輪を描く円柱の数
 static constexpr float WAVE_LINE_RADIUS = 0.12f;
 static constexpr float WAVE_LIFT = 0.1f; // 衝撃波の輪の、地面からの高さ
@@ -83,7 +71,22 @@ static constexpr float GUIDE_GHOST_ALPHA = 0.4f; // 途中の自分の姿の濃�
 static constexpr float GUIDE_LINE_RADIUS = 0.05f;
 static constexpr int GUIDE_RING_SEGMENTS = 24;
 static constexpr XMFLOAT4 GUIDE_OUT_COLOR{ 3.0f, 1.1f, 0.2f, 1.0f }; // 場外へ出るときの予測の色（陰でも見えるよう 1 より明るくする）
-static constexpr float STRAIGHTEN_SECONDS = 0.1f;
+static constexpr float GHOST_CLIP_TIME = 20.0f / 60.0f; // 軌道の途中の自分に見せる、長押しのクリップの位置（両腕を振り上げた所）
+static constexpr float CAPSULE_LENGTH = 1.5f; // カプセルに飾る巨大拳の長さ（m。armcapsule.cpp の DISPLAY_LENGTH と同じ）
+static constexpr float RECOIL_SECONDS = 0.13f; // 巨大拳を当てたとき、装甲が沈んで戻るまでの秒
+static constexpr float SLAM_RECOIL_SECONDS = 0.22f; // 着地で装甲が沈んで戻るまでの秒
+static constexpr float SLAM_FIST_SECONDS = 0.15f; // 跳び始めに、輪が開いてから拳が出てくるまでの秒
+static constexpr float SLAM_HIDDEN = 1.33f; // 跳び始めに、拳の中心を輪の奥へ隠しておく長さ（m）
+static constexpr float EQUIP_SECONDS = 0.4f; // 装着の動きの長さ
+static constexpr float IDLE_SECONDS = 2.0f; // 待機の動きの長さ
+static constexpr float STAND_SPEED = 0.6f; // これより遅ければ立ち止まっているとみなし、足も攻撃の動きにする（m/秒）
+static constexpr float LEGS_SECONDS = 0.12f; // 足の動きを切り替える秒
+static constexpr float AIR_BLEND_SECONDS = 5.5f / 60.0f; // 地上と空中の体の動きを切り替える秒（着地の前から戻し始める）
+static constexpr float CLOSING_SPEED = 1.6f; // 中断したときに輪を閉じる速さの倍率
+static constexpr float CALM_GLOW = 0.4f; // 「光と揺れをおさえる」のときの、光の上乗せの倍率
+static constexpr float CALM_SPIN = 0.5f; // そのときの、輪の内側の回る速さの倍率
+static constexpr float REST_GLOW = 0.45f; // ふだんの光の明るさ
+static constexpr PARTICLE_COLOR DISSOLVE_TINT = { 0.72f, 0.48f, 1.0f, 1.0f }; // ほどける拳から出る紫の粒
 static constexpr float HIT_RUMBLE = 1.0f;
 static constexpr float HIT_RUMBLE_SECONDS = 0.35f;
 
@@ -91,17 +94,19 @@ static constexpr VEC3 UPWARD{ 0.0f, 1.0f, 0.0f };
 
 static XMFLOAT3 ToFloat3(const VEC3& v) { return { v.X, v.Y, v.Z }; }
 
-StrongestArm::StrongestArm(int hand, const ARM_LINKS& links) : Arm(hand, links)
+StrongestArm::StrongestArm(int hand, const ARM_LINKS& links) : Arm(hand, links), m_Look(hand)
 {
 	Reset();
 }
 
-void StrongestArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, float size) const
+void StrongestArm::DrawPodium(const VEC3& shoulder, const VEC3& dir, const VEC3&, float) const
 {
-	const VEC3 wrist = Vec3Add(shoulder, Vec3Scale(dir, ARM_LENGTH * size));
-	ShapeDrawCylinder(ToFloat3(shoulder), ToFloat3(wrist), 0.08f * size, GOLD);
-	const float width = FIST_BOX * size;
-	ShapeDrawBox(ToFloat3(wrist), { width, width, width }, GOLD_CORE);
+	m_Look.DrawResting(GetPlayer().GetCharacter(), shoulder, dir, 1.0f);
+}
+
+void StrongestArm::DrawDisplay(const VEC3& root, const VEC3& dir, float size) const
+{
+	m_Look.DrawTrophy(root, dir, CAPSULE_LENGTH * size);
 }
 
 void StrongestArm::StopMotion()
@@ -111,7 +116,7 @@ void StrongestArm::StopMotion()
 	m_Hits.Clear();
 	m_Leap = {};
 	m_FlightStep = {};
-	m_Straighten = 0.0f;
+	m_HitTime = -1.0f;
 }
 
 void StrongestArm::Reset()
@@ -119,6 +124,13 @@ void StrongestArm::Reset()
 	StopMotion();
 	m_WaveActive = false;
 	m_WaveHits.Clear();
+	m_ClosingCount = 0;
+}
+
+void StrongestArm::Unequip()
+{
+	Reset();
+	m_EquipTime = 0.0f;
 }
 
 void StrongestArm::Interrupt()
@@ -126,6 +138,14 @@ void StrongestArm::Interrupt()
 	if (GetPlayer().DidRespawn()) {
 		Reset();
 		return;
+	}
+	STRONGEST_PORTAL portals[2];
+	STRONGEST_FIST fists[2];
+	const int count = GetScene(portals, fists);
+	if (count > 0) {
+		for (int i = 0; i < count; ++i) m_Closing[i] = portals[i];
+		m_ClosingCount = count;
+		m_ClosingTime = 0.0f;
 	}
 	StopMotion();
 	UpdateWave(fmaxf(0.0f, GameTimeGetDeltaTime()));
@@ -204,10 +224,11 @@ void StrongestArm::FireFist()
 	const VEC3 end = StrongestCalcFistEnd(feet, aim, FIST_REACH, FIST_END_UP);
 	m_FistPath = { start, end, BIG_FIST_RADIUS, BIG_ARM_RADIUS };
 	m_Hits.Clear();
+	m_HitTime = -1.0f;
 	m_State = State::Fist;
 	m_Time = 0.0f;
 	PlaySe(SE_STRONG_FIST);
-	GetFighters().SpawnEffect(EFFECT_FLASH_WHITE, start, { 0.0f, 1.0f, 0.0f }, &GOLD_TINT);
+	GetFighters().SpawnEffect(EFFECT_FLASH_WHITE, start, { 0.0f, 1.0f, 0.0f }, &DISSOLVE_TINT);
 }
 
 void StrongestArm::UpdateFist(float dt)
@@ -229,6 +250,7 @@ void StrongestArm::UpdateFist(float dt)
 		// 拳と腕は同じ1つの攻撃：記録（m_Hits）を分けないので、両方に触れても当たるのは1回だけ。
 		if (!target.Available || !StrongestCalcHitsFist(m_FistPath, before, reach, target.Body) || !m_Hits.TryAdd(i)) continue;
 		HitTarget(i, AreaCalcLaunchDirection(flat, FIST_UP), FIST_DAMAGE, FIST_POWER);
+		m_HitTime = 0.0f;
 	}
 	GetFighters().SpawnEffect(EFFECT_TRAIL, tip, flat, &GOLD_TINT);
 	if (reach >= 1.0f) {
@@ -326,6 +348,7 @@ void StrongestArm::Update(const ARM_INPUT& input)
 		else if (input.HoldStarted) {
 			m_State = State::Charge;
 			m_Time = 0.0f;
+			m_ChargeTime = 0.0f;
 			PlanLeap();
 			PlaySe(SE_STRONG_MARK);
 		}
@@ -351,6 +374,7 @@ void StrongestArm::Update(const ARM_INPUT& input)
 		else if (input.HoldTriggered || !input.Pressed) m_State = State::Idle;
 		else {
 			PlanLeap();
+			m_ChargeTime += dt;
 		}
 		break;
 	case State::Leap:
@@ -366,11 +390,12 @@ void StrongestArm::Update(const ARM_INPUT& input)
 	case State::SlamRecover:
 		m_Time += dt;
 		if (m_Time >= SLAM_RECOVER_SECONDS) m_State = State::Idle;
+		else SpawnDissolve();
 		break;
 	}
 	UpdateWave(dt);
-	const float speed = dt / STRAIGHTEN_SECONDS;
-	m_Straighten = m_State == State::Idle ? fmaxf(0.0f, m_Straighten - speed) : fminf(1.0f, m_Straighten + speed);
+	if (m_HitTime >= 0.0f) m_HitTime += dt;
+	StepBody(dt);
 }
 
 ARM_RECOVERY StrongestArm::GetRecovery() const
@@ -410,7 +435,7 @@ void StrongestArm::DrawGuide() const
 	if (m_State != State::Charge) return;
 	// 跳んでいる途中の自分を、軌道の 2/5・3/5・4/5 に薄く見せる（半透明なので、姿も球も遠い方から描く）。
 	GetPlayer().DrawGhosts(m_Guide.Ghosts, STRONGEST_LEAP_GUIDE::GHOST_COUNT, atan2f(m_LeapDirection.X, m_LeapDirection.Z),
-		{ true, ATTACK_CLIP::HammerSlam, LEAP_CLIP_TIME, true }, GetHand(), GUIDE_GHOST_ALPHA);
+		{ true, ATTACK_CLIP::StrongSlam, GHOST_CLIP_TIME, true }, GetHand(), GUIDE_GHOST_ALPHA);
 	color.w = GUIDE_DOT_ALPHA;
 	for (int i = STRONGEST_LEAP_GUIDE::DOT_COUNT - 1; i >= 0; --i) ShapeDrawSphere(ToFloat3(m_Guide.Dots[i]), GUIDE_DOT_RADIUS, color);
 }
@@ -438,104 +463,203 @@ VEC3 StrongestArm::GetSlamRing(int side) const
 	return StrongestCalcRingCenter(GetFeet(), m_LeapDirection, side, SLAM_RING_SIDE, -SLAM_RING_FORWARD, SLAM_RING_UP);
 }
 
-// 色の不透明度だけを掛ける。
-static XMFLOAT4 Fade(const XMFLOAT4& color, float alpha)
+float StrongestArm::Calm(float glow) const
 {
-	return { color.x, color.y, color.z, color.w * alpha };
+	return GetCamera().IsCalm() ? fminf(glow, REST_GLOW + (glow - REST_GLOW) * CALM_GLOW) : glow;
 }
 
-void StrongestArm::DrawRing(const VEC3& center, const VEC3& side, const VEC3& up, float radius, float alpha) const
+float StrongestArm::GetTapFrame() const
 {
-	for (int i = 0; i < RING_BEADS; ++i) {
-		const float angle = XM_2PI * static_cast<float>(i) / static_cast<float>(RING_BEADS);
-		const VEC3 bead = Vec3Add(center, Vec3Add(Vec3Scale(side, cosf(angle) * radius), Vec3Scale(up, sinf(angle) * radius)));
-		ShapeDrawSphere(ToFloat3(bead), RING_BEAD_RADIUS, Fade((i % 2) == 0 ? GOLD_CORE : GOLD, alpha));
-	}
+	if (m_State == State::Windup) return fminf(STRONGEST_TAP_FIRE_FRAME, m_Time * 60.0f);
+	if (m_State == State::Fist) return fminf(STRONGEST_TAP_END_FRAME, STRONGEST_TAP_FIRE_FRAME + m_Time * 60.0f);
+	return fminf(STRONGEST_TAP_LAST_FRAME, STRONGEST_TAP_END_FRAME + m_Time * 60.0f);
 }
 
-void StrongestArm::DrawBigFist(const VEC3& ring, const VEC3& tip, float alpha) const
+float StrongestArm::GetLandingTime() const
 {
-	// 拳を先に描く（半透明のとき、拳の中に入った腕が透けて見えないように）。
-	ShapeDrawSphere(ToFloat3(tip), BIG_FIST_RADIUS, Fade(GOLD_CORE, alpha));
-	ShapeDrawCylinder(ToFloat3(ring), ToFloat3(tip), BIG_ARM_RADIUS, Fade(GOLD, alpha));
+	return m_Guide.Landed ? m_Guide.Seconds : -1.0f;
 }
 
-void StrongestArm::DrawSlamFists() const
+float StrongestArm::GetSlamFrame() const
 {
-	if (m_State != State::Leap && m_State != State::SlamRecover) return;
+	if (m_State == State::SlamRecover) return STRONGEST_SLAM_HIT_FRAME + m_Time * 60.0f;
+	return StrongestLookLeapFrame(m_Leap.Time, GetLandingTime());
+}
+
+// 立ち止まっていれば足も攻撃の動きにし、歩いていれば上半身だけにする。空中の動きは、着地の少し前から地上の動きへ戻す。
+void StrongestArm::StepBody(float dt)
+{
 	const VEC3 feet = GetFeet();
-	// 輪の開き具合（拳の出具合も同じ）と、振り下ろした割合（0：振り上げ、1：地面）、濃さ。
-	float alpha = 1.0f;
-	float open = fminf(1.0f, m_Time / RING_OPEN_SECONDS);
-	float swing = 0.0f;
-	if (m_State == State::SlamRecover) {
-		// 叩きつけたら当たりはもうないので、その場で薄れて消える。
-		open = 1.0f;
-		alpha = 1.0f - m_Time / SLAM_FADE_SECONDS;
-		swing = 1.0f;
+	const float rise = dt > 0.0f ? (feet.Y - m_LastY) / dt : 0.0f;
+	m_LastY = feet.Y;
+	const bool ground = GetPlayer().IsOnGround();
+	bool air = !ground;
+	float floor = 0.0f;
+	if (air && rise < 0.0f && StageCalcGroundHeight(GetStage().GetStage(), feet.X, feet.Z, floor)
+		&& feet.Y >= floor && (feet.Y - floor) <= -rise * AIR_BLEND_SECONDS) air = false;
+	const bool legs = ground ? GetPlayer().GetSpeed() < STAND_SPEED : m_State != State::Charge;
+	if (m_State == State::Idle) {
+		m_Legs = legs ? 1.0f : 0.0f;
+		m_Air = air ? 1.0f : 0.0f;
+		return;
 	}
-	else if (m_Guide.Landed) {
-		// 着地の瞬間に拳が地面へ届くように、着地までの残りの秒で振り下ろす。
-		swing = 1.0f - fminf(1.0f, fmaxf(0.0f, (m_Guide.Seconds - m_Leap.Time) / SLAM_SWING_SECONDS));
+	const float legStep = dt / LEGS_SECONDS, airStep = dt / AIR_BLEND_SECONDS;
+	m_Legs = legs ? fminf(1.0f, m_Legs + legStep) : fmaxf(0.0f, m_Legs - legStep);
+	m_Air = air ? fminf(1.0f, m_Air + airStep) : fmaxf(0.0f, m_Air - airStep);
+}
+
+int StrongestArm::GetScene(STRONGEST_PORTAL (&portals)[2], STRONGEST_FIST (&fists)[2]) const
+{
+	const float spinRate = GetCamera().IsCalm() ? CALM_SPIN : 1.0f;
+	for (STRONGEST_PORTAL& portal : portals) {
+		portal.Seconds = m_Spin;
+		portal.SpinRate = spinRate;
 	}
-	if (open <= 0.0f || alpha <= 0.0f) return;
-	// 体の前の上空に下向きに開いた輪から、足元の前の地面へ振り下ろす。
+	if (m_State == State::Windup || m_State == State::Fist || m_State == State::FistRecover) {
+		// 輪は押した手の側の後ろに開き、撃ったあとはその場に残る。
+		const float frame = GetTapFrame();
+		STRONGEST_PORTAL& portal = portals[0];
+		STRONGEST_FIST& fist = fists[0];
+		const bool windup = m_State == State::Windup;
+		portal.Center = windup ? GetRingCenter() : m_FistPath.Start;
+		const VEC3 aim = windup ? GetAim(false) : Vec3Sub(m_FistPath.End, m_FistPath.Start);
+		portal.Facing = StrongestCalcSteer({ aim.X, 0.0f, aim.Z }, {}, 0.0f);
+		portal.Frame = frame;
+		portal.Glow = Calm(StrongestLookPortalGlow(frame));
+		portal.Omen = StrongestLookOmen(frame);
+		const float length = windup ? 0.0f : Vec3Length(aim);
+		fist.Direction = length > 0.0f ? Vec3Scale(aim, 1.0f / length) : portal.Facing;
+		fist.Extend = StrongestLookTapExtend(frame, length);
+		fist.Frame = frame;
+		fist.Recoil = StrongestLookRecoil(m_HitTime, RECOIL_SECONDS);
+		fist.Glow = portal.Glow;
+		portal.Extend = fist.Extend;
+		if (frame >= STRONGEST_TAP_CLOSE_FRAME) fist.Dissolve = 1.0f; // もう輪の奥にいる
+		return 1;
+	}
+	if (m_State != State::Leap && m_State != State::SlamRecover) return 0;
+	// 体の前の上空に下向きに開いた2つの輪から、足元の前の地面へ振り下ろす。
+	const bool landed = m_State == State::SlamRecover;
+	const float swing = landed ? 1.0f : StrongestLookSwing(m_Leap.Time, GetLandingTime());
 	const VEC3 right{ m_LeapDirection.Z, 0.0f, -m_LeapDirection.X };
 	for (int i = 0; i < 2; ++i) {
-		const VEC3 ring = GetSlamRing(i);
-		const VEC3 raised{ ring.X, ring.Y - SLAM_FIST_PEEK, ring.Z };
-		const VEC3 ground = StrongestCalcRingCenter(feet, m_LeapDirection, i, SLAM_FIST_SIDE, -SLAM_FIST_FORWARD, SLAM_FIST_GROUND_UP);
-		const VEC3 fist = Vec3Add(raised, Vec3Scale(Vec3Sub(ground, raised), swing));
-		DrawBigFist(ring, Vec3Add(ring, Vec3Scale(Vec3Sub(fist, ring), open)), alpha);
-		DrawRing(ring, right, m_LeapDirection, RING_RADIUS * open, alpha);
-		ShapeDrawCylinder(ToFloat3(ring), { ring.X, ring.Y + PORTAL_THICKNESS, ring.Z }, RING_RADIUS * open, Fade(PORTAL_INSIDE, alpha));
+		STRONGEST_PORTAL& portal = portals[i];
+		STRONGEST_FIST& fist = fists[i];
+		portal.Center = GetSlamRing(i);
+		portal.Facing = { 0.0f, -1.0f, 0.0f };
+		portal.Up = m_LeapDirection;
+		portal.Frame = StrongestLookSlamPortalFrame(landed, m_Time);
+		portal.Glow = Calm(landed ? StrongestLookPortalGlow(STRONGEST_TAP_FIRE_FRAME + m_Time * 60.0f) : StrongestLookPortalGlow(fminf(STRONGEST_TAP_FIRE_FRAME, m_Time * 60.0f)));
+		const VEC3 raised = Vec3Add(portal.Center, { 0.0f, -SLAM_FIST_PEEK, 0.0f });
+		const VEC3 ground = StrongestCalcRingCenter(GetFeet(), m_LeapDirection, i, SLAM_FIST_SIDE, -SLAM_FIST_FORWARD, SLAM_FIST_GROUND_UP);
+		const VEC3 line = Vec3Sub(Vec3Add(raised, Vec3Scale(Vec3Sub(ground, raised), swing)), portal.Center);
+		const float length = Vec3Length(line);
+		const float out = landed ? 1.0f : fminf(1.0f, m_Time / SLAM_FIST_SECONDS);
+		fist.Direction = Vec3Scale(line, 1.0f / length);
+		fist.Back = Vec3Scale(right, i == 0 ? -1.0f : 1.0f);
+		fist.Extend = -SLAM_HIDDEN + (length + SLAM_HIDDEN) * out;
+		fist.Frame = StrongestLookArmourFrame(fist.Extend);
+		fist.Recoil = landed ? StrongestLookRecoil(m_Time, SLAM_RECOIL_SECONDS) : 0.0f;
+		fist.Dissolve = landed ? StrongestLookDissolve(m_Time) : 0.0f;
+		fist.Glow = portal.Glow;
+		portal.Extend = fist.Dissolve >= 1.0f ? -SLAM_HIDDEN : fist.Extend;
+	}
+	return 2;
+}
+
+void StrongestArm::SpawnDissolve() const
+{
+	STRONGEST_PORTAL portals[2];
+	STRONGEST_FIST fists[2];
+	const int count = GetScene(portals, fists);
+	for (int i = 0; i < count; ++i) {
+		if (fists[i].Dissolve <= 0.0f || fists[i].Dissolve >= 1.0f) continue;
+		// 消えていくきわを、らせんになぞりながら1粒ずつ出す。
+		const float angle = m_Time * 37.0f + i * XM_PI;
+		const VEC3 point = Vec3Add(portals[i].Center, Vec3Scale(fists[i].Direction, (fists[i].Extend + BIG_FIST_RADIUS * 0.5f) * (1.0f - fists[i].Dissolve)));
+		const VEC3 around{ cosf(angle) * BIG_ARM_RADIUS, 0.0f, sinf(angle) * BIG_ARM_RADIUS };
+		GetFighters().SpawnEffect(EFFECT_TRAIL, Vec3Add(point, around), UPWARD, &DISSOLVE_TINT);
 	}
 }
 
 void StrongestArm::DrawFading() const
 {
-	if (m_State == State::SlamRecover) DrawSlamFists();
+	STRONGEST_PORTAL portals[2];
+	STRONGEST_FIST fists[2];
+	const int count = GetScene(portals, fists);
+	for (int i = 0; i < count; ++i) m_Look.DrawFilm(portals[i]);
+	for (int i = 0; i < m_ClosingCount; ++i) m_Look.DrawFilm(m_Closing[i]);
 }
 
 void StrongestArm::Draw()
 {
-	// 手元の仮の腕：金色の円柱と、白を芯にした拳の箱。飛び込みと着地後は、体のクリップの腕の向きに合わせる。
-	VEC3 aim = GetAim(false);
-	if (m_State == State::Charge) aim = ArmCalcPitchDirection(m_LeapDirection, LEAP_ARM_PITCH);
-	VEC3 direction = ArmCalcBlendDirection(GetRestDirection(), aim, m_Straighten);
-	VEC3 weapon = direction;
-	BlendClipPose(direction, weapon);
-	const VEC3 hand = DrawStubArm(direction, ARM_LENGTH, GOLD);
-	ShapeDrawBox(ToFloat3(hand), { FIST_BOX, FIST_BOX, FIST_BOX }, GOLD_CORE);
-	if (m_State == State::Leap) DrawSlamFists();
-	if (m_State != State::Windup && m_State != State::Fist && m_State != State::FistRecover) return;
-	// 異空間の輪：押すと押した手の側の後ろに開き、撃ったあとの硬直で閉じる。
-	float open = 1.0f;
-	if (m_State == State::Windup) open = fminf(1.0f, m_Time / RING_OPEN_SECONDS);
-	if (m_State == State::FistRecover) open = fmaxf(0.0f, 1.0f - m_Time / FIST_RECOVER_SECONDS);
-	const VEC3 center = m_State == State::Windup ? GetRingCenter() : m_FistPath.Start;
-	VEC3 facing = m_State == State::Windup ? GetAim(false) : Vec3Sub(m_FistPath.End, m_FistPath.Start);
-	facing = StrongestCalcSteer({ facing.X, 0.0f, facing.Z }, {}, 0.0f);
-	// 巨大な腕：輪が開くと少し顔を出し、撃つと狙った点まで伸び、硬直で輪へ戻る。
-	if (m_State == State::Windup) {
-		const float emerge = fminf(1.0f, fmaxf(0.0f, (m_Time - RING_OPEN_SECONDS) / (WINDUP_SECONDS - RING_OPEN_SECONDS)));
-		if (emerge > 0.0f) DrawBigFist(center, Vec3Add(center, Vec3Scale(facing, BIG_ARM_PEEK * emerge)));
+	const float dt = fmaxf(0.0f, GameTimeGetDeltaTime());
+	m_Spin = fmodf(m_Spin + dt, 72.0f); // 渦の速さ（-55・-160・80 度/秒）がすべて1周にそろう秒で戻す
+	m_EquipTime += dt;
+	// 手元の腕：もう片方の手の飛び込みでも、両手で同じ動きをする。
+	const ARM_BODY_CLIP body = GetArms().GetBodyClip(GetHand());
+	STRONGEST_ARM_CLIP clip = m_EquipTime < EQUIP_SECONDS ? STRONGEST_ARM_CLIP::Equip : STRONGEST_ARM_CLIP::Idle;
+	float seconds = clip == STRONGEST_ARM_CLIP::Equip ? m_EquipTime : fmodf(m_EquipTime - EQUIP_SECONDS, IDLE_SECONDS);
+	float glow = StrongestLookHandGlow(STRONGEST_TAP_LAST_FRAME);
+	const bool acting = body.Active;
+	if (acting) {
+		seconds = body.Time;
+		if (body.Kind == ATTACK_CLIP::StrongCharge) {
+			clip = STRONGEST_ARM_CLIP::Charge;
+			glow = 1.2f + 0.6f * sinf(m_ChargeTime * XM_2PI / 0.6f);
+		}
+		else if (body.Kind == ATTACK_CLIP::StrongSlam) {
+			clip = STRONGEST_ARM_CLIP::Slam;
+			glow = body.Time * 60.0f < STRONGEST_SLAM_HIT_FRAME ? 1.8f : StrongestLookHandGlow(8.6f + (body.Time * 60.0f - STRONGEST_SLAM_HIT_FRAME) * 0.3f);
+		}
+		else {
+			clip = STRONGEST_ARM_CLIP::Tap;
+			glow = StrongestLookHandGlow(body.Time * 60.0f);
+		}
 	}
-	else {
-		const float reach = m_State == State::Fist ? fminf(1.0f, m_Time / FIST_SECONDS) : open;
-		if (reach > 0.0f) DrawBigFist(center, Vec3Add(center, Vec3Scale(Vec3Sub(m_FistPath.End, center), reach)));
+	m_Look.StepArm(GetPlayer().GetCharacter(), clip, seconds, dt);
+	const float yaw = GetPlayer().GetYaw();
+	VEC3 direction = m_Look.GetArmDirection(yaw);
+	if (!acting) {
+		// もう片方の手の攻撃につられて、腕ごと向きを変える。
+		VEC3 weapon = direction;
+		BlendClipPose(direction, weapon);
 	}
-	// 輪の中の半透明の球は、腕と拳のあとに描く（先に描くと、球の奥にある腕が消えてしまう）。
-	if (open > 0.0f) {
-		DrawRing(center, { facing.Z, 0.0f, -facing.X }, UPWARD, RING_RADIUS * open);
-		ShapeDrawSphere(ToFloat3(center), RING_RADIUS * open * 0.85f, PORTAL_INSIDE);
+	m_Look.DrawArm(GetDrawShoulder(), yaw, direction, 1.0f, Calm(glow));
+
+	STRONGEST_PORTAL portals[2];
+	STRONGEST_FIST fists[2];
+	const int count = GetScene(portals, fists);
+	for (int i = 0; i < count; ++i) {
+		m_Look.DrawFist(portals[i], fists[i]);
+		m_Look.DrawPortal(portals[i]);
 	}
+	// 中断したら、開いていた輪だけをすぐに閉じる。
+	m_ClosingTime += dt;
+	for (int i = 0; i < m_ClosingCount; ++i) {
+		m_Closing[i].Frame = STRONGEST_TAP_CLOSE_FRAME + m_ClosingTime * 60.0f * CLOSING_SPEED;
+		m_Closing[i].Extend = -SLAM_HIDDEN;
+		m_Closing[i].Omen = 0.0f;
+		m_Look.DrawPortal(m_Closing[i]);
+	}
+	if (m_ClosingCount > 0 && m_Closing[0].Frame >= STRONGEST_TAP_LAST_FRAME) m_ClosingCount = 0;
 }
 
 ARM_BODY_CLIP StrongestArm::GetBodyClip() const
 {
-	if (!PosesBothHands()) return {};
-	return { true, ATTACK_CLIP::HammerSlam, m_State == State::Leap ? LEAP_CLIP_TIME : SLAM_CLIP_TIME, true };
+	switch (m_State) {
+	case State::Windup:
+	case State::Fist:
+	case State::FistRecover:
+		return { true, ATTACK_CLIP::StrongTap, GetTapFrame() / 60.0f, true, m_Legs, ATTACK_CLIP::StrongTapAir, m_Air };
+	case State::Charge:
+		return { true, ATTACK_CLIP::StrongCharge, StrongestLookChargeTime(m_ChargeTime), true, m_Legs };
+	case State::Leap:
+	case State::SlamRecover:
+		return { true, ATTACK_CLIP::StrongSlam, GetSlamFrame() / 60.0f, true };
+	default:
+		return {};
+	}
 }
 
 bool StrongestArm::PosesBothHands() const

@@ -3,6 +3,7 @@
 #ifdef _DEBUG
 
 #include "core/shader.h"
+#include "game/character.h"
 #include "render/shape.h"
 #include <cmath>
 #include <cstdlib>
@@ -53,6 +54,7 @@ bool ArmFilm::Parse(const std::string& text, std::string& error)
 		else if (name == "distance") setup.Distance = number;
 		else if (name == "ahead") setup.Ahead = number;
 		else if (name == "height") setup.Height = number;
+		else if (name == "character" && number >= 0.0f && number < CHARACTER_COUNT) setup.Character = static_cast<int>(number);
 		else { error = "知らない名前：" + name; return false; }
 	}
 	if (!hasArm) { error = "arm= がありません"; return false; }

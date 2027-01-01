@@ -26,6 +26,10 @@ static constexpr CHARACTER_DATA MEKAGIRL_DATA = { "ミオ", { "assets/models/mek
 		"assets/models/mekagirl_atk_hammer_swing_a_l.fbx", "assets/models/mekagirl_atk_hammer_swing_a_r.fbx",
 		"assets/models/mekagirl_atk_hammer_swing_b_l.fbx", "assets/models/mekagirl_atk_hammer_swing_b_r.fbx",
 		"assets/models/mekagirl_atk_tentacle_slam_l.fbx", "assets/models/mekagirl_atk_tentacle_slam_r.fbx",
+		"assets/models/mekagirl_atk_strong_tap_l.fbx", "assets/models/mekagirl_atk_strong_tap_r.fbx",
+		"assets/models/mekagirl_atk_strong_air_l.fbx", "assets/models/mekagirl_atk_strong_air_r.fbx",
+		"assets/models/mekagirl_atk_strong_charge_l.fbx", "assets/models/mekagirl_atk_strong_charge_r.fbx",
+		"assets/models/mekagirl_atk_strong_slam_l.fbx", "assets/models/mekagirl_atk_strong_slam_r.fbx",
 		"assets/models/mekagirl_hit_flinch.fbx", "assets/models/mekagirl_hit_launched.fbx",
 		"assets/models/mekagirl_hit_stun.fbx", "assets/models/mekagirl_hit_held.fbx",
 		"assets/models/mekagirl_dash.fbx", "assets/models/mekagirl_air_dash.fbx",
@@ -35,12 +39,23 @@ static constexpr CHARACTER_DATA MEKAGIRL_DATA = { "ミオ", { "assets/models/mek
 		{ { { "upperarm_l", "lowerarm_l", "hand_l", "hand_end_l" }, { "upperarm_r", "lowerarm_r", "hand_r", "hand_end_r" } } },
 		0.6f, 0.08f, 1.0f };
 
-// RG のモデルは Maya で共通の骨にスキンを移している。体と待機以外は同じ動きを使う。
+// ノヴァだけの最強アームの動き（StrongTapLeft から StrongSlamRight の順）
+static constexpr const char* NOVA_STRONG_CLIPS[] = {
+	"assets/models/rg123_atk_strong_tap_l.fbx", "assets/models/rg123_atk_strong_tap_r.fbx",
+	"assets/models/rg123_atk_strong_air_l.fbx", "assets/models/rg123_atk_strong_air_r.fbx",
+	"assets/models/rg123_atk_strong_charge_l.fbx", "assets/models/rg123_atk_strong_charge_r.fbx",
+	"assets/models/rg123_atk_strong_slam_l.fbx", "assets/models/rg123_atk_strong_slam_r.fbx",
+};
+
+// RG のモデルは Maya で共通の骨にスキンを移している。体・待機・最強アーム以外は同じ動きを使う。
 static CHARACTER_DATA MakeRG(const char* name, const char* idle, float outward)
 {
 	CHARACTER_DATA data = MEKAGIRL_DATA;
 	data.Name = name;
 	data.Paths[0] = idle;
+	for (size_t i = 0; i < sizeof(NOVA_STRONG_CLIPS) / sizeof(NOVA_STRONG_CLIPS[0]); ++i) {
+		data.Paths[static_cast<size_t>(SKINNED_CLIP::StrongTapLeft) + i] = NOVA_STRONG_CLIPS[i];
+	}
 	data.ArmOutward = outward;
 	return data;
 }
@@ -72,6 +87,10 @@ static const CHARACTER_DATA CHARACTERS[CHARACTER_COUNT] = {
 		"assets/models/gotsurobo_atk_hammer_swing_a_l.fbx", "assets/models/gotsurobo_atk_hammer_swing_a_r.fbx",
 		"assets/models/gotsurobo_atk_hammer_swing_b_l.fbx", "assets/models/gotsurobo_atk_hammer_swing_b_r.fbx",
 		"assets/models/gotsurobo_atk_tentacle_slam_l.fbx", "assets/models/gotsurobo_atk_tentacle_slam_r.fbx",
+		"assets/models/gotsurobo_atk_strong_tap_l.fbx", "assets/models/gotsurobo_atk_strong_tap_r.fbx",
+		"assets/models/gotsurobo_atk_strong_air_l.fbx", "assets/models/gotsurobo_atk_strong_air_r.fbx",
+		"assets/models/gotsurobo_atk_strong_charge_l.fbx", "assets/models/gotsurobo_atk_strong_charge_r.fbx",
+		"assets/models/gotsurobo_atk_strong_slam_l.fbx", "assets/models/gotsurobo_atk_strong_slam_r.fbx",
 		"assets/models/gotsurobo_hit_flinch.fbx", "assets/models/gotsurobo_hit_launched.fbx",
 		"assets/models/gotsurobo_hit_stun.fbx", "assets/models/gotsurobo_hit_held.fbx",
 		"assets/models/gotsurobo_dash.fbx", "assets/models/gotsurobo_air_dash.fbx",

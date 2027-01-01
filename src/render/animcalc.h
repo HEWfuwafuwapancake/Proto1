@@ -55,6 +55,14 @@ enum class SKINNED_CLIP
 	HammerSwingBRight, ///< ハンマーの単押しの2段目（反対の斜め上から。右手）
 	TentacleSlamLeft, ///< 触手の2段目のたたきつけ（左手）
 	TentacleSlamRight, ///< 触手の2段目のたたきつけ（右手）
+	StrongTapLeft, ///< 最強アームの単押し（地上。左手）
+	StrongTapRight, ///< 最強アームの単押し（地上。右手）
+	StrongTapAirLeft, ///< 最強アームの単押し（空中。左手）
+	StrongTapAirRight, ///< 最強アームの単押し（空中。右手）
+	StrongChargeLeft, ///< 最強アームの長押しの構え（左手）
+	StrongChargeRight, ///< 最強アームの長押しの構え（右手）
+	StrongSlamLeft, ///< 最強アームの飛び込みと叩きつけ（左手）
+	StrongSlamRight, ///< 最強アームの飛び込みと叩きつけ（右手）
 	HitFlinch, ///< 吹っ飛ばされた直後ののけぞり
 	HitLaunched, ///< 吹っ飛び中
 	HitStun, ///< しびれ中
@@ -92,6 +100,10 @@ enum class ATTACK_CLIP
 	HammerSwingA, ///< ハンマーの単押しの1段目（腕の側の斜め上から）
 	HammerSwingB, ///< ハンマーの単押しの2段目（反対の斜め上から）
 	TentacleSlam, ///< 触手の2段目のたたきつけ
+	StrongTap, ///< 最強アームの単押し（地上）
+	StrongTapAir, ///< 最強アームの単押し（空中）
+	StrongCharge, ///< 最強アームの長押しの構え
+	StrongSlam, ///< 最強アームの飛び込みと叩きつけ
 };
 
 /// @brief 攻撃の種類と手から、再生するクリップを求める
@@ -108,7 +120,7 @@ inline SKINNED_CLIP AnimCalcAttackClip(ATTACK_CLIP kind, int hand)
 /// @return 攻撃クリップなら true
 inline bool AnimCalcIsAttackClip(SKINNED_CLIP clip)
 {
-	return clip >= SKINNED_CLIP::KatanaIaiLeft && clip <= SKINNED_CLIP::TentacleSlamRight;
+	return clip >= SKINNED_CLIP::KatanaIaiLeft && clip <= SKINNED_CLIP::StrongSlamRight;
 }
 
 /// @brief アニメで使う3成分

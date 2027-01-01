@@ -21,6 +21,9 @@ struct SKINNED_REQUEST
 	SKINNED_CLIP Upper = SKINNED_CLIP::Count; ///< 上半身に重ねるクリップ（Count なら重ねない）
 	float UpperTime = -1.0f; ///< 上半身のクリップの再生位置の秒（負なら経過時間でループ再生する）
 	bool UpperFull = false; ///< 重ねる範囲を設定する（true：全身に重ねる、false：上半身だけに重ねる）
+	float UpperLegs = 1.0f; ///< UpperFull のとき、下半身に重ねる重み（0〜1。歩いている間は 0 にする）
+	SKINNED_CLIP UpperMix = SKINNED_CLIP::Count; ///< Upper に同じ再生位置で混ぜるクリップ（Count なら混ぜない）
+	float UpperMixWeight = 0.0f; ///< UpperMix の重み（0〜1）
 	SKINNED_CLIP Off = SKINNED_CLIP::Count; ///< もう一方の腕だけに重ねる攻撃クリップ（Count なら重ねない）
 	float OffTime = 0.0f; ///< もう一方の腕のクリップの再生位置の秒
 	int OffHand = 0; ///< もう一方の腕（左 0・右 1）
@@ -37,6 +40,9 @@ struct SKINNED_POSE
 	float UpperTime = 0.0f; ///< 上半身のクリップ内の秒
 	float UpperWeight = 0.0f; ///< 上半身のクリップの重み（0〜1）
 	bool UpperFull = false; ///< 重ねている範囲（true：全身、false：上半身だけ）
+	float UpperLegs = 1.0f; ///< 全身に重ねているときの、下半身の重み（0〜1）
+	SKINNED_CLIP UpperMix = SKINNED_CLIP::Count; ///< Upper に混ぜているクリップ（Count ならなし）
+	float UpperMixWeight = 0.0f; ///< UpperMix の重み（0〜1）
 	SKINNED_CLIP Off = SKINNED_CLIP::Count; ///< もう一方の腕に重ねているクリップ（Count ならなし）
 	float OffTime = 0.0f; ///< もう一方の腕のクリップ内の秒
 	float OffWeight = 0.0f; ///< もう一方の腕のクリップの重み（0〜1）

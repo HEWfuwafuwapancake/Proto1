@@ -86,6 +86,8 @@
     <ClCompile Include="lasercalc_test.cpp" />
     <ClCompile Include="spearcalc_test.cpp" />
     <ClCompile Include="strongestcalc_test.cpp" />
+    <ClCompile Include="strongestlookcalc_test.cpp" />
+    <ClCompile Include="rigcalc_test.cpp" />
     <ClCompile Include="missilecalc_test.cpp" />
     <ClCompile Include="armusecalc_test.cpp" />
     <ClCompile Include="capsulecalc_test.cpp" />
@@ -114,6 +116,12 @@
     </ClCompile>
     <ClCompile Include="..\..\src\physics\strongestcalc.cpp">
       <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\physics\strongestlookcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\render\rigcalc.cpp">
+      <Filter>src\render</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\physics\missilecalc.cpp">
       <Filter>src\physics</Filter>

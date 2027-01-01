@@ -204,6 +204,15 @@
     <ClCompile Include="src\render\skinnedmodel.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
+    <ClCompile Include="src\render\rigcalc.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\rigmodel.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\game\strongestlook.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
     <ClCompile Include="src\game\hud.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
@@ -413,6 +422,15 @@
     <ClInclude Include="src\render\skinnedmodel.h">
       <Filter>src\render</Filter>
     </ClInclude>
+    <ClInclude Include="src\render\rigcalc.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\rigmodel.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\strongestlook.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
     <ClInclude Include="src\game\hud.h">
       <Filter>src\game</Filter>
     </ClInclude>
@@ -440,6 +458,9 @@
       <Filter>shaders</Filter>
     </None>
     <None Include="shaders\toyRoom.hlsli">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\portalFilm.hlsli">
       <Filter>shaders</Filter>
     </None>
   </ItemGroup>
@@ -543,6 +564,9 @@
       <Filter>src\physics</Filter>
     </ClCompile>
     <ClCompile Include="src\physics\strongestcalc.cpp">
+      <Filter>src\physics</Filter>
+    </ClCompile>
+    <ClCompile Include="src\physics\strongestlookcalc.cpp">
       <Filter>src\physics</Filter>
     </ClCompile>
     <ClCompile Include="src\physics\missilecalc.cpp">
@@ -702,6 +726,9 @@
       <Filter>src\physics</Filter>
     </ClInclude>
     <ClInclude Include="src\physics\strongestcalc.h">
+      <Filter>src\physics</Filter>
+    </ClInclude>
+    <ClInclude Include="src\physics\strongestlookcalc.h">
       <Filter>src\physics</Filter>
     </ClInclude>
     <ClInclude Include="src\physics\missilecalc.h">

@@ -339,7 +339,11 @@ void SkinnedModel::SamplePose(SKINNED_POSE& pose, float blend) const
 		const ANIM_TRANSFORM next = SampleClip(pose.Clip, pose.Time, i);
 		ANIM_TRANSFORM local = blend < 1.0f ? AnimCalcBlend(pose.BlendFrom[i], next, blend) : next;
 		// 上半身の骨だけ、腕のクリップを重みの分だけ重ねる（脚は走りなどのまま）。
-		if (upper && (pose.UpperFull || m_UpperMask[i])) local = AnimCalcBlend(local, SampleClip(pose.Upper, pose.UpperTime, i), pose.UpperWeight);
+		if (upper && (pose.UpperFull || m_UpperMask[i])) {
+			ANIM_TRANSFORM attack = SampleClip(pose.Upper, pose.UpperTime, i);
+			if (pose.UpperMix != SKINNED_CLIP::Count) attack = AnimCalcBlend(attack, SampleClip(pose.UpperMix, pose.UpperTime, i), pose.UpperMixWeight);
+			local = AnimCalcBlend(local, attack, pose.UpperWeight * (m_UpperMask[i] ? 1.0f : pose.UpperLegs));
+		}
 		// 両手で攻撃しているときは、もう一方の腕だけ自分のクリップで動かす。
 		if (off && m_ArmMasks[pose.OffHand][i]) local = AnimCalcBlend(local, SampleClip(pose.Off, pose.OffTime, i), pose.OffWeight);
 		pose.Local[i] = local;
@@ -361,6 +365,9 @@ void SkinnedModel::Reset(SKINNED_POSE& pose) const
 	pose.UpperTime = 0.0f;
 	pose.UpperWeight = 0.0f;
 	pose.UpperFull = false;
+	pose.UpperLegs = 1.0f;
+	pose.UpperMix = SKINNED_CLIP::Count;
+	pose.UpperMixWeight = 0.0f;
 	pose.Off = SKINNED_CLIP::Count;
 	pose.OffTime = 0.0f;
 	pose.OffWeight = 0.0f;
@@ -394,7 +401,12 @@ void SkinnedModel::Update(SKINNED_POSE& pose, const SKINNED_REQUEST& request, fl
 		pose.Upper = request.Upper;
 		pose.UpperTime = 0.0f;
 	}
-	if (wantUpper) pose.UpperFull = request.UpperFull;
+	if (wantUpper) {
+		pose.UpperFull = request.UpperFull;
+		pose.UpperLegs = request.UpperLegs;
+		pose.UpperMix = request.UpperMix;
+		pose.UpperMixWeight = request.UpperMixWeight;
+	}
 	const bool attack = (wantUpper && AnimCalcIsAttackClip(request.Upper)) || (pose.Upper != SKINNED_CLIP::Count && AnimCalcIsAttackClip(pose.Upper));
 	const float upperBlend = attack ? ATTACK_BLEND_SECONDS : blendSeconds;
 	const float step = upperBlend > 0.0f ? dt / upperBlend : 1.0f;

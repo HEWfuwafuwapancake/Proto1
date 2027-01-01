@@ -58,7 +58,7 @@ DX11 の土台は `HEW2026GitTest` から持ってきた（水のレイトレー
 - ヘッダーで公開する関数・構造体には **Doxygen 形式の日本語コメント**（`/// @brief` など）を付ける。bool を受け取る関数は「〜を設定する（true：〜、false：〜）」と書き、構造体はメンバーを1つも残さず説明する。
 - C++（`.cpp` / `.h`）は **BOM付きUTF-8・CRLF**。シェーダー（`.hlsl` / `.hlsli`）は **BOMなしUTF-8**（fxc は BOM があると `X3000` で失敗する）。
 - 文字セットは **マルチバイト**（ひな形が `char` 文字列のため）。`/utf-8` オプションは付けない。サブシステムは Windows。
-- 定数バッファは `src/core/shader.h` / `shader.cpp` の構造体と `shaders/shaderCommon.hlsli`（b0〜b6）の並び・番号をそろえる。
+- 定数バッファは `src/core/shader.h` / `shader.cpp` の構造体と `shaders/shaderCommon.hlsli`（b0〜b7）の並び・番号をそろえる。
 - 対戦マップは4つ（星くず郵便局・放課後のプラモ机・ネオンビル群・コロシアム）。地形の台帳は `src/physics/mapcalc.cpp`、見た目と場外の天井の線は `src/game/stage.cpp`、計算は `src/physics/stagecalc.h`。
   床の高さは `StageCalcGroundHeight`、床の範囲かは `StageCalcIsOnPlatform`、その高さに足場があるかは `StageCalcHasSupport`、場外かは `StageCalcIsRingOut`（体。下の線・横の壁・天井の線）・`StageCalcIsOut`（高さだけ）で調べる。
 - ファイルを足したら `.vcxproj` と `.vcxproj.filters` にも追加する（`save-work.ps1` も登録漏れを止める）。

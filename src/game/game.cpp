@@ -220,6 +220,7 @@ bool Game::StartArmFilm(const std::string& setup, std::string& error)
 	m_OfflineSeed = FILM_SEED;
 	m_Participants.Reset();
 	m_LobbyCharacters.fill(CHARACTER_DEFAULT);
+	m_LobbyCharacters[0] = static_cast<CHARACTER_TYPE>(m_Film.GetSetup().Character);
 	m_Participants.AssignDevice(ACTION_DEVICE_KEYBOARD); // 1P（AI テストの手順のキー・マウスで動かす）
 	// ほかの枠は、その場に立つだけのダミーにする（はじめは CPU なので、ダミーになるまで強さを回す）。
 	for (int slot = 0; slot < FIGHTER_COUNT; ++slot) {

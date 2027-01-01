@@ -1,5 +1,6 @@
 #include "shaderCommon.hlsli"
 #include "toyRoom.hlsli"
+#include "portalFilm.hlsli"
 
 
 Texture2D tex : register(t0);
@@ -28,7 +29,16 @@ float3 FighterPaint(PS_IN input)
 	// 識別パネルは落ち着いた半光沢塗装。HUD の原色はそのまま残す。
 	float3 panel = lerp(base, float3(0.41, 0.45, 0.51), 0.27);
 	color = lerp(color, panel * (0.64 + 0.35 * light) + 0.10 * gloss + 0.04 * strip, badge);
-	color = lerp(color, base * 1.08, input.Surface.z);
+	if (RigMode.z > 0.5 && input.Surface.z > 0.5)
+	{
+		// 部品のモデルの光る所。0.8 は、明るさを合図に合わせて変える部品。
+		float power = input.Surface.z < 0.9 ? RigMode.x : 1.0;
+		color = base * (0.55 + 0.6 * power) + max(power - 0.9, 0.0) * 0.45;
+	}
+	else
+	{
+		color = lerp(color, base * 1.08, input.Surface.z);
+	}
 	color += Material.Diffuse.rgb * 0.12 * smoothstep(0.4, 0.78, edge);
 	color *= 1.0 - 0.75 * smoothstep(0.71, 0.97, edge);
 	// Surface.b が 0.25 の肌には暖色の回り込みを使い、識別色の反射を避ける。
@@ -37,6 +47,14 @@ float3 FighterPaint(PS_IN input)
 		float wrap = saturate(0.5 + 0.5 * dot(n, key));
 		color = base * lerp(float3(0.79, 0.62, 0.60), float3(1.04, 1.02, 1.00), wrap);
 	}
+	if (RigMode.y > 0.0)
+	{
+		// 切り取った面のきわに紫の光を付ける。
+		float a = dot(RigClipA.xyz, RigClipA.xyz) > 0.0 ? dot(RigClipA.xyz, input.WorldPosition) + RigClipA.w : 1.0;
+		float b = dot(RigClipB.xyz, RigClipB.xyz) > 0.0 ? dot(RigClipB.xyz, input.WorldPosition) + RigClipB.w : 1.0;
+		float rim = 1.0 - saturate(min(a, b) / RigMode.y);
+		color = lerp(color, float3(0.80, 0.62, 1.0), rim * rim);
+	}
 	return lerp(saturate(color), float3(0.12, 0.10, 0.10), Material.Ambient.a);
 }
 
@@ -44,6 +62,10 @@ float3 FighterPaint(PS_IN input)
 float4 main(PS_IN input) : SV_TARGET
 {
 	float4 color = input.Diffuse;
+	if (RigMode.w > 0.5)
+	{
+		return PortalFilm(input.TexCoord);
+	}
 	if (input.Surface.w > 0.5)
 	{
 		return float4(FighterPaint(input), color.a);
